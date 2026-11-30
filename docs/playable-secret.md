@@ -7,8 +7,8 @@ and has the method in full; `docs/first-light.md` stops at the party
 menu. Nothing in this repository can run any of it (PLAN.md §6).
 
 The legs here are the ones driven so far. What is still to be driven is
-on #608: a training carried through, and the ruins beyond the six of
-their script's doors that leg 15 and the runs beside it went through.
+on #668: the ruins beyond the six of their script's doors that leg 15
+and the runs beside it went through, and the places after them.
 
 ---
 
@@ -493,11 +493,29 @@ the current member; each `Return` buys the lit cure, and three of them
 take the first member from 1 hit point to 15 and the fifty platinum the
 gem fetched down to 10. `secret-heal` is this leg, with that seam.
 
-**The training hall has not trained anybody.** `TRAIN CHARACTER` asks
-`PICK CHARACTER`, where `Up` and `Down` choose and `Return` takes one,
-and then the menu is back with no message and the member unchanged:
-tried with the shipped party and with a new character carrying 300
-platinum. What it wants is not known.
+**The training hall trains a member who has the experience, and says
+nothing to one who has not.** From the mayor's house the door at `7,6`
+is four `Up`, `Left`, four `Up`, `Left`, `Up`; its greeting,
+`ARE YOU PREPARED FOR ADVANCEMENT?`, takes `Y`, and the party menu is
+up with `CREATE NEW CHARACTER` lit, so three `Down` and `Return` are
+`TRAIN CHARACTER`. It asks `PICK CHARACTER`, where `Up` and `Down`
+choose and `Return` takes one.
+
+- A member with the experience for the next level is told what they
+  `WILL BECOME`, and `YES` at `DO YOU WISH TO TRAIN?` does it, for no
+  fee: a level 8 paladin became level 9, 95 hit points became 102, and
+  the experience on the sheet was 700,000, the next level's own figure,
+  whatever it had been above that. So a second training straight after
+  is the other case.
+- A member without it gets the menu back with no message and nothing
+  changed. That is every member of both shipped parties, who stand at
+  200,000 or 100,000, and a new character.
+
+No party in the session library has the experience for a level, so the
+first case was driven from a copy of slot A whose first member had been
+given it: the experience is the four bytes at `0x12C` of a member's
+`CHRDAT<S><N>.SAV`. A leg that earns a level is further into the story
+than the library goes (#668).
 ## Leg 12: a save, and its load
 
 ```
