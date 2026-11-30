@@ -775,7 +775,8 @@ struct journal_drawn {
 /// quote into it. What changes is only what the panel is handed.
 ///
 /// Every code point produces something. What has an obvious equivalent
-/// gets it — the quotation marks, the dashes, an ellipsis — and everything
+/// gets it — the quotation marks, the dashes, an ellipsis, and a bar,
+/// which is the capital I an engine read it for (#670) — and everything
 /// else gets one visible substitute, because a character the panel cannot
 /// draw should look like a character the panel cannot draw rather than
 /// vanishing. A byte that is not valid UTF-8 is substituted too, and one

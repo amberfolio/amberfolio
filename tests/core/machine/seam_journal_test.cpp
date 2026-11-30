@@ -3614,6 +3614,16 @@ TEST(JournalDrawable, DashesAndAnEllipsis) {
       << "three stops, because that is what it reads as";
 }
 
+TEST(JournalDrawable, ABarIsTheLetterAnEngineReadItFor) {
+  // A sans face draws a capital I as one upright stroke and an engine
+  // reads one standing alone as a bar, which the panel would draw as the
+  // glyph at its value modulo sixty-four: `<` (#670). The words are this
+  // test's own.
+  EXPECT_EQ(Drawable("| WAS THERE"), "I WAS THERE");
+  EXPECT_EQ(Drawable("AND | SAW IT. |'LL SAY SO"), "AND I SAW IT. I'LL SAY SO");
+  EXPECT_EQ(Drawable("|").size(), 1u);
+}
+
 TEST(JournalDrawable, OneGlyphOutOfOneCodePoint) {
   // The whole bug: three bytes of UTF-8 drew as three glyphs, so an entry
   // opening with a curly quote opened with three pieces of furniture.

@@ -345,6 +345,15 @@ journal_drawn journal_drawable(std::string_view text,
     if (code == '\n') {
       one[0] = '\n';
       piece = std::string_view{one.data(), 1};
+    } else if (code == '|') {
+      // The one printable character that is not itself. The font has no
+      // bar - the panel draws a byte as the glyph at its value modulo
+      // sixty-four, which for this one is `<` - and a bar in a page an
+      // engine read is a capital I, which a sans face draws as a single
+      // upright stroke: sixty-nine of them in one scanned edition, where
+      // the same journal typeset as text has the letter (#670).
+      one[0] = 'I';
+      piece = std::string_view{one.data(), 1};
     } else if (code >= 0x20 && code < 0x7F) {
       one[0] = static_cast<char>(code);
       piece = std::string_view{one.data(), 1};

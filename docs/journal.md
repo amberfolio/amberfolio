@@ -1035,8 +1035,10 @@ The reader is a seam (`docs/seams.md` §10). This section is the join.
 - **Transliteration** (M5-E4c, #219): the program draws one of its own
   sixty-four glyphs per byte, so on the way into the delivery buffer
   curly quotes and dashes become their plain forms, an ellipsis three
-  stops, any other code point or invalid byte one visible substitute. The
-  store is not touched.
+  stops, any other code point or invalid byte one visible substitute. A
+  bar (`|`) becomes `I`: the font has none, and an engine reads a
+  sans face's capital I standing alone as one, sixty-nine times in Secret
+  of the Silver Blades' GOG edition (#670). The store is not touched.
 - **The bar** (#317, #329, #330, #341, #342). The listing and a
   full-screen page carry `NEXT`, `PREV` and `EXIT` on row `0x18`, flush
   left, one space apart, each chosen by its first letter; Escape closes
