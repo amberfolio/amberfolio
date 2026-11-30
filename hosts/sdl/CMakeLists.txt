@@ -18,6 +18,10 @@ add_executable(amberfolio-sdl
   # this is in the unit-test target too.
   src/audio_device.cpp
   src/audio_gain.cpp
+  # What the host says when the processor ends it (#654). In the
+  # unit-test target for its words, and in a program of its own below for
+  # the report, which only a dying process writes.
+  src/crash_report.cpp
   # The settings a player chose once, and where an OCR engine is looked
   # for (#382). Their own units for press_spec.cpp's reason: a file
   # format and a search order are both things a test can read without a
@@ -136,6 +140,13 @@ target_link_libraries(amberfolio-sdl PRIVATE
   amberfolio::warnings
   SDL3::SDL3)
 
+# The linker's map beside the binary (#654): what turns the module and
+# offset of a crash report's frame into a function, for a build that has
+# no symbols with it.
+if(MSVC)
+  target_link_options(amberfolio-sdl PRIVATE /MAP)
+endif()
+
 # A shared SDL3 (system SDL3, or -DAMBERFOLIO_SDL3_SHARED=ON) leaves a DLL
 # that Windows resolves from the executable's own directory. The $<IF:...>
 # collapses to a no-op when the list is empty, which is the static case.
@@ -178,6 +189,31 @@ add_test(NAME sdl-host-usage COMMAND amberfolio-sdl --no-config)
 set_tests_properties(sdl-host-usage PROPERTIES
   LABELS smoke
   PASS_REGULAR_EXPRESSION "no game directory yet")
+
+# --- What the host says when the processor ends it (#654) --------------
+#
+# A report nobody can read until a host dies is a report nobody has
+# checked, so this one is made to happen: a program of its own that asks
+# for the report and writes through a null pointer. Windows only, as the
+# report is (src/crash_report.h says why).
+if(WIN32)
+  add_executable(amberfolio-sdl-crash-probe
+    src/crash_report.cpp
+    tests/make_crash.cpp)
+  target_compile_features(amberfolio-sdl-crash-probe
+    PRIVATE cxx_std_${AMBERFOLIO_CXX_STANDARD_EFFECTIVE})
+  target_include_directories(amberfolio-sdl-crash-probe PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_link_libraries(amberfolio-sdl-crash-probe PRIVATE
+    amberfolio::warnings)
+
+  add_test(NAME sdl-host-says-what-ended-it
+    COMMAND "${CMAKE_COMMAND}"
+      "-DPROBE=$<TARGET_FILE:amberfolio-sdl-crash-probe>"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run-crash-report.cmake")
+  set_tests_properties(sdl-host-says-what-ended-it PROPERTIES
+    LABELS smoke)
+endif()
 
 # The M2 check: a self-written program, assembled by the test rig into a
 # directory this test makes, run headless through the whole machine. It
@@ -570,6 +606,7 @@ if(AMBERFOLIO_BUILD_TESTS)
   add_executable(amberfolio-sdl-tests
     src/audio_device.cpp
     src/audio_gain.cpp
+    src/crash_report.cpp
     src/desktop_config.cpp
     src/document_control.cpp
     src/install.cpp
@@ -591,6 +628,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     src/wall_spec.cpp
     tests/audio_device_test.cpp
     tests/audio_gain_test.cpp
+    tests/crash_report_test.cpp
     tests/desktop_config_test.cpp
     tests/document_control_test.cpp
     tests/install_test.cpp

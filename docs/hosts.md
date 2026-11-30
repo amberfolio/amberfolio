@@ -204,6 +204,33 @@ sends the machine a break it never had a make for nor swallows one it did.
   (`hosts/sdl/tests/make_smoke_disk.cpp`) and `cmake/run-stop-report.cmake`;
   the exit criterion is a procedure against the maintainer's copy (#92).
 
+### What the host says when it crashes
+
+On Windows, a desktop host that the processor ends says so on stderr
+before it goes (`hosts/sdl/src/crash_report.h`, #654): the fault, then the
+stack that was running, one frame a line, each as a module and an offset
+into it.
+
+```
+amberfolio: crashed: access violation reading 0x0000000000000010 (0xC0000005)
+amberfolio: crashed:   #0 amberfolio.exe+0x1A2B3C
+amberfolio: crashed:   #1 amberfolio.exe+0x1A0F10
+```
+
+An MSVC build writes the linker's map, `amberfolio.map`, beside the
+binary, and that is what turns an offset into a function: the map's
+`Rva+Base` column is the offset plus the preferred load address at the
+top of the file, and the frame is in the last function that starts at or
+before it. The map is the build's own, so an offset is read against the
+map of the binary that printed it; `scripts/sweep.py` writes that
+binary's SHA-256 into what it keeps of a failed replay for that reason.
+
+The report changes nothing about how the process ends. The exit status
+is the fault's code, as it is without it. A fail-fast (an `abort()`, a
+stack buffer overrun, a corrupted heap) does not pass through it and
+says nothing. On Linux and macOS the system names the signal and nothing
+is added.
+
 ### The file lines
 
 `--trace` prints a line for every file the program names, live, and the

@@ -217,6 +217,124 @@ expect_says "and a host that will not start is a row, not a traceback" \
 expect_says "and it is the one that was built last" "Release"
 expect_silent "and not the one beside it that was not" "Debug"
 
+# --- A host the system ended (#654) ------------------------------------
+#
+# A host that dies leaves an exit status, and on Windows that status is a
+# ten-digit number until somebody converts it by hand. The sweep says
+# what it is, and says which kind it is: a status the program chose is a
+# divergence to read about, one the system chose is a crash.
+exit_in_words() { # exit_in_words <status>
+  code=0
+  out=$("$python" -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import sweep
+text, by_system = sweep.describe_exit(int(sys.argv[2]))
+print(text, "| the system" if by_system else "| the program")
+' "$here" "$1" 2>&1) || code=$?
+}
+
+exit_in_words 3221225477
+expect_says "an access violation is called one" \
+  "access violation (0xC0000005) | the system"
+exit_in_words 3221230132
+expect_says "a status with no name here is still the system's, as its number" \
+  "status 0xC0001234 | the system"
+exit_in_words -11
+expect_says "a signal is named" "killed by SIGSEGV | the system"
+exit_in_words 7
+expect_says "and a status the program chose is its number" \
+  "exit 7 | the program"
+
+# And what such a run leaves behind. The host here is a script, so these
+# cases run where a script is a program; on Windows a file is one by its
+# format, and what stands in there is a real build's own crash
+# (hosts/sdl/CMakeLists.txt, `sdl-host-says-what-ended-it`).
+#
+# Three hosts: one that dies having said something, one that verifies
+# every time, and one that verifies once and dies the second time it is
+# asked — the failure the evidence is for, because it is the one a rerun
+# does not show again.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    echo "SKIP: what a dead host leaves is checked where a script can be a host"
+    ;;
+  *)
+    r=$(mkrepo crashed)
+    mkrec "$r" leg
+    echo "disk external" > "$r/tests/sessions/leg.session"
+    mkdisk "$tmp/fresh"
+    "$python" "$r/scripts/sweep.py" --pin leg --game-disk "$tmp/fresh" >/dev/null
+    mkdir -p "$r/build/tree/hosts/sdl"
+    printf 'configured' > "$r/build/tree/CMakeCache.txt"
+    host="$r/build/tree/hosts/sdl/amberfolio"
+
+    cat > "$host" <<'HOST'
+#!/bin/sh
+echo "amberfolio: what it said before it went" >&2
+kill -SEGV $$
+HOST
+    chmod +x "$host"
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree"
+    expect_code "a host that dies does not pass" 1
+    expect_says "and is said to have crashed, with what ended it" \
+      "the host crashed: killed by SIGSEGV"
+    expect_says "and the row says where its output was kept" \
+      "kept build/sweep-failures/leg.sdl."
+    if grep -qF "what it said before it went" \
+        "$r"/build/sweep-failures/leg.sdl.*.txt 2>/dev/null; then
+      echo "ok: and what the host said is in that file"
+    else
+      echo "FAIL: the kept file does not hold what the host said"
+      fail=1
+    fi
+    if grep -q "^ended    killed by SIGSEGV" \
+        "$r"/build/sweep-failures/leg.sdl.*.txt 2>/dev/null; then
+      echo "ok: beside how it ended"
+    else
+      echo "FAIL: the kept file does not say how the host ended"
+      fail=1
+    fi
+
+    # Somewhere else when asked, and never over what is already there.
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree" \
+      --evidence "$tmp/kept"
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree" \
+      --evidence "$tmp/kept"
+    kept=$(find "$tmp/kept" -name 'leg.sdl.*.txt' | wc -l)
+    if [ "$kept" -eq 2 ]; then
+      echo "ok: --evidence moves it, and a second failure keeps the first"
+    else
+      echo "FAIL: two failures left $kept file(s) under --evidence"
+      fail=1
+    fi
+
+    cat > "$host" <<'HOST'
+#!/bin/sh
+echo "amberfolio: replay verified checkpoints=1 keys=0" >&2
+HOST
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree" --repeat 3
+    expect_code "a host that verifies every time passes --repeat" 0
+    expect_says "and the row says how many times" "keys=0, 3 times"
+
+    cat > "$host" <<'HOST'
+#!/bin/sh
+beside=$(dirname "$0")
+if [ -e "$beside/ran-once" ]; then kill -SEGV $$; fi
+: > "$beside/ran-once"
+echo "amberfolio: replay verified checkpoints=1 keys=0" >&2
+HOST
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree" --repeat 3
+    expect_code "a host that dies the second time fails --repeat" 1
+    expect_says "and the row says which run it was" "run 2 of 3: the host crashed"
+
+    sweep "$r" --game-disk "$tmp/fresh" --build "$r/build/tree" \
+      --repeat 2 --rehash
+    expect_code "--repeat with --rehash is refused" 1
+    expect_says "and says why" "rewrites a recording once"
+    ;;
+esac
+
 # --- A pair that is supposed to differ ---------------------------------
 #
 # Two recordings of the same script one flag apart, and the assertion
