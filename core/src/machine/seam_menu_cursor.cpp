@@ -106,6 +106,16 @@
 // to clear. A command taken, by its letter or by Return, ends in a redraw,
 // so the next Up or Down begins again from the first command.
 //
+// **Switched off with the cursor up** (#665). Only the menu's redraw wipes
+// the cursor's row, and only a command brings one, so from the cursor's
+// draw until a command is taken (or another caller reads a key) the piece
+// holds the switch-off for its own points (`hold_for_piece`). Switched off
+// then, the seam stays on, stopping, and the next key at the menu reaches
+// the key point first: the row is drawn again as the menu draws it, by the
+// program's string routine, the byte goes back to one, and the piece lets
+// go; the key is the program's. The loop's call, reached while stopping,
+// draws no cursor.
+//
 // **Why not the bar's highlight byte** (`0x6B2B`, the one every bar shares)
 // as the cursor. It is the natural place, and the first design. It cannot
 // say whether the cursor is drawn: a typed letter sets it, so a menu that
@@ -272,6 +282,7 @@ constexpr std::uint16_t prompt_colour = 0x0D;
 /// What the cursor's byte holds with the cursor on row `r`: `cursor_base +
 /// r`. The menu's redraw leaves it at one, which is below any row's.
 constexpr std::uint8_t cursor_base = 2;
+constexpr std::uint8_t enable_byte_on = 1;
 
 // --- The screen ------------------------------------------------------------
 
@@ -400,6 +411,30 @@ struct menu_reading {
 
 // --- Return ----------------------------------------------------------------
 
+/// Whether the bar the routine was handed holds `letter`. The routine takes
+/// a letter that is in that bar, and reads the bar from a copy in its own
+/// frame: look where it looks. False for a copy that is not a bar.
+[[nodiscard]] bool bar_holds(const menu_cursor_facts& f, cpu::processor& cpu,
+                             std::uint8_t letter) {
+  cpu::registers& regs = cpu.regs();
+  const std::uint16_t ss = regs[cpu::sreg::ss];
+  const std::uint16_t bp = regs[cpu::reg16::bp];
+  const std::uint8_t length = cpu.read_byte(
+      ss, static_cast<std::uint16_t>(bp - f.profile.menu_local_bar));
+  if (length == 0 || length > f.profile.menu_bar_capacity) {
+    return false;
+  }
+  for (std::uint8_t position = 1; position <= length; ++position) {
+    const std::uint8_t c = cpu.read_byte(
+        ss,
+        static_cast<std::uint16_t>((bp - f.profile.menu_local_bar) + position));
+    if (c == letter) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// The keystroke Return should become: the letter of the command the
 /// cursor is on, posted under Return's own scan code. Zero if there is
 /// nothing to answer. Declines when the letter is not one the routine's bar
@@ -411,8 +446,6 @@ struct menu_reading {
                                               std::uint8_t row) {
   cpu::registers& regs = cpu.regs();
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  const std::uint16_t ss = regs[cpu::sreg::ss];
-  const std::uint16_t bp = regs[cpu::reg16::bp];
 
   const std::uint8_t record = menu.record[row];
   if (text_length(f, cpu, ds, record) == 0) {
@@ -421,29 +454,23 @@ struct menu_reading {
   }
   const std::uint8_t letter = upper(
       cpu.read_byte(ds, static_cast<std::uint16_t>(record_at(f, record) + 1U)));
-  if (!is_command_letter(letter)) {
+  if (!is_command_letter(letter) || !bar_holds(f, cpu, letter)) {
     ctx.decline(seam_reason::point_not_recognized);
     return 0;
   }
+  return static_cast<std::uint16_t>(scan_enter | letter);
+}
 
-  // The routine takes a letter that is in the bar it was handed, and reads
-  // the bar from a copy in its own frame: look where it looks.
-  const std::uint8_t length = cpu.read_byte(
-      ss, static_cast<std::uint16_t>(bp - f.profile.menu_local_bar));
-  if (length == 0 || length > f.profile.menu_bar_capacity) {
-    ctx.decline(seam_reason::point_not_recognized);
-    return 0;
-  }
-  for (std::uint8_t position = 1; position <= length; ++position) {
-    const std::uint8_t c = cpu.read_byte(
-        ss,
-        static_cast<std::uint16_t>((bp - f.profile.menu_local_bar) + position));
-    if (c == letter) {
-      return static_cast<std::uint16_t>(scan_enter | letter);
-    }
-  }
-  ctx.decline(seam_reason::point_not_recognized);
-  return 0;
+/// Whether the routine is about to take `key` as one of the bar's commands,
+/// which the loop answers by drawing the menu anew or by another screen:
+/// either way the cursor's row is the program's to draw over from here
+/// (#665). A letter the bar does not hold the routine throws away, and an
+/// arrow, a keypad digit or any other key the loop drops or hands the
+/// party cursor, with the menu left as it is.
+[[nodiscard]] bool takes_a_command(const menu_cursor_facts& f,
+                                   cpu::processor& cpu, std::uint16_t key) {
+  const std::uint8_t letter = upper(static_cast<std::uint8_t>(key & 0xFFU));
+  return letter >= 'A' && letter <= 'Z' && bar_holds(f, cpu, letter);
 }
 
 // --- Up and Down -----------------------------------------------------------
@@ -528,6 +555,29 @@ constexpr auto key_placeholder =
   return key == key_up || key == key_down || key == key_enter;
 }
 
+/// Switched off with the cursor on the screen (#665): its row drawn again
+/// as the menu draws it, through the program's own string routine, and the
+/// cursor's byte back to the one the menu's draw writes, so the screen and
+/// the byte are what they would be had the seam never drawn a cursor; and
+/// the piece lets go. Nothing is drawn when no cursor is.
+template <const menu_cursor_facts& F>
+void give_back_the_row(machine& box, seam_context& ctx, std::uint16_t ds) {
+  cpu::processor& cpu = box.processor();
+  menu_reading menu;
+  if (read_menu(F, cpu, ds, menu) && menu.shown != 0) {
+    const std::uint8_t lit = cursor_row(menu);
+    if (lit != menu.shown) {
+      const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
+      if (draw_word(F, ctx, cpu, image, ds, menu, lit, false)) {
+        cpu.write_byte(ds, menu.cursor_byte, enable_byte_on);
+      } else {
+        ctx.decline(seam_reason::point_not_recognized);
+      }
+    }
+  }
+  hold_for_piece(ctx, held_by_menu_cursor, false);
+}
+
 template <const menu_cursor_facts& F>
 void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
@@ -541,16 +591,6 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   std::uint16_t key = cpu.read_word(bda::segment, head);
-  // The seam's own placeholder at the head with a key of the seam's behind
-  // it: the player pressed again while the cursor was being drawn. The
-  // program's read keeps the last key waiting and drops the others, so the
-  // placeholder is taken off and the key behind it is the one handled.
-  const bool skips_placeholder =
-      key == key_placeholder && next_slot(head) != tail &&
-      is_ours(cpu.read_word(bda::segment, next_slot(head)));
-  if (!is_ours(key) && !skips_placeholder) {
-    return;
-  }
   if (box.journal().reader_open()) {
     // The reader takes every key at the poll; one that got past it is the
     // reader's, not the menu's.
@@ -562,6 +602,29 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   if (!called_from_the_main_menu(F, cpu, ctx)) {
+    // Somebody else's bar: the main menu, and the cursor's row with it, is
+    // not waiting on this key (#665).
+    hold_for_piece(ctx, held_by_menu_cursor, false);
+    return;
+  }
+  if (ctx.stopping()) {
+    // Switched off with the cursor up (#665): the row goes back to the
+    // program's before the key is read, and the key is the program's.
+    give_back_the_row<F>(box, ctx, ds);
+    return;
+  }
+  // The seam's own placeholder at the head with a key of the seam's behind
+  // it: the player pressed again while the cursor was being drawn. The
+  // program's read keeps the last key waiting and drops the others, so the
+  // placeholder is taken off and the key behind it is the one handled.
+  const bool skips_placeholder =
+      key == key_placeholder && next_slot(head) != tail &&
+      is_ours(cpu.read_word(bda::segment, next_slot(head)));
+  if (!is_ours(key) && !skips_placeholder) {
+    if (takes_a_command(F, cpu, key)) {
+      // A command: the menu is drawn anew or left for another screen.
+      hold_for_piece(ctx, held_by_menu_cursor, false);
+    }
     return;
   }
   if (skips_placeholder) {
@@ -585,6 +648,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     const std::uint16_t answer = letter_for_return(F, cpu, ctx, menu, lit);
     if (answer != 0) {
       cpu.write_word(bda::segment, head, answer);
+      hold_for_piece(ctx, held_by_menu_cursor, false);
     }
     return;
   }
@@ -609,6 +673,7 @@ void at_key_read(machine& box, seam_context& ctx) {
 
   cpu.write_byte(ds, menu.cursor_byte,
                  static_cast<std::uint8_t>(cursor_base + to));
+  hold_for_piece(ctx, held_by_menu_cursor, true);
   // Answered: the key becomes one the routine throws away, and the routine
   // goes back to waiting. The batch offers this point again when it is done,
   // and must find nothing to move.
@@ -651,6 +716,12 @@ void at_menu_drawn(machine& box, seam_context& ctx) {
     return;
   }
 
+  if (ctx.stopping()) {
+    // On its way off (#665): no cursor is drawn, and one still on the
+    // screen goes back to the program's.
+    give_back_the_row<F>(box, ctx, ds);
+    return;
+  }
   menu_reading menu;
   if (!read_menu(F, cpu, ds, menu) || menu.shown == 0) {
     ctx.decline(seam_reason::point_not_recognized);
@@ -659,6 +730,7 @@ void at_menu_drawn(machine& box, seam_context& ctx) {
   if (cursor_row(menu) != menu.shown) {
     // The cursor is on the screen: this is the loop coming back, or this
     // handler's own batch having finished.
+    hold_for_piece(ctx, held_by_menu_cursor, true);
     return;
   }
   const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
@@ -667,6 +739,10 @@ void at_menu_drawn(machine& box, seam_context& ctx) {
     return;
   }
   cpu.write_byte(ds, menu.cursor_byte, cursor_base);
+  // The cursor's row is the seam's until the menu is drawn anew, which only
+  // a command does: switched off before then, the seam waits for its next
+  // point to give the row back (#665).
+  hold_for_piece(ctx, held_by_menu_cursor, true);
 }
 
 /// A program's two points: the key read inside the menu-bar routine, and

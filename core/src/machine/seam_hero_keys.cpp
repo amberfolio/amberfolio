@@ -107,6 +107,17 @@
 // numbered row over unnumbered ones (Secret of the Silver Blades' picker
 // draws one row again, over the old, without clearing it).
 //
+// **Switched off with the numbered list up** (#665), the other way round.
+// On Secret of the Silver Blades the piece holds the switch-off for its own
+// points (`hold_for_piece`) from a numbered whole draw until the roster is
+// drawn whole beside the viewport; on the first two programs the list is
+// the main menu's, whose cursor holds it. While the seam is stopping the
+// key point at the caller has the program's roster drawer draw the whole
+// list again from the member selected now, with the numbers already off,
+// before the key is read, and lets go; a whole draw the program makes
+// itself meanwhile is the same give-back. A row drawn again before then
+// keeps the numbered layout of the list under it.
+//
 // **What a long name keeps.** Beside the viewport the name field is
 // columns `0x13` to `0x20` now, fourteen, so a name of fifteen characters
 // shows its first fourteen. The armour class is right-aligned in `0x21` to
@@ -431,6 +442,66 @@ constexpr std::uint8_t number_row_scan_of_one = 0x02;
 
 // --- Keys ------------------------------------------------------------------
 
+/// Whether the rows are numbered yet: from the first whole draw of the
+/// roster, heading first, after the seam came on (#656). A seam switched on
+/// with the roster up leaves it the program's until then, so a routine that
+/// draws one row again (Secret of the Silver Blades' member picker) does not
+/// lay a numbered row over an unnumbered list.
+[[nodiscard]] bool numbered(const seam_context& ctx) noexcept {
+  return ctx.scratch(hero_keys_numbered_scratch) != 0;
+}
+
+/// Whether the numbered roster on this program is one only a point of the
+/// seam's can give back (#665): on Secret of the Silver Blades, whose picker
+/// draws one row again over the list without clearing it. On the first two
+/// programs the numbered list is only ever the main menu's, which the menu
+/// cursor holds the switch-off at, and whose drawer clears every row.
+template <const hero_keys_facts& F>
+constexpr bool holds_the_roster = F.row_name_next != 0;
+
+/// Switched off with the numbered roster up, at the one caller (#665): the
+/// program's own drawer draws the whole list again, heading and every row,
+/// from the member selected now, and with the numbers already off it draws
+/// it as the program does. Then the piece lets go. Nothing is drawn when
+/// the roster on the screen is not numbered, or for any other caller.
+template <const hero_keys_facts& F>
+void give_back_the_roster(machine& box, seam_context& ctx) {
+  constexpr const program_profile& profile = F.profile;
+  cpu::processor& cpu = box.processor();
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  if (box.journal().reader_open() || !called_from_the_caller(F, cpu, ctx)) {
+    return;
+  }
+  if (!numbered(ctx)) {
+    hold_for_piece(ctx, held_by_hero_keys, false);
+    return;
+  }
+  // Whatever happens below the piece lets go: a roster it cannot draw again
+  // is left as it is, and the switch-off is not held for ever over it.
+  hold_for_piece(ctx, held_by_hero_keys, false);
+  if (!party_select::is_the_data_segment(profile, ctx, ds)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const party members = read_party(profile, cpu, ds);
+  const far_pointer current =
+      read_pointer(cpu, ds, profile.data_current_member);
+  if (!members.readable || members.size == 0 || !is_record(profile, current)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const std::array<std::uint16_t, 2> selected{current.segment, current.offset};
+  const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
+  if (!ctx.call_program(
+          static_cast<std::uint16_t>(image + profile.screen_paragraph),
+          profile.roster_draw_offset, selected)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  // The drawer's points draw the list as the program does from here.
+  ctx.set_scratch(hero_keys_numbered_scratch, 0);
+}
+
 /// The program is about to read the key at the head of the ring.
 template <const hero_keys_facts& F>
 void at_key_read(machine& box, seam_context& ctx) {
@@ -442,6 +513,12 @@ void at_key_read(machine& box, seam_context& ctx) {
       cpu.read_word(bda::segment, bda::keyboard_buffer_head);
   if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
     // Empty: the poll was answered from the pushback slot.
+    return;
+  }
+  if (ctx.stopping()) {
+    // On its way off (#665): no digit is taken, and a numbered roster at
+    // the caller goes back to the program's before the key is read.
+    give_back_the_roster<F>(box, ctx);
     return;
   }
   const std::uint16_t key = cpu.read_word(bda::segment, head);
@@ -617,15 +694,6 @@ void call_and_return_here(machine& box, seam_context& ctx,
                offset);
 }
 
-/// Whether the rows are numbered yet: from the first whole draw of the
-/// roster, heading first, after the seam came on (#656). A seam switched on
-/// with the roster up leaves it the program's until then, so a routine that
-/// draws one row again (Secret of the Silver Blades' member picker) does not
-/// lay a numbered row over an unnumbered list.
-[[nodiscard]] bool numbered(const seam_context& ctx) noexcept {
-  return ctx.scratch(hero_keys_numbered_scratch) != 0;
-}
-
 /// The frame of the drawer, or of the routine that draws one row again.
 template <const hero_keys_facts& F, bool Row>
 [[nodiscard]] constexpr const frame_layout& layout_of() noexcept {
@@ -757,6 +825,7 @@ void at_ac_column(machine& box, seam_context& ctx) {
 }
 
 /// The drawer has made its copy of the heading and is about to draw it.
+template <const hero_keys_facts& F>
 void at_heading_copied(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
@@ -768,10 +837,21 @@ void at_heading_copied(machine& box, seam_context& ctx) {
   const std::uint8_t column = cpu.read_byte(ss, at(local_column));
   if (cpu.read_byte(ss, at(local_row)) == heading_row &&
       column == column_beside_viewport) {
+    // The roster beside the viewport, drawn whole: no numbered list is on
+    // the screen any more (#665).
+    hold_for_piece(ctx, held_by_hero_keys, false);
     return;
   }
   if (cpu.read_byte(ss, at(local_row)) != heading_row || !is_original(column)) {
     ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  if (ctx.stopping()) {
+    // On its way off (#665): the whole list is drawn from here, heading
+    // first, as the program draws it, over whatever was numbered; that is
+    // the give-back, and the piece lets go.
+    ctx.set_scratch(hero_keys_numbered_scratch, 0);
+    hold_for_piece(ctx, held_by_hero_keys, false);
     return;
   }
   const auto heading_at = [&](std::uint16_t i) {
@@ -791,6 +871,11 @@ void at_heading_copied(machine& box, seam_context& ctx) {
   // The whole roster is drawn from here, heading first: its rows are
   // numbered from this draw on (#656).
   ctx.set_scratch(hero_keys_numbered_scratch, 1);
+  if constexpr (holds_the_roster<F>) {
+    // The numbered list is on the screen from this draw until the roster
+    // is drawn whole again (#665).
+    hold_for_piece(ctx, held_by_hero_keys, true);
+  }
   // The armour class's two characters one column right, into the gap's
   // first space; the hit points' stay where they are.
   const std::uint8_t first = read(1);
@@ -822,7 +907,7 @@ constexpr std::array<seam_point, 5> hero_keys_points_of() {
             .inside_calls = true},
            {.module = F.profile.summary_overlay,
             .offset = F.heading_copied,
-            .run = &at_heading_copied,
+            .run = &at_heading_copied<F>,
             .inside_calls = true}}};
 }
 

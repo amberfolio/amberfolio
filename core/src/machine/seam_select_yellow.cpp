@@ -152,7 +152,11 @@
 // block, with no margin.
 //
 // The selection already on the screen at a switch keeps its colour until
-// the program draws it again, as a face does. The icon editor's cell cursor
+// the program draws it again, as a face does. While the seam is switched
+// off and stopping (another piece giving back what only the program can
+// draw, #665), the colour points leave the program's colours and the
+// stores invert nothing, so what is drawn then, the give-back included, is
+// drawn as with the seam off; the margin's points go on settling. The icon editor's cell cursor
 // (a box drawn on a grid of pixels, in a colour that has to show against
 // the art) and the combat grid's aim cursor are movable and are not a
 // selection among text, and are left as the program draws them.
@@ -813,6 +817,9 @@ template <const select_yellow_facts& F>
 template <const select_yellow_facts& F>
 void at_bar(machine& box, seam_context& ctx, bool expect_bright,
             bool group_arm) {
+  if (ctx.stopping()) {
+    return;  // on its way off: the program's colours (#665).
+  }
   const bool needs_colour = group_arm;
   const stack s = stack_of(box);
   bar_call call;
@@ -886,6 +893,9 @@ void at_bar_rest(machine& box, seam_context& ctx) {
 
 template <const select_yellow_facts& F>
 void at_list_row(machine& box, seam_context& ctx) {
+  if (ctx.stopping()) {
+    return;  // on its way off: the program's colours (#665).
+  }
   constexpr std::uint8_t selection = F.profile.selection_colour;
   const stack s = stack_of(box);
   std::uint8_t colour = s.top_byte(F.string.colour);
@@ -925,6 +935,9 @@ void at_list_row(machine& box, seam_context& ctx) {
 template <const select_yellow_facts& F>
 void selected_member(machine& box, seam_context& ctx, std::uint16_t column_at,
                      std::uint16_t row_at) {
+  if (ctx.stopping()) {
+    return;  // on its way off: the program's colours (#665).
+  }
   const stack s = stack_of(box);
   // The call's own words against the drawer's frame: the cell and the
   // member it is drawing.
@@ -966,6 +979,9 @@ void at_selected_row(machine& box, seam_context& ctx) {
 void choose_score_colour(machine& box, seam_context& ctx,
                          std::uint16_t highlighted_at, std::uint16_t local,
                          bool may_be_yellow, std::uint8_t selection) {
+  if (ctx.stopping()) {
+    return;  // on its way off: the program's colours (#665).
+  }
   const stack s = stack_of(box);
   const bool highlighted = s.byte_above_bp(highlighted_at) != 0;
   const std::uint8_t colour = s.byte_below_bp(local);
@@ -1013,6 +1029,9 @@ constexpr std::uint8_t name_column = 1;
 
 template <const select_yellow_facts& F>
 void at_name_field(machine& box, seam_context& ctx) {
+  if (ctx.stopping()) {
+    return;  // on its way off: the program's colours (#665).
+  }
   const stack s = stack_of(box);
   if (s.top_byte(F.string.colour) != colour_magenta ||
       paper_of(s, F.string.paper) != 0 ||
@@ -1050,6 +1069,9 @@ void at_name_field(machine& box, seam_context& ctx) {
 /// character of a selection.
 template <const select_yellow_facts& F>
 [[nodiscard]] bool draws_a_selection(const stack& s, const seam_context& ctx) {
+  if (ctx.stopping()) {
+    return false;  // on its way off, nothing is a block (#665).
+  }
   const std::uint32_t from = return_of(s, s.bp);
   const std::uint32_t bar = module_start(s.cpu, ctx, F.profile.menu_overlay);
 

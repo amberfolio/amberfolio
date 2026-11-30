@@ -1046,5 +1046,224 @@ TEST(SeamMenuCursor, LeavesTheRingAloneWhenItIsEmpty) {
   EXPECT_TRUE(r.calls().empty());
 }
 
+// --- Switched off with the cursor on the screen (#665) ----------------------
+//
+// The program draws the cursor's row again only with the whole menu, so a
+// switch-off with the cursor up is held until the seam's next point has put
+// the row back as the menu draws it.
+
+[[nodiscard]] bool stopping(const rig& r) {
+  return r.box->seams().status(seam_id).stopping;
+}
+
+[[nodiscard]] seam_state state(const rig& r) {
+  return r.box->seams().status(seam_id).state;
+}
+
+TEST(SeamMenuCursor, SwitchedOffWithTheCursorUpItStaysOnUntilTheNextKey) {
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  (void)r.press({down});
+  ASSERT_EQ(r.cursor_byte(), 3);
+  const std::size_t before = r.calls().size();
+
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(state(r), seam_state::on) << "the row is still the seam's";
+  EXPECT_TRUE(stopping(r));
+
+  // The next key: the row goes back to the menu's two colours, unmarked,
+  // the byte back to the one the menu's draw writes, and the key is left
+  // for the program, which drops a Down here.
+  EXPECT_EQ(r.press({down}), down);
+  const std::vector<drawn> seen = r.calls();
+  ASSERT_EQ(seen.size(), before + 2u);
+  EXPECT_EQ(seen[before], (drawn{column_letter, row_zero + 1, white, "D"}));
+  EXPECT_EQ(seen[before + 1], (drawn{column_rest, row_zero + 1, green, "une"}));
+  EXPECT_EQ(r.cursor_byte(), 1);
+  EXPECT_EQ(state(r), seam_state::off) << "and the switch-off is done";
+  EXPECT_FALSE(stopping(r));
+}
+
+TEST(SeamMenuCursor, SwitchedOffWithNoCursorDrawnItIsOffAtOnce) {
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(state(r), seam_state::off);
+  EXPECT_EQ(r.press({down}), down);
+  EXPECT_TRUE(r.calls().empty());
+}
+
+TEST(SeamMenuCursor, ACommandTakenLetsTheRowGo) {
+  // A letter the bar holds, or Return on the cursor, ends in the menu drawn
+  // anew or another screen: the row is the program's to draw over, and a
+  // switch-off from there on is at once.
+  for (const std::uint16_t key : {letter_a, enter}) {
+    const rig r;
+    r.arm();
+    r.show({0, 1, 2, 3});
+    r.menu_drawn();
+    (void)r.press({key});
+    ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+    EXPECT_EQ(state(r), seam_state::off) << std::hex << key;
+  }
+}
+
+TEST(SeamMenuCursor, AKeyThatLeavesTheMenuAsItIsKeepsHoldingIt) {
+  // Home and End step the party, a letter the bar does not hold and Escape
+  // are thrown away: the menu stays as it is, the cursor's row with it.
+  for (const std::uint16_t key :
+       {home, end, std::uint16_t{0x2D58}, std::uint16_t{0x011B}}) {
+    const rig r;
+    r.arm();
+    r.show({0, 1, 2, 3});
+    r.menu_drawn();
+    (void)r.press({key});
+    ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+    EXPECT_TRUE(stopping(r)) << std::hex << key;
+  }
+}
+
+TEST(SeamMenuCursor, AnotherCallersKeyLetsTheRowGo) {
+  // Another bar asking for a key is not the main menu waiting on it.
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  r.called_from(menu_bar_segment, ret_yes_no);
+  r.ring({letter_a});
+  r.arrive();
+
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(state(r), seam_state::off);
+}
+
+TEST(SeamMenuCursor, OnItsWayOffItMovesNoCursorAndTakesNoReturn) {
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+
+  EXPECT_EQ(r.press({enter}), enter) << "Return is the program's again";
+  EXPECT_EQ(r.cursor_byte(), 1);
+  EXPECT_EQ(r.calls().back(), (drawn{column_rest, row_zero, green, "argo"}));
+  EXPECT_EQ(state(r), seam_state::off);
+}
+
+TEST(SeamMenuCursor, OnItsWayOffTheLoopsCallDrawsNoCursor) {
+  // The menu drawn anew while the seam is going off (the program's own
+  // redraw, the byte back at one): nothing to give back and nothing drawn,
+  // and the switch-off is done there.
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  const std::size_t before = r.calls().size();
+
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  EXPECT_EQ(r.calls().size(), before);
+  EXPECT_EQ(r.cursor_byte(), 1);
+  EXPECT_EQ(state(r), seam_state::off);
+}
+
+TEST(SeamMenuCursor, OnItsWayOffTheNumberedPartyListIsDrawnAgainToo) {
+  // The hero keys' numbers are on the main menu's party list while the
+  // cursor holds the switch-off, and at the same key the program's own
+  // roster drawer draws the list again, from the member selected now, with
+  // the numbers already off (seam_hero_keys.cpp).
+  constexpr std::uint16_t party_segment = 0x5800;
+  constexpr std::uint16_t data_current = 0x5D92;
+  constexpr std::uint16_t data_head = 0x5D96;
+  constexpr std::uint16_t record_next = 0x0104;
+  constexpr std::uint16_t heading_point = 0x135A;
+  constexpr std::uint16_t drawer_paragraph = 0xBA;
+  constexpr std::uint16_t drawer_offset = 0x0767;
+  constexpr std::uint16_t drawer_log = 0x7F00;
+  constexpr std::uint16_t drawer_bp = 0x0900;
+
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  // Two members, the second selected.
+  r.put_byte(party_segment, 0, 3);
+  r.put_word(party_segment, record_next, 0x0200);
+  r.put_word(party_segment, record_next + 2, party_segment);
+  r.put_byte(party_segment, 0x0200, 3);
+  r.put_word(party_segment, 0x0200 + record_next, 0);
+  r.put_word(party_segment, 0x0200 + record_next + 2, 0);
+  r.put_word(data_segment, data_head, 0);
+  r.put_word(data_segment, data_head + 2, party_segment);
+  r.put_word(data_segment, data_current, 0x0200);
+  r.put_word(data_segment, data_current + 2, party_segment);
+  // The drawer's stand-in logs the far pointer it was handed:
+  //     push bp / mov bp, sp / mov ax, [bp+6] / mov [log], ax
+  //     mov ax, [bp+8] / mov [log+2], ax / pop bp / retf 4
+  {
+    std::uint16_t put = drawer_offset;
+    const auto segment =
+        static_cast<std::uint16_t>(image_load_segment + drawer_paragraph);
+    for (const std::uint8_t b :
+         {std::uint8_t{0x55}, std::uint8_t{0x89}, std::uint8_t{0xE5},
+          std::uint8_t{0x8B}, std::uint8_t{0x46}, std::uint8_t{0x06},
+          std::uint8_t{0xA3}, std::uint8_t{drawer_log & 0xFFU},
+          std::uint8_t{drawer_log >> 8U}, std::uint8_t{0x8B},
+          std::uint8_t{0x46}, std::uint8_t{0x08}, std::uint8_t{0xA3},
+          std::uint8_t{(drawer_log + 2) & 0xFFU},
+          std::uint8_t{(drawer_log + 2) >> 8U}, std::uint8_t{0x5D},
+          std::uint8_t{0xCA}, std::uint8_t{0x04}, std::uint8_t{0x00}}) {
+      r.put_byte(segment, put++, b);
+    }
+  }
+  // The roster drawn whole on the main menu's column, heading first.
+  r.put_byte(stack_segment, drawer_bp - 5, 0x01);
+  r.put_byte(stack_segment, drawer_bp - 6, 2);
+  const std::array<std::uint8_t, 7> heading{6, 'Q', 'R', ' ', ' ', 'S', 'T'};
+  for (std::size_t i = 0; i < heading.size(); ++i) {
+    r.put_byte(stack_segment, static_cast<std::uint16_t>(drawer_bp - 0x0E + i),
+               heading[i]);
+  }
+  r.put_byte(image_load_segment, heading_point, 0x90);
+  r.box->processor().reset();
+  cpu::registers& regs = r.box->processor().regs();
+  regs[cpu::sreg::cs] = image_load_segment;
+  regs.ip = heading_point;
+  regs[cpu::sreg::ss] = stack_segment;
+  regs[cpu::reg16::sp] = drawer_bp - 0x40;
+  regs[cpu::reg16::bp] = drawer_bp;
+  r.box->step();
+  ASSERT_EQ(r.box->seams().scratch(seam_id, 10), 1) << "the list is numbered";
+  r.menu_drawn();
+
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  ASSERT_TRUE(stopping(r));
+  EXPECT_EQ(r.press({down}), down);
+  EXPECT_EQ(r.calls().back(), (drawn{column_rest, row_zero, green, "argo"}))
+      << "the cursor's row first";
+  EXPECT_EQ(r.word(data_segment, drawer_log), 0x0200)
+      << "then the list, from the member selected now";
+  EXPECT_EQ(r.word(data_segment, drawer_log + 2), party_segment);
+  EXPECT_EQ(r.box->seams().scratch(seam_id, 10), 0);
+  EXPECT_EQ(state(r), seam_state::off);
+}
+
+TEST(SeamMenuCursor, SwitchedOnAgainBeforeTheKeyItCarriesOn) {
+  const rig r;
+  r.arm();
+  r.show({0, 1, 2, 3});
+  r.menu_drawn();
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  ASSERT_EQ(r.box->seams().enable(seam_id), seam_reason::none);
+  EXPECT_FALSE(stopping(r));
+
+  EXPECT_EQ(r.press({down}), placeholder);
+  EXPECT_EQ(r.cursor_byte(), 3) << "the cursor moves on from where it was";
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

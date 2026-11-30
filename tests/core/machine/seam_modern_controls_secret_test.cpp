@@ -522,13 +522,142 @@ TEST(SeamModernControlsOnSecret, SwitchedOnAgainItWaitsForTheWholeRosterAgain) {
   const secret_rig r;
   r.arm();
   roster_drawn_whole(r);
+  // Switched off with the numbered list up, the seam is off once the
+  // program has drawn the whole list again (#665), and on again after that
+  // it waits for the next.
   ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  roster_drawn_whole(r);
+  ASSERT_EQ(r.box->seams().status(seam_id).state, seam_state::off);
   r.arm();
   lay_row_frame(r, 9, 0x0A, 0x01);
   r.stand_on(summary_segment, row_points[0]);
   r.box->step();
   EXPECT_EQ(r.byte(stack_segment, frame_base - 9), 0x01);
   EXPECT_EQ(r.box->processor().regs()[cpu::sreg::cs], summary_segment);
+}
+
+// --- Switched off with the numbered roster up (#665) -------------------------
+//
+// The picker draws one row again over the list without clearing it, so a
+// switch-off with the numbered list up is held until the seam's next point
+// has had the program draw the whole list as it draws it.
+
+/// The drawer's stub entry (the profile's `screen_paragraph` and
+/// `roster_draw_offset`), with a NOP and then `retf 4` there, which is the
+/// whole of what this stand-in draws.
+constexpr std::uint16_t drawer_paragraph = 0x0151;
+constexpr std::uint16_t drawer_offset = 0x002A;
+
+void lay_the_drawer(const secret_rig& r) {
+  const auto segment =
+      static_cast<std::uint16_t>(image_load_segment + drawer_paragraph);
+  r.put_byte(segment, drawer_offset, 0x90);
+  r.put_byte(segment, drawer_offset + 1, 0xCA);
+  r.put_word(segment, drawer_offset + 2, 4);
+}
+
+[[nodiscard]] bool stopping(const secret_rig& r) {
+  return r.box->seams().status(seam_id).stopping;
+}
+
+/// Step until the processor is on its HLT again: the batch run out.
+void run_out(const secret_rig& r) {
+  for (unsigned nth = 0; nth < 64 && !r.box->processor().halted(); ++nth) {
+    r.box->step();
+  }
+}
+
+TEST(SeamModernControlsOnSecret,
+     SwitchedOffWithTheNumberedRosterUpThePickersNextKeyHasItDrawnWhole) {
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  r.lay_party(4, 1);
+  lay_the_drawer(r);
+
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(r.box->seams().status(seam_id).state, seam_state::on);
+  EXPECT_TRUE(stopping(r));
+
+  // The picker's next key: no digit is taken, and the drawer is called with
+  // the member selected now, from the read itself.
+  EXPECT_EQ(r.press(ring_3, picker_segment, picker_return), ring_3);
+  const cpu::registers& regs = r.box->processor().regs();
+  EXPECT_EQ(regs[cpu::sreg::cs], image_load_segment + drawer_paragraph);
+  const std::uint16_t sp = regs[cpu::reg16::sp];
+  EXPECT_EQ(r.word(stack_segment, static_cast<std::uint16_t>(sp + 4)), 0x0200)
+      << "the second member's offset";
+  EXPECT_EQ(r.word(stack_segment, static_cast<std::uint16_t>(sp + 6)),
+            party_segment);
+  EXPECT_EQ(r.box->seams().scratch(seam_id, 10), 0)
+      << "the drawer's points draw the program's layout";
+  EXPECT_EQ(r.member_at(data_current), 1U) << "the selection is the program's";
+
+  run_out(r);
+  EXPECT_EQ(r.box->seams().status(seam_id).state, seam_state::off)
+      << "off once the list is drawn";
+  EXPECT_EQ(r.box->processor().regs().ip, read_point + 1U)
+      << "and the program's read goes on";
+}
+
+TEST(SeamModernControlsOnSecret,
+     OnItsWayOffAWholeDrawIsTheProgramsAndFinishesTheSwitchOff) {
+  // The program draws the whole list itself before any key (back from a
+  // sheet): its heading stays where the program puts it, and that draw is
+  // the give-back.
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  ASSERT_TRUE(stopping(r));
+
+  roster_drawn_whole(r);
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 0x0E + 1), 'Q');
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 0x0E + 2), 'R');
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 0x0E + 3), ' ');
+  EXPECT_EQ(r.box->seams().status(seam_id).state, seam_state::off);
+}
+
+TEST(SeamModernControlsOnSecret,
+     OnItsWayOffARowDrawnAgainKeepsTheListsNumbers) {
+  // Until the give-back, the list on the screen is numbered, and a row the
+  // picker draws again over it keeps that layout.
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  lay_row_frame(r, 9, 0x0A, 0x01);
+  r.put_byte(static_cast<std::uint16_t>(image_load_segment + glyph_paragraph),
+             glyph_offset, 0x90);
+  r.stand_on(summary_segment, row_points[0]);
+  r.box->step();
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 9), 0x03);
+  expect_the_number_drawn(r, row_points[0]);
+}
+
+TEST(SeamModernControlsOnSecret, TheRosterBesideTheViewportLetsTheListGo) {
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  // The roster drawn whole beside the viewport: the party menu's list is
+  // gone from the screen, and a switch-off from here is at once.
+  r.put_byte(stack_segment, frame_base - 5, 0x11);
+  r.put_byte(stack_segment, frame_base - 6, 2);
+  r.stand_on(summary_segment, roster_points[3]);
+  r.box->step();
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(r.box->seams().status(seam_id).state, seam_state::off);
+}
+
+TEST(SeamModernControlsOnSecret, AnotherCallersKeyWhileStoppingDrawsNothing) {
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  r.lay_party(4, 1);
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(r.press(ring_3, summary_segment, picker_return), ring_3);
+  EXPECT_EQ(r.box->processor().regs()[cpu::sreg::cs], menu_segment);
+  EXPECT_TRUE(stopping(r)) << "still the list's to give back";
 }
 
 // --- The selection block -----------------------------------------------------
@@ -874,6 +1003,22 @@ TEST(SeamModernControlsOnSecret, ASeamsMarkedStringIsInverted) {
   EXPECT_EQ(row_after_step(r), 0xC3);
   lay_string_glyph(r, 0x000F, 0xF000, 0x0800);
   EXPECT_EQ(row_after_step(r), 0x3C);
+}
+
+TEST(SeamModernControlsOnSecret, OnItsWayOffNothingIsDrawnAsABlock) {
+  // While the seam is going off, a selection is drawn as the program draws
+  // it: the give-back's whole list included.
+  const secret_rig r;
+  r.arm();
+  roster_drawn_whole(r);
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  ASSERT_TRUE(stopping(r));
+  for (const std::uint16_t call : {roster_selected_call, row_selected_call}) {
+    lay_string_glyph(r, 0x0F, summary_segment, call + 5U);
+    EXPECT_EQ(row_after_step(r), 0x3C) << call;
+  }
+  lay_string_glyph(r, 0x800F, 0xF000, 0x0800);
+  EXPECT_EQ(row_after_step(r), 0x3C) << "nor a seam's marked string";
 }
 
 TEST(SeamModernControlsOnSecret, CursesRowWriteIsNotAPointHere) {

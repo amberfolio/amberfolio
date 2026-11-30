@@ -426,7 +426,10 @@ BIOS reaches no address of its own, so no address can pace it.
 - **Holding for its own points** (`seam_context::hold_for_points`,
   #657). Some of what a seam holds only the program can put back, through
   its own routines, and `call_program` needs a known instruction: a stop
-  cannot do it. A seam holding such a thing says so with
+  cannot do it (the automap's panel over the roster, §10; the main menu's
+  cursor row and Secret of the Silver Blades' numbered party list,
+  `modern-controls`, #665, whose pieces share the one hold through a bit
+  each in a word of the seam's own). A seam holding such a thing says so with
   `hold_for_points(true)`, and a `disable()` while it holds and is armed
   does not switch it off. The seam stays **on**, `stopping`, and every
   surface that reads `status()` says on (`seam_status::stopping` says
