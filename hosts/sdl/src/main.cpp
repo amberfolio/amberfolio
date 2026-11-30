@@ -122,6 +122,7 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/sha256.h"
 #include "audio_device.h"
+#include "crash_report.h"
 #include "desktop_window.h"
 #include "directory_vfs.h"
 #include "disk_reports.h"
@@ -166,6 +167,10 @@ using sdl::wired_machine;
 }  // namespace
 
 int main(int argc, char** argv) try {
+  // Before anything that can fail: a host the processor ends says what
+  // ended it and where (crash_report.h, #654).
+  sdl::install_crash_report();
+
   options opts = sdl::parse(argc, argv);
   if (!opts.valid) {
     return EXIT_FAILURE;
