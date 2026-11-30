@@ -180,6 +180,7 @@ import {
   panelLists,
   panelRow,
   panelRows,
+  rowsAsLeft,
   seamSettingsToStore,
   seamsToStore,
   settingEntry,
@@ -3409,6 +3410,28 @@ if (missing.length === 0) {
     ).join(',') === 'journal',
     'switching one seam off changed what was remembered about another',
   );
+  // And the box itself (#665's wait can be as long as a player looks at a
+  // menu): a seam unticked here reads off in the panel's rows while core
+  // still has it on, and is core's row again once core has said off.
+  {
+    const leftOff = new Set(['automap']);
+    const stopping = rowsAsLeft(
+      [panelRow(aSeam()), panelRow(aSeam({ id: 'journal' }))],
+      leftOff,
+    );
+    check(
+      stopping[0].on === false && stopping[1].on === true,
+      'a seam unticked and still stopping came back ticked',
+    );
+    check(
+      seamsToStore(stopping).join(',') === 'journal',
+      'a seam still stopping was remembered on when another row was toggled',
+    );
+    const off = rowsAsLeft([panelRow(aSeam({ state: AF_SEAM_OFF, armed: false }))], leftOff);
+    check(off[0].on === false && leftOff.size === 0, 'the note outlived the stop');
+    const again = rowsAsLeft([panelRow(aSeam())], leftOff);
+    check(again[0].on === true, 'a seam on again after its stop read as off');
+  }
   check(SEAMS_SETTING === 'seams', `the settings key is '${SEAMS_SETTING}'`);
 
   // --- A stored choice is applied, never assumed ----------------------
