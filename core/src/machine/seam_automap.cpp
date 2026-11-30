@@ -757,10 +757,16 @@ void reveal_from(automap_state& state, automap_record& map,
 /// party's square on the loaded grid, whose faces that square is drawn
 /// with, and `turns` how many quarter turns the script has the grid turned
 /// by. Elsewhere the two are the same square and `turns` is zero.
+///
+/// **In an area whose script runs several levels on its grid** (#652,
+/// `map_format::area_keeps_levels`), `level` is the level the program keeps
+/// (`program_profile::area_level`), and part of the map's identity: each
+/// level numbers its squares from the same one. Zero everywhere else.
 struct sample {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
+  std::uint8_t level;
   std::uint8_t x;
   std::uint8_t y;
   std::uint8_t facing;
@@ -1293,7 +1299,8 @@ void draw_label(const automap_facts& f, panel_pixels& panel, const sample& now,
   // square itself except where a script numbers its own (`sample`).
   const std::string_view name = zone_label(
       f.places(), now.disk, now.area, now.geo,
-      {.map = &grid, .x = now.stored_x, .y = now.stored_y}, fallback);
+      {.map = &grid, .x = now.stored_x, .y = now.stored_y, .level = now.level},
+      fallback);
 
   constexpr auto columns = static_cast<std::size_t>(automap_text_columns);
   constexpr int band_x = static_cast<int>(automap_band_x);
@@ -1487,7 +1494,7 @@ void render(const automap_facts& f, automap_state& state,
   // numbering is the place it is in, whole.
   const map_format::place_squares here = map_format::place_of(
       f.places(), now.disk, now.area, now.geo,
-      {.map = &grid, .x = now.stored_x, .y = now.stored_y});
+      {.map = &grid, .x = now.stored_x, .y = now.stored_y, .level = now.level});
   const auto shown = [&](unsigned cx, unsigned cy) {
     return (now.numbered || here[map_format::cell_of(cx, cy)]) &&
            automap_state::seen(map, cx, cy);
@@ -1837,6 +1844,12 @@ enum class claimable : std::uint8_t {
   out.area = cpu.read_byte(ds, profile.data_area_id);
   out.geo = cpu.read_byte(record_segment,
                           at(record_offset, profile.area_geometry_block));
+  out.level = 0;
+  if (profile.area_level != 0 &&
+      map_format::area_keeps_levels(f.places(), out.disk, out.area)) {
+    out.level =
+        cpu.read_byte(record_segment, at(record_offset, profile.area_level));
+  }
   out.x = cpu.read_byte(ds, profile.data_party_x);
   out.y = cpu.read_byte(ds, profile.data_party_y);
   out.facing = cpu.read_byte(ds, profile.data_party_facing);
@@ -2164,13 +2177,13 @@ void note_bar_map(machine& box, std::uint16_t ds) {
                       adventuring(F, box.processor(), ds) &&
                       take_sample(F, box.processor(), ds, now);
   if (partys) {
-    state.set_arrived_map(now.disk, now.area, now.geo);
+    state.set_arrived_map(now.disk, now.area, now.geo, now.level);
   }
   if (F.profile.area_shown_column == 0) {
     return;
   }
   if (partys) {
-    state.set_bar_map(now.disk, now.area, now.geo);
+    state.set_bar_map(now.disk, now.area, now.geo, now.level);
   } else {
     state.forget_bar_map();
   }
@@ -2322,11 +2335,12 @@ void at_key_pending(machine& box, seam_context& ctx) {
   // it, which says a script has placed the party (#651,
   // `automap_state::set_arrived_map`). A map the party is not on is
   // forgotten: a script may bring the party back to it as it took it away.
-  const bool placed = state.arrived_on(now.disk, now.area, now.geo);
+  const bool placed = state.arrived_on(now.disk, now.area, now.geo, now.level);
   if (!placed) {
     state.forget_arrived_map();
   }
-  if (now.numbered && !state.bar_map_is(now.disk, now.area, now.geo)) {
+  if (now.numbered &&
+      !state.bar_map_is(now.disk, now.area, now.geo, now.level)) {
     // A square of a script's numbering, and the party's bar has not come
     // up on this map since it changed: the numbering may be the last
     // script's, and the square the one the party left
@@ -2349,17 +2363,22 @@ void at_key_pending(machine& box, seam_context& ctx) {
     where = mix(where, now.stored_y);
     where = mix(where, now.turns);
   }
+  if (now.level != 0) {
+    // And the level, in an area that keeps one (#652). Mixed only where it
+    // is not zero, so every other map signs as it always has.
+    where = mix(where, now.level);
+  }
 
   const automap_map_kind kind =
       now.numbered ? automap_map_kind::numbered : automap_map_kind::grid;
-  const bool was_settled = state.settled() && state.settled_kind() == kind &&
-                           state.settled_disk() == now.disk &&
-                           state.settled_area() == now.area &&
-                           state.settled_geo() == now.geo;
+  const bool was_settled =
+      state.settled() && state.settled_kind() == kind &&
+      state.settled_disk() == now.disk && state.settled_area() == now.area &&
+      state.settled_geo() == now.geo && state.settled_level() == now.level;
   const std::uint8_t was_x = state.settled_x();
   const std::uint8_t was_y = state.settled_y();
-  const bool settled =
-      state.observe(kind, now.disk, now.area, now.geo, now.x, now.y, placed);
+  const bool settled = state.observe(kind, now.disk, now.area, now.geo, now.x,
+                                     now.y, placed, now.level);
   if (!settled) {
     // The party's position is not to be believed yet — the program's own
     // arrival script has not placed it: it is still on the square the
@@ -2446,12 +2465,13 @@ void at_key_pending(machine& box, seam_context& ctx) {
       const map_format::step to = map_format::step_of(lane);
       if (static_cast<int>(was_x) + to.dx == static_cast<int>(now.x) &&
           static_cast<int>(was_y) + to.dy == static_cast<int>(now.y)) {
-        state.cross_numbered(state.record_for_numbered(now.disk, now.area,
-                                                       now.geo, was_x, was_y),
-                             was_x, was_y,
-                             state.record_for_numbered(now.disk, now.area,
-                                                       now.geo, now.x, now.y),
-                             lane);
+        state.cross_numbered(
+            state.record_for_numbered(now.disk, now.area, now.geo, was_x, was_y,
+                                      now.level),
+            was_x, was_y,
+            state.record_for_numbered(now.disk, now.area, now.geo, now.x, now.y,
+                                      now.level),
+            lane);
       }
     }
   }
@@ -2462,11 +2482,14 @@ void at_key_pending(machine& box, seam_context& ctx) {
       // across a door the script carries the party through, which is
       // somewhere else in its numbering.
       (void)state.stand_on_numbered(
-          state.record_for_numbered(now.disk, now.area, now.geo, now.x, now.y),
+          state.record_for_numbered(now.disk, now.area, now.geo, now.x, now.y,
+                                    now.level),
           now.x, now.y, now.stored_x, now.stored_y, now.turns);
     } else {
-      reveal_from(state, state.record_for(now.disk, now.area, now.geo), grid,
-                  now.x, now.y, now.facing);
+      reveal_from(state,
+                  state.record_for(automap_map_kind::grid, now.disk, now.area,
+                                   now.geo, 0, now.level),
+                  grid, now.x, now.y, now.facing);
     }
     state.set_revealed_signature(where);
     if (state.serial() != was) {
@@ -2484,9 +2507,10 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   const automap_record* map =
-      now.numbered
-          ? state.find_numbered(now.disk, now.area, now.geo, now.x, now.y)
-          : state.find(now.disk, now.area, now.geo);
+      now.numbered ? state.find_numbered(now.disk, now.area, now.geo, now.x,
+                                         now.y, now.level)
+                   : state.find(automap_map_kind::grid, now.disk, now.area,
+                                now.geo, 0, now.level);
   if (map == nullptr) {
     return;
   }

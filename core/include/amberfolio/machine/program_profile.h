@@ -273,6 +273,14 @@ struct program_profile {
   std::uint16_t area_shown_row;
   std::uint16_t area_shown_turn;
 
+  /// The level a wheel lift chose, on a program where one area's script
+  /// runs several levels on one grid and numbers each from the same square
+  /// (#652): a word of the area record, which the lift's script sets before
+  /// it moves the party and a trapdoor's sets as it drops it. Which areas
+  /// keep a level is the automap's place tables' (`automap_faces.h`). Zero
+  /// on a program with no such area.
+  std::uint16_t area_level;
+
   /// The adventuring screen's own two command bars, as Pascal strings the
   /// program keeps: the overhead view's and the 3D view's. Every other
   /// bar in the game is a copy built on the stack (M5-E2d).
@@ -511,6 +519,7 @@ inline constexpr program_profile pool_of_radiance{
     .area_shown_column = {},
     .area_shown_row = {},
     .area_shown_turn = {},
+    .area_level = {},
 
     .data_area_bar = 0x04B6,
     .data_view_bar = 0x04DF,
@@ -756,6 +765,7 @@ inline constexpr program_profile curse_of_the_azure_bonds{
     .area_shown_column = {},
     .area_shown_row = {},
     .area_shown_turn = {},
+    .area_level = {},
     .data_area_bar = {},
     .data_view_bar = 0x03D8,
     .data_current_member = 0x6520,
@@ -914,6 +924,10 @@ inline constexpr seam_module menu{
 /// on the first two programs; the highlight it keeps is `data_bar_highlight`,
 /// and it draws a lit word as black on a white block (`selection_colour`).
 /// The string drawer takes a background colour, as Curse's does.
+///
+/// **The mine keeps a level** (`area_level`, #652): three of its areas run
+/// several levels each on one grid, and the word is the one the wheel
+/// lift's script sets (`docs/seams.md` §10, the automap).
 inline constexpr program_profile secret_of_the_silver_blades{
     .name = "Secret of the Silver Blades",
     .fingerprint =
@@ -983,6 +997,7 @@ inline constexpr program_profile secret_of_the_silver_blades{
     .area_shown_column = 0x3FA,
     .area_shown_row = 0x3FC,
     .area_shown_turn = 0x3FE,
+    .area_level = 0x2D2,
     .data_area_bar = {},
     .data_view_bar = {},
     .data_current_member = 0x7D38,

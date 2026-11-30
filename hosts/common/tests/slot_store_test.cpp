@@ -334,6 +334,58 @@ TEST(AutomapSidecar, ANumberedPageRidesVersionThree) {
   EXPECT_EQ(automap_state::marker_at(*back, 13, 19), automap_marker::entrance);
 }
 
+TEST(AutomapSidecar, ALevelRidesVersionFour) {
+  // The mine's levels (#652): two pages of the same square on two levels,
+  // and the ruins' page and the town beside them with no level.
+  automap_state before;
+  automap_record& one = before.record_for_numbered(2, 49, 48, 47, 50, 1);
+  automap_record& two = before.record_for_numbered(2, 49, 48, 47, 50, 2);
+  ASSERT_TRUE(before.stand_on_numbered(one, 47, 50, 4, 12, 0));
+  ASSERT_TRUE(before.stand_on_numbered(two, 47, 50, 15, 0, 0));
+  automap_record& ruins = before.record_for_numbered(1, 32, 32, 0, 15);
+  ASSERT_TRUE(before.stand_on_numbered(ruins, 0, 15, 11, 2, 0));
+  before.reveal(before.record_for(1, 16, 16), 3, 3);
+
+  std::array<std::uint8_t, slot_store_automap_capacity> bytes{};
+  const std::size_t size = before.write_sidecar(bytes);
+  ASSERT_EQ(size, before.sidecar_bytes());
+  EXPECT_EQ(bytes[3], 4u);
+  constexpr std::size_t row = 113 + 1 + 256 + 256 + 1;
+  EXPECT_EQ(bytes[6] | (bytes[7] << 8U), static_cast<int>(row));
+  EXPECT_EQ(size, 8u + (4u * row));
+
+  automap_state after;
+  ASSERT_TRUE(after.read_sidecar({bytes.data(), size}));
+  EXPECT_EQ(after.records_used(), 4u);
+  const automap_record* back_one = after.find_numbered(2, 49, 48, 47, 50, 1);
+  const automap_record* back_two = after.find_numbered(2, 49, 48, 47, 50, 2);
+  ASSERT_NE(back_one, nullptr);
+  ASSERT_NE(back_two, nullptr);
+  EXPECT_EQ(automap_state::numbered_stored_x(*back_one, 47, 50), 4u);
+  EXPECT_EQ(automap_state::numbered_stored_x(*back_two, 47, 50), 15u);
+  EXPECT_NE(after.find_numbered(1, 32, 32, 0, 15), nullptr)
+      << "the ruins' page, at level zero";
+  EXPECT_NE(after.find(1, 16, 16), nullptr);
+}
+
+TEST(AutomapSidecar, AStoreWithNoLevelIsStillWrittenAsVersionThree) {
+  // Byte for byte what the build before levels wrote, and a page read from
+  // it is at level zero.
+  automap_state before;
+  automap_record& page = before.record_for_numbered(1, 32, 32, 0, 15);
+  ASSERT_TRUE(before.stand_on_numbered(page, 0, 15, 11, 2, 0));
+  EXPECT_FALSE(before.holds_levels());
+  std::array<std::uint8_t, slot_store_automap_capacity> bytes{};
+  const std::size_t size = before.write_sidecar(bytes);
+  EXPECT_EQ(bytes[3], 3u);
+  EXPECT_EQ(size, 8u + 626u);
+  automap_state after;
+  ASSERT_TRUE(after.read_sidecar({bytes.data(), size}));
+  const automap_record* back = after.find_numbered(1, 32, 32, 0, 15);
+  ASSERT_NE(back, nullptr);
+  EXPECT_EQ(back->level, 0u);
+}
+
 TEST(AutomapSidecar, AVersionTwoFileWithANumberedKindByteHasNoPages) {
   // Only version 3 carries a page's fields, so a version-2 row that says
   // it is one is read as a grid, as any unknown kind is.
@@ -426,13 +478,14 @@ TEST(AutomapSidecar, AnEmptyTableIsAFileAndNotNothing) {
 }
 
 TEST(AutomapSidecar, AFullStoreAtItsWidestFitsTheSlotStoresBuffer) {
-  // #653: every record a numbered page, the widest row the sidecar
-  // writes, and the buffer a host writes it through holds it exactly.
+  // #653: every record a numbered page with a level (#652), the widest row
+  // the sidecar writes, and the buffer a host writes it through holds it
+  // exactly.
   auto before = std::make_unique<automap_state>();
   for (unsigned i = 0; i < automap_state::max_records; ++i) {
     const unsigned x = (i % 16U) * 16U;
     const unsigned y = (i / 16U) * 16U;
-    automap_record& page = before->record_for_numbered(3, 80, 80, x, y);
+    automap_record& page = before->record_for_numbered(2, 49, 48, x, y, 3);
     ASSERT_TRUE(before->stand_on_numbered(page, x, y, i % 16U, 3, 1));
   }
   ASSERT_EQ(before->records_used(), automap_state::max_records);
@@ -444,7 +497,7 @@ TEST(AutomapSidecar, AFullStoreAtItsWidestFitsTheSlotStoresBuffer) {
   ASSERT_TRUE(after->read_sidecar(bytes));
   EXPECT_EQ(after->records_used(), automap_state::max_records);
   const automap_record* last =
-      after->find_numbered(3, 80, 80, 15U * 16U, 15U * 16U);
+      after->find_numbered(2, 49, 48, 15U * 16U, 15U * 16U, 3);
   ASSERT_NE(last, nullptr);
   EXPECT_EQ(automap_state::numbered_stored_x(*last, 15U * 16U, 15U * 16U), 15U);
 }

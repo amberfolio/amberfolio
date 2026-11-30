@@ -289,7 +289,18 @@ struct zone_place {
   const grid* map{};
   std::uint8_t x{};
   std::uint8_t y{};
+  /// The level, in an area that keeps one (`area_keeps_levels`): each of
+  /// its levels is named on its own. Zero elsewhere.
+  std::uint8_t level{};
 };
+
+/// Whether an area's script runs several levels on its one grid and numbers
+/// each from the same square, so that the level the program keeps
+/// (`program_profile::area_level`) is part of a map's identity there (#652,
+/// the mine's areas on Secret of the Silver Blades).
+[[nodiscard]] bool area_keeps_levels(const place_tables& places,
+                                     std::uint8_t disk,
+                                     std::uint8_t area) noexcept;
 
 /// `geo` is the loaded geometry block, which names the few sub-maps that
 /// are a place of their own; pass zero where there is none (the overland).

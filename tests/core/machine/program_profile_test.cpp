@@ -87,6 +87,12 @@ TEST(ProgramProfile, SecretsIsThePartItsSeamsAndItsReadsUse) {
   EXPECT_EQ(secret.area_shown_turn, secret.area_shown_column + 4U);
   EXPECT_EQ(pool_of_radiance.area_shown_column, 0U);
   EXPECT_EQ(curse_of_the_azure_bonds.area_shown_column, 0U);
+  // And the level the mine's lift chose (#652), a word of the same record
+  // below them; neither of the first two programs has a level.
+  EXPECT_NE(secret.area_level, 0U);
+  EXPECT_LT(secret.area_level, secret.area_shown_column);
+  EXPECT_EQ(pool_of_radiance.area_level, 0U);
+  EXPECT_EQ(curse_of_the_azure_bonds.area_level, 0U);
   // The hero keys' (seam_hero_keys.cpp, #609): the menu-bar routine's
   // module and its read call, the pushback slot, the roster drawer's
   // module and the party menu's picker's.

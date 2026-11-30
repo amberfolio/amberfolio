@@ -1514,6 +1514,8 @@ constexpr std::uint16_t shown_none = 0xFF;
 /// And the quarter turns from the stored grid to the script's numbering,
 /// which the line adds twice to the facing byte while the 3D word is set.
 constexpr std::uint16_t area_shown_turn = 0x3FE;
+/// And the level the mine's wheel lift chose (#652).
+constexpr std::uint16_t area_level = 0x2D2;
 
 constexpr std::uint16_t data_slot_records = 0x8571;
 constexpr std::uint16_t data_slot_squares = 0x7EDF;
@@ -1781,7 +1783,8 @@ TEST(SceneOnSecret, EachDisksMapsAreNamedByTheDiskAndTheArea) {
   for (const auto& [disk, area, geo, name] :
        {std::tuple{1, 34, 34, "BLACK CIRCLE HQ"},
         std::tuple{2, 49, 48, "MINE LEVELS 1-4"},
-        std::tuple{2, 51, 49, "MINES"}, std::tuple{2, 52, 50, "TEMPLE OF TYR"},
+        std::tuple{2, 51, 49, "MINE TEMPLE LEVEL"},
+        std::tuple{2, 52, 50, "TEMPLE OF TYR"},
         std::tuple{2, 64, 64, "DUNGEON LEVELS 10-7"},
         std::tuple{2, 68, 68, "DRIDER BASE"},
         std::tuple{3, 80, 80, "WESTERN CREVASSES"},
@@ -1805,6 +1808,65 @@ TEST(SceneOnSecret, TheWheelLiftIsNamedByItsNumber) {
   const scene s = r.read();
   ASSERT_EQ(r.last, scene_trouble::none);
   EXPECT_EQ(std::string_view(s.zone.data(), s.zone_length), "AREA 48");
+}
+
+TEST(SceneOnSecret, EachOfTheMinesLevelsIsNamedByTheLevelTheLiftChose) {
+  // #652: areas 49 to 51 run several levels each, and the level is a word of
+  // the area record. Level 0 is the temple level, in area 51.
+  const secret_rig r;
+  for (const auto& [area, geo, level, name] :
+       {std::tuple{49, 48, 1, "MINE LEVEL 1"},
+        std::tuple{49, 48, 4, "MINE LEVEL 4"},
+        std::tuple{50, 48, 5, "MINE LEVEL 5"},
+        std::tuple{51, 49, 0, "MINE TEMPLE LEVEL"},
+        std::tuple{51, 49, 9, "MINE LEVEL 9"},
+        std::tuple{51, 49, 10, "MINE LEVEL B"},
+        std::tuple{49, 48, 7, "MINE LEVELS 1-4"}}) {
+    r.grid(3, 3, north, static_cast<std::uint8_t>(area),
+           static_cast<std::uint8_t>(geo));
+    r.sdata(secret::data_disk, 2);
+    r.record_word(secret::area_level, static_cast<std::uint16_t>(level));
+    const scene s = r.read();
+    ASSERT_EQ(r.last, scene_trouble::none) << name;
+    EXPECT_EQ(std::string_view(s.zone.data(), s.zone_length), name);
+  }
+
+  // Elsewhere the word names nothing: the ruins are the ruins.
+  r.grid(11, 2, east, 32, 32);
+  r.record_word(secret::area_level, 255);
+  const scene ruins = r.read();
+  EXPECT_EQ(std::string_view(ruins.zone.data(), ruins.zone_length), "RUINS");
+}
+
+void numbered(const secret_rig& r, std::uint16_t x, std::uint16_t y,
+              std::uint16_t turns);
+
+TEST(SceneOnSecret, TheMapOnAMineLevelIsThatLevelsPage) {
+  // Levels 1 and 2 both number from the lift's 50,50 and deal the one grid
+  // out differently: driven, the line's 47,50 is stored 4,12 on level 1 and
+  // stored 15,0 on level 2 (#652).
+  const secret_rig r;
+  r.grid(15, 0, west, 49, 48);
+  r.sdata(secret::data_disk, 2);
+  numbered(r, 47, 50, 0);
+  r.record_word(secret::area_level, 2);
+  ASSERT_EQ(r.box->seams().enable("automap"), seam_reason::none);
+  automap_state& kept = r.box->automap();
+  automap_record& one = kept.record_for_numbered(2, 49, 48, 47, 50, 1);
+  kept.stand_on_numbered(one, 47, 50, 4, 12, 0);
+  kept.stand_on_numbered(one, 46, 50, 3, 12, 0);
+  automap_record& two = kept.record_for_numbered(2, 49, 48, 47, 50, 2);
+  kept.stand_on_numbered(two, 47, 50, 15, 0, 0);
+
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(std::string_view(s.zone.data(), s.zone_length), "MINE LEVEL 2");
+  ASSERT_EQ(s.map_count, 1U) << "level 2's page, not level 1's";
+  EXPECT_EQ(s.map[0].x, 47);
+  EXPECT_EQ(s.map[0].y, 50);
+
+  r.record_word(secret::area_level, 1);
+  EXPECT_EQ(r.read().map_count, 2U) << "and level 1's on level 1";
 }
 
 TEST(SceneOnSecret, TheTitlesInTheAdventuringModeAreNoScene) {

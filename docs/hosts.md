@@ -396,8 +396,10 @@ still replace the last one's.
 
 **How big `AFMAP<L>.DAT` gets.** Eight bytes of header and a row per map
 the party has stood on, 113 bytes (version 2) or, while the store holds
-a page of a script's numbering, 626 (version 3); the store holds 256
-maps (`docs/seams.md` §10, #653), so the file is at most 160,264 bytes.
+a page of a script's numbering, 626 (version 3), or, while it holds a
+record of a level of the mine's (#652), 627 (version 4); the store holds
+256 maps (`docs/seams.md` §10, #653), so the file is at most 160,520
+bytes.
 Both hosts write and read it through one buffer of that size in the
 shared slot store; the page keeps it as it keeps every file of the
 playthrough's, through `af_machine_vfs_get` into IndexedDB's `play` store (§5), with no size of

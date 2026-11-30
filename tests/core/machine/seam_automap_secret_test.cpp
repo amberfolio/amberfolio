@@ -81,6 +81,8 @@ constexpr std::uint16_t record_shown_column = 0x3FA;
 constexpr std::uint16_t record_shown_row = 0x3FC;
 constexpr std::uint16_t record_shown_turn = 0x3FE;
 constexpr std::uint16_t record_3d = 0x1CC;
+/// The level the mine's wheel lift chose (#652).
+constexpr std::uint16_t record_level = 0x2D2;
 constexpr std::uint16_t data_disk_number = 0x7420;
 constexpr std::uint16_t data_area_id = 0xA4C2;
 constexpr std::uint16_t data_party_x = 0x89D7;
@@ -540,6 +542,118 @@ TEST(SeamAutomapOnSecret, APieceTheScriptTurnsIsDrawnTurned) {
   constexpr unsigned y0 = 3 * automap_cell_pixels;
   // The arrow's second row is three wide pointing north, one pointing south.
   EXPECT_EQ(r.pixel(x0 + 2, y0 + 2), 15U) << "an arrow pointing north";
+}
+
+// --- The mine's levels (#652) -------------------------------------------------
+
+/// A level of the mine as its script has it: disk 2, area 49 on block 48,
+/// the level word `level`, the party on stored square (`sx`, `sy`) facing
+/// `facing`, and the line printing (`x`, `y`).
+void in_the_mine(const secret_rig& r, std::uint16_t level, std::uint8_t sx,
+                 std::uint8_t sy, std::uint8_t facing, std::uint16_t x,
+                 std::uint16_t y) {
+  const std::uint16_t ds = secret_rig::dgroup();
+  r.put_byte(ds, data_disk_number, 2);
+  r.put_byte(ds, data_area_id, 49);
+  r.put_word(record_segment, record_geometry_block, 48);
+  r.put_word(record_segment, record_level, level);
+  r.put_word(record_segment, record_shown_column, x);
+  r.put_word(record_segment, record_shown_row, y);
+  r.put_word(record_segment, record_shown_turn, 0);
+  r.put_word(record_segment, record_3d, 1);
+  r.put_byte(ds, data_party_x, sx);
+  r.put_byte(ds, data_party_y, sy);
+  r.put_byte(ds, data_party_facing, facing);
+}
+
+TEST(SeamAutomapOnSecret, EachLevelOfTheMineHasItsOwnPages) {
+  // As driven: levels 1 and 2 both arrive at the lift's 50,50 on stored
+  // 3,3, and the line's 47,50 is stored 4,12 on level 1 and 15,0 on level 2.
+  const secret_rig r;
+  r.enable();
+  r.adventuring();
+  in_the_mine(r, 1, 3, 3, 6, 50, 50);
+  r.put_up_the_bar(adventure_segment, move_bar_return);
+  r.poll(6);
+  in_the_mine(r, 1, 4, 12, 6, 47, 50);
+  r.poll(4);
+  in_the_mine(r, 1, 3, 12, 6, 46, 50);
+  r.poll(4);
+
+  // The lift: somebody else's bar, then level 2 at 50,50 and its bar.
+  r.put_up_the_bar(0x2000, 0x0100);
+  in_the_mine(r, 2, 3, 3, 2, 50, 50);
+  r.poll(6);
+  r.put_up_the_bar(adventure_segment, move_bar_return);
+  r.poll(4);
+  in_the_mine(r, 2, 15, 0, 6, 47, 50);
+  r.poll(4);
+
+  const automap_record* one = r.map_state().find_numbered(2, 49, 48, 47, 50, 1);
+  const automap_record* two = r.map_state().find_numbered(2, 49, 48, 47, 50, 2);
+  ASSERT_NE(one, nullptr);
+  ASSERT_NE(two, nullptr);
+  ASSERT_NE(one, two);
+  EXPECT_EQ(one->level, 1U);
+  EXPECT_EQ(two->level, 2U);
+  EXPECT_EQ(automap_state::numbered_stored_x(*one, 47, 50), 4U)
+      << "level 1's square is still drawn from level 1's stored square";
+  EXPECT_EQ(automap_state::numbered_stored_y(*one, 47, 50), 12U);
+  EXPECT_EQ(automap_state::numbered_stored_x(*two, 47, 50), 15U);
+  EXPECT_EQ(automap_state::numbered_stored_y(*two, 47, 50), 0U);
+  EXPECT_TRUE(automap_state::seen(*one, 46, 50));
+  EXPECT_FALSE(automap_state::seen(*two, 46, 50))
+      << "level 2 has not been to its 46,50";
+  EXPECT_EQ(r.map_state().find_numbered(2, 49, 48, 47, 50), nullptr)
+      << "no page without a level";
+}
+
+TEST(SeamAutomapOnSecret, ATrapdoorsDropToTheNextLevelIsAMapChange) {
+  // Level 2's trapdoor drops the party to level 3 with the area the same:
+  // the square is the one it fell from until the level's bar comes up.
+  const secret_rig r;
+  r.enable();
+  r.adventuring();
+  in_the_mine(r, 2, 1, 3, 6, 48, 50);
+  r.put_up_the_bar(adventure_segment, move_bar_return);
+  r.poll(6);
+  ASSERT_NE(r.map_state().find_numbered(2, 49, 48, 48, 50, 2), nullptr);
+
+  r.put_up_the_bar(0x2000, 0x0100);  // the trapdoor's question
+  in_the_mine(r, 3, 1, 3, 6, 48, 50);
+  r.poll(6);
+  EXPECT_EQ(r.map_state().find_numbered(2, 49, 48, 48, 50, 3), nullptr)
+      << "not believed on level 3 before its bar";
+
+  in_the_mine(r, 3, 7, 7, 4, 52, 54);
+  r.put_up_the_bar(adventure_segment, move_bar_return);
+  r.poll(6);
+  const automap_record* two = r.map_state().find_numbered(2, 49, 48, 48, 50, 2);
+  ASSERT_NE(two, nullptr);
+  EXPECT_EQ(automap_state::marker_at(*two, 48, 50), automap_marker::exit)
+      << "where level 2 was left";
+  const automap_record* three =
+      r.map_state().find_numbered(2, 49, 48, 52, 54, 3);
+  ASSERT_NE(three, nullptr);
+  EXPECT_EQ(automap_state::marker_at(*three, 52, 54), automap_marker::entrance);
+  EXPECT_FALSE(automap_state::seen(*three, 48, 50))
+      << "nothing of level 3 at the square level 2 was left from";
+}
+
+TEST(SeamAutomapOnSecret, AnAreaThatKeepsNoLevelIgnoresTheWord) {
+  // The word is the lift's script's; in the ruins it holds whatever the lift
+  // left there, and the ruins' pages have no level.
+  const secret_rig r;
+  r.enable();
+  r.adventuring();
+  in_the_ruins(r, 11, 2, 2, 0, 15, 0);
+  r.put_word(record_segment, record_level, 255);
+  r.put_up_the_bar(adventure_segment, move_bar_return);
+  r.poll(6);
+  const automap_record* page = r.map_state().find_numbered(1, 32, 32, 0, 15);
+  ASSERT_NE(page, nullptr);
+  EXPECT_EQ(page->level, 0U);
+  EXPECT_FALSE(r.map_state().holds_levels());
 }
 
 TEST(SeamAutomapOnSecret, TheFloorIsDarkGreyWhereTheGroundByteIsNotSet) {
