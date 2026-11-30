@@ -148,6 +148,20 @@ inline constexpr std::uint16_t aim_range_shown = 2;
 /// fresh enable starts it at zero, as it does every word.
 inline constexpr unsigned hero_keys_numbered_scratch = 10;
 
+/// The seam's own word in which the pieces say what they hold that only a
+/// point of theirs can give back (`seam_context::hold_for_points`, #665),
+/// one bit a piece: `menu-cursor` its cursor's row on the main menu,
+/// `hero-keys` the numbered roster on Secret of the Silver Blades' party
+/// menu. Switched off while any bit is set, the seam stays on, stopping,
+/// until the pieces holding have given back and cleared theirs.
+inline constexpr unsigned modern_controls_held_scratch = 11;
+inline constexpr std::uint16_t held_by_menu_cursor = 1;
+inline constexpr std::uint16_t held_by_hero_keys = 2;
+
+/// Set or clear one piece's bit in that word and tell the engine whether
+/// the seam holds anything now (seam_modern_controls.cpp).
+void hold_for_piece(seam_context& ctx, std::uint16_t piece, bool holding);
+
 /// The up and down arrows in the pick-lists, and the selected party member
 /// at the bars where Home and End step it (seam_list_arrows.cpp, #423).
 [[nodiscard]] std::span<const seam_point> list_arrows_points() noexcept;

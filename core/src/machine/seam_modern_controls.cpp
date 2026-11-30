@@ -62,7 +62,14 @@
 //     Switched off with a selection block on the screen, the seam's stop
 //     takes back the margin `select-yellow` painted beside it, which the
 //     program never draws over (#655); the block's own cells are the
-//     program's, and go at its next draw of them.
+//     program's, and go at its next draw of them. Two things the program
+//     never draws over by itself, the main menu's cursor row and Secret of
+//     the Silver Blades' numbered party list, only the program's own
+//     routines can put back, so while either is up the pieces that drew it
+//     hold the switch-off for their own points (`hold_for_piece`, a bit
+//     each in the seam's word 11): the seam stays on, stopping, and its
+//     next key at that screen has the program draw it again before the
+//     key is read (#665). While stopping no piece starts anything new.
 //
 // The one thing a merged seam cannot be is *idle*: three of the pieces draw
 // as soon as what they draw is on the screen (the menu's cursor, the
@@ -159,6 +166,16 @@ void switched_off(machine& box, seam_context& /*ctx*/) {
 }
 
 }  // namespace
+
+void hold_for_piece(seam_context& ctx, std::uint16_t piece, bool holding) {
+  const std::uint16_t was = ctx.scratch(modern_controls_held_scratch);
+  const auto now =
+      static_cast<std::uint16_t>(holding ? (was | piece) : (was & ~piece));
+  if (now != was) {
+    ctx.set_scratch(modern_controls_held_scratch, now);
+  }
+  ctx.hold_for_points(now != 0);
+}
 
 const seam_definition& modern_controls_seam() noexcept {
   // Built on first use, as `all_seams()` is: the pieces' arrays are

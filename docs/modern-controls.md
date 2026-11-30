@@ -65,6 +65,26 @@ summed over the pieces.
   highlight and for its cursor row (`docs/seams.md` §10 on the journal).
 - **Off is the plain machine, on is all eight.** There is no setting between,
   so no piece's handlers run with another's off.
+- **Switched off, it is off once what it drew is the program's again**
+  (#665). Two things the seam draws the program never draws over by
+  itself: the main menu's cursor row on the first two programs, which the
+  program draws again only with the whole menu, and the numbered party
+  list at Secret of the Silver Blades' party menu, whose picker draws one
+  row again over it without clearing it. While either is on the screen
+  the seam holds its switch-off for its own points
+  (`seam_context::hold_for_points`, `docs/seams.md` §3b): the piece that
+  drew it sets its bit in the seam's word 11
+  (`modern_controls_held_scratch`; the menu cursor `1`, the hero keys `2`)
+  and the engine is told whether any bit is set. A switch-off then leaves
+  the seam on, stopping, until the next key at that screen's read: there
+  the row or the list is drawn again as the program draws it, by the
+  program's own routines, before the key is read; the switch-off is
+  finished after that batch, and the key is the program's. **While
+  stopping nothing new starts**: no key is taken, no cursor or number is
+  drawn, and the selection block draws nothing as a block, so whatever the
+  program draws meanwhile is drawn as it is with the seam off. With
+  neither on the screen a switch-off is at once, as before. The two
+  sections below have each, and what was driven.
 - **A seam is armed while any module its points name is resident** (`docs/seams.md` §4),
   and this one has points in the resident image, so with the seam on the
   panel reads `on armed` from the first step. A piece whose overlay (25, 16,
@@ -72,7 +92,9 @@ summed over the pieces.
   others did meanwhile.
 
 **State**: the move mode's few words (its section); the menu cursor is held
-in an enable byte the program owns while it is drawn. **Host services**: none. **Keys**: each
+in an enable byte the program owns while it is drawn; word 11, what the
+pieces hold for their own points (above), configuration that an enable
+starts at zero. **Host services**: none. **Keys**: each
 piece's, in its section, and on the key card as rows naming `modern-controls`
 (`hosts/common/src/key_card.cpp`).
 
@@ -420,12 +442,37 @@ roster drawer is the first two games' routine, and the party menu's list
   CHARACTER`, then `Down` and `Up`, the two rows the picker drew again are
   the program's; `Return` into Modify and `E` out of it, and the list is
   numbered, and the picker's `Down` after that draws a numbered row over a
-  numbered list. **Switched off** with the numbered list up, the picker's
-  next step still lays the program's unnumbered row over a numbered one
-  (`GUY DE VALOIS S`, `PAINENE`, `66`) until the next whole draw. Putting
-  the list back at the switch-off would mean drawing the roster, which a
-  stop, at no known instruction, cannot ask the program to do; that is not
-  done.
+  numbered list. **Switched off** with the numbered list up (#665), the
+  seam is not off until the list is the program's again: putting it back
+  means drawing the roster, which a stop, at no known instruction, cannot
+  ask the program to do, so the piece holds the switch-off for its own
+  points (the seam's word 11, bit `2`) from the heading's point of a
+  numbered whole draw until the roster is drawn whole beside the
+  viewport. Switched off while it holds, the seam stays on, stopping, and
+  the rows the picker draws again meanwhile keep the numbered layout of
+  the list under them. The picker's next key reaches the key point first:
+  the program's roster drawer (its stub entry `0x0151:0x002A`) is called
+  with the member selected now, and with the seam's word 10 cleared its
+  points leave the heading and every row as the program draws them, each
+  row cleared first; then the switch-off is finished and the key is the
+  program's, whose step draws its two rows over an unnumbered list. A
+  whole draw the program makes itself while the seam is stopping (back
+  from a sheet) is the same give-back, and finishes the switch-off at its
+  heading. At the party menu's own list the seam stays stopping until one
+  of the two, since its key is not the picker's and the roster may be
+  under another screen there. Driven, `secret-slots`, `Return@600
+  Return@900 Down@1500 Down@1560 Return@1620 A@2100 Down@2400 Return@2500
+  Down@2800 Up@2950`, the seam on from the start, against the same keys
+  with it never on: off at 2,700 at `PICK CHARACTER`, every still from
+  2,850 (after the `Down`) is the never-on run's, pixel for pixel; off at
+  2,300 at the party menu's list, the same from 2,850, with the
+  list stepped and `PICK CHARACTER` opened while stopping. Leg 1 to the
+  adventuring bar, off at 8,000: nothing is held there, and the stills are
+  those of the same run on a build without the hold. Unit:
+  `SeamModernControlsOnSecret.SwitchedOffWithTheNumberedRosterUp*`,
+  `SeamModernControlsOnSecret.OnItsWayOff*`,
+  `SeamModernControlsOnSecret.TheRosterBesideTheViewportLetsTheListGo`,
+  `SeamModernControlsOnSecret.AnotherCallersKeyWhileStoppingDrawsNothing`.
 - **What the piece takes from the program here**: at `PICK CHARACTER`
   only, the number row's `2` and `8` (the member after and before), `4`
   and `6` (the bar's `SELECT` and `EXIT`) and `1`, `3`, `5`, `7` (the first
@@ -1404,9 +1451,51 @@ reached and both ends wrapped, and Return on `BEGIN ADVENTURING` begins.
 **Not driven**: the menu at a training hall, which nothing from the
 shipped slots reaches; it is the same call, so the same point.
 
-**State**: none of the seam's own; the cursor is held in the enable byte of
-Drop or Load while it is drawn (above). **Host services**: none. **Keys**:
-Up, Down and Return at the main menu.
+**Switched off with the cursor up** (#665). The program draws the
+cursor's row again only with the whole menu, so the piece holds the
+switch-off for its own points (the seam's word 11, bit `1`) from the
+moment the cursor is drawn, at the loop's call or by a move, until a
+command is taken: a letter the bar holds, or Return on the cursor (the
+menu is drawn anew or another screen comes up), or a key read for another
+caller. Home, End, a keypad digit, a letter the bar does not hold and
+every other key leave the menu as it is and the hold with it. Switched off
+while it holds, the seam stays on, stopping, and the next key at the menu
+reaches the key point first: the cursor's row is drawn by the program's
+string routine in the menu's two colours (the key in `0x0F` at column 2,
+the rest in `0x0A` from column 3, unmarked), its enable byte goes back to
+one, which is what the menu's draw writes, and the piece lets go; the key
+is then the program's (a Down is dropped, a Return too). The loop's call,
+reached while stopping, draws no cursor and gives back one still up. With
+the numbered list on the main menu, the hero keys draw it again at the
+same key (their section). Driven (Release, SDL dummy drivers,
+`--wall none --speed 386`, the seam switched off between frames as the
+panel does it, `--pull off:` from a host patch that is not committed),
+each run against the same keys with the seam never on:
+
+- Curse of the Azure Bonds, `curse-slots`, `P@2500 A@2650 Return@2800
+  L@2950 A@3100`, the seam on at 3,300, `End@3400`, off at 3,500,
+  `Down@3600 End@3800`: until the `Down` the screen is as the seam left
+  it, and every still from 3,650 is the never-on run's, pixel for pixel,
+  the party list included.
+- Pool of Radiance, `por-slots`, `--code-wheel-answered`, `A@7550 A@7800
+  E@8050` (one member added), the seam on from the start, `End@8400`, off
+  at 8,550, `Down@8700 End@9000`: every still from 8,750 is the never-on
+  run's. With no party, off at 7,800 and `Down@7900`: every still from
+  7,950.
+- Slot A loaded and the party in the street, off at 9,000, `Left` and
+  `Right` after: nothing is held there, and the stills are those of the
+  same run on a build without the hold, the margin gone at once.
+
+Unit: `SeamMenuCursor.SwitchedOff*`, `SeamMenuCursor.OnItsWayOff*`,
+`SeamMenuCursor.ACommandTakenLetsTheRowGo`,
+`SeamMenuCursor.AKeyThatLeavesTheMenuAsItIsKeepsHoldingIt`,
+`SeamMenuCursor.AnotherCallersKeyLetsTheRowGo`,
+`SeamMenuCursor.SwitchedOnAgainBeforeTheKeyItCarriesOn`.
+
+**State**: the cursor is held in the enable byte of Drop or Load while it
+is drawn (above); bit `1` of the seam's word 11 says the cursor's row is
+held for the piece's points. **Host services**: none. **Keys**: Up, Down
+and Return at the main menu.
 
 **Fidelity**: the cursor is seen as soon as the menu is drawn, so there is
 no on-and-untriggered run that is the run with the seam off (`docs/seams.md` §8.5), and the
@@ -1505,6 +1594,18 @@ same loop serves. Its Up and Down are the menu cursor's.
   heading included. Curse of the Azure Bonds, slot A, the same. Secret of
   the Silver Blades draws one row again, and is the case this is for
   (above).
+- **Switched off at the main menu** (#665). The numbered list is only ever
+  the main menu's here, and the menu cursor holds the switch-off while the
+  menu is up (its section). At the key that gives the cursor's row back,
+  the key point here, reached again after that batch with the seam still
+  stopping, has the program's roster drawer draw the list again from the
+  member selected now, with word 10 cleared first, so it is drawn as the
+  program draws it, and then the switch-off is finished. While stopping a
+  digit is not taken, and a whole draw the program makes is its own
+  (the heading's point clears word 10). Driven on both programs with the
+  menu cursor's runs: after the first key the party list is the never-on
+  run's too. Unit:
+  `SeamMenuCursor.OnItsWayOffTheNumberedPartyListIsDrawnAgainToo`.
 - **Where the numbers are drawn**: the main menu's party list, driven with
   six members added. Every other party list is the program's.
 - **Why a point at the name's call and not the program's draw routines.**
@@ -1527,7 +1628,9 @@ same loop serves. Its Up and Down are the menu cursor's.
 **State**: the two display points keep their one value in the drawer's
 own frame and put it back, and the key point decides from the machine; the
 seam's own word 10 says the list has been drawn whole since the seam came
-on, configuration that an enable starts at zero.
+on, and on Secret of the Silver Blades bit `2` of word 11 that the
+numbered list is held for the piece's points (#665), configuration that
+an enable starts at zero.
 **Host services**: none. **Keys**: the number row's `1` to `8` at the main
 menu.
 
@@ -1798,19 +1901,24 @@ key and a selection, as the yellow did, by shape rather than colour.
   **The main menu's cursor row** (`menu-cursor`, Pool of Radiance and
   Curse of the Azure Bonds) is the one block the program did not ask for:
   the seam drew it through the program's string routine, and the program
-  draws that row again only when it draws the menu anew, so it stays until
-  then. Driven, the seam switched off between frames as the panel does it,
+  draws that row again only when it draws the menu anew, so the seam's
+  switch-off waits for its next key at the menu, which draws the row as
+  the menu does (#665, the menu cursor's section); the stop runs when that
+  switch-off is finished. **While the seam is stopping** (#665) the points
+  that choose a colour leave it the program's and the stores invert
+  nothing, so nothing drawn then is a block, the give-backs' draws
+  included; the three that settle the margin go on, a cell drawn plain
+  taking back the margin beside it. Driven, the seam switched off between
+  frames as the panel does it,
   and each run read against the same keys with the seam never on: on
   Secret of the Silver Blades, leg 1 with `Right@7800 Left@7900`, off at
   frame 8,000 with `MOVE` lit, then `Down Up`, `M` and the archway's walk
   to the Well of Knowledge, every still from 8,100 (the bar's next draw)
   to 10,650 is the seam-off run's; on Pool of Radiance, slot A of the
   shipped slots loaded, off at 8,400 and `End` at 8,600, every still from
-  8,650; on Curse of the Azure Bonds, slot A loaded, on at 3,300, `End`,
-  off at 3,500, `End` and `B`, the margin gone from 3,550 and the menu's
-  cursor row the only difference until `B` draws the screen anew. Without
-  the stop the bar's top margin (one white row, `y` 191) and the roster
-  block's top row and right column stayed to the end of each run.
+  8,650. Without the stop the bar's top margin (one white row, `y` 191)
+  and the roster block's top row and right column stayed to the end of
+  each run.
 - **Who else asks.** The `menu-cursor` piece draws a row of its own in the
   selection's colour, with a white key. The journal's Notes list draws a cursor row of
   its own and its reader's bars a highlight, both in the program's bright
@@ -1874,7 +1982,9 @@ yellow (`bar-yn-keys`), the arena master's notice and question
 (`bar-script-keys`) and the menu's cursor row (`menu-down-cursor`). Unit: `SeamSelectYellow.*` (the bar's words on made-up bars, one
 shaped like the icon editor's, with the junk high halves a real push has,
 and each store's frames laid out for every call it recognises and some it
-must not; `SeamSelectYellow.SwitchedO*` the stop, #655); stand-ins:
+must not; `SeamSelectYellow.SwitchedO*` the stop, #655;
+`SeamModernControlsOnSecret.OnItsWayOffNothingIsDrawnAsABlock`, #665);
+stand-ins:
 `select_yellow_probe_off`, `select_yellow_probe_on`.
 **Driven** (Release, SDL dummy drivers, seam off and on, stills read): the
 adventuring bar and party list, the camp bar, the quit question, the
