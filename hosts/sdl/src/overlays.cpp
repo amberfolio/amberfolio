@@ -343,10 +343,10 @@ bool overlays::take_key(const SDL_Event& event) {
   const bool down = event.type == SDL_EVENT_KEY_DOWN;
   // While the on-screen keyboard is up it owns the four arrows
   // and Return: they move its focus and commit the key under it,
-  // which is the path a gamepad will drive in M8 (#210) and is
-  // proven here with the only four-way control a desktop has. A
-  // person with a keyboard in front of them steps the overlay off
-  // and gets them back; a person without one never had them.
+  // which is how a controller mapped to those keys reaches it too
+  // (#372). A person with a keyboard in front of them steps the
+  // overlay off and gets them back; a person without one never had
+  // them.
   //
   // The break of a key it took the make of is taken too, and the
   // break of one it did not is not: stepping the overlay on

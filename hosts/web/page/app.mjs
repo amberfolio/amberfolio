@@ -120,6 +120,7 @@ import {
   applyStoredSeams,
   applyStoredSeamSettings,
   panelRows,
+  rowsAsLeft,
   seamSettingsToStore,
   seamsToStore,
   settingEntry,
@@ -2019,6 +2020,9 @@ function renderSeams(
   const cells = new Map();
   const buttons = new Map();
   const numbers = new Map();
+  /// The seams switched off here that core still has on, stopping
+  /// (`rowsAsLeft()`): their boxes stay as the player left them.
+  const leftOff = new Set();
 
   /// Everything about a row that can change while the machine runs.
   const writeRow = (row) => {
@@ -2190,16 +2194,18 @@ function renderSeams(
       // Every row, not this one: a sibling in its group may have gone off.
       // This one's box stays as the player left it. A seam switched off
       // with something of its own on the screen is on in core until a
-      // point of its own has put the screen back (#657), a frame at most
-      // at the party's bar; a box re-ticked from that would then stay
-      // ticked until the next refresh, half a second after core said off.
-      for (const seam of panelRows(machine)) {
-        writeRow(seam.id === row.id ? { ...seam, on: wanted } : seam);
-      }
+      // point of its own has put the screen back (#657, #665), which is
+      // its next key at that screen and may be a long time coming; a box
+      // drawn from core's row would come back ticked at the next refresh.
+      if (wanted) leftOff.delete(row.id);
+      else leftOff.add(row.id);
+      const left = rowsAsLeft(panelRows(machine), leftOff);
+      for (const seam of left) writeRow(seam);
       // And a toggle **in the panel** is a player choosing, which is the
       // only gesture on this page that is. `persist.mjs`'s `seams` key,
-      // with this row as the player left it.
-      void remember(seamsToStore(panelRows(machine), { id: row.id, on: wanted }));
+      // with every row as the player left it: this one, and one switched
+      // off before it that is still stopping.
+      void remember(seamsToStore(left));
     });
 
     body.append(line, readingRow);
@@ -2209,7 +2215,7 @@ function renderSeams(
   container.replaceChildren(table);
 
   return () => {
-    for (const row of panelRows(machine)) writeRow(row);
+    for (const row of rowsAsLeft(panelRows(machine), leftOff)) writeRow(row);
   };
 }
 
@@ -2409,9 +2415,8 @@ function seedWallClock(machine, appendConsole) {
 ///
 /// Returns `{ owns, press, dispose }`: while the keyboard is up it *owns*
 /// the four arrows and Return, which move its focus and commit the key
-/// under it rather than reaching the machine — the path a gamepad will
-/// drive in M8 (#210), proven here with the only four-way control a
-/// browser has today.
+/// under it rather than reaching the machine. A controller reaches it the
+/// same way, as the keys a site maps its pad to (#372).
 function wireScreenKeyboard(machine, postKey) {
   const container = document.getElementById(KEYBOARD_ID);
   const show = document.getElementById(KEYBOARD_SHOW_ID);

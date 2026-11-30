@@ -214,6 +214,29 @@ export function storedSeams(value) {
   return ids;
 }
 
+/// The rows as the player left them: core's, except that a seam they
+/// switched off in the panel reads off from then on, though core has it on
+/// a while longer.
+///
+/// A seam switched off with something of its own on the screen stays on,
+/// stopping, until a point of its own has put the screen back
+/// (docs/seams.md §3b, #657). For the automap that is its next key at the
+/// party's bar; for `modern-controls` it is the next key at a menu (#665),
+/// which can be as long as the player cares to look at the screen. The
+/// ABI's row says on throughout and has no word for stopping, so a box
+/// drawn from it comes back ticked half a second after it was unticked.
+///
+/// `leftOff` is the page's own note of what was switched off here and is
+/// not off in core yet: a `Set` of ids, which this keeps. An id core now
+/// says is off is taken out of it, so the next time that seam is on,
+/// however it came on, its row is core's again.
+export function rowsAsLeft(rows, leftOff) {
+  for (const row of rows) {
+    if (!row.on) leftOff.delete(row.id);
+  }
+  return rows.map((row) => (leftOff.has(row.id) ? { ...row, on: false } : row));
+}
+
 /// The seams that are on right now, as the record to store, or null when
 /// none is.
 ///

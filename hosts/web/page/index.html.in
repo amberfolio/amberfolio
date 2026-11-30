@@ -484,8 +484,8 @@
         they stay down until the next key goes under them. There is no
         key repeat: a finger held on a key is one keystroke.
         While the keyboard is up the arrow keys and Return drive
-        <em>it</em> rather than the machine, which is the path a gamepad
-        will take in M8; close it and they go back to the game.
+        <em>it</em> rather than the machine, and so does a controller
+        that sends them; close it and they go back to the game.
       </p>
     </fieldset>
 

@@ -2003,9 +2003,9 @@ where it starts.
   Left and right step within the row and wrap at its ends; up and down
   change row, wrap top to bottom, and land on the key whose span covers
   the *column* the focus left — so a wide space bar is reached from every
-  key above it, and leaving it again arrives under the finger. Today that
-  control is the arrow keys on both hosts; in M8 it is a gamepad (#210),
-  and this is the path it will drive.
+  key above it, and leaving it again arrives under the finger. That
+  control is the arrow keys on both hosts, and a controller reaches it as
+  the keys a site maps its pad to (#372).
 
 ### What each host does with it
 
@@ -2148,11 +2148,15 @@ off with something of its own on the screen stays on, stopping, until
 its next point has put the screen back (`seams.md` §3b, #657), and
 neither panel remembers it on. The desktop panel reads `status()` at
 every paint, so it shows on until the seam is off, and its write skips a
-row whose `seam_status::stopping` is set. The page leaves the box it
-toggled as the player left it and writes that row as left; its
-half-second refresh shows core's word, which differs from the box only
-while the seam is stopping. Neither disagrees with core for longer than
-the stop takes.
+row whose `seam_status::stopping` is set. The page has no word for
+stopping across the ABI, so it keeps its own note of a box unticked
+there (`rowsAsLeft()` in `page/toggle-panel.mjs`): the box stays as the
+player left it through every refresh, and the row is written as left
+whichever box is toggled meanwhile, until core says the seam is off.
+The row's state is core's word throughout, which differs from the box
+only while the seam is stopping. Neither disagrees with core for longer
+than the stop takes, and with `modern-controls` at a menu that is until
+the next key (#665).
 
 Nothing persisted is machine state. `reset()` still clears seam state,
 the serialization still omits it, and no checkpoint in a recording
