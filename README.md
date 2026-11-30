@@ -10,10 +10,12 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.2.** `v1.2.0` is the current release, the first that plays
-Curse of the Azure Bonds as well: its Steam and GOG copies boot, play and
-save, with the code wheel, the controls, the lettering, the message
-pause, the automap, the journal (both editions) and a fanfare of its own.
+**Status: 1.3.** `v1.3.0` is the current release, the first that plays
+Secret of the Silver Blades as well: its Steam and GOG copies boot, play
+and save, with the controls, the lettering, the message pause, the
+automap, the journal (both editions) and the AdLib card its title tune
+plays on. Curse of the Azure Bonds came with 1.2, with the same and the
+code wheel and a fanfare of its own.
 Pool of Radiance plays end to end on all four targets from a player-supplied copy,
 and the six v1 enhancements work and toggle independently on desktop and
 in the browser: *Answer the code wheel once*, the Encamp Fix, the
