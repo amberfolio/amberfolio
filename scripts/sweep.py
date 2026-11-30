@@ -74,6 +74,25 @@ when the session is recorded, against the same directory the recording
 was made over.  What lands in the tree is a list of names and digests and
 nothing else.
 
+What a failure leaves behind
+----------------------------
+
+A desktop replay that fails keeps what the host said: the command, the
+binary it ran, how the process ended and everything on its two streams,
+in a file of its own under `build/sweep-failures/` (`--evidence DIR`
+moves it), named in the row.  A divergence can be rerun to see it again.
+A host that the system ended cannot always be: one such run verified on
+its next fifteen replays (#654), and all that was left of it was an exit
+status.  So the file is written when it happens and is never written
+over, and a status that is the system's rather than the program's is
+spelled as what it is — an access violation, a signal — beside the
+number.
+
+    python3 scripts/sweep.py --session NAME --targets sdl --repeat 200
+
+replays a session that many times and stops at the first run that does
+not verify, which is how a failure that comes and goes is looked for.
+
 PLAN.md §6 uses "sweep" for the playthrough sweep across all major
 systems with the maintainer's own game copy.  That is #109's, and it will
 be this script pointed at a fuller library than this one; the sessions
@@ -86,9 +105,11 @@ import argparse
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,6 +135,27 @@ DOCUMENT_ENV = "AMBERFOLIO_DOCUMENT"
 
 # What `disk` says when the disk is the player's own and not in the tree.
 EXTERNAL = "external"
+
+# Where a failed desktop replay's evidence is kept unless `--evidence`
+# says otherwise.  Under `build/`, which git ignores: what a host prints
+# may quote what the program printed, and that is the player's.
+EVIDENCE = ROOT / "build" / "sweep-failures"
+
+# The statuses Windows ends a process with that a host has been, or could
+# plausibly be, ended with.  A status this does not name is still said,
+# as its number.
+NTSTATUS = {
+    0x80000003: "breakpoint",
+    0xC0000005: "access violation",
+    0xC0000006: "page could not be read in",
+    0xC000001D: "illegal instruction",
+    0xC0000094: "integer division by zero",
+    0xC00000FD: "stack overflow",
+    0xC0000135: "a library it needs was not found",
+    0xC000013A: "interrupted",
+    0xC0000374: "heap corruption",
+    0xC0000409: "fail-fast (an abort, or a stack buffer overrun)",
+}
 
 
 class Descriptor:
@@ -640,6 +682,75 @@ def find_desktop_host(trees: list[Path]) -> Path | None:
     return max(found, key=lambda c: c.stat().st_mtime)
 
 
+def describe_exit(code: int) -> tuple[str, bool]:
+    """An exit status in words, and whether the system chose it.
+
+    A program's own status is a small number and says what the program
+    meant by it.  The other kind is the system's account of ending a
+    process that did not get to choose: negative for a signal where there
+    are signals, an NTSTATUS with its top bit set on Windows — where
+    `3221225477` is how an access violation reads until somebody converts
+    it to hexadecimal by hand.
+    """
+    if code < 0:
+        try:
+            name = signal.Signals(-code).name
+        except ValueError:
+            name = f"signal {-code}"
+        return f"killed by {name}", True
+    status = code & 0xFFFFFFFF
+    if status >= 0x80000000:
+        name = NTSTATUS.get(status)
+        return (f"{name} (0x{status:08X})" if name
+                else f"status 0x{status:08X}"), True
+    return f"exit {code}", False
+
+
+def keep_evidence(where: Path, session: str, host: Path,
+                  command: list[str], done) -> str:
+    """Write down what a failed replay left, and say where.
+
+    Never over an earlier file: the run worth keeping is the one that
+    will not happen again on request, and the rerun that passes — or
+    fails differently — must not be what replaces it.  Returns the path
+    as the row should give it, or why nothing could be written, which is
+    a line in the table and not a second failure.
+    """
+    text, _ = describe_exit(done.returncode)
+    try:
+        where.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        kept = where / f"{session}.sdl.{stamp}.txt"
+        again = 1
+        while kept.exists():
+            again += 1
+            kept = where / f"{session}.sdl.{stamp}-{again}.txt"
+        about = host.stat()
+        lines = [
+            f"session  {session}",
+            "target   sdl",
+            f"when     {time.strftime('%Y-%m-%d %H:%M:%S')}",
+            f"host     {host}",
+            f"         {about.st_size} bytes, built "
+            + time.strftime("%Y-%m-%d %H:%M:%S",
+                            time.localtime(about.st_mtime))
+            + f", sha256 {digest_of(host)}",
+            "command  " + subprocess.list2cmdline(command),
+            f"ended    {text} (status {done.returncode})",
+            "",
+            "--- stdout",
+            done.stdout.rstrip("\n"),
+            "--- stderr",
+            done.stderr.rstrip("\n"),
+            "",
+        ]
+        with kept.open("w", encoding="utf-8", newline="\n") as out:
+            out.write("\n".join(lines))
+    except OSError as why:
+        return f"nothing kept ({why})"
+    return f"kept {rel(kept)}"
+
+
 def run(command: list[str], env: dict[str, str] | None = None):
     merged = dict(os.environ)
     if env:
@@ -653,7 +764,8 @@ def run(command: list[str], env: dict[str, str] | None = None):
 def sweep_desktop(host: Path, session: Session, disk: Path,
                   store: Path | None,
                   documents: list[Path],
-                  rehash: bool = False) -> tuple[str, str]:
+                  rehash: bool = False,
+                  evidence: Path = EVIDENCE) -> tuple[str, str]:
     """The desktop host replaying the session over a copy of its disk.
 
     A copy, because a program may write to it: a replay is a run of the
@@ -732,10 +844,27 @@ def sweep_desktop(host: Path, session: Session, disk: Path,
             # used to be a traceback, which reads as the sweep being
             # broken rather than the thing it was pointed at.
             return "FAIL", f"the desktop host would not run: {why}"
-    for line in done.stderr.splitlines():
-        if "amberfolio: replay " in line:
-            return ("ok" if done.returncode == 0 else "FAIL"), line.strip()
-    return "FAIL", f"the host said nothing about the replay (exit {done.returncode})"
+    said = next((line.strip() for line in done.stderr.splitlines()
+                 if "amberfolio: replay " in line), None)
+    ending, ended_by_system = describe_exit(done.returncode)
+    if said is not None and done.returncode == 0:
+        return "ok", said
+    if ended_by_system:
+        # Before the replay line, because a host can say it verified and
+        # then die on its way out, and "replay verified" in a FAIL row
+        # would be read as the sweep being wrong. The host's own account
+        # of the fault, where it gave one (hosts/sdl/src/crash_report.h),
+        # is the first thing in the file.
+        detail = f"the host crashed: {ending}"
+        if said is not None:
+            detail += f", after saying: {said}"
+    elif said is not None:
+        detail = said
+    else:
+        detail = f"the host said nothing about the replay ({ending})"
+    return "FAIL", (f"{detail}; "
+                    + keep_evidence(evidence, session.name, host, command,
+                                    done))
 
 
 # The suites that verify a session from inside their own test binary, and
@@ -856,10 +985,23 @@ def main() -> int:
                              " replays with this build's checkpoint hashes;"
                              " what a state_format_version bump asks for"
                              " (docs/replay.md section 7)")
+    parser.add_argument("--repeat", type=int, default=1, metavar="N",
+                        help="replay each session on the desktop host N"
+                             " times, stopping at its first failure; for"
+                             " a failure that comes and goes")
+    parser.add_argument("--evidence", metavar="DIR",
+                        help="where a failed desktop replay's output is"
+                             f" kept (default: {rel(EVIDENCE)})")
     parser.add_argument("--pin", metavar="SESSION",
                         help="rewrite that session's descriptor with the"
                              " names, sizes and digests --game-disk holds")
     args = parser.parse_args()
+    if args.repeat < 1:
+        sys.exit("sweep: --repeat takes a count of one or more")
+    if args.repeat > 1 and args.rehash:
+        sys.exit("sweep: --rehash rewrites a recording once; it does not"
+                 " go with --repeat")
+    evidence = Path(args.evidence) if args.evidence else EVIDENCE
     wanted = {t.strip() for t in args.targets.split(",") if t.strip()}
     game_disks = [Path(p) for p in args.game_disk]
     if not game_disks:
@@ -1008,8 +1150,17 @@ def main() -> int:
             skipped.append(session.name)
             continue
         host_used = host
-        state, detail = sweep_desktop(host, session, disk, store, documents,
-                                      args.rehash)
+        state, detail = "ok", ""
+        for turn in range(1, args.repeat + 1):
+            state, detail = sweep_desktop(host, session, disk, store,
+                                          documents, args.rehash, evidence)
+            if state != "ok":
+                if args.repeat > 1:
+                    detail = f"run {turn} of {args.repeat}: {detail}"
+                break
+        else:
+            if args.repeat > 1:
+                detail = f"{detail}, {args.repeat} times"
         rows.append((session.name, "sdl", state, detail))
         failures += state == "FAIL"
         verified += state == "ok"

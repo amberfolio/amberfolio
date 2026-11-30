@@ -311,6 +311,8 @@ python3 scripts/sweep.py --game-disk DIR ...     # repeatable; each session pick
 python3 scripts/sweep.py --document FILE_OR_DIR  # a gated seam's document; none today
 python3 scripts/sweep.py --journal-store FILE_OR_DIR  # or $AMBERFOLIO_JOURNAL_STORE
 python3 scripts/sweep.py --pin NAME --game-disk DIR   # write a descriptor's file/dir lines from a pristine snapshot
+python3 scripts/sweep.py --session NAME --targets sdl --repeat N   # N replays, stopping at the first that fails
+python3 scripts/sweep.py --evidence DIR          # where a failed desktop replay's output is kept
 ```
 
 Outcomes are `ok`, `FAIL`, and `SKIP` with what was missing. A sweep
@@ -318,6 +320,16 @@ that verified nothing exits non-zero; `scripts/test-sweep.sh` asserts
 that. The disk handed to a game session must be a **pristine snapshot**
 (the sweep copies it before each run); a file the pin does not name is
 "not that disk" as much as a missing one.
+
+A desktop replay that fails leaves a file under `build/sweep-failures/`
+(or `--evidence`), named in its row and never written over: the command,
+the host binary's size, date and SHA-256, how the process ended, and
+both of its streams. A host the system ended is a row that says
+`the host crashed` with the status in words (`access violation
+(0xC0000005)`, `killed by SIGSEGV`), and on Windows the host's own
+account of the fault is in the file (`docs/hosts.md` §2, "What the host
+says when it crashes"). `--repeat` is for the failure that does not
+happen twice in a row.
 
 On the wasm module:
 
