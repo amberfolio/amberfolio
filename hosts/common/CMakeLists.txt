@@ -278,5 +278,6 @@ if(AMBERFOLIO_BUILD_TESTS)
 
   gtest_discover_tests(amberfolio-host-services-tests
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 60
     PROPERTIES LABELS unit)
 endif()
