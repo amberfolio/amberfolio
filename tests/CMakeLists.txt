@@ -153,8 +153,14 @@ target_link_libraries(amberfolio-core-tests PRIVATE
 # hundred seconds is two and a half times the worst measured run, which is
 # headroom against a loaded runner and still short enough that a genuinely
 # hung case is killed rather than waited out.
+# Listing a binary's tests is given a minute, here and at the three other
+# calls. The default is five seconds, and a runner that takes longer than
+# that to start a debug binary of this size for the first time fails the
+# whole suite before a test has run: one Windows run of a docs-only change
+# did.
 gtest_discover_tests(amberfolio-core-tests
   DISCOVERY_MODE PRE_TEST
+  DISCOVERY_TIMEOUT 60
   PROPERTIES
     LABELS unit
     TIMEOUT 300)
@@ -284,6 +290,7 @@ if(AMBERFOLIO_BUILD_CONFORMANCE)
   # quoting anywhere, and cannot come apart.
   gtest_discover_tests(amberfolio-conformance-tests
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 60
     PROPERTIES
       LABELS conformance
       TIMEOUT 900
