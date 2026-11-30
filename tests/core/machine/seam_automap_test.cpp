@@ -763,6 +763,38 @@ TEST(AutomapState, ANumberedMapsMarksGoOnThePageTheSquareIsOn) {
   EXPECT_EQ(state.settled_y(), 16) << "believed at once: the same map";
 }
 
+TEST(AutomapState, ALevelIsPartOfANumberedPagesIdentity) {
+  // The mine's levels (#652): each numbers its squares from the same one on
+  // the same grid, so the same square of two levels is two pages.
+  automap_state state;
+  automap_record& one = state.record_for_numbered(2, 49, 48, 47, 50, 1);
+  automap_record& two = state.record_for_numbered(2, 49, 48, 47, 50, 2);
+  EXPECT_NE(&one, &two);
+  EXPECT_EQ(two.level, 2u);
+  state.stand_on_numbered(one, 47, 50, 4, 12, 0);
+  state.stand_on_numbered(two, 47, 50, 15, 0, 0);
+  EXPECT_EQ(automap_state::numbered_stored_x(one, 47, 50), 4u)
+      << "level 2 drew nothing over level 1";
+  EXPECT_EQ(state.find_numbered(2, 49, 48, 47, 50), nullptr);
+  EXPECT_TRUE(state.holds_levels());
+
+  // A level changed under the party, the area the same, is a map change.
+  for (int i = 0; i < 3; ++i) {
+    state.observe(automap_map_kind::numbered, 2, 49, 48, 48, 50, true, 2);
+  }
+  ASSERT_TRUE(state.settled());
+  EXPECT_FALSE(
+      state.observe(automap_map_kind::numbered, 2, 49, 48, 52, 54, true, 3))
+      << "waited out like any arrival";
+  const automap_record* left = state.find_numbered(2, 49, 48, 48, 50, 2);
+  ASSERT_NE(left, nullptr);
+  EXPECT_EQ(automap_state::marker_at(*left, 48, 50), automap_marker::exit);
+  for (int i = 0; i < 2; ++i) {
+    state.observe(automap_map_kind::numbered, 2, 49, 48, 52, 54, true, 3);
+  }
+  EXPECT_EQ(state.settled_level(), 3u);
+}
+
 TEST(AutomapState, ClearingDropsEverything) {
   automap_state state;
   automap_record& map = state.record_for(1, 2, 3);

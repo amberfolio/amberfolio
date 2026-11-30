@@ -258,6 +258,35 @@ constexpr std::array<zone_name, 19> secret_zone_names{
      {.disk = 3, .area = 98, .name = "CASTLE LEVEL 3"},
      {.disk = 3, .area = 99, .name = "CASTLE LEVEL 3"}}};
 
+/// One level of an area whose script runs several on its one grid (#652):
+/// looked up before `zone_names`, by the level the program keeps
+/// (`program_profile::area_level`). Every area with a row here keeps a
+/// level (`area_keeps_levels`).
+///
+/// Secret of the Silver Blades' mine: the wheel lift's script puts levels
+/// 1 to 4 in area 49 and 5 to 8 in area 50, both on geometry block 48, and
+/// the temple level (0), 9 and B (10) in area 51 on block 49. Each level's
+/// script numbers its squares from the lift's `50,50`.
+struct level_name {
+  std::uint8_t disk;
+  std::uint8_t area;
+  std::uint8_t level;
+  std::string_view name;
+};
+
+constexpr std::array<level_name, 11> secret_level_names{
+    {{.disk = 2, .area = 49, .level = 1, .name = "MINE LEVEL 1"},
+     {.disk = 2, .area = 49, .level = 2, .name = "MINE LEVEL 2"},
+     {.disk = 2, .area = 49, .level = 3, .name = "MINE LEVEL 3"},
+     {.disk = 2, .area = 49, .level = 4, .name = "MINE LEVEL 4"},
+     {.disk = 2, .area = 50, .level = 5, .name = "MINE LEVEL 5"},
+     {.disk = 2, .area = 50, .level = 6, .name = "MINE LEVEL 6"},
+     {.disk = 2, .area = 50, .level = 7, .name = "MINE LEVEL 7"},
+     {.disk = 2, .area = 50, .level = 8, .name = "MINE LEVEL 8"},
+     {.disk = 2, .area = 51, .level = 0, .name = "MINE TEMPLE LEVEL"},
+     {.disk = 2, .area = 51, .level = 9, .name = "MINE LEVEL 9"},
+     {.disk = 2, .area = 51, .level = 10, .name = "MINE LEVEL B"}}};
+
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
 ///
@@ -389,6 +418,7 @@ struct place_tables {
   std::span<const zone_name> zones;
   std::span<const sub_map_name> sub_maps;
   std::span<const lair_grid> lairs;
+  std::span<const level_name> levels;
 };
 
 namespace {
@@ -396,14 +426,20 @@ namespace {
 constexpr place_tables pool_of_radiance_tables{.doors = door_table,
                                                .zones = zone_names,
                                                .sub_maps = sub_map_names,
-                                               .lairs = lair_grids};
+                                               .lairs = lair_grids,
+                                               .levels = {}};
 constexpr place_tables curse_of_the_azure_bonds_tables{
     .doors = curse_door_table,
     .zones = curse_zone_names,
     .sub_maps = {},
-    .lairs = {}};
+    .lairs = {},
+    .levels = {}};
 constexpr place_tables secret_of_the_silver_blades_tables{
-    .doors = {}, .zones = secret_zone_names, .sub_maps = {}, .lairs = {}};
+    .doors = {},
+    .zones = secret_zone_names,
+    .sub_maps = {},
+    .lairs = {},
+    .levels = secret_level_names};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -625,6 +661,12 @@ std::string_view zone_label(const place_tables& places, std::uint8_t disk,
   if (!lair.empty()) {
     return lair;
   }
+  for (const level_name& level : places.levels) {
+    if (level.disk == disk && level.area == area &&
+        level.level == where.level) {
+      return level.name;
+    }
+  }
   for (const sub_map_name& sub : places.sub_maps) {
     if (sub.disk == disk && sub.area == area && sub.geo == geo) {
       return sub.name;
@@ -651,6 +693,16 @@ std::string_view zone_label(const place_tables& places, std::uint8_t disk,
     fallback[used++] = digits[--count];
   }
   return std::string_view{fallback.data(), used};
+}
+
+bool area_keeps_levels(const place_tables& places, std::uint8_t disk,
+                       std::uint8_t area) noexcept {
+  for (const level_name& level : places.levels) {
+    if (level.disk == disk && level.area == area) {
+      return true;
+    }
+  }
+  return false;
 }
 
 place_squares place_of(const place_tables& places, std::uint8_t disk,

@@ -554,10 +554,17 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
         map_format::numbered_lane(facing, (lanes_turned / 2U) & 3U));
   }
   const std::uint8_t geo = ram.at(record + profile.area_geometry_block);
+  // The level, in an area whose script runs several on its grid (#652): part
+  // of the map's identity and of its name.
+  const std::uint8_t level =
+      profile.area_level != 0 &&
+              map_format::area_keeps_levels(f.places(), out.disk, out.area)
+          ? ram.at(record + profile.area_level)
+          : std::uint8_t{0};
 
   const map_format::grid grid = read_grid(ram, map_at);
   const map_format::zone_place where{
-      .map = &grid, .x = out.stored_x, .y = out.stored_y};
+      .map = &grid, .x = out.stored_x, .y = out.stored_y, .level = level};
   name_zone(f, out, geo, where);
   map_format::wall_set_blocks blocks{};
   for (unsigned slot = 0; slot < map_format::wall_set_slots; ++slot) {
@@ -580,7 +587,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
     // The automap's page of the script's numbering the party is on, in its
     // numbers, each square drawn from the stored square stood on there.
     const automap_record* page =
-        kept->find_numbered(out.disk, out.area, geo, out.x, out.y);
+        kept->find_numbered(out.disk, out.area, geo, out.x, out.y, level);
     if (page != nullptr) {
       const unsigned left = out.x & 0xF0U;
       const unsigned top = out.y & 0xF0U;
@@ -601,7 +608,8 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
       }
     }
   } else if (kept != nullptr) {
-    const automap_record* explored = kept->find(out.disk, out.area, geo);
+    const automap_record* explored =
+        kept->find(automap_map_kind::grid, out.disk, out.area, geo, 0, level);
     if (explored != nullptr) {
       // The panel's squares: only the lair the party is in.
       const map_format::place_squares here =
@@ -919,8 +927,10 @@ void read_aim(const scene_facts& f, const memory& ram,
   out.screen = scene_screen::combat;
   out.disk = ram.data(profile.data_disk_number);
   out.area = ram.data(profile.data_area_id);
-  const std::uint32_t area_record =
-      ram.follow(profile.data_area_record, profile.area_geometry_block + 1);
+  const std::uint32_t area_record = ram.follow(
+      profile.data_area_record,
+      std::max<std::uint32_t>(profile.area_geometry_block, profile.area_level) +
+          1U);
   // A fight on the grid leaves the party's square and the map where they
   // were (the program builds the field from both), so a lair is named in
   // one; a fight on the overland has no square on a grid.
@@ -936,6 +946,11 @@ void read_aim(const scene_facts& f, const memory& ram,
         .map = &grid,
         .x = static_cast<std::uint8_t>(ram.data(profile.data_party_x) & 0x0FU),
         .y = static_cast<std::uint8_t>(ram.data(profile.data_party_y) & 0x0FU)};
+  }
+  if (area_record != 0 && profile.area_level != 0 &&
+      map_format::area_keeps_levels(f.places(), out.disk, out.area)) {
+    // A fight on a level of the mine is named for the level (#652).
+    where.level = ram.at(area_record + profile.area_level);
   }
   name_zone(
       f, out,

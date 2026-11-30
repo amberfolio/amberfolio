@@ -160,9 +160,11 @@ own move mode as at the party's bar. While it is up, Up and Down (and the
 keypad's 2 and 8) do not change the current member, as Home and End do
 not in the first two games; in the move mode they walk. Each map is
 named as a walkthrough of the game names it (New Verdigris, the Ruins,
-the Well of Knowledge, `MINE LEVELS 1-4`, `DUNGEON LEVELS 10-7`, the
-castle's levels and so on); where one of the game's maps holds several
-of the mine's or the dungeon's levels the label names them together. No
+the Well of Knowledge, `MINE LEVEL 3`, `DUNGEON LEVELS 10-7`, the
+castle's levels and so on). Each level of the mine is named and mapped
+on its own, though the game runs several of them on one map; where one
+map holds several of the dungeon's levels, side by side, the label
+names them together. No
 door graphic is measured there yet, so every way through is drawn as a
 door. **The ruins east of the town are
 mapped in the squares the status line names there**: the game numbers

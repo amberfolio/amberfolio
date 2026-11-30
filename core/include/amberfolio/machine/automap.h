@@ -110,7 +110,9 @@ enum class automap_map_kind : std::uint8_t {
   /// it (`automap_record::drawn_from`, `drawn_turn`), because the script
   /// moves the party from one piece of its one stored grid to another, turned
   /// as well as moved, and the stored grid is not the place the player
-  /// walks.
+  /// walks. Where one area's script runs several levels on the one grid
+  /// and numbers each from the same square (#652, the mine's), the level is
+  /// part of the identity as well (`automap_record::level`).
   numbered = 2,
 };
 
@@ -325,10 +327,16 @@ inline constexpr std::size_t automap_max_markers = 12;
 /// from and its turn (`automap_turn_mask`). It is written only when the
 /// store holds a numbered page; a store without one is written as version 2,
 /// byte for byte what the build before it wrote, so the first two programs
-/// and every map but such an area's keep their files exactly. A reader here
-/// reads all three.
+/// and every map but such an area's keep their files exactly.
+///
+/// **Version 4 is the levels'** (#652): version 3's row and then the level
+/// (`automap_record::level`). It is written only when the store holds a
+/// record with a level other than zero; a store without one is written as
+/// version 3 or 2 exactly as before, and a record read from either has
+/// level zero. A reader here reads all four.
 inline constexpr std::uint8_t automap_sidecar_version = 2;
 inline constexpr std::uint8_t automap_sidecar_numbered_version = 3;
+inline constexpr std::uint8_t automap_sidecar_level_version = 4;
 inline constexpr std::uint8_t automap_sidecar_first_version = 1;
 inline constexpr std::array<char, 3> automap_sidecar_magic{'A', 'F', 'M'};
 
@@ -364,6 +372,12 @@ inline constexpr std::size_t automap_sidecar_record_bytes =
 /// On a grid or an overland record the last 513 bytes are zero.
 inline constexpr std::size_t automap_sidecar_numbered_record_bytes =
     automap_sidecar_record_bytes + 1 + (std::size_t{2} * automap_map_cells);
+
+/// And version 4's: version 3's row and then
+///
+///     626 1   the level, zero in an area that keeps none
+inline constexpr std::size_t automap_sidecar_level_record_bytes =
+    automap_sidecar_numbered_record_bytes + 1;
 
 /// And version 1's, which this build still reads: no kind byte, and a
 /// bitmap of 32. Every record in such a file is a grid.
@@ -423,6 +437,12 @@ struct automap_record {
   std::uint8_t page{};
   std::array<std::uint8_t, automap_map_cells> drawn_from{};
   std::array<std::uint8_t, automap_map_cells> drawn_turn{};
+
+  /// In an area whose script runs several levels on one grid (#652, the
+  /// mine's): the level the party is on, part of the identity, because each
+  /// level numbers its squares from the same one and deals the stored grid
+  /// out differently. Zero in every other area, where nothing keeps one.
+  std::uint8_t level{};
 };
 
 /// Why the panel drew a door leaf on a face (#268).
@@ -490,12 +510,17 @@ class automap_state {
   ///     reaches `83,56`, twenty-four pages, and every numbered area's
   ///     together about ninety-five. So at most about 114, counting each
   ///     numbered area's stored grid as a record of its own as well, the
-  ///     one an arrival there could leave (#651).
+  ///     one an arrival there could leave (#651). The mine's eleven levels
+  ///     are pages of their own (#652): each is numbered from the lift's
+  ///     `50,50`, and a level that stays within sixteen squares of it
+  ///     takes the three by three pages round it, so the levels take at
+  ///     most about 99 pages, and the whole at most about 210: the 114
+  ///     above, which counted the mine's areas once, and the 99 on top.
   ///
-  /// The largest is under 120, and this is more than twice it, so that a
-  /// count that was an estimate (the pages of a numbering nobody has
-  /// walked to its end) still cannot reach it. A power of two, and cheap:
-  /// the sidecar at its widest is 160 kilobytes. A full table still
+  /// This is more than the largest count by a fifth, so that a count that
+  /// is an estimate (the pages of a numbering nobody has walked to its
+  /// end) still has some room. A power of two, and cheap: the sidecar at
+  /// its widest is 160 kilobytes. A full table still
   /// reuses the oldest-claimed slot rather than refusing to record —
   /// losing the first map's fog is a worse answer than losing the current
   /// one's, but both are better than a seam that stops working.
@@ -509,11 +534,13 @@ class automap_state {
 
   /// The record for this map identity, claiming a slot if there is not
   /// one yet. Never null.
-  /// `page` is a numbered record's page and zero for the other kinds.
+  /// `page` is a numbered record's page and zero for the other kinds;
+  /// `level` the level in an area that keeps one and zero elsewhere.
   [[nodiscard]] automap_record& record_for(automap_map_kind kind,
                                            std::uint8_t disk, std::uint8_t area,
                                            std::uint8_t geo,
-                                           std::uint8_t page = 0) noexcept;
+                                           std::uint8_t page = 0,
+                                           std::uint8_t level = 0) noexcept;
 
   /// The interior grid's form of it, which is what every caller before
   /// M5-E5b meant.
@@ -533,7 +560,8 @@ class automap_state {
   /// asking.
   [[nodiscard]] const automap_record* find(
       automap_map_kind kind, std::uint8_t disk, std::uint8_t area,
-      std::uint8_t geo, std::uint8_t page = 0) const noexcept;
+      std::uint8_t geo, std::uint8_t page = 0,
+      std::uint8_t level = 0) const noexcept;
 
   [[nodiscard]] const automap_record* find(std::uint8_t disk, std::uint8_t area,
                                            std::uint8_t geo) const noexcept {
@@ -549,22 +577,19 @@ class automap_state {
 
   /// The page a square of a script's numbering is on, claiming it if there
   /// is not one yet; and the const half. `x`, `y` are the square as the
-  /// status line prints it.
-  [[nodiscard]] automap_record& record_for_numbered(std::uint8_t disk,
-                                                    std::uint8_t area,
-                                                    std::uint8_t geo,
-                                                    unsigned x,
-                                                    unsigned y) noexcept {
+  /// status line prints it, and `level` the level in an area that keeps
+  /// one (#652).
+  [[nodiscard]] automap_record& record_for_numbered(
+      std::uint8_t disk, std::uint8_t area, std::uint8_t geo, unsigned x,
+      unsigned y, std::uint8_t level = 0) noexcept {
     return record_for(automap_map_kind::numbered, disk, area, geo,
-                      automap_numbered_page(x, y));
+                      automap_numbered_page(x, y), level);
   }
-  [[nodiscard]] const automap_record* find_numbered(std::uint8_t disk,
-                                                    std::uint8_t area,
-                                                    std::uint8_t geo,
-                                                    unsigned x,
-                                                    unsigned y) const noexcept {
+  [[nodiscard]] const automap_record* find_numbered(
+      std::uint8_t disk, std::uint8_t area, std::uint8_t geo, unsigned x,
+      unsigned y, std::uint8_t level = 0) const noexcept {
     return find(automap_map_kind::numbered, disk, area, geo,
-                automap_numbered_page(x, y));
+                automap_numbered_page(x, y), level);
   }
 
   /// The party stands on square (`x`, `y`) of a script's numbering, which
@@ -707,19 +732,22 @@ class automap_state {
   /// frames for three looks to agree. The party's bar does not come up
   /// until the script has placed the party and numbered its square.
   /// Presentation state like the bar flag: dropped by `clear()`, never
-  /// serialized.
-  void set_bar_map(std::uint8_t disk, std::uint8_t area,
-                   std::uint8_t geo) noexcept {
+  /// serialized. `level` is the level in an area that keeps one (#652),
+  /// which a trapdoor's script changes with the area the same.
+  void set_bar_map(std::uint8_t disk, std::uint8_t area, std::uint8_t geo,
+                   std::uint8_t level = 0) noexcept {
     bar_map_known_ = true;
     bar_disk_ = disk;
     bar_area_ = area;
     bar_geo_ = geo;
+    bar_level_ = level;
   }
   void forget_bar_map() noexcept { bar_map_known_ = false; }
   [[nodiscard]] bool bar_map_is(std::uint8_t disk, std::uint8_t area,
-                                std::uint8_t geo) const noexcept {
+                                std::uint8_t geo,
+                                std::uint8_t level = 0) const noexcept {
     return bar_map_known_ && bar_disk_ == disk && bar_area_ == area &&
-           bar_geo_ == geo;
+           bar_geo_ == geo && bar_level_ == level;
   }
 
   /// The map the party's own bar has come up on since the party came to it,
@@ -737,19 +765,22 @@ class automap_state {
   /// The seam forgets it the moment the party is on any other map, so a
   /// script that takes the party away and back without the bar coming up
   /// in between is waited out as well. Presentation state like the bar
-  /// flag: dropped by `clear()`, never serialized.
-  void set_arrived_map(std::uint8_t disk, std::uint8_t area,
-                       std::uint8_t geo) noexcept {
+  /// flag: dropped by `clear()`, never serialized. `level` as for the bar's
+  /// map, above.
+  void set_arrived_map(std::uint8_t disk, std::uint8_t area, std::uint8_t geo,
+                       std::uint8_t level = 0) noexcept {
     arrived_known_ = true;
     arrived_disk_ = disk;
     arrived_area_ = area;
     arrived_geo_ = geo;
+    arrived_level_ = level;
   }
   void forget_arrived_map() noexcept { arrived_known_ = false; }
   [[nodiscard]] bool arrived_on(std::uint8_t disk, std::uint8_t area,
-                                std::uint8_t geo) const noexcept {
+                                std::uint8_t geo,
+                                std::uint8_t level = 0) const noexcept {
     return arrived_known_ && arrived_disk_ == disk && arrived_area_ == area &&
-           arrived_geo_ == geo;
+           arrived_geo_ == geo && arrived_level_ == level;
   }
 
   /// Whether some of the panel's pixels are still on the glass around a
@@ -886,8 +917,11 @@ class automap_state {
   [[nodiscard]] std::size_t sidecar_bytes() const noexcept;
 
   /// Whether any record is a numbered page, which is what makes the
-  /// sidecar version 3 (`automap_sidecar_numbered_version`).
+  /// sidecar version 3 (`automap_sidecar_numbered_version`); and whether
+  /// any has a level other than zero, which makes it version 4
+  /// (`automap_sidecar_level_version`).
   [[nodiscard]] bool holds_numbered() const noexcept;
+  [[nodiscard]] bool holds_levels() const noexcept;
 
   /// The records, into `out`. Answers how many bytes were written, or
   /// zero if `out` is too small to hold them — which a caller finds out
@@ -947,6 +981,9 @@ class automap_state {
   [[nodiscard]] std::uint8_t settled_geo() const noexcept {
     return settled_geo_;
   }
+  [[nodiscard]] std::uint8_t settled_level() const noexcept {
+    return settled_level_;
+  }
   [[nodiscard]] std::uint8_t settled_x() const noexcept { return settled_x_; }
   [[nodiscard]] std::uint8_t settled_y() const noexcept { return settled_y_; }
 
@@ -988,9 +1025,13 @@ class automap_state {
   /// map since the party came to it (`set_arrived_map`), which it does not
   /// before the script is done. A position the script walks the party on
   /// from there is believed as it always was.
+  ///
+  /// **A level is part of the map** (#652): in an area that keeps one, a
+  /// change of level with the area the same, a trapdoor's, is a map change
+  /// and is waited out like one.
   bool observe(automap_map_kind kind, std::uint8_t disk, std::uint8_t area,
                std::uint8_t geo, std::uint8_t x, std::uint8_t y,
-               bool placed = true) noexcept;
+               bool placed = true, std::uint8_t level = 0) noexcept;
 
   bool observe(std::uint8_t disk, std::uint8_t area, std::uint8_t geo,
                std::uint8_t x, std::uint8_t y) noexcept {
@@ -1076,11 +1117,13 @@ class automap_state {
   [[nodiscard]] automap_record& record_at(automap_map_kind kind,
                                           std::uint8_t disk, std::uint8_t area,
                                           std::uint8_t geo, std::uint8_t x,
-                                          std::uint8_t y) noexcept {
+                                          std::uint8_t y,
+                                          std::uint8_t level) noexcept {
     return record_for(kind, disk, area, geo,
                       kind == automap_map_kind::numbered
                           ? automap_numbered_page(x, y)
-                          : std::uint8_t{0});
+                          : std::uint8_t{0},
+                      level);
   }
 
   std::array<automap_record, max_records> records_{};
@@ -1097,10 +1140,12 @@ class automap_state {
   std::uint8_t bar_disk_{};
   std::uint8_t bar_area_{};
   std::uint8_t bar_geo_{};
+  std::uint8_t bar_level_{};
   bool arrived_known_{false};
   std::uint8_t arrived_disk_{};
   std::uint8_t arrived_area_{};
   std::uint8_t arrived_geo_{};
+  std::uint8_t arrived_level_{};
 
   bool appearance_valid_{false};
   std::uint8_t appearance_area_{};
@@ -1117,6 +1162,7 @@ class automap_state {
   std::uint8_t settled_disk_{};
   std::uint8_t settled_area_{};
   std::uint8_t settled_geo_{};
+  std::uint8_t settled_level_{};
   std::uint8_t settled_x_{};
   std::uint8_t settled_y_{};
 

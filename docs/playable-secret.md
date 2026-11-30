@@ -667,6 +667,54 @@ ticks (`tests/sessions/README.md`).
 | leg 1 with `Tab@8100`, `A`, `A` | `AREA` draws the program's own overhead map in the viewport beside the panel, and `A` again the 3D view |
 | leg 1 with `Tab@8100 M@8250`, then `Right Up Right Up Up Up Right Up` 150 frames apart from 8,400, `Y@9750 Return@10050 E@10350` | the label `NEW VERDIGRIS` in the mayor's house; at `3,0` the archway's question, and `Y` takes the party to the Well of Knowledge (disk 1, area 33) at `1,1` facing south at `00:05`, the label `WELL OF KNOWLEDGE` at the party's bar, and of the Well only `1,1` drawn, the entrance mark under the party |
 | leg 1 with `--save-sidecars`, `Tab@8100`, `MOVE`, three `Up`, `E`, `E`, `S`, `C`, `N` | `AFMAPC.DAT` written beside the saves (`docs/hosts.md` §6); slot C loaded and `BEGIN ADVENTURING`, `Tab` draws the mayor's house from it |
+| the mine, below, with `--save-sidecars` and `Tab@3550` | each level its own pages and its own label (`MINE TEMPLE LEVEL`, `MINE LEVEL 1`, `MINE LEVEL 2`): on level 2 the panel shows only level 2's squares, and back on level 1 `46,50` is still drawn from stored `3,12`; `AFMAPC.DAT` at version 4, six records (`docs/seams.md` §10) |
+
+### The mine, from a prepared save
+
+No snapshot reaches the mine by play: its way in is a square of the
+ruins' script past a fight. A copy of `secret-saved` whose slot C is
+moved to the wheel lift reaches it. `SAVGAM<L>.DAT` is one byte, then
+the area record (`0x800` bytes), the state block (`0x800`) and `0x400`
+more, as the program keeps them behind DGROUP `0x67C6` and `0x67CA`,
+then the party's square, facing and wall sets. Four changes, offsets in
+the file:
+
+| offset | was | is | what |
+| --- | --- | --- | --- |
+| `0x0E25` | 1 | 2 | the disk, the state block's `+0x624` (overlay 21 `+0x2D4F` copies it to DGROUP `0x7420` on a load) |
+| `0x01E5` | 16 | 48 | the area, script variable `0x4BF2`: the wheel lift |
+| `0x018B` | 16 | 48 | the geometry block, `0x4BC5` |
+| `0x01D3` | 1 | 0 | `0x4BE9`, which the ruins' script clears on its way in; while it is set the view command loads its second wall slot from its own argument, and the lift's is no block of `WALLDEF2` |
+
+and the wall sets at `0x1408` (a set and its disk to a slot, four bytes
+a slot) to sets 1 and 2 from disk 2, the two halves of `WALLDEF2`'s
+block 1. With variable `0x4C6A` (`+0x2D4`) zero, as the ruins leave it,
+the lift's script runs as it does for a party coming from the ruins:
+the temple level, `50,50`, stored `3,3`.
+
+```
+... leg 12's load of slot C, on that copy ...
+--press Return@3400                                   # YOU HAVE REACHED THE TEMPLE LEVEL
+--press M@3700 --press Up@3850 --press Left@4000 --press Left@4150 --press Up@4300
+--press Y@4600                                        # the lift's question
+--press Right@4900 --press Right@4960 --press Return@5100   # SURFACE TEMPLE 1 ...: level 1
+--press Return@5400
+... from 5,850 a key every 150 frames: M, Up x4, Left, Left, Up x4 ...
+--press Y@7700 --press Right@8000 --press Right@8060 --press Right@8120
+--press Return@8300 --press Return@8600               # level 2
+... from 8,900: Left, Left, Up, Up; Return@9500 (AVOID TRAPDOOR);
+    from 9,800: Up x3, Left, Left, Up x3; Up@11150 Up@11300 ...
+--press Y@11600 --press Right@11900 --press Right@11960 --press Return@12200
+--press Return@12500                                  # level 1 again
+```
+
+The lift's bar is `SURFACE TEMPLE 1 2 3 4 5 6 7 8 9 B` with `SURFACE`
+lit; a digit is not one of its letters. Level 1 west of the lift runs
+`49,50` (stored `2,3`), `48,50` (`1,3`), `47,50` (`4,12`), `46,50`
+(`3,12`); level 2 the same to `48,50`, where its trapdoor is offered
+(`AVOID` keeps the party on level 2, `STEP ON` drops it to level 3 with
+the area the same), then `47,50` (`15,0`), `46,50` (`14,0`), `45,50`
+(`13,0`). Stepping onto the lift's square asks `YES NO`.
 
 ## The message pause on this program
 

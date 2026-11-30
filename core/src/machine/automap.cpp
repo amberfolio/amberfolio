@@ -67,10 +67,12 @@ void automap_state::clear() noexcept {
   bar_disk_ = 0;
   bar_area_ = 0;
   bar_geo_ = 0;
+  bar_level_ = 0;
   arrived_known_ = false;
   arrived_disk_ = 0;
   arrived_area_ = 0;
   arrived_geo_ = 0;
+  arrived_level_ = 0;
   unsettle();
   settled_kind_ = automap_map_kind::grid;
   appearance_valid_ = false;
@@ -90,11 +92,11 @@ void automap_state::clear() noexcept {
 
 automap_record& automap_state::record_for(automap_map_kind kind,
                                           std::uint8_t disk, std::uint8_t area,
-                                          std::uint8_t geo,
-                                          std::uint8_t page) noexcept {
+                                          std::uint8_t geo, std::uint8_t page,
+                                          std::uint8_t level) noexcept {
   for (automap_record& map : records_) {
     if (map.used && map.kind == kind && map.disk == disk && map.area == area &&
-        map.geo == geo && map.page == page) {
+        map.geo == geo && map.page == page && map.level == level) {
       return map;
     }
   }
@@ -107,6 +109,7 @@ automap_record& automap_state::record_for(automap_map_kind kind,
       map.area = area;
       map.geo = geo;
       map.page = page;
+      map.level = level;
       ++serial_;
       return map;
     }
@@ -124,17 +127,18 @@ automap_record& automap_state::record_for(automap_map_kind kind,
   map.area = area;
   map.geo = geo;
   map.page = page;
+  map.level = level;
   ++serial_;
   return map;
 }
 
 const automap_record* automap_state::find(automap_map_kind kind,
                                           std::uint8_t disk, std::uint8_t area,
-                                          std::uint8_t geo,
-                                          std::uint8_t page) const noexcept {
+                                          std::uint8_t geo, std::uint8_t page,
+                                          std::uint8_t level) const noexcept {
   for (const automap_record& map : records_) {
     if (map.used && map.kind == kind && map.disk == disk && map.area == area &&
-        map.geo == geo && map.page == page) {
+        map.geo == geo && map.page == page && map.level == level) {
       return &map;
     }
   }
@@ -386,15 +390,17 @@ bool automap_state::rect_covers_panel(std::uint8_t bottom, std::uint8_t right,
 
 bool automap_state::observe(automap_map_kind kind, std::uint8_t disk,
                             std::uint8_t area, std::uint8_t geo, std::uint8_t x,
-                            std::uint8_t y, bool placed) noexcept {
+                            std::uint8_t y, bool placed,
+                            std::uint8_t level) noexcept {
   if (settled_ && (kind != settled_kind_ || disk != settled_disk_ ||
-                   area != settled_area_ || geo != settled_geo_)) {
+                   area != settled_area_ || geo != settled_geo_ ||
+                   level != settled_level_)) {
     // The map changed under the party. The cell it *left* is the last one
     // that was ever true, so it is the one worth marking, and everything
     // about the new map has to be waited for.
     automap_record& previous =
         record_at(settled_kind_, settled_disk_, settled_area_, settled_geo_,
-                  settled_x_, settled_y_);
+                  settled_x_, settled_y_, settled_level_);
     mark(previous, settled_x_, settled_y_, automap_marker::exit);
     const std::uint8_t left_x = settled_x_;
     const std::uint8_t left_y = settled_y_;
@@ -444,10 +450,11 @@ bool automap_state::observe(automap_map_kind kind, std::uint8_t disk,
   settled_disk_ = disk;
   settled_area_ = area;
   settled_geo_ = geo;
+  settled_level_ = level;
   settled_x_ = x;
   settled_y_ = y;
   if (pending_entrance_) {
-    mark(record_at(kind, disk, area, geo, x, y), x, y,
+    mark(record_at(kind, disk, area, geo, x, y, level), x, y,
          automap_marker::entrance);
     pending_entrance_ = false;
   }
@@ -459,6 +466,7 @@ void automap_state::unsettle() noexcept {
   settled_disk_ = 0;
   settled_area_ = 0;
   settled_geo_ = 0;
+  settled_level_ = 0;
   settled_x_ = 0;
   settled_y_ = 0;
   looking_x_ = 0;
@@ -499,6 +507,10 @@ constexpr std::size_t field_drawn_turn = field_drawn_from + automap_map_cells;
 static_assert(field_drawn_turn + automap_map_cells ==
               automap_sidecar_numbered_record_bytes);
 
+/// And version 4's one after those (automap.h), on every row of such a file.
+constexpr std::size_t field_level = automap_sidecar_numbered_record_bytes;
+static_assert(field_level + 1 == automap_sidecar_level_record_bytes);
+
 /// And where they sat in version 1, which had no kind byte and a bitmap
 /// of thirty-two. Every record in such a file is a grid.
 constexpr std::size_t v1_field_marker_count = 3;
@@ -512,13 +524,23 @@ constexpr std::size_t v1_field_marker_kind =
 
 /// Whether a byte is a map kind a file of this version can hold. Same
 /// rule as the marker kinds below: an unknown one is not guessed at. A
-/// numbered page needs the fields only version 3 has.
+/// numbered page needs the fields only versions 3 and 4 have.
 [[nodiscard]] bool known_map_kind(std::uint8_t kind,
                                   std::uint8_t version) noexcept {
   return kind == static_cast<std::uint8_t>(automap_map_kind::grid) ||
          kind == static_cast<std::uint8_t>(automap_map_kind::overland) ||
-         (version == automap_sidecar_numbered_version &&
+         (version >= automap_sidecar_numbered_version &&
           kind == static_cast<std::uint8_t>(automap_map_kind::numbered));
+}
+
+/// The row a store's sidecar is written at: the narrowest of the three
+/// this build writes that holds every record it has.
+[[nodiscard]] std::size_t row_bytes_for(bool numbered, bool levels) noexcept {
+  if (levels) {
+    return automap_sidecar_level_record_bytes;
+  }
+  return numbered ? automap_sidecar_numbered_record_bytes
+                  : automap_sidecar_record_bytes;
 }
 
 [[nodiscard]] std::uint16_t word_at(std::span<const std::uint8_t> bytes,
@@ -561,11 +583,18 @@ bool automap_state::holds_numbered() const noexcept {
   return false;
 }
 
+bool automap_state::holds_levels() const noexcept {
+  for (const automap_record& map : records_) {
+    if (map.used && map.level != 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::size_t automap_state::sidecar_bytes() const noexcept {
   return automap_sidecar_header_bytes +
-         (records_used() * (holds_numbered()
-                                ? automap_sidecar_numbered_record_bytes
-                                : automap_sidecar_record_bytes));
+         (records_used() * row_bytes_for(holds_numbered(), holds_levels()));
 }
 
 std::size_t automap_state::write_sidecar(
@@ -578,13 +607,16 @@ std::size_t automap_state::write_sidecar(
   for (std::size_t i = 0; i < automap_sidecar_magic.size(); ++i) {
     out[i] = static_cast<std::uint8_t>(automap_sidecar_magic[i]);
   }
-  // Version 2 unless a numbered page needs version 3's fields, so a store
-  // without one is written byte for byte as the build before them wrote it.
-  const bool numbered = holds_numbered();
-  const std::size_t row_bytes = numbered ? automap_sidecar_numbered_record_bytes
-                                         : automap_sidecar_record_bytes;
-  out[automap_sidecar_magic.size()] =
-      numbered ? automap_sidecar_numbered_version : automap_sidecar_version;
+  // Version 2 unless a numbered page needs version 3's fields, and 3 unless
+  // a level needs version 4's, so a store without them is written byte for
+  // byte as the build before them wrote it.
+  const bool levels = holds_levels();
+  const bool numbered = levels || holds_numbered();
+  const std::size_t row_bytes = row_bytes_for(numbered, levels);
+  out[automap_sidecar_magic.size()] = levels ? automap_sidecar_level_version
+                                      : numbered
+                                          ? automap_sidecar_numbered_version
+                                          : automap_sidecar_version;
   put_word(out, 4, static_cast<std::uint16_t>(records_used()));
   put_word(out, 6, static_cast<std::uint16_t>(row_bytes));
 
@@ -615,6 +647,9 @@ std::size_t automap_state::write_sidecar(
         row[field_drawn_turn + c] = map.drawn_turn[c];
       }
     }
+    if (levels) {
+      row[field_level] = map.level;
+    }
     at += row_bytes;
   }
   return wanted;
@@ -630,25 +665,27 @@ bool automap_state::read_sidecar(std::span<const std::uint8_t> in) noexcept {
     }
   }
 
-  // **Three versions are read** (automap.h). A player's `AFMAP<S>.DAT`
+  // **Four versions are read** (automap.h). A player's `AFMAP<S>.DAT`
   // from the build before the overland existed has to open: a version bump
   // that refused it would throw away exactly what the sidecar is for. The
-  // third is written only by a store with a numbered page in it. Anything
-  // else is still refused with nothing touched.
+  // third is written only by a store with a numbered page in it, and the
+  // fourth only by one with a level. Anything else is still refused with
+  // nothing touched.
   const std::uint8_t version = in[automap_sidecar_magic.size()];
   if (version != automap_sidecar_version &&
       version != automap_sidecar_numbered_version &&
+      version != automap_sidecar_level_version &&
       version != automap_sidecar_first_version) {
     return false;
   }
   const bool first = version == automap_sidecar_first_version;
-  const bool numbered = version == automap_sidecar_numbered_version;
+  const bool levels = version == automap_sidecar_level_version;
+  const bool numbered = levels || version == automap_sidecar_numbered_version;
 
   const std::size_t count = word_at(in, 4);
   const std::size_t stride = word_at(in, 6);
-  if (stride != (first      ? automap_sidecar_v1_record_bytes
-                 : numbered ? automap_sidecar_numbered_record_bytes
-                            : automap_sidecar_record_bytes)) {
+  if (stride != (first ? automap_sidecar_v1_record_bytes
+                       : row_bytes_for(numbered, levels))) {
     return false;
   }
   if (count > max_records) {
@@ -709,6 +746,9 @@ bool automap_state::read_sidecar(std::span<const std::uint8_t> in) noexcept {
         map.drawn_from[c] = row[field_drawn_from + c];
         map.drawn_turn[c] = row[field_drawn_turn + c];
       }
+    }
+    if (levels) {
+      map.level = row[field_level];
     }
   }
   if (next_slot_ >= max_records) {

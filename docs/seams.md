@@ -1562,13 +1562,15 @@ rule, settling quarantine and ownership signals are derived in
 a seam's own words are twelve), observation beside the overlay tracker:
 dropped by `reset()`, absent from the serialization, rebuilt by a replay.
 The colour cache and the door tally live there too. **It holds 256
-maps** (`automap_state::max_records`, #653), more than twice the most a
+maps** (`automap_state::max_records`, #653), more than the most a
 playthrough can claim on any of the three programs: under fifty on Pool
 of Radiance (its areas, their in-place swaps and three overland maps),
 about twenty on Curse of the Azure Bonds, and on Secret of the Silver
 Blades the nineteen (disk, area, block) a party stands in and the pages
 of its scripts' numberings, about ninety-five by how far each numbering
-reaches, so about 114. A full
+reaches, so about 114; and the mine's eleven levels, each a numbering of
+its own from the lift's `50,50` (#652), up to about 99 more if each stays
+within the three by three pages round it, so at most about 210. A full
 store reuses the oldest-claimed slot. **Host services**:
 `automap_update`, called with the store's serial when a reveal changes
 something. The store is the host's (`hosts/common/.../slot_store.h`,
@@ -1783,11 +1785,33 @@ three things of this program's own besides the facts above:
     enough for three looks to agree. The party's bar does not come up
     until the script has placed the party. A page waits for it at every
     square; on a grid only the square the party left waits (above).
+  - **The mine's levels are pages of their own** (#652). The wheel lift's
+    script (disk 2, area 48) puts levels 1 to 4 in area 49 and 5 to 8 in
+    area 50, both on grid 48, and the temple level (0), 9 and B (10) in
+    area 51 on grid 49; every level's script numbers its squares from the
+    lift's `50,50`, and deals the one grid out its own way. Driven: the
+    line's `47,50` is stored `4,12` on level 1 and stored `15,0` on level
+    2, `46,50` stored `3,12` and `14,0`. So in those three areas
+    (`map_format::area_keeps_levels`, the rows of Secret's level names)
+    the level is part of every record's identity (`automap_record::level`)
+    and of the map's in `automap_state::observe()`: the level 2 trapdoor's
+    drop to level 3, which leaves the area as it is, is a map change and
+    waited out like one. The level is the area record's `+0x2D2`, the
+    profile's `area_level`: the script variable `0x4C69` the lift's script
+    sets before it moves the party (Secret keeps its script variables
+    `0x4B00` up as words of the area record from its start, as Curse does:
+    `0x4CFD` is `+0x3FA`), and a RAM dump read it `0` on the temple level,
+    `1` on level 1 and `2` on level 2. Elsewhere the word is ignored: the
+    lift leaves `255` in it on the surface. Without the level, a level's
+    walk drew over the last one's squares on the shared pages and showed
+    squares it had never stood on.
   - **The sidecar** is version 3 while the store holds a numbered page
-    (automap.h: version 2's row, then the page and the 512 bytes);
-    without one it is version 2 byte for byte, so the first two programs
-    and the town write the files they always wrote. Versions 1 to 3 are
-    read.
+    (automap.h: version 2's row, then the page and the 512 bytes), and
+    version 4 while it holds a record with a level (version 3's row and
+    the level); without them it is version 2 byte for byte, so the first
+    two programs and the town write the files they always wrote. Versions
+    1 to 4 are read, and a record from a file before version 4 has level
+    zero.
   - **A page at a time.** The panel shows the page the party is on, so a
     step from `9,15` to `9,16` turns to the page below, and the first
     street stays on the page above. The script's own table of where the party
@@ -1805,7 +1829,12 @@ three things of this program's own besides the facts above:
   several pages over one script: the mine's wheel lift (area 48) sends
   its levels 1 to 4 to area 49 and 5 to 8 to area 50, both on grid 48, and
   the dungeon's three pages are its three scripts. On a numbered page the
-  label is the area's, the same on every page.
+  label is the area's, the same on every page. **A level of the mine is
+  named for itself** (#652), from a table keyed (disk, area, level) and
+  looked up first: `MINE LEVEL 1` to `MINE LEVEL 9`, `MINE TEMPLE LEVEL`
+  (0) and `MINE LEVEL B` (10), each in the area the lift's script sends it
+  to. A level the table has no row for in such an area takes the area's
+  name below. The scene read's `zone` is the same label.
 
   | label | disk, area (grid) | what it was matched by | page |
   | --- | --- | --- | --- |
@@ -1815,7 +1844,7 @@ three things of this program's own besides the facts above:
   | `BLACK CIRCLE HQ` | 1, 34 (34) | the old administration building: the guards' captain, the officers' rooms, the commander's desk, the clerk, the mouth in the wall, the practice room, the library; exits to 32 and 33 | `blackcircleheadquarters.php` |
   | `MINE LEVELS 1-4` | 2, 49 (48) | the lift's levels 1 to 4; the dead adventurer, the wyvern lair, the dug walls, the umber hulks | `mine-1.php` to `mine-4.php` |
   | `MINE LEVELS 5-8` | 2, 50 (48) | the lift's levels 5 to 8; the lizard king's barracks, the dead mage, Oswulf's tomb and the teleporter that goes only to level 9 | `mine-5.php` to `mine-8.php` |
-  | `MINES` | 2, 51 (49) | the lift's temple level (where the way in from the ruins lands), level 9 (the teleporter's arrival) and level B (whose hole leads to area 64): three of the mine's places, so the mine's name | `mine-9.php`, `mine-b.php` |
+  | `MINES` (each level its own, above) | 2, 51 (49) | the lift's temple level (where the way in from the ruins lands), level 9 (the teleporter's arrival) and level B (whose hole leads to area 64): three of the mine's places, so the mine's name | `mine-9.php`, `mine-b.php` |
   | `TEMPLE OF TYR` | 2, 52 (50) | the antechambers, the acolytes' rooms, the treasury, the armoury, the old dwarf, the portal | `templeoftyr.php` |
   | `DUNGEON LEVELS 10-7` | 2, 64 (64) | its grid four walled-off quarters of 64 squares, the page's four levels; the driders, the prisoner, the portal's guards, the riddles at the stairs; exits to the mine (51), the Drider Base (68) and the stairs to 65 | `dungeon-107.php` |
   | `DUNGEON LEVELS 6-3` | 2, 65 (65) | its grid four walled-off parts, the page's four levels; the image's trap, the mage with the papers, the moaning medusae; exits to 64 and 66 | `dungeon-63.php` |
@@ -1831,8 +1860,10 @@ three things of this program's own besides the facts above:
   **Left at `AREA <n>`**: disk 1 area 3, the title's demonstration (on
   the Well's grid); disk 2 area 17, the opening's pages, with no grid;
   disk 2 area 48, the wheel lift, whose script asks where to go and goes
-  there, with no party's bar in between. Only the town, the ruins and
-  the Well were driven; the rest are matched from the scripts alone.
+  there, with no party's bar in between. The town, the ruins, the Well
+  and the mine's temple level and levels 1 and 2 were driven (the mine
+  from a prepared save, `docs/playable-secret.md`); the rest are matched
+  from the scripts alone.
 - **Driven** on slot A (`docs/playable-secret.md` leg 3) with Tab at
   the party's bar: the panel stays up in the move mode and through the
   two signs, and is drawn again at each step. Compared with the walked
