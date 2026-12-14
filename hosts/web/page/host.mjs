@@ -1317,7 +1317,11 @@ export class Machine {
     for (let i = 0; i < count; ++i) {
       seams.push({
         id: this.#text((out, max) => this.module._af_machine_seam_id(this.handle, i, out, max), 64) ?? '',
-        about: this.#text((out, max) => this.module._af_machine_seam_about(this.handle, i, out, max), 256) ?? '',
+        // Room for a paragraph: a sentence longer than the buffer comes
+        // back as nothing at all, not cut short, and at 256 bytes
+        // `modern-controls`' own did (#680). `abi_test.cpp` holds every
+        // seam this build carries to this number.
+        about: this.#text((out, max) => this.module._af_machine_seam_about(this.handle, i, out, max), 1024) ?? '',
         state: this.module._af_machine_seam_state(this.handle, i),
         reason: this.#text((out, max) => this.module._af_machine_seam_reason(this.handle, i, out, max), 64) ?? '',
         // What the row means, as one sentence core decided (#163).

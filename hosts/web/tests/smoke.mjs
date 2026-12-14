@@ -2091,6 +2091,10 @@ if (missing.length === 0) {
       'seams were available before a program was loaded',
     );
 
+    // A sentence longer than the page's buffer reads as nothing (#680).
+    const mute = machine.seamList().find((s) => s.about === '');
+    check(!mute, `no about for seam ${mute?.id}`);
+
     const loadStatus = machine.loadFromVfs('PROBE.EXE', '');
     check(loadStatus === AF_OK, `loading PROBE.EXE answered ${loadStatus}`);
 
