@@ -748,8 +748,8 @@ jobs:
       # What the deploy job ships (deploy/vercel/README.md). Uploaded on
       # every event rather than only on main, because a pull request from
       # this repository gets a preview deployment of exactly the bytes CI
-      # just tested. smoke.mjs stays behind: it is the node check's
-      # apparatus, and the deployed site is the page.
+      # just tested. smoke.mjs and its pieces stay behind: they are the
+      # node check's apparatus, and the deployed site is the page.
       - name: Upload the web host
         if: matrix.emscripten
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -757,7 +757,7 @@ jobs:
           name: web-host
           path: |
             build/wasm/hosts/web/Release
-            !build/wasm/hosts/web/Release/smoke.mjs
+            !build/wasm/hosts/web/Release/smoke*.mjs
           if-no-files-found: error
           retention-days: 7
 

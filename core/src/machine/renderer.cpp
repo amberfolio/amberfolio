@@ -74,6 +74,10 @@ void renderer::compose() const {
       }
     }
   }
+
+  // The mouse's cursor, over the picture and never in the planes
+  // (mouse.h). Nothing on a machine with no mouse, or with it hidden.
+  box_->pointer().compose(pixels);
 }
 
 }  // namespace amberfolio::machine

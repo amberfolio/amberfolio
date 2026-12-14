@@ -18,6 +18,7 @@
 #include "amberfolio/machine/service_floor.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
@@ -31,8 +32,10 @@
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/font.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/pit.h"
+#include "amberfolio/machine/platform.h"
 #include "gtest/gtest.h"
 #include "machine/test_device.h"
 
@@ -911,6 +914,139 @@ TEST(absent_driver, a_program_that_installs_a_driver_is_answered_by_it) {
   for (const notice& what : r.log.notices) {
     EXPECT_NE(what.what, notice_kind::absent_driver_called);
   }
+}
+
+// --- The driver, on a machine with a mouse: INT 33h (#683) ---------------
+//
+// The seven functions a program has been seen to call, each as a program
+// calls it, and the refusal every other gets. What the mouse itself keeps
+// is `mouse_test.cpp`'s.
+
+TEST(mouse_driver, a_reset_says_a_driver_is_there_and_how_many_buttons) {
+  const rig r;
+  r.pc().pointer().plug(true);
+  r.pc().pointer().show();
+
+  //     xor ax, ax / mov bx, 1234h / int 33h / hlt
+  r.program({0x31, 0xC0, 0xBB, 0x34, 0x12, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+
+  ASSERT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.regs()[cpu::reg16::ax], service::mouse_installed);
+  EXPECT_EQ(r.regs()[cpu::reg16::bx], mouse::button_count);
+  // And the cursor is hidden again, as a reset leaves it.
+  EXPECT_FALSE(r.pc().pointer().shown());
+  for (const notice& what : r.log.notices) {
+    EXPECT_NE(what.what, notice_kind::absent_driver_called);
+  }
+}
+
+TEST(mouse_driver, the_software_reset_answers_as_the_reset_does) {
+  const rig r;
+  r.pc().pointer().plug(true);
+  r.pc().pointer().show();
+
+  //     mov ax, 0021h / int 33h / hlt
+  r.program({0xB8, 0x21, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+
+  ASSERT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.regs()[cpu::reg16::ax], service::mouse_installed);
+  EXPECT_EQ(r.regs()[cpu::reg16::bx], mouse::button_count);
+  EXPECT_FALSE(r.pc().pointer().shown());
+}
+
+TEST(mouse_driver, show_and_hide_are_functions_one_and_two) {
+  const rig r;
+  r.pc().pointer().plug(true);
+
+  //     mov ax, 1 / int 33h / hlt
+  r.program({0xB8, 0x01, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+  EXPECT_TRUE(r.pc().pointer().shown());
+
+  //     mov ax, 2 / int 33h / hlt
+  r.program({0xB8, 0x02, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+  EXPECT_FALSE(r.pc().pointer().shown());
+}
+
+TEST(mouse_driver, function_three_reads_the_buttons_and_the_position) {
+  const rig r;
+  r.pc().pointer().plug(true);
+  ASSERT_TRUE(r.pc().post_pointer(10, 20));
+  ASSERT_TRUE(r.pc().post_button(mouse_button::right, true));
+
+  //     mov ax, 3 / int 33h / hlt
+  r.program({0xB8, 0x03, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+
+  ASSERT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.regs()[cpu::reg16::ax], 0x0003);
+  EXPECT_EQ(r.regs()[cpu::reg16::bx], 0x0002);
+  // The column on the 640-wide screen a driver reports over this mode.
+  EXPECT_EQ(r.regs()[cpu::reg16::cx], 20);
+  EXPECT_EQ(r.regs()[cpu::reg16::dx], 20);
+}
+
+TEST(mouse_driver, function_four_puts_the_cursor_somewhere) {
+  const rig r;
+  r.pc().pointer().plug(true);
+
+  //     mov ax, 4 / mov cx, 300 / mov dx, 150 / int 33h / hlt
+  r.program({0xB8, 0x04, 0x00, 0xB9, 0x2C, 0x01, 0xBA, 0x96, 0x00, 0xCD,
+             service::mouse_vector, 0xF4});
+  r.run();
+
+  EXPECT_EQ(r.pc().pointer().x(), 300);
+  EXPECT_EQ(r.pc().pointer().y(), 150);
+}
+
+TEST(mouse_driver, function_nine_takes_the_hot_spot_and_the_masks_at_es_dx) {
+  const rig r;
+  r.pc().pointer().plug(true);
+  r.pc().pointer().show();
+  ASSERT_TRUE(r.pc().post_pointer(100, 50));
+
+  // At 0200h: a screen mask of zeroes and a cursor mask whose first row
+  // is 8001h, the two end pixels, and nothing below.
+  for (std::uint16_t i = 0; i < 64; ++i) {
+    r.poke(static_cast<std::uint16_t>(0x0200 + i), {0x00});
+  }
+  r.poke(0x0220, {0x01, 0x80});
+
+  //     mov ax, 9 / mov bx, 3 / mov cx, 2 / mov dx, 0200h / int 33h / hlt
+  r.program({0xB8, 0x09, 0x00, 0xBB, 0x03, 0x00, 0xB9, 0x02, 0x00, 0xBA, 0x00,
+             0x02, 0xCD, service::mouse_vector, 0xF4});
+  r.regs()[cpu::sreg::es] = code_segment;
+  r.run();
+  ASSERT_FALSE(r.pc().stopped());
+
+  std::vector<std::uint8_t> frame(frame_pixels, 5);
+  r.pc().pointer().compose(frame);
+  const auto at = [&](unsigned x, unsigned y) {
+    return frame[std::size_t{y} * frame_width + x];
+  };
+  // The shape's corner is the hot spot left and up of the pointer.
+  EXPECT_EQ(at(97, 48), 15);
+  EXPECT_EQ(at(98, 48), 0);
+  EXPECT_EQ(at(112, 48), 15);
+  EXPECT_EQ(at(97, 49), 0);
+  EXPECT_EQ(at(96, 48), 5);
+}
+
+TEST(mouse_driver, a_function_no_program_has_called_is_refused) {
+  // Function 5, the press counts: a real driver has it, and nothing this
+  // machine runs asks. A stop, not a guess.
+  const rig r;
+  r.pc().pointer().plug(true);
+
+  //     mov ax, 5 / int 33h / hlt
+  r.program({0xB8, 0x05, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+
+  EXPECT_TRUE(r.pc().stopped());
+  EXPECT_EQ(r.pc().stop().reason, stop_reason::unimplemented_service);
 }
 
 }  // namespace

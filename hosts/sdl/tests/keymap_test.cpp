@@ -263,6 +263,9 @@ TEST(SdlKeymap, SaysNothingForKeysTheBoardDoesNotHave) {
   EXPECT_EQ(xt_scancode(SDL_SCANCODE_F12), 0);
   EXPECT_EQ(xt_scancode(SDL_SCANCODE_KP_DIVIDE), 0);
   EXPECT_EQ(xt_scancode(SDL_SCANCODE_UNKNOWN), 0);
+  // And the Menu key, which steps the toggle panel on a machine whose
+  // mouse has the right button (#683, `overlays.cpp`).
+  EXPECT_EQ(xt_scancode(SDL_SCANCODE_APPLICATION), 0);
 }
 
 }  // namespace

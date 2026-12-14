@@ -93,7 +93,10 @@ namespace amberfolio::sdl {
 /// a later version rather than as a line it cannot read, which is the
 /// truer of the two sentences. A 1 is still read: every 1 is a 2 that
 /// names no setting.
-inline constexpr std::uint32_t desktop_config_version = 2;
+///
+/// 3 (#683): the `mouse` key, on the same terms. A 1 or a 2 is a 3 that
+/// plugs no mouse in.
+inline constexpr std::uint32_t desktop_config_version = 3;
 inline constexpr std::uint32_t desktop_config_oldest_version = 1;
 
 /// The first line's keyword — what says a file is one of ours before
@@ -200,6 +203,11 @@ struct desktop_config {
   /// rather than a preference, which is why it is asked for rather than
   /// assumed.
   std::optional<bool> save_sidecars;
+
+  /// Whether the machine has a mouse (#683, `--mouse`). The machine's
+  /// and not this host's: a program that finds a driver runs
+  /// differently, so it is off unless the file says on.
+  std::optional<bool> mouse;
 
   /// Whether this config says anything at all.
   [[nodiscard]] bool empty() const noexcept;

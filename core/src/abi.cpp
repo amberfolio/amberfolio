@@ -91,6 +91,7 @@ namespace {
 using amberfolio::machine::hash_state;
 using amberfolio::machine::key_action;
 using amberfolio::machine::machine;
+using amberfolio::machine::mouse_button;
 using amberfolio::machine::replay_player;
 using amberfolio::machine::run_end;
 using amberfolio::machine::seam_state;
@@ -119,6 +120,8 @@ constexpr uint32_t byte_of(int n) noexcept {
 // The C macros against the C++ enums they restate. A host reading abi.h
 // and a handler reading clock.h have to mean the same thing by "turbo
 // XT", and there is no compiler that would otherwise notice.
+static_assert(AF_MOUSE_LEFT == static_cast<uint32_t>(mouse_button::left));
+static_assert(AF_MOUSE_RIGHT == static_cast<uint32_t>(mouse_button::right));
 static_assert(AF_SPEED_PC_XT == static_cast<uint32_t>(speed_preset::pc_xt));
 static_assert(AF_SPEED_TURBO_XT ==
               static_cast<uint32_t>(speed_preset::turbo_xt));
@@ -955,6 +958,54 @@ uint32_t af_machine_post_key(af_machine* handle, uint32_t scancode,
   box->post_key(static_cast<std::uint8_t>(scancode),
                 down != 0 ? key_action::down : key_action::up);
   return AF_OK;
+}
+
+uint32_t af_machine_set_mouse(af_machine* handle, int32_t present) {
+  machine* box = box_of(handle);
+  if (box == nullptr) {
+    return AF_NO_MACHINE;
+  }
+  box->pointer().plug(present != 0);
+  return AF_OK;
+}
+
+int32_t af_machine_mouse(const af_machine* handle) {
+  const machine* box = box_of(handle);
+  return box != nullptr && box->pointer().present() ? 1 : 0;
+}
+
+uint32_t af_machine_post_pointer(af_machine* handle, uint32_t x, uint32_t y) {
+  machine* box = box_of(handle);
+  if (box == nullptr) {
+    return AF_NO_MACHINE;
+  }
+  if (x >= amberfolio::machine::frame_width ||
+      y >= amberfolio::machine::frame_height || !box->post_pointer(x, y)) {
+    return AF_INVALID;
+  }
+  return AF_OK;
+}
+
+uint32_t af_machine_post_mouse_button(af_machine* handle, uint32_t button,
+                                      int32_t down) {
+  machine* box = box_of(handle);
+  if (box == nullptr) {
+    return AF_NO_MACHINE;
+  }
+  if (button > AF_MOUSE_RIGHT ||
+      !box->post_button(
+          button == AF_MOUSE_LEFT ? mouse_button::left : mouse_button::right,
+          down != 0)) {
+    return AF_INVALID;
+  }
+  return AF_OK;
+}
+
+int32_t af_machine_mouse_cursor_shown(const af_machine* handle) {
+  const machine* box = box_of(handle);
+  return box != nullptr && box->pointer().present() && box->pointer().shown()
+             ? 1
+             : 0;
 }
 
 uint32_t af_machine_set_wall_clock(af_machine* handle, uint32_t year,

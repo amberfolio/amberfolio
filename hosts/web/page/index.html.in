@@ -310,6 +310,13 @@
         <input id="mute" type="checkbox" />
         mute
       </label>
+      <!-- A mouse (#683): the machine's, plugged in before a run starts
+           and not after, because a program asks for the driver once.
+           Off unless ticked; the canvas is then the pad, both buttons. -->
+      <label>
+        <input id="mouse" type="checkbox" />
+        mouse
+      </label>
       <span id="status">idle - click start</span>
     </div>
 

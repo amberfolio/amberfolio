@@ -115,9 +115,9 @@ special handling beyond working DOS file I/O.
   uses (file open/create/read/write/seek/close/unlink/mkdir, date/time,
   console output, exit) over a virtual filesystem, plus the equally
   small INT 10h video subset (mode set, palette register set) and the
-  BIOS tick count. No mouse driver is loaded: the mouse's vector has
-  DOS's own `IRET` behind it, which is how a program that asks learns
-  there is none (§7, M10).
+  BIOS tick count. A mouse and its driver are there when a host plugs
+  one in (§7, M10); otherwise the mouse's vector has DOS's own `IRET`
+  behind it, which is how a program that asks learns there is none.
 
 The scope is deliberately the surface *this game* exercises — but the
 Gold Box family shares its toolchain and engine lineage, so the machine
@@ -498,13 +498,26 @@ shells carry it. It exits as **1.3**. Tracking: #611.
 - The site agrees any ABI change before it ships (#375). Nothing
   game-specific goes into a host's `main.cpp`.
 
-**The machine's answer to the mouse.** This machine has no mouse and
-no joystick (§9), and it does not edit the player's configuration file
+**The mouse** (#683). Secret of the Silver Blades is the first of the
+three with a pointer: its menus, lists and prompts answer a click, the
+left button taking what Return takes and the right what Escape does.
+So a machine has a mouse when a host plugs one in, and it is **off by
+default**, like everything a player did not ask for: `--mouse` and the
+config file's `mouse on` on the desktop, a checkbox on the page, a call
+in the ABI. Plugged in, `INT 33h` is a driver for the seven functions
+the program calls and a loud stop on any other (`docs/machine.md` §5);
+the pointer is where the host's is over the picture; and the cursor is
+the program's own shape, composed over the frame and never written to
+the adapter's memory. The mouse is machine state and its hand is in a
+recording (`docs/replay.md`).
+
+Without one the machine does not edit the player's configuration file
 to say so. A PC with no mouse driver loaded has DOS's own `IRET` behind
 `INT 33h`: the call comes back with its registers as they went, and
 `AX=0000` after a reset is how a program learns that no driver is
-there. That is this machine's answer, said once in the log as a notice
-(`docs/machine.md` §5). The game is played from the keyboard.
+there. That is this machine's answer, said once in the log as a notice,
+and the game is played from the keyboard. There is no joystick (§9): a
+controller reaches the game as keys.
 
 **Phases.** Each may take an interim tag.
 
@@ -607,9 +620,8 @@ there. That is this machine's answer, said once in the log as a notice
   the new row, and every port is gated on every committed session
   verifying with unchanged hashes.
 - **A player expects the mouse.** The store copy is configured for one
-  and its launcher provides one. This machine answers that there is
-  none (§7, M10), and the shells say the game is played from the
-  keyboard.
+  and its launcher provides one. This machine has one when it is asked
+  for (§7, M10), and the shells say how to ask.
 - **The journal's cost is per edition** (#357, #361), though the
   typeset Steam editions need no OCR.
 - **Scope creep toward the rest of the family.** Pools of Darkness and
@@ -629,7 +641,8 @@ there. That is this machine's answer, said once in the log as a notice
   Curse into Secret of the Silver Blades. It will be solved through the
   web page, not in a milestone here.
 - Other audio hardware (the OPL3, a Sound Blaster's digital side,
-  Roland), mouse and joystick support,
+  Roland), a joystick, a mouse for a program that reads one any other
+  way than through the seven driver calls §7 names,
   other video modes (CGA/MCGA/Hercules), machine save-states,
   localization, 32-bit builds.
 - A CRT presentation filter. What a frame looks like on the way to a

@@ -10,8 +10,9 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.3.** `v1.3.1` is the current release, and 1.3 the first that
-plays Secret of the Silver Blades as well: its Steam and GOG copies boot, play
+**Status: 1.4.** `v1.4.0` is the current release: the machine has a
+mouse when it is asked for, which Secret of the Silver Blades reads. 1.3
+was the first that plays that game as well: its Steam and GOG copies boot, play
 and save, with the controls, the lettering, the message pause, the
 automap, the journal (both editions) and the AdLib card its title tune
 plays on. Curse of the Azure Bonds came with 1.2, with the same and the
@@ -37,8 +38,13 @@ at a directory holding your own copy and it boots it.
 **The game's keys:** a list steps on Home and End, a bar's highlight on `,`
 and `.`, and none of it is on the screen. Both shells carry a card of the
 keys by screen, the page in the box under the seam list and the desktop
-host on the right mouse button's second press
+host on the right mouse button's second press, or the Menu key's
 ([`docs/hosts.md`](docs/hosts.md) §11).
+
+**The mouse:** Secret of the Silver Blades reads one, and the machine has
+one when it is asked for: `--mouse` on the desktop host, a checkbox on
+the page ([`docs/hosts.md`](docs/hosts.md) §14). The first two games have
+no use for it.
 
 ## Building from source
 

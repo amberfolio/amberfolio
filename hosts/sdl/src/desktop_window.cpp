@@ -87,6 +87,28 @@ void desktop_window::present(const machine::machine& box, overlays& furniture,
   ++report.presented;
 }
 
+void desktop_window::point_at(float x, float y,
+                              host::pointer_feed& into) const {
+  int width = 0;
+  int height = 0;
+  if (window_ == nullptr || !SDL_GetWindowSize(window_, &width, &height)) {
+    return;
+  }
+  into.moved(x, y, static_cast<float>(width), static_cast<float>(height));
+}
+
+void desktop_window::show_system_pointer(bool show) {
+  if (show == pointer_shown_) {
+    return;
+  }
+  pointer_shown_ = show;
+  if (show) {
+    SDL_ShowCursor();
+  } else {
+    SDL_HideCursor();
+  }
+}
+
 void desktop_window::close() {
   if (audio_ != nullptr) {
     SDL_DestroyAudioStream(audio_);

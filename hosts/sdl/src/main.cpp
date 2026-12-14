@@ -107,6 +107,7 @@
 #include "amberfolio/host/held_keys.h"
 #include "amberfolio/host/host_services.h"
 #include "amberfolio/host/journal_store.h"
+#include "amberfolio/host/pointer_feed.h"
 #include "amberfolio/host/slot_store.h"
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/edition.h"
@@ -246,6 +247,9 @@ int main(int argc, char** argv) try {
   // speed nobody expected is a different run, and a log that did not say
   // so would be describing the wrong machine.
   box.set_speed(opts.speed);
+  // And whether it has a mouse (machine/mouse.h, #683), before anything
+  // runs for the same reason: a program asks once, early.
+  box.pointer().plug(opts.mouse);
   if (opts.speed != machine::default_speed) {
     std::fprintf(
         stderr, "amberfolio: speed %s, about %llu steps a second\n",
@@ -545,6 +549,7 @@ int main(int argc, char** argv) try {
   // what the command line said and stays that way.
   std::vector<scripted_press> presses = opts.presses;
   std::vector<scripted_pull> pulls = opts.pulls;
+  std::vector<sdl::scripted_click> clicks = opts.clicks;
   watch_log watch_seen;
 
   sdl::desktop_window screen;
@@ -613,6 +618,32 @@ int main(int argc, char** argv) try {
     recording.line(line);
     input_this_frame = true;
   };
+
+  // The window's pointer on its way to the machine's mouse (#683,
+  // `pointer_feed.h`), handed over once a frame, before the slice.
+  // Recorded where it is posted, as a key is.
+  host::pointer_feed pointer;
+  const auto post_pointer = [&] {
+    for (const host::pointer_post& one : pointer.take()) {
+      machine::replay_event line{};
+      line.at = box.time();
+      if (one.is_button) {
+        box.post_button(one.button, one.down);
+        line.kind = machine::replay_line::button;
+        line.button = one.button;
+        line.action =
+            one.down ? machine::key_action::down : machine::key_action::up;
+      } else {
+        box.post_pointer(one.x, one.y);
+        line.kind = machine::replay_line::point;
+        line.x = static_cast<std::uint16_t>(one.x);
+        line.y = static_cast<std::uint16_t>(one.y);
+      }
+      recording.line(line);
+      input_this_frame = true;
+    }
+  };
+  const bool hand_on_mouse = box.pointer().present() && !replaying;
 
   // --- The on-screen keyboard and the toggle panel (#377, #383) ---------
   //
@@ -831,6 +862,7 @@ int main(int argc, char** argv) try {
           for (const std::uint8_t code : held.release_all()) {
             post_key(code, machine::key_action::up);
           }
+          pointer.release_all();
           furniture.focus_lost();
         } else if (event.type == SDL_EVENT_DROP_FILE) {
           // **The document control** (#384): a file dropped on this
@@ -860,8 +892,28 @@ int main(int argc, char** argv) try {
                 sdl::present_document(box, event.drop.data));
           }
 
-        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-          furniture.mouse_button_down(event, screen.renderer());
+        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+                   event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+          // An overlay is asked first, and what it leaves is the
+          // machine's when the machine has a mouse (#683). A release
+          // goes to the machine whatever took the press: a button the
+          // machine never saw go down coming up is nothing to it.
+          const bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+          const bool taken =
+              down && furniture.mouse_button_down(event, screen.renderer());
+          if (hand_on_mouse && !taken &&
+              (event.button.button == SDL_BUTTON_LEFT ||
+               event.button.button == SDL_BUTTON_RIGHT)) {
+            screen.point_at(event.button.x, event.button.y, pointer);
+            pointer.button(event.button.button == SDL_BUTTON_LEFT
+                               ? machine::mouse_button::left
+                               : machine::mouse_button::right,
+                           down);
+          }
+        } else if (event.type == SDL_EVENT_MOUSE_MOTION) {
+          if (hand_on_mouse) {
+            screen.point_at(event.motion.x, event.motion.y, pointer);
+          }
         } else if (event.type == SDL_EVENT_KEY_DOWN ||
                    event.type == SDL_EVENT_KEY_UP) {
           if (!furniture.take_key(event)) {
@@ -884,6 +936,33 @@ int main(int argc, char** argv) try {
             }
           }
         }
+      }
+    }
+
+    if (hand_on_mouse) {
+      // The scripted clicks this frame owes (#683): the pixel's middle,
+      // and a press the feed lets go of a frame later.
+      for (sdl::scripted_click& click : clicks) {
+        if (!click.done && click.frame == frame_index) {
+          const machine::mouse_button which = click.right
+                                                  ? machine::mouse_button::right
+                                                  : machine::mouse_button::left;
+          pointer.moved(static_cast<float>(click.x) + 0.5F,
+                        static_cast<float>(click.y) + 0.5F,
+                        static_cast<float>(machine::frame_width),
+                        static_cast<float>(machine::frame_height));
+          pointer.button(which, true);
+          pointer.button(which, false);
+          click.done = true;
+        }
+      }
+      post_pointer();
+      if (!opts.headless) {
+        // The system's pointer gives way to the program's cursor once
+        // the program has one, and comes back for an overlay's rows and
+        // keys.
+        screen.show_system_pointer(!box.pointer().shown() ||
+                                   furniture.wants_pointer());
       }
     }
 

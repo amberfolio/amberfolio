@@ -173,6 +173,7 @@ bool load_replay(const options& opts, machine::machine& box,
   // The recording's own speed and seams, applied before it is checked
   // against the machine: a replay is the run the recording names.
   box.set_step_cost_subticks(player.preamble().subticks);
+  box.pointer().plug(player.preamble().mouse);
   for (std::size_t i = 0; i < player.preamble().seam_count; ++i) {
     if (box.seams().enable(player.preamble().seam(i)) !=
         machine::seam_error::none) {

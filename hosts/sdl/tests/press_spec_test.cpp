@@ -74,5 +74,33 @@ TEST(PressSpec, AnythingElseIsRefusedAndLeavesTheOutputAlone) {
   }
 }
 
+TEST(ClickSpec, IsAPixelOfTheFrameAtAFrame) {
+  scripted_click click;
+  ASSERT_TRUE(parse_click("130,116@1100", click));
+  EXPECT_EQ(click.x, 130U);
+  EXPECT_EQ(click.y, 116U);
+  EXPECT_EQ(click.frame, 1100U);
+  EXPECT_FALSE(click.right);
+
+  ASSERT_TRUE(parse_click("0,0@0:right", click));
+  EXPECT_EQ(click.x, 0U);
+  EXPECT_EQ(click.frame, 0U);
+  EXPECT_TRUE(click.right);
+
+  ASSERT_TRUE(parse_click("319,199@7:left", click));
+  EXPECT_EQ(click.x, 319U);
+  EXPECT_EQ(click.y, 199U);
+  EXPECT_FALSE(click.right);
+}
+
+TEST(ClickSpec, AnythingElseIsRefused) {
+  scripted_click click;
+  for (const char* const spec :
+       {"", "130,116", "130@5", "320,0@5", "0,200@5", "-1,0@5", "a,b@5",
+        "1,2@x", "1,2@5:middle", "1,2,3@5", "1,@5", ",2@5", "1,2@"}) {
+    EXPECT_FALSE(parse_click(spec, click)) << spec;
+  }
+}
+
 }  // namespace
 }  // namespace amberfolio::sdl

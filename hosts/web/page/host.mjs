@@ -77,6 +77,10 @@ export const AF_UNRECOGNIZED = 7;
 export const AF_KEY_UP = 0;
 export const AF_KEY_DOWN = 1;
 
+/// The two buttons of the machine's mouse (abi.h, #683).
+export const AF_MOUSE_LEFT = 0;
+export const AF_MOUSE_RIGHT = 1;
+
 // --- The on-screen keyboard's model (#377) ----------------------------
 //
 // A phone has no keyboard and this game asks for a character's name, so
@@ -659,6 +663,45 @@ export class Machine {
       scancode,
       down ? AF_KEY_DOWN : AF_KEY_UP,
     );
+  }
+
+  // --- The mouse (#683, machine/mouse.h) ---------------------------------
+  //
+  // A machine has none unless a host plugs one in, and plugging one in is
+  // an initial condition like the speed: before the first run, and never
+  // under a replay, whose recording says which machine it was made on.
+
+  /// Plug a mouse in, or take it out.
+  setMouse(present) {
+    return this.module._af_machine_set_mouse(this.handle, present ? 1 : 0);
+  }
+
+  /// True when this machine has a mouse.
+  hasMouse() {
+    return this.module._af_machine_mouse(this.handle) !== 0;
+  }
+
+  /// The pointer is over this pixel of the frame. `AF_INVALID` for a
+  /// pixel outside it, and on a machine with no mouse.
+  postPointer(x, y) {
+    return this.module._af_machine_post_pointer(this.handle, x, y);
+  }
+
+  /// A button, `AF_MOUSE_LEFT` or `AF_MOUSE_RIGHT`, went down or came up.
+  /// Posted through a `PointerFeed`, below, a click lasts long enough to
+  /// be seen.
+  postMouseButton(button, down) {
+    return this.module._af_machine_post_mouse_button(
+      this.handle,
+      button,
+      down ? AF_KEY_DOWN : AF_KEY_UP,
+    );
+  }
+
+  /// True while the program's own cursor is on the frame, which is when a
+  /// page showing the frame hides its own pointer over it.
+  mouseCursorShown() {
+    return this.module._af_machine_mouse_cursor_shown(this.handle) !== 0;
   }
 
   setWallClock(year, month, day, hour, minute, second, centisecond = 0) {
@@ -2162,6 +2205,108 @@ export class HeldKeys {
     this.#held.clear();
     return codes;
   }
+}
+
+// --- The pointer, between a page's events and the machine (#683) -------
+//
+// `host/pointer_feed.h`'s twin, rule for rule; the desktop host's is the
+// one with the argument. A page's events arrive whenever they like and a
+// machine runs in slices, and a program reads its mouse by asking — so a
+// press and its release posted between the same two runs is a click the
+// program never sees. This holds what the page heard and hands over, once
+// before each run, what to post:
+//
+//   * one position, the latest, and only if it moved;
+//   * the button edges in the order they happened, except that the
+//     release of a press handed over now waits for the next `take()`, and
+//     everything behind it waits with it.
+//
+// Pure, with no module in it, so `tests/smoke.mjs` drives it under node.
+
+/// What a `take()` hands over: `{ button: false, x, y }` for a position,
+/// `{ button: true, which, down }` for an edge.
+export class PointerFeed {
+  #width;
+  #height;
+  #at = null;
+  #posted = null;
+  #edges = [];
+  #down = [false, false];
+  #heard = [false, false];
+
+  /// `width` by `height` is the frame, in pixels: `machine.frameWidth()`
+  /// and `machine.frameHeight()`.
+  constructor(width, height) {
+    this.#width = width;
+    this.#height = height;
+  }
+
+  /// The pointer is at `x`, `y` of a picture `across` by `down` units in
+  /// size, in whatever units the page measures in: CSS pixels of the
+  /// canvas's box, usually. Outside the picture is its nearest edge.
+  moved(x, y, across, down) {
+    this.#at = {
+      x: pixelOf(x, across, this.#width),
+      y: pixelOf(y, down, this.#height),
+    };
+  }
+
+  /// A button went down or came up. An edge that changes nothing — a
+  /// second `down` with no `up` between — is not one.
+  button(which, down) {
+    if (which !== AF_MOUSE_LEFT && which !== AF_MOUSE_RIGHT) return;
+    if (this.#heard[which] === down) return;
+    this.#heard[which] = down;
+    this.#edges.push({ which, down });
+  }
+
+  /// Both buttons up: what a page says when it loses the pointer.
+  releaseAll() {
+    this.button(AF_MOUSE_LEFT, false);
+    this.button(AF_MOUSE_RIGHT, false);
+  }
+
+  /// What to post before the next run, in order.
+  take() {
+    const out = [];
+    const at = this.#at;
+    const posted = this.#posted;
+    if (at && (!posted || posted.x !== at.x || posted.y !== at.y)) {
+      out.push({ button: false, x: at.x, y: at.y });
+      this.#posted = { ...at };
+    }
+    const pressedNow = [false, false];
+    let taken = 0;
+    for (; taken < this.#edges.length; taken += 1) {
+      const { which, down } = this.#edges[taken];
+      if (!down && pressedNow[which]) break;
+      if (this.#down[which] === down) continue;
+      this.#down[which] = down;
+      pressedNow[which] = down;
+      out.push({ button: true, which, down });
+    }
+    this.#edges.splice(0, taken);
+    return out;
+  }
+}
+
+/// `at` of `extent`, as one of `pixels` pixels.
+function pixelOf(at, extent, pixels) {
+  if (!(extent > 0) || !(at > 0)) return 0;
+  const pixel = Math.floor((at * pixels) / extent);
+  return pixel < pixels ? pixel : pixels - 1;
+}
+
+/// Post what a feed hands over. Returns how many posts the machine took.
+export function postPointerFeed(machine, feed) {
+  let posted = 0;
+  for (const post of feed.take()) {
+    const status = post.button
+      ? machine.postMouseButton(post.which, post.down)
+      : machine.postPointer(post.x, post.y);
+    if (status === AF_OK) posted += 1;
+  }
+  return posted;
 }
 
 // --- The on-screen keyboard, read out of core (#377) ------------------

@@ -709,6 +709,7 @@ struct given_on_the_command_line {
   bool speed{false};
   bool scale{false};
   bool save_sidecars{false};
+  bool mouse{false};
 };
 
 struct options {
@@ -723,6 +724,8 @@ struct options {
   bool verify{false};
   std::vector<scripted_press> presses;
   std::vector<scripted_pull> pulls;
+  /// `--click X,Y@FRAME[:right]` (#683, `press_spec.h`). Needs `--mouse`.
+  std::vector<scripted_click> clicks;
   std::vector<watch_point> watches;
   std::vector<std::string> seams;
   bool list_seams{false};
@@ -829,6 +832,12 @@ struct options {
   /// `audio_gain.h` says why.
   float volume{1.0F};
   bool muted{false};
+
+  /// `--mouse`: this machine has a mouse (machine/mouse.h, #683), and the
+  /// window's pointer and its left and right buttons are its hand. Off
+  /// unless asked for: a program that finds a driver runs differently
+  /// from its first question on. A replay's is the recording's.
+  bool mouse{false};
 
   /// How many seconds of virtual time to run per second of wall time.
   /// Zero means "do not pace at all" — `--fast max`, and what

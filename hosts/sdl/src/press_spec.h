@@ -62,4 +62,20 @@ struct scripted_press {
 /// after the `@` only, for the same reason: `Keypad :` is a key.
 [[nodiscard]] bool parse_press(std::string_view spec, scripted_press& out);
 
+/// One `--click X,Y@FRAME[:right]` (#683): at the top of that frame the
+/// machine's pointer is put on that pixel of the frame and a button goes
+/// down, the left unless `:right`; it comes up a frame later. Not an SDL
+/// event, so it needs no window.
+struct scripted_click {
+  unsigned x{};
+  unsigned y{};
+  std::uint64_t frame{};
+  bool right{false};
+  bool done{false};
+};
+
+/// False for anything but two decimals inside the frame, `@`, a decimal
+/// frame and at most a `:right` or a `:left`.
+[[nodiscard]] bool parse_click(std::string_view spec, scripted_click& out);
+
 }  // namespace amberfolio::sdl

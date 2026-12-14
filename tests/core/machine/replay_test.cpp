@@ -60,7 +60,7 @@ TEST(ReplayGrammar, RoundTripsEveryKindOfLine) {
   e.kind = replay_line::header;
   e.format_version = recording_format_version;
   e.state_version = state_format_version;
-  EXPECT_EQ(line_of(e), "amberfolio-recording 5 state=3\n");
+  EXPECT_EQ(line_of(e), "amberfolio-recording 6 state=3\n");
 
   e = replay_event{};
   e.kind = replay_line::cwd;
@@ -1415,9 +1415,9 @@ TEST(Replay, APullInAnOlderFormatIsRefused) {
   ASSERT_EQ(first.box->seams().enable("test-poll-trigger"), seam_reason::none);
   std::string text =
       record(first, {}, 20'000, 100'000, {{40'000, "test-poll-trigger"}});
-  const std::size_t header = text.find("amberfolio-recording 5");
+  const std::size_t header = text.find("amberfolio-recording 6");
   ASSERT_EQ(header, 0u);
-  text.replace(0, std::strlen("amberfolio-recording 5"),
+  text.replace(0, std::strlen("amberfolio-recording 6"),
                "amberfolio-recording 2");
 
   const rig second;
@@ -1443,11 +1443,11 @@ TEST(Replay, RefusesATextThatIsNotARecording) {
   EXPECT_EQ(player.status(), replay_status::malformed);
 
   // A `std::string` and not a view: the concatenation below is a
-  // temporary, and a view of it would dangle at the semicolon. Version 6
-  // is one this build has never written; 1 to 5 it has, and reads all
-  // four.
+  // temporary, and a view of it would dangle at the semicolon. Version 7
+  // is one this build has never written; 1 to 6 it has, and reads every
+  // one.
   const std::string other_version =
-      "amberfolio-recording 6 state=3\nprogram A.EXE " + std::string(64, 'a') +
+      "amberfolio-recording 7 state=3\nprogram A.EXE " + std::string(64, 'a') +
       "\n";
   EXPECT_FALSE(player.load(
       std::span<const char>(other_version.data(), other_version.size())));
@@ -1537,13 +1537,239 @@ TEST(Replay, ACwdLineInAnOlderFormatIsRefused) {
   enter_game(first, true);
   first.start();
   std::string text = record(first, {}, 40'000, 60'000);
-  ASSERT_EQ(text.find("amberfolio-recording 5"), 0U);
-  text.replace(0, std::strlen("amberfolio-recording 5"),
+  ASSERT_EQ(text.find("amberfolio-recording 6"), 0U);
+  text.replace(0, std::strlen("amberfolio-recording 6"),
                "amberfolio-recording 3");
   replay_player player;
   EXPECT_FALSE(player.load(std::span<const char>(text.data(), text.size())));
   EXPECT_NE(report_of(player).find(
                 "a preamble line this recording's format does not have"),
+            std::string::npos)
+      << report_of(player);
+}
+
+// --- The mouse (#683) -----------------------------------------------------
+
+TEST(ReplayGrammar, RoundTripsTheMouseLines) {
+  replay_event e{};
+  e.kind = replay_line::mouse;
+  EXPECT_EQ(line_of(e), "mouse\n");
+
+  e = replay_event{};
+  e.kind = replay_line::point;
+  e.at = 123'456;
+  e.x = 319;
+  e.y = 199;
+  EXPECT_EQ(line_of(e), "point 123456 319 199\n");
+
+  e = replay_event{};
+  e.kind = replay_line::button;
+  e.at = 123'457;
+  e.button = mouse_button::right;
+  e.action = key_action::up;
+  EXPECT_EQ(line_of(e), "button 123457 right up\n");
+
+  replay_event back{};
+  ASSERT_TRUE(parse("mouse", back));
+  EXPECT_EQ(back.kind, replay_line::mouse);
+  ASSERT_TRUE(parse("point 123456 319 199", back));
+  EXPECT_EQ(back.kind, replay_line::point);
+  EXPECT_EQ(back.at, 123'456u);
+  EXPECT_EQ(back.x, 319);
+  EXPECT_EQ(back.y, 199);
+  ASSERT_TRUE(parse("button 9 left down", back));
+  EXPECT_EQ(back.kind, replay_line::button);
+  EXPECT_EQ(back.at, 9u);
+  EXPECT_EQ(back.button, mouse_button::left);
+  EXPECT_EQ(back.action, key_action::down);
+
+  EXPECT_FALSE(parse("mouse on", back));
+  EXPECT_FALSE(parse("point 1 320 0", back)) << "a pixel of the frame";
+  EXPECT_FALSE(parse("point 1 0 200", back));
+  EXPECT_FALSE(parse("point 1 0", back));
+  EXPECT_FALSE(parse("button 1 middle down", back));
+  EXPECT_FALSE(parse("button 1 left sideways", back));
+  EXPECT_FALSE(parse("button 1 left down extra", back));
+}
+
+/// A host's recording loop over a run with a pointer in it: a move, a
+/// press, a checkpoint with both in it, a release, and the end.
+[[nodiscard]] std::string record_a_click(const rig& r) {
+  std::string text;
+  std::vector<char> buffer(replay_preamble_capacity);
+  const std::size_t n = write_preamble(*r.box, *r.fs, "KEYS.EXE", {}, buffer);
+  EXPECT_GT(n, 0u);
+  text.append(buffer.data(), n);
+
+  std::array<char, replay_max_line> line{};
+  const auto emit = [&](const replay_event& e) {
+    const std::size_t m = format_replay_line(e, line);
+    EXPECT_GT(m, 0u);
+    text.append(line.data(), m);
+  };
+  const auto button = [&](bool down) {
+    replay_event e{};
+    e.kind = replay_line::button;
+    e.at = r.box->time();
+    e.button = mouse_button::left;
+    e.action = down ? key_action::down : key_action::up;
+    EXPECT_TRUE(r.box->post_button(mouse_button::left, down));
+    emit(e);
+  };
+
+  r.box->run(30'000);
+  replay_event e{};
+  e.kind = replay_line::point;
+  e.at = r.box->time();
+  e.x = 12;
+  e.y = 34;
+  EXPECT_TRUE(r.box->post_pointer(e.x, e.y));
+  emit(e);
+
+  r.box->run(50'000);
+  button(true);
+  r.box->run(60'000);
+  emit(checkpoint_of(*r.box));
+  r.box->run(70'000);
+  button(false);
+  r.box->run(80'000);
+  emit(checkpoint_of(*r.box));
+
+  e = replay_event{};
+  e.kind = replay_line::end;
+  e.at = r.box->time();
+  e.steps = r.box->steps();
+  emit(e);
+  return text;
+}
+
+TEST(Replay, AMouseIsAnInitialConditionAndItsHandIsReplayed) {
+  const rig first;
+  first.box->pointer().plug(true);
+  first.start();
+  const std::string text = record_a_click(first);
+  EXPECT_NE(text.find("\nmouse\n"), std::string::npos) << text;
+  EXPECT_NE(text.find("\npoint 30000 12 34\n"), std::string::npos) << text;
+  EXPECT_NE(text.find("\nbutton 50000 left down\n"), std::string::npos) << text;
+
+  // A machine nobody plugged a mouse into: the recording does it.
+  const rig second;
+  second.start();
+  replay_player player;
+  const verify_result verdict = verify_recording(
+      *second.box, second.fs.get(),
+      std::span<const char>(text.data(), text.size()), 20'000, player);
+  EXPECT_TRUE(verdict.ok()) << report_of(player);
+  EXPECT_EQ(verdict.pointer_events, 3u);
+  EXPECT_NE(report_of(player).find(" pulls=0 pointer=3"), std::string::npos)
+      << report_of(player);
+  EXPECT_TRUE(second.box->pointer().present());
+  EXPECT_EQ(second.box->pointer().x(), 24);
+  EXPECT_EQ(second.box->pointer().y(), 34);
+}
+
+TEST(Replay, AClickSomewhereElseIsADivergenceInTheInputSection) {
+  const rig first;
+  first.box->pointer().plug(true);
+  first.start();
+  std::string text = record_a_click(first);
+  const std::size_t at = text.find("point 30000 12 34");
+  ASSERT_NE(at, std::string::npos);
+  text.replace(at, std::strlen("point 30000 12 34"), "point 30000 12 35");
+
+  const rig second;
+  second.start();
+  replay_player player;
+  const verify_result verdict = verify_recording(
+      *second.box, second.fs.get(),
+      std::span<const char>(text.data(), text.size()), 20'000, player);
+  EXPECT_EQ(verdict.status, replay_status::diverged);
+  EXPECT_NE(report_of(player).find("input"), std::string::npos)
+      << report_of(player);
+}
+
+TEST(Replay, ARecordingWithoutAMouseLineIsAMachineWithoutAMouse) {
+  const rig first;
+  first.start();
+  const std::string text = record(first, {{5'000, 0x1E}}, 20'000, 60'000);
+  EXPECT_EQ(text.find("\nmouse\n"), std::string::npos) << text;
+
+  // Checked against a machine that has one, it is refused by name.
+  const rig with;
+  with.box->pointer().plug(true);
+  with.start();
+  replay_player refused;
+  ASSERT_TRUE(refused.load(std::span<const char>(text.data(), text.size())));
+  EXPECT_EQ(refused.check_initial(*with.box, with.fs.get()),
+            replay_status::malformed);
+  EXPECT_NE(report_of(refused).find(
+                "this machine has a mouse and the recorded one had none"),
+            std::string::npos)
+      << report_of(refused);
+
+  // And verified, the recording's own condition is applied first: the
+  // mouse comes out, and the run is the run that was made.
+  replay_player player;
+  const verify_result verdict = verify_recording(
+      *with.box, with.fs.get(), std::span<const char>(text.data(), text.size()),
+      20'000, player);
+  EXPECT_TRUE(verdict.ok()) << report_of(player);
+  EXPECT_FALSE(with.box->pointer().present());
+}
+
+TEST(Replay, AMouseInAnOlderFormatIsRefused) {
+  const rig first;
+  first.box->pointer().plug(true);
+  first.start();
+  const std::string text = record_a_click(first);
+  ASSERT_EQ(text.find("amberfolio-recording 6"), 0U);
+
+  // The preamble's line, in a format that had none.
+  std::string older = text;
+  older.replace(0, std::strlen("amberfolio-recording 6"),
+                "amberfolio-recording 5");
+  replay_player player;
+  EXPECT_FALSE(player.load(std::span<const char>(older.data(), older.size())));
+  EXPECT_NE(report_of(player).find(
+                "a preamble line this recording's format does not have"),
+            std::string::npos)
+      << report_of(player);
+
+  // And with that line gone, the stream's.
+  const std::size_t line = older.find("\nmouse\n");
+  ASSERT_NE(line, std::string::npos);
+  older.erase(line, std::strlen("\nmouse"));
+  const rig second;
+  second.start();
+  replay_player stream;
+  const verify_result verdict = verify_recording(
+      *second.box, second.fs.get(),
+      std::span<const char>(older.data(), older.size()), 20'000, stream);
+  EXPECT_EQ(verdict.status, replay_status::malformed);
+  EXPECT_NE(report_of(stream).find(
+                "a stream line this recording's format does not have"),
+            std::string::npos)
+      << report_of(stream);
+}
+
+TEST(Replay, APointerEventWithoutAMouseLineIsNotARecording) {
+  const rig first;
+  first.box->pointer().plug(true);
+  first.start();
+  std::string text = record_a_click(first);
+  const std::size_t line = text.find("\nmouse\n");
+  ASSERT_NE(line, std::string::npos);
+  text.erase(line, std::strlen("\nmouse"));
+
+  const rig second;
+  second.start();
+  replay_player player;
+  const verify_result verdict = verify_recording(
+      *second.box, second.fs.get(),
+      std::span<const char>(text.data(), text.size()), 20'000, player);
+  EXPECT_EQ(verdict.status, replay_status::malformed);
+  EXPECT_NE(report_of(player).find(
+                "a pointer event in a recording of a machine with no mouse"),
             std::string::npos)
       << report_of(player);
 }

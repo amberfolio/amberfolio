@@ -44,6 +44,10 @@ import {
   loadDemoProgram,
   scancodeFor,
   HeldKeys,
+  PointerFeed,
+  postPointerFeed,
+  AF_MOUSE_LEFT,
+  AF_MOUSE_RIGHT,
   decodeConsoleBytes,
   SPEED_PRESETS,
   storedSpeed,
@@ -165,6 +169,7 @@ const KEYCARD_ID = 'keycard';
 const SPEED_SELECT_ID = 'speed';
 const VOLUME_INPUT_ID = 'volume';
 const MUTE_CHECKBOX_ID = 'mute';
+const MOUSE_CHECKBOX_ID = 'mouse';
 const HEALTH_ID = 'health';
 const DOCUMENT_INPUT_ID = 'document';
 const DOCUMENT_STATUS_ID = 'document-status';
@@ -381,6 +386,7 @@ export function runDevPage() {
   const speedSelect = el(SPEED_SELECT_ID);
   const volumeInput = el(VOLUME_INPUT_ID);
   const muteCheckbox = el(MUTE_CHECKBOX_ID);
+  const mouseCheckbox = el(MOUSE_CHECKBOX_ID);
   const healthEl = el(HEALTH_ID);
 
   const setStatus = (text) => {
@@ -934,6 +940,17 @@ export function runDevPage() {
     startButton.disabled = true;
     bootButton.disabled = true;
     if (programSelect) programSelect.disabled = true;
+    // The mouse (#683) is plugged in here, at the last moment before a
+    // run and never after: a program that finds a driver runs differently
+    // from its first question on, so this is a machine a person chooses
+    // and then starts, as a real one was.
+    if (mouseCheckbox) {
+      mouseCheckbox.disabled = true;
+      if (machine && mouseCheckbox.checked) {
+        machine.setMouse(true);
+        appendConsole('[host] a mouse is plugged in\n');
+      }
+    }
     return true;
   };
 
@@ -2644,8 +2661,65 @@ async function run(
   };
   const onKeyDown = onKey(true);
   const onKeyUp = onKey(false);
+  // --- The mouse: pointer events -> ABI pointer posts (#683) ------------
+  //
+  // Only on a machine that has one. The canvas is the screen, so where
+  // the pointer is over the canvas is where the machine's is: a position,
+  // which is why nothing is captured or locked and why a finger works. A
+  // `PointerFeed` (host.mjs) holds what these hear until the frame loop
+  // posts it, one batch before each run, and keeps a quick click down
+  // long enough for the program to ask about it.
+  //
+  // The page's own pointer goes away over the canvas while the program
+  // is drawing its cursor, and comes back when it is not. The context
+  // menu is prevented on the canvas because the right button is the
+  // machine's here.
+  const pointer = machine.hasMouse() ? new PointerFeed(width, height) : null;
+  if (pointer) {
+    const where = (event) => {
+      const box = canvas.getBoundingClientRect();
+      pointer.moved(
+        event.clientX - box.left - canvas.clientLeft,
+        event.clientY - box.top - canvas.clientTop,
+        canvas.clientWidth,
+        canvas.clientHeight,
+      );
+    };
+    const which = (event) =>
+      event.button === 0 ? AF_MOUSE_LEFT : event.button === 2 ? AF_MOUSE_RIGHT : null;
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointermove', where);
+    canvas.addEventListener('pointerdown', (event) => {
+      const button = which(event);
+      if (button === null) return;
+      event.preventDefault();
+      where(event);
+      canvas.setPointerCapture?.(event.pointerId);
+      pointer.button(button, true);
+    });
+    canvas.addEventListener('pointerup', (event) => {
+      const button = which(event);
+      if (button === null) return;
+      where(event);
+      pointer.button(button, false);
+    });
+    canvas.addEventListener('pointercancel', () => pointer.releaseAll());
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+  let pagePointerHidden = false;
+  const feedPointer = () => {
+    if (!pointer) return;
+    postPointerFeed(machine, pointer);
+    const hide = machine.mouseCursorShown();
+    if (hide !== pagePointerHidden) {
+      pagePointerHidden = hide;
+      canvas.style.cursor = hide ? 'none' : '';
+    }
+  };
+
   const releaseHeld = () => {
     for (const scancode of held.releaseAll()) postKey(scancode, false);
+    pointer?.releaseAll();
   };
   const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') releaseHeld();
@@ -2906,6 +2980,7 @@ async function run(
         );
       }
     }
+    feedPointer();
     const status = machine.runUntil(next);
 
     const generation = machine.frameGeneration();

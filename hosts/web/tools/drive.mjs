@@ -127,6 +127,10 @@ import {
   decodeConsoleBytes,
   SPEED_PRESETS,
   AF_OK,
+  AF_MOUSE_LEFT,
+  AF_MOUSE_RIGHT,
+  PointerFeed,
+  postPointerFeed,
   AF_UNRECOGNIZED,
   describeSkip,
   anySkipLostAFile,
@@ -296,6 +300,15 @@ const USAGE = `usage: node drive.mjs <dir> <PROGRAM.EXE> [options]
                         the slot letter and party-member index its name
                         carries
   --speed xt|turbo|at|386
+  --mouse               plug a mouse into the machine before the first
+                        step (#683), as the desktop host's --mouse does;
+                        a recording decides its own, so it is refused
+                        beside --replay
+  --click X,Y@FRAME[:right]
+                        a click on pixel X,Y of the 320x200 frame at the
+                        top of frame FRAME (repeatable; needs --mouse):
+                        the pointer there and the button down for that
+                        frame, up at the next
   --trace               keep the trace ring and the service-call channel
   --dump PREFIX         write PREFIX.ppm, PREFIX.wav and PREFIX.edges
   --dump-every N        also write PREFIX-NNNNNN.ppm every N frames
@@ -317,6 +330,8 @@ export function parseArgs(argv) {
     until: 0,
     steps: 0,
     presses: [],
+    clicks: [],
+    mouse: false,
     pulls: [],
     seams: [],
     settings: [],
@@ -436,6 +451,20 @@ export function parseArgs(argv) {
       opts.replay = argv[++i];
     } else if (arg === '--seams') {
       opts.listSeams = true;
+    } else if (arg === '--mouse') {
+      opts.mouse = true;
+    } else if (arg === '--click' && i + 1 < argv.length) {
+      // The SDL host's `--click X,Y@FRAME[:right]`, spelled identically.
+      const text = next();
+      const made = /^(\d+),(\d+)@(\d+)(?::(left|right))?$/.exec(text);
+      const x = made ? Number(made[1]) : -1;
+      const y = made ? Number(made[2]) : -1;
+      if (!made || x >= 320 || y >= 200) {
+        return {
+          error: `--click wants X,Y@FRAME, a pixel of the 320x200 frame, as in 130,116@1100; got ${text}`,
+        };
+      }
+      opts.clicks.push({ x, y, frame: Number(made[3]), right: made[4] === 'right' });
     } else if (arg === '--speed' && i + 1 < argv.length) {
       const name = next();
       if (!Object.hasOwn(SPEED_PRESETS, name)) {
@@ -479,6 +508,12 @@ export function parseArgs(argv) {
   }
   if (opts.replay !== null && opts.speed !== null) {
     return { error: 'the recording decides the speed; --speed cannot be given with --replay' };
+  }
+  if (opts.replay !== null && opts.mouse) {
+    return { error: 'the recording decides the mouse; --mouse cannot be given with --replay' };
+  }
+  if (opts.clicks.length !== 0 && !opts.mouse) {
+    return { error: "--click is a mouse's; give --mouse with it" };
   }
   opts.dir = positional[0];
   opts.program = positional[1];
@@ -763,6 +798,10 @@ export async function drive(opts) {
     machine.setSpeed(SPEED_PRESETS[opts.speed]);
     say(`amberfolio: speed ${opts.speed}`);
   }
+  if (opts.mouse) {
+    machine.setMouse(true);
+    say('amberfolio: mouse plugged in');
+  }
 
   // The seams the run was asked for, enabled after the load and before
   // the first step: a seam is keyed on the program's fingerprint, so
@@ -988,6 +1027,17 @@ export async function drive(opts) {
     if (!due.has(press.frame)) due.set(press.frame, []);
     due.get(press.frame).push(press);
   }
+  // The clicks, the same way, through the feed a page's events go
+  // through (`PointerFeed`, host.mjs): the pointer and the press at the
+  // top of the frame asked for, the release at the top of the next.
+  const dueClicks = new Map();
+  for (const click of opts.clicks) {
+    if (!dueClicks.has(click.frame)) dueClicks.set(click.frame, []);
+    dueClicks.get(click.frame).push(click);
+  }
+  const pointer = opts.mouse
+    ? new PointerFeed(machine.frameWidth(), machine.frameHeight())
+    : null;
   const duePulls = new Map();
   for (const pull of opts.pulls) {
     if (!duePulls.has(pull.frame)) duePulls.set(pull.frame, []);
@@ -1035,6 +1085,22 @@ export async function drive(opts) {
       if (!opts.quiet) {
         say(`amberfolio: press ${press.name} frame=${frame}`);
       }
+    }
+
+    if (pointer) {
+      for (const click of dueClicks.get(frame) ?? []) {
+        const which = click.right ? AF_MOUSE_RIGHT : AF_MOUSE_LEFT;
+        pointer.moved(click.x + 0.5, click.y + 0.5, 320, 200);
+        pointer.button(which, true);
+        pointer.button(which, false);
+        if (!opts.quiet) {
+          say(
+            `amberfolio: click ${click.x},${click.y}` +
+              `${click.right ? ' right' : ''} frame=${frame}`,
+          );
+        }
+      }
+      postPointerFeed(machine, pointer);
     }
 
     // A pull is said whether or not the run is quiet, and a refused one

@@ -56,6 +56,7 @@ frame that carries an input is checkpointed whatever the cadence says.
 | Session | Disk | Seams | Relation | What it pins |
 | --- | --- | --- | --- | --- |
 | `spin` | `spin/SPIN.EXE`, 34 bytes, `JMP $` behind an MZ header | none | | four frames of a machine keeping time: PIT, 8259, scheduler, renderer deadline, clock. The only committed binary; the content guard names its path |
+| `spin-mouse` | the same | none | | six frames of the same with a mouse plugged in (#683): the pointer put down twice and each button pressed once, in the `input` section of every checkpoint. The program never asks. Recording format 6, its `mouse` line the machine's |
 | `boot` | shipped slots | none | | the boot itself, nothing pressed, ending on the screen that asks for the code word. 72 checkpoints. With `boot-wheel`, the only pair here whose challenge is **not** answered |
 | `boot-wheel` | same | code-wheel, unanswered | `identical boot` | the seam watching: `fired=144`, once per call of the program's string compare that lands in the word table, and not one of them moves the machine |
 | `party` | external, pristine | code-wheel | | `docs/playable.md` leg 0: a character generated and added, `BEGIN ADVENTURING` into the opening event at 15,1 W. 131 checkpoints |
@@ -215,13 +216,16 @@ the sweep and on the wasm module (`drive.mjs --install '\CURSE'
 
 ### Secret of the Silver Blades
 
-Thirty-seven sessions, `secret-*`, on the Steam copy at `--speed 386` and
+Thirty-eight sessions, `secret-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#608, #609), each `disk external`: `secret-load` is pinned
 to the disk `secret-save` wrote (the `secret-saved` snapshot) and the
 rest to the copy with its shipped slots A and B (`secret-slots`). `docs/playable-secret.md`
 has the legs and the table: the boot, a camp, a wandering fight, a new
 party, a purchase at the armoury, a deposit at the vault, a save at
-camp and its load, the fight with
+camp and its load, the same slot loaded and begun with the mouse
+(`secret-mouse`, the one recording of a machine with a mouse plugged in
+that needs a game: its `mouse` line is the machine's, and a replay is
+told nothing), the fight with
 its aim walked (`secret-aim`), a character's name (`secret-name`), the
 walk through the town to the ruins (`secret-town`), on through four of
 the ruins' doors and back into the town (`secret-ruins`), the party menu's
@@ -369,8 +373,11 @@ On every push, from the same files: **native** (`SessionLibrary.*` in
 same ABI call, different compiler and SHA-256), **desktop**
 (`sdl-host-verifies-a-session`, through `--replay`, with its own device
 wiring). The first two also tamper with a hash and require the refusal.
-Only sessions whose disk is in the tree run in CI; the rest are `SKIP`
-there and are checked on the maintainer's machine.
+Only sessions whose disk is in the tree run in CI, `spin` and
+`spin-mouse` (the second from `smoke-mouse.mjs` and
+`sdl-host-verifies-a-mouse-session`, and tampered with by a click moved
+one pixel); the rest are `SKIP` there and are checked on the
+maintainer's machine.
 
 ## When one of these may be re-recorded
 

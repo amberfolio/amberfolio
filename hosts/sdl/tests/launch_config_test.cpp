@@ -136,6 +136,11 @@ TEST(ConfigOf, WritesWhatTheRunSettledOn) {
   EXPECT_EQ(config.save_sidecars, true);
   EXPECT_FALSE(config.journal_ocr.has_value())
       << "a discovered engine is never frozen into the file";
+  EXPECT_FALSE(config.mouse.has_value())
+      << "a machine with no mouse writes no line about one";
+
+  opts.mouse = true;
+  EXPECT_EQ(config_of(opts).mouse, true);
 }
 
 TEST(ConfigOf, LeavesOutWhatNobodyNamed) {
@@ -347,7 +352,7 @@ TEST_F(LaunchConfig, RememberWritesTheSettledRunAndForgetEmptiesIt) {
 TEST_F(LaunchConfig, ThePanelRemembersOneNumberOverWhatTheFileHeld) {
   options opts;
   opts.config_path = config_with(
-      "amberfolio-config 2\n"
+      "amberfolio-config 3\n"
       "program START.EXE\n"
       "seam automap\n"
       "setting other 3\n"
@@ -411,7 +416,7 @@ TEST_F(LaunchConfig, ASeamOnItsWayOffIsRememberedOff) {
 
   options opts;
   opts.config_path = config_with(
-      "amberfolio-config 2\n"
+      "amberfolio-config 3\n"
       "program START.EXE\n"
       "seam test-held-panel\n");
   testing::internal::CaptureStderr();

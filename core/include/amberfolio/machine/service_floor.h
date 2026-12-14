@@ -293,16 +293,36 @@ inline constexpr std::uint8_t user_tick_vector = 0x1C;
 /// nothing has asked to set the count.
 inline constexpr std::uint8_t time_of_day_vector = 0x1A;
 
-/// The mouse driver's vector, and this machine has no mouse (PLAN.md §9).
-/// What is behind it is what DOS leaves behind a vector no driver has
-/// taken: an `IRET`. A call comes back with every register as it went,
-/// and that is the answer a program reads: AX still 0000h after the
-/// reset, AH=00h, says no driver is installed. Not an unimplemented
-/// service, because nothing is missing: a PC with no mouse driver loaded
-/// answers exactly this. The machine says it once, as a notice
-/// (`notice_kind::absent_driver_called`), so a log shows why a program
-/// that asked for a mouse is being played from the keyboard.
+/// The mouse driver's vector.
+///
+/// **A machine with no mouse**, which is every machine unless a host
+/// plugged one in (mouse.h): what is behind it is what DOS leaves behind
+/// a vector no driver has taken, an `IRET`. A call comes back with every
+/// register as it went, and that is the answer a program reads: AX still
+/// 0000h after the reset, AH=00h, says no driver is installed. Not an
+/// unimplemented service, because nothing is missing: a PC with no mouse
+/// driver loaded answers exactly this. The machine says it once, as a
+/// notice (`notice_kind::absent_driver_called`), so a log shows why a
+/// program that asked for a mouse is being played from the keyboard.
+///
+/// **A machine with one** (#683): the driver, by the number in AX. These
+/// seven are every function a program this machine runs has been seen
+/// to call, and any other is refused as an unimplemented service is.
+///
+///   0000h  reset: AX=FFFFh, BX the button count; the cursor hidden,
+///          centred, an arrow
+///   0001h  show the cursor
+///   0002h  hide the cursor
+///   0003h  BX the buttons (bit 0 left, bit 1 right), CX and DX the
+///          position on the 640x200 virtual screen
+///   0004h  put the cursor at CX, DX
+///   0009h  the graphics cursor: the hot spot in BX and CX, and at ES:DX
+///          sixteen words of screen mask and sixteen of cursor mask
+///   0021h  software reset: as 0000h
 inline constexpr std::uint8_t mouse_vector = 0x33;
+
+/// What AX is after a reset that found a driver.
+inline constexpr std::uint16_t mouse_installed = 0xFFFF;
 
 /// The continuation the default timer handler resumes at, once INT 1Ch
 /// has returned. A constant rather than an allocation, so the address is

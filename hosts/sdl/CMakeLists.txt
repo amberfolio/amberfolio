@@ -564,6 +564,19 @@ set_tests_properties(sdl-host-verifies-a-session PROPERTIES
   LABELS smoke
   PASS_REGULAR_EXPRESSION "replay verified checkpoints=[1-9][0-9]*")
 
+# And the one with a mouse plugged in (#683): the recording's own `mouse`
+# line is what plugs it, so the command names no flag for it, and the
+# pointer's lines go through this host's own replay loop.
+add_test(NAME sdl-host-verifies-a-mouse-session
+  COMMAND amberfolio-sdl
+    "${PROJECT_SOURCE_DIR}/tests/sessions/spin"
+    SPIN.EXE
+    --headless --no-config
+    --replay "${PROJECT_SOURCE_DIR}/tests/sessions/spin-mouse.rec")
+set_tests_properties(sdl-host-verifies-a-mouse-session PROPERTIES
+  LABELS smoke
+  PASS_REGULAR_EXPRESSION "replay verified checkpoints=6 keys=0 pulls=0 pointer=6")
+
 # --- And the same session, with a config in the way (#382) -------------
 #
 # A recording is verified by exact comparison — here, by

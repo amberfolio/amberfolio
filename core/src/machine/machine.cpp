@@ -111,6 +111,7 @@ void machine::reset() {
   display_.reset();
   audio_.restart();
   input_.clear();
+  mouse_.power_on();
   console_.clear();
 
   cpu_.reset();
@@ -552,6 +553,9 @@ void machine::save_state(state_sink& out) const {
 
   out.begin(state_section::input);
   input_.save_state(out);
+  // And the mouse, when there is one: nothing at all when there is not
+  // (mouse.h).
+  mouse_.save_state(out);
 
   out.begin(state_section::console);
   console_.save_state(out);

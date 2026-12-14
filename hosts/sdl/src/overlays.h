@@ -35,9 +35,12 @@
 // which button opens it, which keys drive it, and where a choice goes.
 //
 // **The right mouse button opens and closes it**, on the middle
-// button's own recorded argument (#377): this machine has no mouse, so
-// no mouse button is a control the game can ever want back. A second
-// press turns it into the key card (#427), a third closes it.
+// button's own recorded argument (#377): a machine with no mouse has no
+// button the game can want back. A second press turns it into the key
+// card (#427), a third closes it. **The Menu key does the same**, and on
+// a machine with a mouse (#683, `--mouse`) it is the only one that does:
+// the right button is the game's there, and the left is too unless it
+// lands on a row, a card or a painted key.
 //
 // **The on-screen keyboard has priority for the keys.** It already
 // claims all four arrows and Return, and two overlays fighting over
@@ -102,7 +105,16 @@ class overlays {
   /// A mouse button went down. The middle one steps the on-screen keyboard
   /// on (#377), the right one opens and closes the toggle panel (#383), and
   /// the left one presses whatever is under the pointer.
-  void mouse_button_down(const SDL_Event& event, SDL_Renderer* renderer);
+  ///
+  /// True when an overlay took it. On a machine with a mouse (#683) the
+  /// right button is the machine's and never taken, and the left is taken
+  /// only when it lands on something of an overlay's.
+  bool mouse_button_down(const SDL_Event& event, SDL_Renderer* renderer);
+
+  /// Whether an overlay is up for the pointer to be used on.
+  [[nodiscard]] bool wants_pointer() const noexcept {
+    return keyboard_shown_ || panel_shown_;
+  }
 
   /// A key went down or up. True when an overlay took it, in which case the
   /// machine never sees it.
@@ -148,6 +160,9 @@ class overlays {
   /// toggle is. A row whose seam takes no number, or one already at the
   /// bound it is pushed towards, is left as it is and nothing is written.
   void panel_adjust(std::size_t at, int direction);
+
+  /// Hidden, then the seams, then the key card, then hidden.
+  void panel_step();
 
   /// The focus one row up or down, wrapping. A build with no seams has
   /// no focus at all rather than a focus on row zero of nothing.

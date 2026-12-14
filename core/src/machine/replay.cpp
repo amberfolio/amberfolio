@@ -355,6 +355,9 @@ template <class Visit>
   if (word == "speed") {
     return replay_line::speed;
   }
+  if (word == "mouse") {
+    return replay_line::mouse;
+  }
   if (word == "seam") {
     return replay_line::seam;
   }
@@ -373,6 +376,12 @@ template <class Visit>
   if (word == "pull") {
     return replay_line::pull;
   }
+  if (word == "point") {
+    return replay_line::point;
+  }
+  if (word == "button") {
+    return replay_line::button;
+  }
   if (word == "checkpoint") {
     return replay_line::checkpoint;
   }
@@ -384,7 +393,8 @@ template <class Visit>
 
 [[nodiscard]] bool is_event(replay_line kind) noexcept {
   return kind == replay_line::wall || kind == replay_line::key ||
-         kind == replay_line::pull || kind == replay_line::checkpoint ||
+         kind == replay_line::pull || kind == replay_line::point ||
+         kind == replay_line::button || kind == replay_line::checkpoint ||
          kind == replay_line::end;
 }
 
@@ -481,6 +491,9 @@ bool parse_replay_line(std::span<const char> line, replay_event& out) noexcept {
       return f.exhausted();
     }
 
+    case replay_line::mouse:
+      return f.exhausted();
+
     case replay_line::seam: {
       if (!f.next(word) || word.empty() || word.size() > replay_max_id) {
         return false;
@@ -571,6 +584,50 @@ bool parse_replay_line(std::span<const char> line, replay_event& out) noexcept {
       return f.exhausted();
     }
 
+    case replay_line::point: {
+      if (!f.next(word) || !parse_number(word, n)) {
+        return false;
+      }
+      out.at = n;
+      if (!f.next(word) || !parse_number(word, n, frame_width - 1u)) {
+        return false;
+      }
+      out.x = static_cast<std::uint16_t>(n);
+      if (!f.next(word) || !parse_number(word, n, frame_height - 1u)) {
+        return false;
+      }
+      out.y = static_cast<std::uint16_t>(n);
+      return f.exhausted();
+    }
+
+    case replay_line::button: {
+      if (!f.next(word) || !parse_number(word, n)) {
+        return false;
+      }
+      out.at = n;
+      if (!f.next(word)) {
+        return false;
+      }
+      if (word == "left") {
+        out.button = mouse_button::left;
+      } else if (word == "right") {
+        out.button = mouse_button::right;
+      } else {
+        return false;
+      }
+      if (!f.next(word)) {
+        return false;
+      }
+      if (word == "down") {
+        out.action = key_action::down;
+      } else if (word == "up") {
+        out.action = key_action::up;
+      } else {
+        return false;
+      }
+      return f.exhausted();
+    }
+
     case replay_line::checkpoint: {
       if (!f.next(word) || !parse_number(word, n)) {
         return false;
@@ -656,6 +713,9 @@ std::size_t format_replay_line(const replay_event& event,
       w.text("speed ");
       w.number(event.subticks);
       break;
+    case replay_line::mouse:
+      w.text("mouse");
+      break;
     case replay_line::seam:
       w.text("seam ");
       w.text(event.id_text());
@@ -711,6 +771,20 @@ std::size_t format_replay_line(const replay_event& event,
       w.number(event.at);
       w.put(' ');
       w.text(event.id_text());
+      break;
+    case replay_line::point:
+      w.text("point ");
+      w.number(event.at);
+      w.put(' ');
+      w.number(event.x);
+      w.put(' ');
+      w.number(event.y);
+      break;
+    case replay_line::button:
+      w.text("button ");
+      w.number(event.at);
+      w.text(event.button == mouse_button::left ? " left" : " right");
+      w.text(event.action == key_action::down ? " down" : " up");
       break;
     case replay_line::checkpoint:
       w.text("checkpoint ");
@@ -821,6 +895,16 @@ std::size_t write_preamble(const machine& box, filesystem& fs,
   event.subticks = static_cast<std::uint32_t>(box.step_cost_subticks());
   if (!emit(event)) {
     return 0;
+  }
+
+  // Only when there is one, so a recording without the line is a
+  // machine without a mouse, which every recording before format 6 is.
+  if (box.pointer().present()) {
+    event = replay_event{};
+    event.kind = replay_line::mouse;
+    if (!emit(event)) {
+      return 0;
+    }
   }
 
   for (std::size_t i = 0; i < box.seams().enabled_count(); ++i) {
@@ -997,6 +1081,14 @@ bool replay_player::load(std::span<const char> text) {
         preamble_.subticks = event.subticks;
         preamble_.have_speed = true;
         break;
+      case replay_line::mouse:
+        if (preamble_.format_version < recording_format_mouse) {
+          fail(replay_status::malformed,
+               "a preamble line this recording's format does not have", 0);
+          return false;
+        }
+        preamble_.mouse = true;
+        break;
       case replay_line::seam:
         if (preamble_.seam_count == replay_preamble::max_seams) {
           fail(replay_status::malformed, "more seams than a recording may name",
@@ -1046,6 +1138,8 @@ bool replay_player::load(std::span<const char> text) {
       case replay_line::wall:
       case replay_line::key:
       case replay_line::pull:
+      case replay_line::point:
+      case replay_line::button:
       case replay_line::checkpoint:
       case replay_line::end:
         break;
@@ -1080,6 +1174,17 @@ replay_status replay_player::check_initial(const machine& box, filesystem* fs) {
   if (preamble_.have_speed && box.step_cost_subticks() != preamble_.subticks) {
     fail(replay_status::malformed, "the speed is not the one recorded",
          box.step_cost_subticks());
+    return status_;
+  }
+  // A program asks whether a driver is there before it does anything
+  // else with one, so a machine that differs here is a different run
+  // from that question on.
+  if (box.pointer().present() != preamble_.mouse) {
+    fail(replay_status::malformed,
+         preamble_.mouse ? "the recorded machine had a mouse and this has none"
+                         : "this machine has a mouse and the recorded one had"
+                           " none",
+         0);
     return status_;
   }
   // The seam set, exactly: every recorded seam on, and nothing else on.
@@ -1261,8 +1366,11 @@ bool replay_player::peek() {
          "an initial-condition line after the stream began", 0);
     return false;
   }
-  if (pending_.kind == replay_line::pull &&
-      preamble_.format_version < recording_format_pull) {
+  if ((pending_.kind == replay_line::pull &&
+       preamble_.format_version < recording_format_pull) ||
+      ((pending_.kind == replay_line::point ||
+        pending_.kind == replay_line::button) &&
+       preamble_.format_version < recording_format_mouse)) {
     // A stream line the version on the first line does not have — the
     // same refusal a manifest line out of its format gets, and for the
     // same reason: a recording says which grammar it is written in.
@@ -1350,6 +1458,26 @@ replay_status replay_player::apply(machine& box) {
         }
         ++pulls_;
         break;
+      case replay_line::point:
+      case replay_line::button: {
+        // Input events like the two above. A machine with no mouse takes
+        // neither, and `check_initial` has matched the machine to the
+        // preamble: a refusal is a recording that moves a mouse it says
+        // the machine did not have.
+        const bool taken =
+            pending_.kind == replay_line::point
+                ? box.post_pointer(pending_.x, pending_.y)
+                : box.post_button(pending_.button,
+                                  pending_.action == key_action::down);
+        if (!taken) {
+          fail(replay_status::malformed,
+               "a pointer event in a recording of a machine with no mouse",
+               pending_.at);
+          return status_;
+        }
+        ++pointer_events_;
+        break;
+      }
       case replay_line::checkpoint: {
         if (box.steps() != pending_.steps) {
           fail(replay_status::diverged,
@@ -1409,6 +1537,7 @@ replay_status replay_player::apply(machine& box) {
       case replay_line::tail:
       case replay_line::cwd:
       case replay_line::speed:
+      case replay_line::mouse:
       case replay_line::seam:
       case replay_line::file:
       case replay_line::dir:
@@ -1458,6 +1587,12 @@ std::size_t replay_player::report(std::span<char> out) const noexcept {
       w.number(keys_);
       w.text(" pulls=");
       w.number(pulls_);
+      // A machine with a mouse says what its hand did; one without says
+      // the line it always said.
+      if (preamble_.mouse) {
+        w.text(" pointer=");
+        w.number(pointer_events_);
+      }
       break;
     case replay_status::done:
       w.text("verified checkpoints=");
@@ -1466,6 +1601,12 @@ std::size_t replay_player::report(std::span<char> out) const noexcept {
       w.number(keys_);
       w.text(" pulls=");
       w.number(pulls_);
+      // A machine with a mouse says what its hand did; one without says
+      // the line it always said.
+      if (preamble_.mouse) {
+        w.text(" pointer=");
+        w.number(pointer_events_);
+      }
       break;
     case replay_status::diverged:
       if (have_digests_) {
@@ -1535,6 +1676,9 @@ verify_result verify_recording(machine& box, filesystem* fs,
   if (player.preamble().have_speed) {
     box.set_step_cost_subticks(player.preamble().subticks);
   }
+  if (box.pointer().present() != player.preamble().mouse) {
+    box.pointer().plug(player.preamble().mouse);
+  }
   for (std::size_t i = 0; i < player.preamble().seam_count; ++i) {
     static_cast<void>(box.seams().enable(player.preamble().seam(i)));
     if (player.preamble().seam_has_setting[i]) {
@@ -1569,6 +1713,7 @@ verify_result verify_recording(machine& box, filesystem* fs,
   out.checkpoints = player.checkpoints_verified();
   out.keys = player.keys_delivered();
   out.pulls = player.pulls_delivered();
+  out.pointer_events = player.pointer_events_delivered();
   return out;
 }
 

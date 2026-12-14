@@ -773,6 +773,44 @@ own words with a synthetic picture.
 | leg 1, then `A@8100`, with `--seam journal --watch 89D6`, and without the seam | with it `89D6` stays `00` and the screen is the same; without it `A` sets it to `01`, the overhead view |
 | leg 1 with the store ingested from Steam's PDF (`--journal`) and the first row's keys | entry 37's two pages of the journal's own text and its picture |
 
+## The mouse on this program
+
+The program has a mouse of its own, and this machine has one when it is
+asked for (`--mouse`, `docs/hosts.md` §14; the driver is
+`docs/machine.md` §5). With it the boot logs no `absent_driver_called`,
+and nothing the program asks of the driver stops the run.
+
+| fact | where |
+|---|---|
+| the unit that talks to the driver | image segment `073D`; every call goes through the runtime's interrupt routine with a register record at DGROUP `67FA` |
+| what it calls | `INT 33h` functions `0000h`, `0001h`, `0002h`, `0003h`, `0004h`, `0009h` and `0021h`, and no other |
+| what it keeps | DGROUP `A602`, a driver was found; `A604`, its button count; `A605` and `A607`, the position it last read, X halved to a pixel of the frame |
+| where a button becomes a key | the key read, image `0x7133`: a left press is taken as `Return` and a right press as `Escape`, wherever a key is being waited for |
+| the cursor | the program's own shape, set through function `0009h` (two call sites, both in overlays); show and hide are called from fifteen resident sites each and from the overlays |
+
+Driven, each on the shipped slots with `--mouse` and `--click
+X,Y@FRAME`:
+
+| run | what it shows |
+|---|---|
+| leg 0's two `Return`, then `--click 130,116@1100`, the same again at 1200, `--click 139,196@1500` | the first click moves the party menu's highlight to the row under it, `LOAD SAVED GAME`; the second, on the lit row, takes it; the third, on the `A` of the prompt's line, loads slot A |
+| the same with the third click at `155,196`, on the `B` | slot B's party |
+| then `--click 130,156@2100`, the same at 2200 | `BEGIN ADVENTURING` lit, then taken: the opening's first page |
+| then left clicks anywhere, 200 frames apart | each page of the opening in turn, as `Return` does, down to the experience the party is given |
+| a right click at the party menu | nothing, as `Escape` does there |
+| clicks at the titles | nothing: the titles wait for a key |
+
+The same script on the wasm module (`drive.mjs --mouse --click ...`)
+ends on the same step count at the same tick as the desktop host's.
+`secret-mouse` is the first run and the two after it as a recording,
+with one right click on the opening's second page.
+
+**Not driven**: a fight, a shop and the camp with the pointer; a list
+longer than its window; the party menu's own `INITIALIZE
+MOUSE/JOYSTICK` with a mouse present; a seam's drawing under the
+cursor (the cursor is composed over the frame, so a seam and the screen
+reads see the picture without it, `docs/machine.md` §5).
+
 ## The copy protection
 
 The program has two questions, and **the Steam copy asks neither**: in
@@ -791,7 +829,7 @@ where that mechanism is (`docs/seams.md` §10).
 
 ## The sessions
 
-Thirty-seven, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
+Thirty-eight, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
 on the disk `secret-save` leaves (the `secret-saved` snapshot), and the
 rest on the Steam copy with its shipped slots (`secret-slots`).
 
@@ -804,6 +842,7 @@ rest on the Steam copy with its shipped slots (`secret-slots`).
 | `secret-vault` | | | leg 8 |
 | `secret-save` | | | leg 12, the save |
 | `secret-load` | | | leg 12, the load |
+| `secret-mouse` | | | "The mouse", above: a machine with a mouse, slot A loaded and begun by clicks, 43 checkpoints, 18 pointer events. The one session here in recording format 6 |
 | `secret-heal` | cheat-wound-party, pulled | | leg 11 |
 | `secret-camp-cheats` | the three cheats, none pulled | `identical secret-camp` | no point acts: all 106 checkpoints |
 | `secret-camp-wound` | cheat-wound-party, pulled | `contrast secret-camp` | 93 of 106 identical, divergent from tick 169,050,886, the pull |
