@@ -201,6 +201,9 @@ add_library(amberfolio-host-services STATIC
   # the keyboard can let go of them through the machine's own key path.
   # Both hosts keep this bookkeeping; the page keeps its twin in JS.
   src/held_keys.cpp
+  # What a pointer becomes on its way to the machine's mouse (#683): one
+  # position a slice, and a press that lasts one.
+  src/pointer_feed.cpp
   # The game's keys by context (#427): one table, painted by the desktop
   # host and read by the page as JSON, so the two cannot describe the
   # same key differently.
@@ -261,6 +264,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/journal_text_test.cpp
     tests/journal_score_test.cpp
     tests/held_keys_test.cpp
+    tests/pointer_feed_test.cpp
     tests/key_card_test.cpp)
   target_link_libraries(amberfolio-host-services-tests PRIVATE
     amberfolio::core

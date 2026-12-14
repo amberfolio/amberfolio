@@ -311,6 +311,7 @@ constexpr std::array desktop_rows{
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
     key_row{"Pause/Break", "pull every triggered seam that is on"},
     key_row{"Right button", "the seam panel, then this card, then closed"},
+    key_row{"Menu key", "the same, when the mouse is the game's"},
     key_row{"Middle button", "the on-screen keyboard: each layout, then off"},
     key_row{"Left button", "press the on-screen key; toggle a panel row"},
     key_row{"Arrows, Return", "drive the keyboard or panel while one is up"},

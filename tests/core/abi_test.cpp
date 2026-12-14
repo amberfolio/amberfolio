@@ -142,6 +142,12 @@ TEST(Abi, EveryCallToleratesANullHandle) {
   EXPECT_EQ(af_machine_seam_enable(nullptr, "probe"), AF_NO_MACHINE);
   EXPECT_EQ(af_machine_seam_disable(nullptr, "probe"), AF_NO_MACHINE);
   EXPECT_EQ(af_machine_post_key(nullptr, 0x1E, AF_KEY_DOWN), AF_NO_MACHINE);
+  EXPECT_EQ(af_machine_set_mouse(nullptr, 1), AF_NO_MACHINE);
+  EXPECT_EQ(af_machine_mouse(nullptr), 0);
+  EXPECT_EQ(af_machine_post_pointer(nullptr, 0, 0), AF_NO_MACHINE);
+  EXPECT_EQ(af_machine_post_mouse_button(nullptr, AF_MOUSE_LEFT, AF_KEY_DOWN),
+            AF_NO_MACHINE);
+  EXPECT_EQ(af_machine_mouse_cursor_shown(nullptr), 0);
   EXPECT_EQ(af_machine_set_wall_clock(nullptr, 1990, 1, 1, 0, 0, 0, 0),
             AF_NO_MACHINE);
   EXPECT_EQ(af_machine_console_pending(nullptr), 0u);
@@ -2145,6 +2151,38 @@ TEST(Abi, KeysAndTheWallClockArePushedIn) {
   // Wider than the field it lands in, caught before the conversion.
   EXPECT_EQ(af_machine_set_wall_clock(box.get(), 1988, 300, 1, 0, 0, 0, 0),
             AF_INVALID);
+}
+
+TEST(Abi, AMachineHasAMouseOnlyWhenAHostPlugsOneIn) {
+  const machine_handle box;
+  ASSERT_NE(box.get(), nullptr);
+
+  // None, and so nothing to move or press.
+  EXPECT_EQ(af_machine_mouse(box.get()), 0);
+  EXPECT_EQ(af_machine_post_pointer(box.get(), 10, 10), AF_INVALID);
+  EXPECT_EQ(af_machine_post_mouse_button(box.get(), AF_MOUSE_LEFT, AF_KEY_DOWN),
+            AF_INVALID);
+  EXPECT_EQ(af_machine_mouse_cursor_shown(box.get()), 0);
+
+  EXPECT_EQ(af_machine_set_mouse(box.get(), 1), AF_OK);
+  EXPECT_EQ(af_machine_mouse(box.get()), 1);
+  EXPECT_EQ(af_machine_post_pointer(box.get(), 319, 199), AF_OK);
+  EXPECT_EQ(af_machine_post_pointer(box.get(), 320, 0), AF_INVALID);
+  EXPECT_EQ(af_machine_post_pointer(box.get(), 0, 200), AF_INVALID);
+  EXPECT_EQ(af_machine_post_mouse_button(box.get(), AF_MOUSE_LEFT, AF_KEY_DOWN),
+            AF_OK);
+  EXPECT_EQ(af_machine_post_mouse_button(box.get(), AF_MOUSE_RIGHT, AF_KEY_UP),
+            AF_OK);
+  EXPECT_EQ(af_machine_post_mouse_button(box.get(), 2, AF_KEY_DOWN),
+            AF_INVALID);
+  // Hidden until a program shows it.
+  EXPECT_EQ(af_machine_mouse_cursor_shown(box.get()), 0);
+
+  // A reset leaves the mouse plugged in, and taking it out is a call.
+  EXPECT_EQ(af_machine_reset(box.get()), AF_OK);
+  EXPECT_EQ(af_machine_mouse(box.get()), 1);
+  EXPECT_EQ(af_machine_set_mouse(box.get(), 0), AF_OK);
+  EXPECT_EQ(af_machine_mouse(box.get()), 0);
 }
 
 TEST(Abi, TheConsoleDrainsThroughTheCallersBuffer) {

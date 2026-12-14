@@ -16,11 +16,12 @@ library (`tests/sessions/README.md`) be committed.
 Plain text (`machine/replay.h`), one line per fact:
 
 ```
-amberfolio-recording 5 state=3
+amberfolio-recording 6 state=3
 program BOOT.EXE 3f1c…
 tail 202d4649525354 4c49474854
 cwd GAME
 speed 256
+mouse
 seam probe
 dir SAVE
 file SAVE\CHARLIST.TXT 285 b677…
@@ -29,6 +30,9 @@ file BOOT.EXE 2144 3f1c…
 file OVL.BIN 9 a7e0…
 wall 0 2026-09-06T08:30:00.00
 key 5000 1e down
+point 60000 130 116
+button 60000 left down
+button 79888 left up
 pull 120000 probe
 checkpoint 1193182 1193182 9b2d… clock=… cpu=… ram=… devices=… …
 end 2000000 2000000
@@ -37,9 +41,20 @@ end 2000000 2000000
 The **preamble** is the initial conditions: the program and its
 fingerprint, the command tail as hex, the directory the program was
 started in, the speed (step cost in 1/256ths of a tick; a replay runs at
-the recorded speed), every seam that was on, and the **manifest**. Then
-the **stream** in tick order: wall seeds, key events, seam pulls,
-checkpoints, and `end`.
+the recorded speed), whether the machine had a mouse, every seam that
+was on, and the **manifest**. Then the **stream** in tick order: wall
+seeds, key events, the pointer's, seam pulls, checkpoints, and `end`.
+
+- A `mouse` line says the machine had a mouse (#683,
+  `docs/machine.md` §5); a recording without one was made on a machine
+  with none, which is every recording before format 6. It is an initial
+  condition like the speed: a verifier plugs the mouse in or takes it
+  out before the first instruction, and a machine that disagrees with
+  the line is refused (`the recorded machine had a mouse and this has
+  none`, or the reverse). `point TICK X Y` is the pointer put on a pixel
+  of the frame, and `button TICK left|right down|up` a button's edge;
+  both are input events like a key, and either in a recording with no
+  `mouse` line is not a recording.
 
 - A `cwd` line names the current directory the host set before the load
   (#397, `docs/machine.md` §6), spelled like a manifest path. It is there
@@ -128,6 +143,9 @@ The preamble is written before SDL is up, so a run that cannot be
 described is refused before a window opens. The loop then adds:
 
 - a `key` line where a key is posted, stamped with `machine::time()`;
+- a `point` or a `button` line where the mouse's hand is (`--mouse`):
+  the pointer when it has moved to another pixel, at most once a frame,
+  and each button edge;
 - a `pull` line where a seam's trigger is pulled (Pause/Break, or
   `--pull ID@FRAME`);
 - a `checkpoint` where a frame ends (`renderer::frame_period`, off the
@@ -224,7 +242,7 @@ Two, independent, both on a recording's first line
 (`amberfolio-recording 4 state=3`):
 
 - **`recording_format_version`** (`machine/replay.h`), the line grammar.
-  It is **5** (#531's number on a `seam` line); 4 was #397's `cwd` line, 3 #161's `pull` line and 2 #155's recursing manifest.
+  It is **6** (#683's `mouse`, `point` and `button` lines); 5 was #531's number on a `seam` line, 4 #397's `cwd` line, 3 #161's `pull` line and 2 #155's recursing manifest.
 - **`state_format_version`** (`machine/state.h`), the bytes a checkpoint
   hashes. It is **3** (#616's AdLib card: its registers and its two
   timers among the devices, its writes counted and digested beside the

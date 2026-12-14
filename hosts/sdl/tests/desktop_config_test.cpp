@@ -37,7 +37,8 @@ TEST(DesktopConfig, ReadsEverySettingItCanHold) {
       "mute on\n"
       "speed at\n"
       "scale 3\n"
-      "save-sidecars on\n");
+      "save-sidecars on\n"
+      "mouse on\n");
 
   ASSERT_TRUE(read.ok()) << config_trouble_name(read.why);
   // The value is the whole rest of the line, so a path with a space in
@@ -60,6 +61,7 @@ TEST(DesktopConfig, ReadsEverySettingItCanHold) {
   EXPECT_EQ(config.speed, "at");
   EXPECT_EQ(config.scale, 3U);
   EXPECT_EQ(config.save_sidecars, true);
+  EXPECT_EQ(config.mouse, true);
 }
 
 TEST(DesktopConfig, RoundTrips) {
@@ -75,7 +77,8 @@ TEST(DesktopConfig, RoundTrips) {
                          "mute off\n"
                          "speed 386\n"
                          "scale 1\n"
-                         "save-sidecars off\n")
+                         "save-sidecars off\n"
+                         "mouse on\n")
                   .ok());
 
   desktop_config again;
@@ -89,6 +92,7 @@ TEST(DesktopConfig, RoundTrips) {
   EXPECT_EQ(again.speed, config.speed);
   EXPECT_EQ(again.scale, config.scale);
   EXPECT_EQ(again.save_sidecars, config.save_sidecars);
+  EXPECT_EQ(again.mouse, true);
 }
 
 TEST(DesktopConfig, SaysNothingAboutWhatNobodyChose) {
@@ -133,7 +137,7 @@ TEST(DesktopConfig, RefusesAFileThatIsNotOne) {
 TEST(DesktopConfig, RefusesAConfigFromALaterBuild) {
   desktop_config config;
   const config_reading read =
-      config.parse("amberfolio-config 3\ngame-directory /x\n");
+      config.parse("amberfolio-config 4\ngame-directory /x\n");
   EXPECT_EQ(read.why, config_trouble::later_version);
   EXPECT_FALSE(config.game_directory.has_value());
 }
@@ -169,6 +173,7 @@ TEST(DesktopConfig, RefusesValuesThatAreNearlyRight) {
            std::string_view("speed pdp11"),
            std::string_view("mute yes"),
            std::string_view("save-sidecars 1"),
+           std::string_view("mouse yes"),
            std::string_view("program"),
            std::string_view("setting message-pause"),
            std::string_view("setting message-pause 2000ms"),
@@ -188,7 +193,7 @@ TEST(DesktopConfig, RefusesASeamWhoseNumberIsGivenTwice) {
   // guessing which one was meant.
   desktop_config config;
   const config_reading read = config.parse(
-      "amberfolio-config 2\n"
+      "amberfolio-config 3\n"
       "setting message-pause 2000\n"
       "setting message-pause 500\n");
   EXPECT_EQ(read.why, config_trouble::bad_value);
@@ -219,7 +224,7 @@ TEST(DesktopConfig, ReadsAFileSomebodyEditedOnWindows) {
 TEST(DesktopConfig, ForgettingSerializesToAHeaderAlone) {
   const desktop_config nothing;
   EXPECT_TRUE(nothing.empty());
-  EXPECT_EQ(nothing.serialize(), "amberfolio-config 2\n");
+  EXPECT_EQ(nothing.serialize(), "amberfolio-config 3\n");
 
   desktop_config back;
   EXPECT_TRUE(back.parse(nothing.serialize()).ok());

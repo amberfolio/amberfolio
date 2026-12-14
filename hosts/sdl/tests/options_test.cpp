@@ -222,6 +222,29 @@ TEST(Parse, SoundIsOneOfTheFourDevicesAndNotForARecording) {
               HasSubstr("--sound cannot be given with --replay"));
 }
 
+TEST(Parse, AMouseIsAskedForAndAClickNeedsOne) {
+  EXPECT_FALSE(parse_line({"d", "p"}).mouse);
+  const options opts =
+      parse_line({"d", "p", "--mouse", "--click", "130,116@1100", "--click",
+                  "20,196@1500:right"});
+  ASSERT_TRUE(opts.valid);
+  EXPECT_TRUE(opts.mouse);
+  ASSERT_EQ(opts.clicks.size(), 2U);
+  EXPECT_EQ(opts.clicks[0].x, 130U);
+  EXPECT_EQ(opts.clicks[0].y, 116U);
+  EXPECT_EQ(opts.clicks[0].frame, 1100U);
+  EXPECT_FALSE(opts.clicks[0].right);
+  EXPECT_TRUE(opts.clicks[1].right);
+
+  EXPECT_THAT(refused({"d", "p", "--click", "130,116@1100"}),
+              HasSubstr("give --mouse with it"));
+  EXPECT_THAT(refused({"d", "p", "--mouse", "--click", "320,0@5"}),
+              HasSubstr("--click wants X,Y@FRAME"));
+  // A replay's mouse is the recording's.
+  EXPECT_THAT(refused({"d", "p", "--mouse", "--replay", "a.rec"}),
+              HasSubstr("--mouse cannot be given with --replay"));
+}
+
 TEST(Parse, AnUnknownOptionIsNamed) {
   EXPECT_THAT(refused({"d", "p", "--bogus"}),
               HasSubstr("unknown option --bogus"));

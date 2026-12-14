@@ -57,6 +57,7 @@
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/keyboard.h"
 #include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/port_map.h"
@@ -530,6 +531,35 @@ class machine final : public cpu::bus {
     return input_.post(scancode, action, now_);
   }
 
+  /// The mouse, when this machine has one (mouse.h, #683). A host plugs
+  /// it in before the first instruction and reads it to follow the
+  /// cursor; the driver behind INT 33h is its other reader and writer.
+  [[nodiscard]] mouse& pointer() noexcept { return mouse_; }
+  [[nodiscard]] const mouse& pointer() const noexcept { return mouse_; }
+
+  /// The pointer is at this pixel of the frame, as of the tick `time()`
+  /// is standing on. An input event on `post_key()`'s terms: a host posts
+  /// between runs, and a recording carries the tick. It takes effect at
+  /// once, there being no service to drain it: the driver is asked, and
+  /// answers with where the pointer is. False, and nothing done, on a
+  /// machine with no mouse.
+  bool post_pointer(unsigned x, unsigned y) noexcept {
+    if (!mouse_.present()) {
+      return false;
+    }
+    mouse_.point(x, y);
+    return true;
+  }
+
+  /// A mouse button went down or came up, on the same terms.
+  bool post_button(mouse_button button, bool down) noexcept {
+    if (!mouse_.present()) {
+      return false;
+    }
+    mouse_.press(button, down);
+    return true;
+  }
+
   /// Seed the wall clock: at this moment in virtual time, the date and
   /// time out in the world are `when`. Every later 2Ah/2Ch read is this
   /// instant plus the virtual time since (platform.h).
@@ -756,6 +786,7 @@ class machine final : public cpu::bus {
   framebuffer display_;
   audio_timeline audio_;
   input_queue input_;
+  mouse mouse_;
   wall_clock wall_;
   console_output console_;
 

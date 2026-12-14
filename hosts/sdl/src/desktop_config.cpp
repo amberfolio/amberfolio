@@ -29,6 +29,7 @@ constexpr std::string_view key_mute = "mute";
 constexpr std::string_view key_speed = "speed";
 constexpr std::string_view key_scale = "scale";
 constexpr std::string_view key_save_sidecars = "save-sidecars";
+constexpr std::string_view key_mouse = "mouse";
 
 /// A line, and past its newline. False at the end of the text: every
 /// line this format has ends with one, and a file whose last line does
@@ -208,6 +209,12 @@ void split_line(std::string_view line, std::string_view& key,
       return config_trouble::bad_value;
     }
     into.save_sidecars = on;
+  } else if (key == key_mouse) {
+    bool on = false;
+    if (!take_switch(value, on)) {
+      return config_trouble::bad_value;
+    }
+    into.mouse = on;
   } else {
     return config_trouble::unknown_key;
   }
@@ -258,7 +265,7 @@ bool desktop_config::empty() const noexcept {
          !seams.has_value() && !settings.has_value() &&
          !journal_ocr.has_value() && !volume_percent.has_value() &&
          !muted.has_value() && !speed.has_value() && !scale.has_value() &&
-         !save_sidecars.has_value();
+         !save_sidecars.has_value() && !mouse.has_value();
 }
 
 std::string desktop_config::serialize() const {
@@ -299,6 +306,9 @@ std::string desktop_config::serialize() const {
   }
   if (save_sidecars.has_value()) {
     put(out, key_save_sidecars, *save_sidecars ? "on" : "off");
+  }
+  if (mouse.has_value()) {
+    put(out, key_mouse, *mouse ? "on" : "off");
   }
   return out;
 }

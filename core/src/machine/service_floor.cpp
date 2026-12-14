@@ -2,6 +2,7 @@
 
 #include "amberfolio/machine/service_floor.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
@@ -14,6 +15,7 @@
 #include "amberfolio/machine/font.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/pit.h"
 #include "amberfolio/machine/port_map.h"
@@ -129,13 +131,60 @@ void time_of_day(service_floor& floor, std::uint8_t /*vector*/) {
   cpu.regs()[cpu::reg16::ax] = static_cast<std::uint16_t>(midnight);
 }
 
-/// A vector no driver is behind: the `IRET` and nothing else, said once
-/// (`service::mouse_vector`). No register is written, which is the
-/// answer.
-void no_driver(service_floor& floor, std::uint8_t vector) {
-  const cpu::processor& cpu = floor.box().processor();
-  floor.box().notice_absent_driver(
-      vector, static_cast<std::uint8_t>(cpu.regs()[cpu::reg16::ax] & 0xFFu));
+/// INT 33h (`service::mouse_vector`): the driver when this machine has
+/// a mouse, and when it has none the `IRET` and nothing else, said once.
+/// No register is written then, which is the answer.
+void mouse_driver(service_floor& floor, std::uint8_t vector) {
+  machine& box = floor.box();
+  cpu::processor& cpu = box.processor();
+  mouse& hand = box.pointer();
+  const std::uint16_t ax = cpu.regs()[cpu::reg16::ax];
+  if (!hand.present()) {
+    box.notice_absent_driver(vector, static_cast<std::uint8_t>(ax & 0xFFu));
+    return;
+  }
+
+  switch (ax) {
+    case 0x0000:
+    case 0x0021:
+      hand.driver_reset();
+      cpu.regs()[cpu::reg16::ax] = service::mouse_installed;
+      cpu.regs()[cpu::reg16::bx] = mouse::button_count;
+      return;
+    case 0x0001:
+      hand.show();
+      return;
+    case 0x0002:
+      hand.hide();
+      return;
+    case 0x0003:
+      cpu.regs()[cpu::reg16::bx] = hand.buttons();
+      cpu.regs()[cpu::reg16::cx] = hand.x();
+      cpu.regs()[cpu::reg16::dx] = hand.y();
+      return;
+    case 0x0004:
+      hand.set_position(cpu.regs()[cpu::reg16::cx], cpu.regs()[cpu::reg16::dx]);
+      return;
+    case 0x0009: {
+      // The masks through the bus, for the reason `timer_tick` gives: a
+      // driver is code on the machine, and reads memory as code does.
+      const std::uint16_t segment = cpu.regs()[cpu::sreg::es];
+      const std::uint16_t offset = cpu.regs()[cpu::reg16::dx];
+      mouse::masks shape{};
+      for (std::size_t i = 0; i < shape.size(); ++i) {
+        shape[i] =
+            cpu.read_word(segment, static_cast<std::uint16_t>(offset + i * 2u));
+      }
+      hand.set_cursor(static_cast<std::int16_t>(cpu.regs()[cpu::reg16::bx]),
+                      static_cast<std::int16_t>(cpu.regs()[cpu::reg16::cx]),
+                      shape);
+      return;
+    }
+    default:
+      box.stop_unimplemented_service(
+          cpu::physical_address(cpu.regs()[cpu::sreg::cs], cpu.regs().ip));
+      return;
+  }
 }
 
 }  // namespace
@@ -157,10 +206,10 @@ service_floor::service_floor(machine& box, diagnostics* log) noexcept
   provide_continuation(service::timer_continuation, service::timer_vector,
                        &timer_tick_done);
 
-  // The BIOS's read of the count that handler keeps, and the one vector
-  // this machine answers by having no driver.
+  // The BIOS's read of the count that handler keeps, and the mouse
+  // driver's vector, which is a driver only where there is a mouse.
   provide(service::time_of_day_vector, &time_of_day);
-  provide(service::mouse_vector, &no_driver);
+  provide(service::mouse_vector, &mouse_driver);
 }
 
 void service_floor::provide(std::uint8_t vector, service_handler handler) {

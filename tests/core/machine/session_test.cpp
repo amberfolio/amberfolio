@@ -26,6 +26,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -123,6 +124,47 @@ TEST(SessionLibrary, SpinReproducesEveryCheckpoint) {
          " the machine and not about the golden.";
   EXPECT_THAT(std::string(report.data()),
               ::testing::HasSubstr("replay verified checkpoints=4"));
+}
+
+// The same disk with a mouse plugged in and a hand on it (#683). The
+// recording says so on its own line and the verifier plugs one in, so
+// the machine handed over here is the one the test above is handed.
+TEST(SessionLibrary, SpinWithAMouseReproducesEveryCheckpoint) {
+  const std::string text = read_session_file("spin-mouse.rec");
+  ASSERT_FALSE(text.empty());
+  EXPECT_THAT(text, ::testing::StartsWith("amberfolio-recording 6 state=3\n"));
+  EXPECT_THAT(text, ::testing::HasSubstr("\nmouse\n"));
+
+  const session_machine box;
+  EXPECT_EQ(af_machine_mouse(box.get()), 0);
+  std::array<char, 512> report{};
+  EXPECT_EQ(af_machine_verify_recording(
+                box.get(), text.data(), static_cast<std::uint32_t>(text.size()),
+                report.data(), static_cast<std::uint32_t>(report.size())),
+            AF_OK)
+      << report.data();
+  EXPECT_THAT(std::string(report.data()),
+              ::testing::HasSubstr("replay verified checkpoints=6 keys=0 "
+                                   "pulls=0 pointer=6"));
+  EXPECT_EQ(af_machine_mouse(box.get()), 1);
+}
+
+// And the hand is in the hashes: the same recording with one click a
+// pixel to the side is another machine from that line on.
+TEST(SessionLibrary, AClickAPixelAwayIsNotTheSession) {
+  std::string text = read_session_file("spin-mouse.rec");
+  const std::size_t at = text.find("point 19888 10 20");
+  ASSERT_NE(at, std::string::npos);
+  text.replace(at, std::strlen("point 19888 10 20"), "point 19888 11 20");
+
+  const session_machine box;
+  std::array<char, 512> report{};
+  EXPECT_NE(af_machine_verify_recording(
+                box.get(), text.data(), static_cast<std::uint32_t>(text.size()),
+                report.data(), static_cast<std::uint32_t>(report.size())),
+            AF_OK);
+  EXPECT_THAT(std::string(report.data()), ::testing::HasSubstr("diverged"));
+  EXPECT_THAT(std::string(report.data()), ::testing::HasSubstr("input"));
 }
 
 // The golden has to be able to fail, or the test above is a test of a

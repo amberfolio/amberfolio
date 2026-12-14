@@ -48,7 +48,9 @@ before the encounter menu wipes a line the script just printed: #531,
 alone, and keeps off one an event leaves up: #535, #545; a `fanfare` seam plays the maintainer's own piece on the
 Tandy chip from the end of the boot's loading on, paced by a point at a
 moment of virtual time rather than an address, and switched off
-mid-piece puts the chip back at once: #538, #540.
+mid-piece puts the chip back at once: #538, #540; a machine has a mouse
+when a host plugs one in, off by default, which Secret of the Silver
+Blades answers with its own cursor and both buttons: #683.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the

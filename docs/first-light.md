@@ -149,12 +149,14 @@ prompts on the bottom line still take a letter (a slot, `Y` or `N`).
 
 The boot log carries what the first two games' do not:
 
-- **`notice absent_driver_called at 00033`**, once. `BLADES.CFG` asks
-  for the mouse on its third line, as Steam ships it, and the program
-  resets the mouse driver through `INT 33h`. This machine has none, and
-  the call comes back as it went (`docs/machine.md` §5). The game is
-  played from the keyboard, and the party menu's own
-  `INITIALIZE MOUSE/JOYSTICK` finds neither.
+- **`notice absent_driver_called at 00033`**, once, on a machine with
+  no mouse, which is every machine nobody asked one for. `BLADES.CFG`
+  asks for the mouse on its third line, as Steam ships it, and the
+  program resets the mouse driver through `INT 33h`; the call comes
+  back as it went (`docs/machine.md` §5), the game is played from the
+  keyboard, and the party menu's own `INITIALIZE MOUSE/JOYSTICK` finds
+  neither. With `--mouse` there is no notice and the program draws its
+  cursor (`docs/playable-secret.md`, "The mouse").
 - `INT 1Ah AH=00h`, the BIOS tick count, which the sound driver paces
   itself by.
 - **`adlib writes=`** at the end of the run. The sound driver looks for

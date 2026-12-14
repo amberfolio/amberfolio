@@ -37,8 +37,13 @@ at a directory holding your own copy and it boots it.
 **The game's keys:** a list steps on Home and End, a bar's highlight on `,`
 and `.`, and none of it is on the screen. Both shells carry a card of the
 keys by screen, the page in the box under the seam list and the desktop
-host on the right mouse button's second press
+host on the right mouse button's second press, or the Menu key's
 ([`docs/hosts.md`](docs/hosts.md) §11).
+
+**The mouse:** Secret of the Silver Blades reads one, and the machine has
+one when it is asked for: `--mouse` on the desktop host, a checkbox on
+the page ([`docs/hosts.md`](docs/hosts.md) §14). The first two games have
+no use for it.
 
 ## Building from source
 

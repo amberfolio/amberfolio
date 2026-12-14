@@ -54,6 +54,8 @@ void print_usage() {
       "                                      [--speed xt|turbo|at|386]\n"
       "                                      [--fast N|max]\n"
       "                                      [--volume 0-100] [--mute]\n"
+      "                                      [--mouse]"
+      " [--click X,Y@FRAME[:right]]\n"
       "                                      [--config PATH] [--no-config]"
       " [--remember] [--forget-config]\n"
       "                                      [-- ARGUMENTS...]\n");
@@ -216,6 +218,16 @@ void print_usage() {
         return opts;
       }
       opts.presses.push_back(std::move(press));
+    } else if (arg == "--click" && i + 1 < argc) {
+      scripted_click click;
+      if (!parse_click(argv[++i], click)) {
+        std::fprintf(stderr,
+                     "amberfolio: --click wants X,Y@FRAME, a pixel of the"
+                     " 320x200 frame, and :right for the other button, as"
+                     " in 160,100@600\n");
+        return opts;
+      }
+      opts.clicks.push_back(click);
     } else if (arg == "--pull" && i + 1 < argc) {
       scripted_pull pull;
       if (!parse_pull(argv[++i], pull)) {
@@ -253,6 +265,9 @@ void print_usage() {
     } else if (arg == "--mute") {
       opts.muted = true;
       opts.given.muted = true;
+    } else if (arg == "--mouse") {
+      opts.mouse = true;
+      opts.given.mouse = true;
     } else if (arg == "--seam" && i + 1 < argc) {
       opts.seams.emplace_back(argv[++i]);
       opts.given.seams = true;
@@ -618,7 +633,10 @@ void print_usage() {
       also = "--wall";
     } else if (opts.sound != 0) {
       also = "--sound";
+    } else if (opts.mouse) {
+      also = "--mouse";
     }
+    // `--click` needs `--mouse`, so that refusal is this one.
     if (also != nullptr) {
       std::fprintf(stderr,
                    "amberfolio: the recording decides the seams, the speed,"
@@ -627,6 +645,12 @@ void print_usage() {
                    also);
       return opts;
     }
+  }
+
+  if (!opts.clicks.empty() && !opts.mouse) {
+    std::fprintf(stderr,
+                 "amberfolio: --click is a mouse's; give --mouse with it\n");
+    return opts;
   }
 
   // The config's own three, and each of them is a pair of options that

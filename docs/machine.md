@@ -136,15 +136,42 @@ happen?** If yes, a notice; if the line would say "handled it somehow",
 a stop.
 
 **A driver that is not loaded is the second notice of this kind.**
-`INT 33h` is the mouse driver's vector, and this machine has no mouse
-(PLAN.md §9). A PC with no mouse driver loaded has DOS's own `IRET`
-behind the vector, so a call comes back with every register as it went,
-and `AX=0000` after the reset is how a program learns that no driver is
-there. That is what `service::mouse_vector` does, and
+`INT 33h` is the mouse driver's vector, and a machine nobody plugged a
+mouse into has none (below). A PC with no mouse driver loaded has DOS's
+own `IRET` behind the vector, so a call comes back with every register
+as it went, and `AX=0000` after the reset is how a program learns that
+no driver is there. That is what `service::mouse_vector` does then, and
 `notice_kind::absent_driver_called` says it once per vector, with AL and
 the caller: what did not happen is that no driver ran. It is not a
 model for a service this machine *should* have. A vector is answered
 this way only when the true machine, as scoped, has nothing behind it.
+
+**The mouse** (`machine/mouse.h`, #683) is there when a host plugs one
+in, `machine::pointer().plug(true)`, before the first step; a reset
+leaves it where it is. It is two things in one class: the hand, which a
+host moves with `machine::post_pointer()` (a pixel of the frame) and
+`post_button()`, and the driver `INT 33h` then answers with, for the
+functions the one program that has a mouse calls:
+
+| AX | function | this machine |
+| --- | --- | --- |
+| `0000h`, `0021h` | reset, software reset | `AX=FFFFh`, `BX=2`; the cursor hidden and at the middle, the hot spot at 0,0, the shape an arrow. The buttons are the hand's and are left |
+| `0001h`, `0002h` | show, hide | a counter, as the driver's is: hidden as many times as it is shown before it is seen |
+| `0003h` | position and buttons | `BX` bit 0 left, bit 1 right; `CX`, `DX` the position |
+| `0004h` | set position | `CX`, `DX`, clamped to the screen |
+| `0009h` | set the graphics cursor | `BX`, `CX` the hot spot; `ES:DX` the screen mask's sixteen words and then the cursor mask's |
+
+Any other function is `unimplemented_service` and a stop. The screen
+the driver reports is 640 by 200, as a driver's is in the 320-wide
+modes: X is the frame's pixel doubled, and even. **The cursor is never
+in the adapter's memory.** The renderer composes it over the frame it
+publishes, each pixel `(screen-mask bit ? the picture : 0) XOR
+(cursor-mask bit ? 15 : 0)`, so a seam, a screen read or a hash of the
+planes sees the picture the program drew. The mouse is in the `input`
+section of the state, after the keyboard, and writes nothing there
+when there is none, so a machine without one hashes as it always did.
+There is no motion counter, no interrupt subroutine and no sensitivity:
+the position is where the host's pointer is.
 
 **The refusal a reader sees** is formatted in core (`machine/report.h`)
 so both hosts print the same sentence at the same step:

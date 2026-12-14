@@ -273,25 +273,39 @@ void overlays::document_presented(std::vector<std::string> notice) {
   panel_repaint_ = true;
 }
 
-void overlays::mouse_button_down(const SDL_Event& event,
+void overlays::panel_step() {
+  const bool cards = panel_shown_ && !card_shown_;
+  panel_shown_ = !panel_shown_ || !card_shown_;
+  card_shown_ = cards;
+  if (panel_shown_ && panel_focus_ == sdl::panel_no_row &&
+      box_.seams().count() != 0) {
+    panel_focus_ = 0;
+  }
+  panel_repaint_ = true;
+}
+
+bool overlays::mouse_button_down(const SDL_Event& event,
                                  SDL_Renderer* renderer) {
   // The middle button steps the on-screen keyboard on (#377), the
   // right one opens and closes the toggle panel (#383), and the
-  // left one presses whatever is under the pointer. This machine
-  // has no mouse, so none of the three is taken from anything.
-  if (event.button.button == SDL_BUTTON_MIDDLE && !replaying_) {
-    keyboard_step();
-  } else if (event.button.button == SDL_BUTTON_RIGHT) {
-    // Hidden, then the seams, then the key card, then hidden.
-    const bool cards = panel_shown_ && !card_shown_;
-    panel_shown_ = !panel_shown_ || !card_shown_;
-    card_shown_ = cards;
-    if (panel_shown_ && panel_focus_ == sdl::panel_no_row &&
-        box_.seams().count() != 0) {
-      panel_focus_ = 0;
+  // left one presses whatever is under the pointer. A machine with
+  // no mouse has none of the three taken from it. One with a mouse
+  // (#683) has two buttons, and they are the game's: the right is
+  // never taken, the panel being the Menu key's then (`take_key`),
+  // and the left only when it lands on something of an overlay's.
+  const bool machine_has_mouse = box_.pointer().present();
+  bool taken = true;
+  if (event.button.button == SDL_BUTTON_MIDDLE) {
+    if (!replaying_) {
+      keyboard_step();
     }
-    panel_repaint_ = true;
+  } else if (event.button.button == SDL_BUTTON_RIGHT) {
+    if (machine_has_mouse) {
+      return false;
+    }
+    panel_step();
   } else if (event.button.button == SDL_BUTTON_LEFT) {
+    taken = !machine_has_mouse;
     int window_width = 0;
     int window_height = 0;
     const bool sized =
@@ -334,13 +348,26 @@ void overlays::mouse_button_down(const SDL_Event& event,
                          shown, event.button.x, event.button.y);
       if (at != osk::no_key) {
         keyboard_commit(at);
+        taken = true;
       }
     }
+    taken = taken || taken_by_panel;
   }
+  return taken;
 }
 
 bool overlays::take_key(const SDL_Event& event) {
   const bool down = event.type == SDL_EVENT_KEY_DOWN;
+  // The Menu key steps the panel as the right mouse button does (#683):
+  // the way to it on a machine whose mouse has that button. An 83-key
+  // board has no such key, so the machine loses nothing
+  // (`keymap_test.cpp`).
+  if (event.key.scancode == SDL_SCANCODE_APPLICATION) {
+    if (down && !event.key.repeat) {
+      panel_step();
+    }
+    return true;
+  }
   // While the on-screen keyboard is up it owns the four arrows
   // and Return: they move its focus and commit the key under it,
   // which is how a controller mapped to those keys reaches it too

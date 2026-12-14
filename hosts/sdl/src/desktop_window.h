@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "amberfolio/host/pointer_feed.h"
 #include "amberfolio/machine/machine.h"
 #include "audio_device.h"
 #include "options.h"
@@ -49,6 +50,15 @@ class desktop_window {
     return audio_ != nullptr;
   }
   [[nodiscard]] SDL_Window* window() const noexcept { return window_; }
+
+  /// The pointer is at `x`, `y` of the window, which shows the whole
+  /// frame: tell `into`, which knows what pixel that is (#683).
+  void point_at(float x, float y, host::pointer_feed& into) const;
+
+  /// Show the system's pointer over the window, or hide it for a
+  /// program's own cursor. Asked every frame, and says so to SDL only
+  /// when the answer changed.
+  void show_system_pointer(bool show);
   [[nodiscard]] SDL_Renderer* renderer() const noexcept { return renderer_; }
 
  private:
@@ -56,6 +66,7 @@ class desktop_window {
   SDL_Renderer* renderer_{nullptr};
   SDL_Texture* texture_{nullptr};
   SDL_AudioStream* audio_{nullptr};
+  bool pointer_shown_{true};
   std::vector<std::uint32_t> argb_ =
       std::vector<std::uint32_t>(machine::frame_pixels);
 };

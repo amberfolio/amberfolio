@@ -102,6 +102,11 @@ set(_amberfolio_web_export_names
   _af_machine_audio_edges_dropped
   _af_machine_audio_edges_pending
   _af_machine_post_key
+  _af_machine_set_mouse
+  _af_machine_mouse
+  _af_machine_post_pointer
+  _af_machine_post_mouse_button
+  _af_machine_mouse_cursor_shown
   _af_machine_set_wall_clock
   _af_machine_read_log
   _af_machine_log_pending
@@ -376,7 +381,10 @@ set(_amberfolio_web_files
   # of.
   "${PROJECT_SOURCE_DIR}/data/editions.json"
   "${CMAKE_CURRENT_SOURCE_DIR}/tools/drive.mjs"
-  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.mjs")
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.mjs"
+  # smoke.mjs's own pieces (#682), imported by it and run as part of it.
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-exports.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs")
 
 # A file-level rule per copy, rather than one POST_BUILD command on the
 # module: POST_BUILD only runs when the module relinks, so editing the JS

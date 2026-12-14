@@ -455,8 +455,15 @@ uint32_t af_version(void);
 ///     of, which is what a page keys a kept store by so that each game
 ///     has its own. Minor, and machine-less: a host that never asks keeps
 ///     one record, and the reader refuses another game's either way.
+///   * **3.6** — #683, five added entry points and nothing changed: the
+///     mouse (`machine/mouse.h`). `af_machine_set_mouse` plugs one in,
+///     `af_machine_mouse` says whether there is one,
+///     `af_machine_post_pointer` and `af_machine_post_mouse_button` are
+///     its hand, and `af_machine_mouse_cursor_shown` says whether the
+///     program's own cursor is on the frame. Minor: a host that never
+///     plugs one in has the machine it had, to the byte of its state.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 5u
+#define AF_ABI_VERSION_MINOR 6u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -794,6 +801,52 @@ double af_machine_audio_edges_pending(const af_machine* box);
 /// queue was full, with the drop counted inside — a lost keystroke is not
 /// a failed call, it is what a full BIOS buffer does.
 uint32_t af_machine_post_key(af_machine* box, uint32_t scancode, int32_t down);
+
+// --- The mouse (#683) -------------------------------------------------
+//
+// A machine has no mouse unless a host plugs one in, and a program that
+// finds a driver runs differently from its first question on
+// (machine/mouse.h). So this is an initial condition, like the speed: set
+// it before the first `af_machine_run`, and never during a replay, whose
+// recording says which machine it was made on.
+
+#define AF_MOUSE_LEFT 0u
+#define AF_MOUSE_RIGHT 1u
+
+/// Plug a mouse in (`present` non-zero) or take it out. The driver comes
+/// back to what it is before a program has called it. `af_machine_reset`
+/// leaves the mouse where it is.
+uint32_t af_machine_set_mouse(af_machine* box, int32_t present);
+
+/// Non-zero when this machine has a mouse.
+int32_t af_machine_mouse(const af_machine* box);
+
+/// The pointer is over this pixel of the frame, as of the machine's
+/// current virtual time: `x` below `af_frame_width()`, `y` below
+/// `af_frame_height()`. A position and not a motion, so nothing has to be
+/// captured and a touch is a pointer. An input event on
+/// `af_machine_post_key`'s terms: post between runs.
+///
+/// `AF_INVALID` for a pixel outside the frame, and on a machine with no
+/// mouse, where there is nothing to move.
+uint32_t af_machine_post_pointer(af_machine* box, uint32_t x, uint32_t y);
+
+/// A mouse button, `AF_MOUSE_LEFT` or `AF_MOUSE_RIGHT`, went down
+/// (`AF_KEY_DOWN`) or came up. The position is not moved.
+///
+/// **A program reads the buttons by asking**, so a press and its release
+/// posted between the same two runs is a click the program never sees.
+/// A host keeps a press down across at least one run, as the two hosts
+/// here do (`host/pointer_feed.h`, `PointerFeed` in host.mjs).
+///
+/// `AF_INVALID` for another button, and on a machine with no mouse.
+uint32_t af_machine_post_mouse_button(af_machine* box, uint32_t button,
+                                      int32_t down);
+
+/// Non-zero while the program's own cursor is on the frame, which is when
+/// a page showing the frame wants its own pointer out of the way. Zero on
+/// a machine with no mouse.
+int32_t af_machine_mouse_cursor_shown(const af_machine* box);
 
 // --- The wall clock ---------------------------------------------------
 

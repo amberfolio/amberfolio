@@ -29,6 +29,7 @@
 //     tail HEX                     the command tail's bytes (may be empty)
 //     cwd PATH                     the current directory, when not the root
 //     speed SUBTICKS               the step cost, in 1/256ths of a tick
+//     mouse                        the machine had a mouse (mouse.h)
 //     seam ID                      each seam that was on, registry order
 //     dir PATH                     each directory on the disk
 //     file PATH SIZE SHA256        each file on the disk, with its digest
@@ -38,6 +39,8 @@
 //     wall TICK YYYY-MM-DD HH:MM:SS.CC   a wall-clock seed, at that tick
 //     key TICK SCANCODE down|up          a host key event, at that tick
 //     pull TICK ID                       a seam's trigger, pulled then
+//     point TICK X Y                     the pointer, at that frame pixel
+//     button TICK left|right down|up     a mouse button
 //     checkpoint TICK STEPS WHOLE [stopped] [SECTION=HEX16 ...]
 //     end TICK STEPS
 //
@@ -173,6 +176,7 @@
 #include <string_view>
 
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/state.h"
 #include "amberfolio/machine/vfs.h"
@@ -202,7 +206,10 @@ class filesystem;
 /// 5 (#531): a `seam` line may carry a number after the id — the value
 /// of the seam's setting (`seam_setting`, machine/seam.h) the run was
 /// made with.
-inline constexpr std::uint32_t recording_format_version = 5;
+///
+/// 6 (#683): the preamble may carry `mouse`, and the stream of a
+/// recording that does may carry `point` and `button` lines.
+inline constexpr std::uint32_t recording_format_version = 6;
 
 /// The oldest format a player still **reads**, and the rule: a version is
 /// readable for as long as a recording of it may still exist.
@@ -257,6 +264,12 @@ inline constexpr std::uint32_t recording_format_cwd = 4;
 /// (#531). An older one that carries one is refused on the same rule.
 inline constexpr std::uint32_t recording_format_setting = 5;
 
+/// The first format whose preamble may carry a `mouse` line and whose
+/// stream may carry a `point` or a `button` (#683). An older recording
+/// was made on a machine with no mouse, and one that carries any of the
+/// three anyway is refused on the same rule.
+inline constexpr std::uint32_t recording_format_mouse = 6;
+
 /// What one line of a recording says.
 enum class replay_line : std::uint8_t {
   /// `amberfolio-recording` — the first line.
@@ -267,6 +280,8 @@ enum class replay_line : std::uint8_t {
   /// and up).
   cwd,
   speed,
+  /// `mouse` — the machine had a mouse (format 6 and up).
+  mouse,
   seam,
   file,
   /// `dir PATH` — a directory on the disk (format 2 and up).
@@ -276,6 +291,12 @@ enum class replay_line : std::uint8_t {
   /// `pull TICK ID` — a seam's trigger, pulled at that tick (format 3
   /// and up).
   pull,
+  /// `point TICK X Y` — the pointer was put at that pixel of the frame
+  /// (format 6 and up, and only where the preamble says `mouse`).
+  point,
+  /// `button TICK left|right down|up` — a mouse button, on the same
+  /// terms.
+  button,
   checkpoint,
   end,
   /// A comment or a blank line: nothing.
@@ -370,7 +391,8 @@ struct replay_event {
   bool have_setting{false};
   std::uint16_t setting{};
 
-  /// `wall`, `key`, `pull`, `checkpoint`, `end`: the tick.
+  /// `wall`, `key`, `pull`, `point`, `button`, `checkpoint`, `end`: the
+  /// tick.
   ticks at{};
   /// `checkpoint`, `end`: the step count.
   std::uint64_t steps{};
@@ -378,9 +400,15 @@ struct replay_event {
   /// `wall`: the seed.
   wall_time when{};
 
-  /// `key`: the event.
+  /// `key`: the event. `button`: `action` is which way it went.
   std::uint8_t scancode{};
   key_action action{key_action::down};
+
+  /// `point`: the pixel of the frame.
+  std::uint16_t x{};
+  std::uint16_t y{};
+  /// `button`: which.
+  mouse_button button{mouse_button::left};
 
   /// `checkpoint`: whether the machine had stopped at this tick. On the
   /// line rather than left to the state hash because a player has to know
@@ -448,6 +476,8 @@ struct replay_preamble {
   bool have_speed{false};
   /// The `cwd` line, or the root when there was none.
   dos_path current_directory{};
+  /// Whether there was a `mouse` line.
+  bool mouse{false};
 
   static constexpr std::size_t max_seams = 16;
   std::array<std::array<char, replay_max_id + 1>, max_seams> seams{};
@@ -562,6 +592,10 @@ class replay_player {
   /// seam is off, or is not one that takes a trigger — is a divergence
   /// and not a delivery: the recording says the run had one.
   [[nodiscard]] std::size_t pulls_delivered() const noexcept { return pulls_; }
+  /// Pointer moves and mouse buttons delivered (#683).
+  [[nodiscard]] std::size_t pointer_events_delivered() const noexcept {
+    return pointer_events_;
+  }
 
   /// The report: one line, `amberfolio: replay ...`, saying what held or
   /// what differed first and where. NUL-terminated into `out`; answers
@@ -602,6 +636,7 @@ class replay_player {
   std::size_t checkpoints_{};
   std::size_t keys_{};
   std::size_t pulls_{};
+  std::size_t pointer_events_{};
   bool rehash_{false};
   replay_event rehashed_{};
 
@@ -626,6 +661,8 @@ struct verify_result {
   std::size_t keys{};
   /// Seam triggers delivered (#161).
   std::size_t pulls{};
+  /// Pointer moves and mouse buttons delivered (#683).
+  std::size_t pointer_events{};
 
   [[nodiscard]] bool ok() const noexcept {
     return status == replay_status::done;
@@ -649,7 +686,7 @@ struct verify_result {
 /// coarser slice runs past them and is told so.
 ///
 /// Everything the recording names as an initial condition is applied
-/// first: the speed and the seams. Then `check_initial()`, then the
+/// first: the speed, the mouse and the seams. Then `check_initial()`, then the
 /// loop. `player` is the caller's so that `report()` can be read after,
 /// whichever way it went.
 verify_result verify_recording(machine& box, filesystem* fs,

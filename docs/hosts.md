@@ -25,8 +25,8 @@ posted scan code) is §1's windowed cases and §3's person.
 
 The rest (`sdl-host-vfs-door`, `sdl-host-presents-a-document`,
 `sdl-host-ingests-a-journal`, `sdl-host-records-and-replays`,
-`sdl-host-verifies-a-session`) are headless and belong to the doors they
-name.
+`sdl-host-verifies-a-session`, `sdl-host-verifies-a-mouse-session`) are
+headless and belong to the doors they name.
 
 Host tests never read the developer's config (§2a): every launch passes
 `--no-config`, or `--config` with a file the test wrote (the two are refused
@@ -97,6 +97,8 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
 | `--scale N` | integer scale of the window. |
 | `--verify` | §1. |
+| `--mouse` | plug a mouse into the machine (#683, §14): the window's pointer and its left and right buttons are the program's. Off by default; `mouse on` in the config file is the same. Works headless, where `--click` is its hand. Refused with `--replay`, whose recording says which machine it was made on. |
+| `--click X,Y@FRAME[:right]` | with `--mouse`: at the top of frame `FRAME` put the pointer on pixel `X,Y` of the 320 by 200 frame and press the left button, or the right, for that frame; it comes up at the next. Repeatable. `hosts/sdl/src/press_spec.h`. |
 | `--press KEY@FRAME[:down\|:up]` | post a real SDL key event at frame `FRAME`. `KEY` is any `SDL_GetScancodeFromName` name: `A`, `Escape`, `Left`, `Keypad 5`. Bare, the make and the break; `:down` the make only, so the key stays held (`Left Alt@7580:down`); `:up` the break only. `hosts/sdl/src/press_spec.h`. Repeatable. |
 | `--pull ID@FRAME` | pull a seam's trigger at the top of frame `FRAME` (#161, `docs/seams.md` §3a). Needs `--seam ID`, works headless, refused with `--replay`. Repeatable. |
 | `--steps N`, `--until TICKS` | bound the run, the only way to catch a hang. `--steps N` ends on step N exactly. |
@@ -132,15 +134,21 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | **F11** | toggle the mute (#148) |
 | **F12** | step the volume through 25/50/75/100% and wrap (#148) |
 | **Pause/Break** | pull the trigger of every triggered seam that is on (#161) |
-| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed |
+| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed. The machine's instead, when it has a mouse (§14) |
+| **Menu** | the same three steps, mouse or no mouse |
 | **middle mouse button** | step the on-screen keyboard on: hidden, then each layout in turn, then hidden again (#377, §7) |
-| **left mouse button** | press the on-screen key under the pointer, while it is up |
+| **left mouse button** | press the on-screen key under the pointer, while it is up. On a machine with a mouse, the machine's wherever no overlay is under it |
 | **the four arrows, Return** | move the on-screen keyboard's focus and commit, **while it is up**; they reach the machine as usual when it is not |
 
-An 83-key XT board has no scan code for any of the first three, so
-`sdl::xt_scancode()` answers 0; `keymap_test.cpp` pins that. **The mouse
-needs no such argument**: this machine has no mouse at all, so a button is
-a control the game can never want back. The arrows and Return are the one
+An 83-key XT board has no scan code for any of the first three or for
+Menu, so `sdl::xt_scancode()` answers 0; `keymap_test.cpp` pins that.
+**The mouse needs no such argument on a machine without one**, where a
+button is a control the game can never want back. On a machine with one
+(`--mouse`, §14) the left and right buttons are the game's: the right is
+never taken, which is why the panel has the Menu key as well, and the
+left is taken only when it lands on a panel row, the key card or a
+painted key. The middle button is no button of the machine's two and
+stays the keyboard's. The arrows and Return are the one
 exception to the rule, and they are borrowed rather than taken — only
 while the keyboard is up, which is a state a person put it in and can step
 out of. Rejected: the
@@ -265,7 +273,7 @@ PATH` points at another file, which is what the checks in
 person's own.
 
 ```
-amberfolio-config 2
+amberfolio-config 3
 game-directory C:\Games\POR
 program START.EXE
 seam automap
@@ -277,6 +285,7 @@ mute off
 speed at
 scale 3
 save-sidecars on
+mouse on
 ```
 
 One `key value` a line, the value being the whole rest of the line so a
@@ -284,7 +293,9 @@ path with spaces needs no quoting; `seam` and `setting` are the
 repeatable keys, `setting` naming a seam and its number and each seam at
 most once; every key is optional. The version is the first line's second
 token, so a file from a later build is refused rather than half-read;
-this build writes 2 and still reads 1, which is a 2 with no `setting`.
+this build writes 3 and still reads 2 and 1: a 2 is a 3 with no `mouse`
+line (#683, written only when there is a mouse), and a 1 a 2 with no
+`setting`.
 `hosts/sdl/src/desktop_config.h` is the authority.
 
 **Precedence is flag > config > default**, stated once as `prefer()` in
@@ -1147,7 +1158,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.5): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.6): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1186,7 +1197,10 @@ rather than clamping it. The value is configuration and outlasts
 fingerprint of the program the tab's journal store is the journal of, as
 `af_machine_program_fingerprint` spells the one a machine is running,
 which is what a page keys a kept store by so that each game has its own
-(`docs/journal.md` §6).
+(`docs/journal.md` §6). 3.6 adds the mouse (#683, §14):
+`af_machine_set_mouse` and `af_machine_mouse`, `af_machine_post_pointer`
+and `af_machine_post_mouse_button`, and `af_machine_mouse_cursor_shown`.
+A page that never plugs one in has the machine it had.
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -1275,6 +1289,11 @@ visits is below; onboarding beyond this is M6's (#265).
   same four names as `--speed`, and the one a person chose is on it again
   at the next visit (#626, `storedSpeed()`); the volume slider and mute
   box are the page's (#148), applied inside the worklet (§4).
+- The mouse is a checkbox beside them (#683, §14), read when a run
+  starts and not after. Ticked, the canvas is the pad: pointer events
+  over it are the machine's pointer and its two buttons, a finger
+  included, and the page's own pointer goes away over the canvas while
+  the program draws its cursor.
 - The code wheel's line says what the program will do (#629,
   `codeWheelLine()` in `host.mjs`): a copy that has answered is not asked
   while the `code-wheel` seam is on, and is asked while it is off, and the
@@ -1478,6 +1497,7 @@ beside the module, so it imports `./host.mjs` with no path.
 | --- | --- |
 | `--frames N`, `--until TICKS`, `--steps N` | bound the run; with none of them a program that never stops runs for ever. |
 | `--press KEY@FRAME` | post a key at the top of frame `FRAME`, counting 60 Hz frames of virtual time. Repeatable. |
+| `--mouse`, `--click X,Y@FRAME[:right]` | the desktop host's two flags, spelled the same (#683, §14): a mouse in the machine, and a click on a pixel of the frame at a frame. `--mouse` is refused with `--replay`. |
 | `--pull ID@FRAME` | pull a seam's trigger at the top of frame `FRAME` (#161). Repeatable. |
 | `--seam ID` | turn one seam on after the load, before the first step. Repeatable; a refusal **ends the run**, so a script never silently gets a plain machine. |
 | `--setting ID=VALUE` | give seam `ID` its number (#531), after the `--seam`s and before the first step: `--setting message-pause=2500`. Repeatable; a value outside the seam's bounds, or a seam that takes no number, **ends the run**. Refused with `--replay`. The seam's end-of-run line carries it, `pause=2500ms`, as the desktop's does. |
@@ -2175,9 +2195,11 @@ check.
   with `--headless` (nothing to paint on) and with `--replay` (a
   recording's seams are its own).
 - **The right mouse button opens and closes it**, on the middle button's
-  own argument (#377): this machine has no mouse, so no mouse button is a
+  own argument (#377): on a machine with no mouse, no mouse button is a
   control the game can ever want back. A second press turns it into the
-  key card (§11).
+  key card (§11). **So does the Menu key**, which is the way to the
+  panel on a machine with a mouse (§14), where the right button is the
+  game's.
 - The left button picks a row and toggles it; on the left or right half
   of a row's `setting` cell it moves that number one step down or up
   instead. The panel is asked before
@@ -2454,7 +2476,7 @@ JSON gained fields and no export moved, so the ABI version does not.
 
 | host | where | how it reads the table |
 | --- | --- | --- |
-| desktop | the toggle panel's second view: the right mouse button steps hidden, seams, card, hidden. Up and Down, or a click, turn the page; one context to a page | `host::key_card_for()` over the seam engine and its `known_edition()` (`src/key_card_view.*`) |
+| desktop | the toggle panel's second view: the right mouse button, or the Menu key, steps hidden, seams, card, hidden. Up and Down, or a click, turn the page; one context to a page | `host::key_card_for()` over the seam engine and its `known_edition()` (`src/key_card_view.*`) |
 | page | the *the game's keys* box, under the seam list | `Machine`-less `readKeyCard()` over `af_web_key_card_json` (ABI 3.1), filtered by `visibleKeyCard()` for the loaded program's `keyCardProgram()` word, all in `page/host.mjs` |
 
 Both are drawn by the shell and never into the game's screen. The page
@@ -3008,3 +3030,55 @@ A fight (game mode 5, the tactical grid):
     transition flag set (its sites are Curse's, instruction for
     instruction; a still never falls inside one), a spell's aim, and a
     target outside the window. Unit: `SceneOnSecret.*`.
+
+## 14. The mouse (#683)
+
+A machine has a mouse when a host plugs one in, and no host does unless
+a person asks: of the three games only Secret of the Silver Blades reads
+one, and a program that finds a driver is a different run from its first
+question on. `docs/machine.md` §5 has the driver and the cursor; this is
+the host's half.
+
+**What a host owes** is three things, all through `machine::pointer()`
+or the ABI's five calls (`abi.h`, 3.6):
+
+1. **Plug it in before the first step**, `plug(true)` or
+   `af_machine_set_mouse`, and never under a replay: a recording's
+   `mouse` line is what plugs it there.
+2. **Say where the pointer is**, as a pixel of the 320 by 200 frame:
+   `post_pointer` / `af_machine_post_pointer`. A position and not a
+   motion, so nothing is captured or locked, a window can be left and
+   come back to, and a finger on a touch screen is a pointer.
+3. **Say when a button goes down and comes up**, left or right:
+   `post_button` / `af_machine_post_mouse_button`. **A program reads
+   the buttons by asking**, so a press and its release posted between
+   the same two slices of the run is a click it never sees.
+   `host::pointer_feed` (`hosts/common`) and its twin `PointerFeed` in
+   `host.mjs` are the rule both hosts here use: one position a slice,
+   the latest, and the release of a press posted this slice waits for
+   the next one, with everything behind it.
+
+A posted event is input like a key: stamped at the machine's time,
+written into a recording as a `point` or a `button` line, and counted in
+a replay's `pointer=` (`docs/replay.md`).
+
+| | desktop | page |
+| --- | --- | --- |
+| asked for by | `--mouse`, or `mouse on` in the config file | the `mouse` checkbox, read when a run starts |
+| the pointer | the window's, scaled to the frame | the canvas's, scaled to the frame; a finger too |
+| the buttons | left and right; an overlay under the pointer takes the left first | left and right; the canvas's context menu is off |
+| the host's own pointer | hidden while the program's cursor is shown and no overlay is up | hidden over the canvas while the program's cursor is shown |
+| losing the window | both buttons come up, as held keys do (#313) | the same, on `blur` and on the tab going hidden |
+| a script's hand | `--click X,Y@FRAME[:right]` | `drive.mjs`'s `--click`, spelled the same |
+
+`af_machine_mouse_cursor_shown` is what a page hides its pointer by.
+The cursor a player sees is the program's own, in the frame: a host
+draws none.
+
+Checked by `tests/core/machine/mouse_test.cpp` (the class, the masks,
+the state), `service_floor_test.cpp`'s `mouse_driver` suite,
+`replay_test.cpp` and `abi_test.cpp`; `pointer_feed_test.cpp` and its
+transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
+session `spin-mouse`, verified natively, on wasm and by the desktop
+host (`sdl-host-verifies-a-mouse-session`). `secret-mouse` is the game
+answering it (`docs/playable-secret.md`, "The mouse").

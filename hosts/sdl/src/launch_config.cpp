@@ -238,6 +238,11 @@ void put_setting(std::vector<seam_setting_choice>& into,
   out.speed = speed_word(opts.speed);
   out.scale = opts.scale;
   out.save_sidecars = opts.save_sidecars;
+  // Only when there is one: a file that says nothing plugs none in, and
+  // a line a player never asked for is a line they have to wonder about.
+  if (opts.mouse) {
+    out.mouse = true;
+  }
   return out;
 }
 
@@ -384,6 +389,7 @@ void remember_panel_setting(const options& opts, std::string_view id,
         sdl::prefer(opts.given.scale, from_file.scale, opts.scale);
         sdl::prefer(opts.given.save_sidecars, from_file.save_sidecars,
                     opts.save_sidecars);
+        sdl::prefer(opts.given.mouse, from_file.mouse, opts.mouse);
         std::fprintf(stderr, "amberfolio: config read %s\n", path.c_str());
       }
     }

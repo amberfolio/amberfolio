@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The same six frames of nothing with a mouse plugged in (#683), and a
+# hand on it: the pointer put down twice and each button pressed once.
+# The program never asks, so what this pins is the mouse as machine
+# state, in the `input` section of every checkpoint, and the three lines
+# a recording says it with. Recorded with --mouse, --wall none and two
+# --click flags; a replay is told nothing.
+
+about six frames of a machine keeping time with a mouse plugged in:
+about two positions and both buttons, on every target
+disk spin
