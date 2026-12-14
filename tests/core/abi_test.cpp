@@ -1363,6 +1363,28 @@ class seam_probe_rig {
   silent_host host_;
 };
 
+// What `host.mjs` reads a seam's `about` into (`seamList()`). A text
+// that does not fit is answered as zero and not cut short, so a sentence
+// that outgrows a page's buffer is a row that says nothing: at 256 bytes
+// `modern-controls`' own did, in 1.3.0 (#680).
+constexpr std::uint32_t about_room_a_page_gives = 1024;
+
+TEST(AbiSeams, EverySeamSaysWhatItDoesInTheRoomAPageGives) {
+  const machine_handle box;
+  const std::uint32_t count = af_machine_seam_count(box.get());
+  ASSERT_GT(count, 0u);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    std::array<char, 64> id{};
+    const std::uint32_t named = af_machine_seam_id(
+        box.get(), i, id.data(), static_cast<std::uint32_t>(id.size()));
+    std::array<char, about_room_a_page_gives> about{};
+    EXPECT_GT(af_machine_seam_about(box.get(), i, about.data(),
+                                    about_room_a_page_gives),
+              0u)
+        << std::string_view(id.data(), named);
+  }
+}
+
 TEST(AbiSeams, CountsWhatTheHandlersActuallyDid) {
   const seam_probe_rig rig;
   const std::uint32_t probe = rig.index_of("probe");
