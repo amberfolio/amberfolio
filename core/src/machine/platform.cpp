@@ -164,6 +164,7 @@ void framebuffer::reset() noexcept {
   // `ega::reset()` and `memory_filesystem::clear()` already avoid the
   // same trap for the same reason; this is the one place that did not.
   pixels_.fill(0);
+  covered_ = {};
   palette_.fill(rgb{});
   complete(0);
 }

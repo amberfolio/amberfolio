@@ -13,7 +13,7 @@ bar** (PLAN.md §7). **PLAN.md is the plan of record**: scope, architecture,
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M9 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.4.0` is the current tag; 1.3 is the first to play
+defines, and `v1.4.1` is the current tag; 1.3 is the first to play
 Secret of the Silver Blades, and 1.4 gives it its mouse. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1

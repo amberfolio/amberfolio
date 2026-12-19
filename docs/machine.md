@@ -166,8 +166,14 @@ the driver reports is 640 by 200, as a driver's is in the 320-wide
 modes: X is the frame's pixel doubled, and even. **The cursor is never
 in the adapter's memory.** The renderer composes it over the frame it
 publishes, each pixel `(screen-mask bit ? the picture : 0) XOR
-(cursor-mask bit ? 15 : 0)`, so a seam, a screen read or a hash of the
-planes sees the picture the program drew. The mouse is in the `input`
+(cursor-mask bit ? 15 : 0)`. So a seam and a hash of the planes see the
+picture the program drew, and the frame a host shows, which the state's
+`display` section pins, has the cursor on it. **The screen text
+(`docs/hosts.md` §10) is read from under it**: the frame keeps the
+rectangle the cursor took and the picture's pixels there (`frame_cover`,
+`machine/platform.h`), made again with every frame and no part of the
+state, so a word with the pointer resting on it reads as it does
+without. The mouse is in the `input`
 section of the state, after the keyboard, and writes nothing there
 when there is none, so a machine without one hashes as it always did.
 There is no motion counter, no interrupt subroutine and no sensitivity:

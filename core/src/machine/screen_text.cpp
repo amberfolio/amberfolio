@@ -114,9 +114,27 @@ struct candidates {
   return {};
 }
 
+/// The frame being read, and what was drawn over its picture after the
+/// program drew it: a pixel under a cursor is the picture's (platform.h).
+struct picture {
+  std::span<const std::uint8_t> frame;
+  const frame_cover* covered{nullptr};
+
+  [[nodiscard]] std::uint8_t operator[](std::size_t at) const noexcept {
+    if (covered != nullptr) {
+      const auto x = static_cast<unsigned>(at % frame_width);
+      const auto y = static_cast<unsigned>(at / frame_width);
+      if (covered->has(x, y)) {
+        return covered->at(x, y);
+      }
+    }
+    return frame[at];
+  }
+};
+
 /// One cell, reading only the pixels `mask` has: the rest are blanked out of
 /// the cell and of every glyph it is held against.
-[[nodiscard]] text_cell read_masked(std::span<const std::uint8_t> pixels,
+[[nodiscard]] text_cell read_masked(const picture& pixels,
                                     std::span<const std::uint8_t> program,
                                     std::span<const std::uint8_t> drawn,
                                     unsigned column, unsigned row,
@@ -168,7 +186,7 @@ struct candidates {
   return match(program, bits, inverse, mask, first, second);
 }
 
-[[nodiscard]] text_cell read_cell(std::span<const std::uint8_t> pixels,
+[[nodiscard]] text_cell read_cell(const picture& pixels,
                                   std::span<const std::uint8_t> program,
                                   std::span<const std::uint8_t> drawn,
                                   unsigned column, unsigned row) noexcept {
@@ -205,15 +223,21 @@ const char* screen_text_trouble_name(screen_text_trouble trouble) noexcept {
 
 void read_text_cells(std::span<const std::uint8_t> pixels,
                      std::span<const std::uint8_t> program_font, text_grid& out,
-                     std::span<const std::uint8_t> drawn_font) noexcept {
+                     std::span<const std::uint8_t> drawn_font,
+                     const frame_cover* covered) noexcept {
   out = {};
   if (pixels.size() < frame_pixels) {
     return;
   }
+  // Nothing over the picture is the frame itself, with no question asked
+  // of every pixel.
+  const picture drawn{
+      .frame = pixels,
+      .covered = covered != nullptr && covered->width != 0 ? covered : nullptr};
   for (unsigned row = 0; row < text_rows; ++row) {
     for (unsigned column = 0; column < text_columns; ++column) {
       out[(std::size_t{row} * text_columns) + column] =
-          read_cell(pixels, program_font, drawn_font, column, row);
+          read_cell(drawn, program_font, drawn_font, column, row);
     }
   }
 }
@@ -266,7 +290,8 @@ screen_text_trouble read_screen_text(const machine& box,
   read_text_cells(box.display().pixels(), program, out,
                   face != text_face::face::program
                       ? std::span<const std::uint8_t>(drawn)
-                      : std::span<const std::uint8_t>{});
+                      : std::span<const std::uint8_t>{},
+                  &box.display().covered());
   return screen_text_trouble::none;
 }
 

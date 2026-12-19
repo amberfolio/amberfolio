@@ -50,7 +50,7 @@ from this table.
 
 | screen | what it is | keys |
 |---|---|---|
-| the titles | pictures and credits, then `PLAY DEMO` | any key skips to `PLAY DEMO`; `Return` takes `PLAY`, and `D` plays the demonstration |
+| the titles | pictures and credits, then `PLAY DEMO` | any key skips to `PLAY DEMO`; `Return` or `Escape` takes `PLAY`, and `D` plays the demonstration |
 | the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down` move the highlight, `Return` takes the row. **A letter is not a command here** |
 | a prompt on the bottom line | `LOAD WHICH GAME: A B`, `YES NO` | the letter |
 | a page of story | text under a picture, `PRESS <ENTER>/<RETURN> TO CONTINUE` | `Return` |
@@ -798,7 +798,10 @@ X,Y@FRAME`:
 | then `--click 130,156@2100`, the same at 2200 | `BEGIN ADVENTURING` lit, then taken: the opening's first page |
 | then left clicks anywhere, 200 frames apart | each page of the opening in turn, as `Return` does, down to the experience the party is given |
 | a right click at the party menu | nothing, as `Escape` does there |
-| clicks at the titles | nothing: the titles wait for a key |
+| no key, and a left click during the titles (`--click 160,100@1500`; the same at 600) | the `PLAY DEMO` screen, as a key does |
+| then a left click on `PLAY` (`125,195`), on `DEMO` (`165,195`), or off both (`160,100`) | the party menu; the demonstration; nothing, where `Return` would take `PLAY` |
+| a right click during the titles, or at `PLAY DEMO` | the party menu either way: from the titles it goes past `PLAY DEMO`, where `Escape` stops |
+| a right click at the titles, then `--click 130,116@2000`, and `--dump` | the still has the cursor lying across the lit `LOAD SAVED GAME` and the row under it; the `.txt` beside it reads both rows whole |
 
 The same script on the wasm module (`drive.mjs --mouse --click ...`)
 ends on the same step count at the same tick as the desktop host's.
@@ -808,8 +811,8 @@ with one right click on the opening's second page.
 **Not driven**: a fight, a shop and the camp with the pointer; a list
 longer than its window; the party menu's own `INITIALIZE
 MOUSE/JOYSTICK` with a mouse present; a seam's drawing under the
-cursor (the cursor is composed over the frame, so a seam and the screen
-reads see the picture without it, `docs/machine.md` §5).
+cursor (the cursor is never in the planes a seam reads,
+`docs/machine.md` §5).
 
 ## The copy protection
 

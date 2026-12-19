@@ -41,6 +41,31 @@ constexpr std::uint8_t ground = 5;
   return frame[std::size_t{y} * frame_width + x];
 }
 
+/// A frame whose every pixel says where it is, so a pixel kept from
+/// under a cursor can be told from its neighbours.
+[[nodiscard]] std::uint8_t pattern(unsigned x, unsigned y) {
+  return static_cast<std::uint8_t>((x + (y * 3u)) & 0x0Fu);
+}
+
+[[nodiscard]] std::vector<std::uint8_t> a_patterned_frame() {
+  std::vector<std::uint8_t> frame(frame_pixels);
+  for (unsigned y = 0; y < frame_height; ++y) {
+    for (unsigned x = 0; x < frame_width; ++x) {
+      frame[std::size_t{y} * frame_width + x] = pattern(x, y);
+    }
+  }
+  return frame;
+}
+
+/// A cursor that is colour 15 over all sixteen by sixteen.
+[[nodiscard]] mouse::masks a_solid_cursor() {
+  mouse::masks solid{};
+  for (std::size_t row = 0; row < mouse::cursor_size; ++row) {
+    solid[mouse::cursor_size + row] = 0xFFFF;
+  }
+  return solid;
+}
+
 /// A cursor whose top row is the four mask combinations: eight pixels
 /// of 0/0, four of 0/1, then 1/1 and 1/0 by turns. Every other row
 /// leaves the picture alone.
@@ -82,8 +107,10 @@ TEST(Mouse, WithNoneNothingIsDrawn) {
   mouse hand;
   hand.show();
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
   EXPECT_EQ(frame, a_frame());
+  EXPECT_EQ(under.width, 0U);
 }
 
 TEST(Mouse, ADriverStartsHiddenInTheMiddle) {
@@ -95,7 +122,8 @@ TEST(Mouse, ADriverStartsHiddenInTheMiddle) {
   EXPECT_EQ(hand.buttons(), 0);
 
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
   EXPECT_EQ(frame, a_frame());
 }
 
@@ -175,7 +203,8 @@ TEST(Mouse, APixelIsTheScreenMaskAndedAndTheCursorMaskFlipped) {
   hand.set_cursor(0, 0, four_kinds());
   hand.point(100, 50);
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
 
   // 0 and 0: colour 0.
   EXPECT_EQ(pixel(frame, 100, 50), 0);
@@ -199,7 +228,8 @@ TEST(Mouse, TheHotSpotIsThePixelThePointerIsOn) {
   hand.set_cursor(3, 2, four_kinds());
   hand.point(100, 50);
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
   // The shape's top-left is three left and two up of the pointer.
   EXPECT_EQ(pixel(frame, 97, 48), 0);
   EXPECT_EQ(pixel(frame, 96, 48), ground);
@@ -208,22 +238,19 @@ TEST(Mouse, TheHotSpotIsThePixelThePointerIsOn) {
 
 TEST(Mouse, ACursorOverTheEdgeIsCutOffThere) {
   mouse hand = a_shown_mouse();
-  mouse::masks solid{};
-  for (std::size_t row = 0; row < mouse::cursor_size; ++row) {
-    solid[mouse::cursor_size + row] = 0xFFFF;
-  }
-  hand.set_cursor(8, 8, solid);
+  hand.set_cursor(8, 8, a_solid_cursor());
 
   hand.point(0, 0);
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
   EXPECT_EQ(pixel(frame, 0, 0), 15);
   EXPECT_EQ(pixel(frame, 7, 7), 15);
   EXPECT_EQ(pixel(frame, 8, 8), ground);
 
   hand.point(319, 199);
   frame = a_frame();
-  hand.compose(frame);
+  hand.compose(frame, under);
   EXPECT_EQ(pixel(frame, 319, 199), 15);
   EXPECT_EQ(pixel(frame, 311, 191), 15);
   EXPECT_EQ(pixel(frame, 310, 190), ground);
@@ -233,13 +260,93 @@ TEST(Mouse, UntilAProgramGivesAnotherTheCursorIsAnArrow) {
   mouse hand = a_shown_mouse();
   hand.point(100, 50);
   std::vector<std::uint8_t> frame = a_frame();
-  hand.compose(frame);
+  frame_cover under;
+  hand.compose(frame, under);
   // Its point is the pointer's pixel, outlined in colour 0 and filled
   // with colour 15, and the picture shows beside it.
   EXPECT_EQ(pixel(frame, 100, 50), 0);
   EXPECT_EQ(pixel(frame, 101, 52), 15);
   EXPECT_EQ(pixel(frame, 102, 50), ground);
   EXPECT_EQ(pixel(frame, 115, 65), ground);
+}
+
+// --- What it covered --------------------------------------------------------
+//
+// The frame has the cursor and the planes never do, so the picture under
+// it is kept beside the frame for a read of what the program drew.
+
+TEST(MouseCover, WhatTheCursorCoveredIsKeptWithWhereItWas) {
+  mouse hand = a_shown_mouse();
+  hand.set_cursor(3, 2, a_solid_cursor());
+  hand.point(100, 50);
+  std::vector<std::uint8_t> frame = a_patterned_frame();
+  frame_cover under;
+  hand.compose(frame, under);
+
+  // The shape's square, from the hot spot left and up of the pointer.
+  EXPECT_EQ(under.left, 97U);
+  EXPECT_EQ(under.top, 48U);
+  EXPECT_EQ(under.width, mouse::cursor_size);
+  EXPECT_EQ(under.height, mouse::cursor_size);
+  EXPECT_TRUE(under.has(97, 48));
+  EXPECT_TRUE(under.has(112, 63));
+  EXPECT_FALSE(under.has(96, 48));
+  EXPECT_FALSE(under.has(113, 63));
+  EXPECT_FALSE(under.has(97, 47));
+  EXPECT_FALSE(under.has(97, 64));
+
+  // The frame has the cursor there, and the cover the picture.
+  for (unsigned y = 48; y < 64; ++y) {
+    for (unsigned x = 97; x < 113; ++x) {
+      ASSERT_EQ(pixel(frame, x, y), 15) << x << "," << y;
+      ASSERT_EQ(under.at(x, y), pattern(x, y)) << x << "," << y;
+    }
+  }
+}
+
+TEST(MouseCover, ACursorOverTheEdgeCoversOnlyWhatIsOnTheFrame) {
+  mouse hand = a_shown_mouse();
+  hand.set_cursor(8, 8, a_solid_cursor());
+
+  hand.point(0, 0);
+  std::vector<std::uint8_t> frame = a_patterned_frame();
+  frame_cover under;
+  hand.compose(frame, under);
+  EXPECT_EQ(under.left, 0U);
+  EXPECT_EQ(under.top, 0U);
+  EXPECT_EQ(under.width, 8U);
+  EXPECT_EQ(under.height, 8U);
+  EXPECT_EQ(under.at(7, 7), pattern(7, 7));
+  EXPECT_FALSE(under.has(8, 0));
+
+  hand.point(319, 199);
+  frame = a_patterned_frame();
+  hand.compose(frame, under);
+  EXPECT_EQ(under.left, 311U);
+  EXPECT_EQ(under.top, 191U);
+  EXPECT_EQ(under.width, 9U);
+  EXPECT_EQ(under.height, 9U);
+  EXPECT_EQ(under.at(311, 191), pattern(311, 191));
+  EXPECT_EQ(under.at(319, 199), pattern(319, 199));
+  EXPECT_FALSE(under.has(310, 191));
+}
+
+TEST(MouseCover, AHiddenCursorCoversNothingAndSaysSo) {
+  mouse hand = a_shown_mouse();
+  hand.point(100, 50);
+  std::vector<std::uint8_t> frame = a_patterned_frame();
+  frame_cover under;
+  hand.compose(frame, under);
+  ASSERT_EQ(under.width, mouse::cursor_size);
+
+  // The cover is the last frame's, never an older one's.
+  hand.hide();
+  frame = a_patterned_frame();
+  hand.compose(frame, under);
+  EXPECT_EQ(under.width, 0U);
+  EXPECT_EQ(under.height, 0U);
+  EXPECT_FALSE(under.has(100, 50));
+  EXPECT_EQ(frame, a_patterned_frame());
 }
 
 // --- What a machine promises ---------------------------------------------
@@ -350,10 +457,32 @@ TEST(MouseOnTheFrame, TheCursorIsOnTheFrameAndNeverInThePlanes) {
     }
   }
 
-  // Hidden, the next frame is the picture again.
+  // What it is over is the frame's to say, and the picture under it.
+  const frame_cover& under = box->display().covered();
+  ASSERT_TRUE(under.has(101, 52));
+  EXPECT_EQ(under.at(101, 52), 0);
+
+  // Hidden, the next frame is the picture again, with nothing over it.
   box->pointer().hide();
   screen.on_deadline(renderer::frame_period);
   EXPECT_EQ(box->display().pixels()[std::size_t{52} * frame_width + 101], 0);
+  EXPECT_EQ(box->display().covered().width, 0U);
+}
+
+TEST(MouseOnTheFrame, WhatIsOverTheFrameIsNoPartOfTheState) {
+  // The frame is pinned with the cursor on it; what the cursor covered
+  // is the same frame's planes again and adds nothing to a hash.
+  const std::unique_ptr<machine> box = a_machine();
+  box->pointer().plug(true);
+  box->pointer().show();
+  const state_hashes before = hash_state(*box);
+  box->display().writable_cover() = frame_cover{
+      .left = 10, .top = 10, .width = 16, .height = 16, .under = {}};
+  EXPECT_TRUE(hash_state(*box) == before);
+
+  // And a reset leaves nothing over its black frame.
+  box->reset();
+  EXPECT_EQ(box->display().covered().width, 0U);
 }
 
 }  // namespace

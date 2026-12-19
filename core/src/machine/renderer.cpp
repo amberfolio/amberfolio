@@ -76,8 +76,9 @@ void renderer::compose() const {
   }
 
   // The mouse's cursor, over the picture and never in the planes
-  // (mouse.h). Nothing on a machine with no mouse, or with it hidden.
-  box_->pointer().compose(pixels);
+  // (mouse.h), and what it covered kept beside the frame. Nothing on a
+  // machine with no mouse, or with it hidden.
+  box_->pointer().compose(pixels, target.writable_cover());
 }
 
 }  // namespace amberfolio::machine

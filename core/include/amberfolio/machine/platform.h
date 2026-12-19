@@ -87,6 +87,14 @@
 // those are the same thread. A second buffer would cost 64 KB and a copy
 // to protect against a race that the contract already forbids.
 //
+// **What is over the picture is kept beside it, not in a second frame.**
+// The one thing the renderer draws that the program did not is the
+// mouse's cursor (mouse.h), sixteen pixels square at most. The frame a
+// host shows has it; `covered()` is the rectangle it took and the
+// picture's own pixels under it, so a read of what the program drew
+// (the screen text, screen_text.h) is the same with a cursor over a word
+// as without.
+//
 // If `run()` covers several frame deadlines, the intermediate frames are
 // overwritten and never seen. That is correct and deliberate — they were
 // never presented, so they never happened as far as the player is
@@ -352,6 +360,32 @@ struct rgb {
   friend constexpr bool operator==(const rgb&, const rgb&) = default;
 };
 
+/// What the renderer drew over a frame's picture, and the picture under
+/// it: the mouse's cursor (mouse.h), clipped to the frame. `width` is zero
+/// when nothing is over the picture.
+struct frame_cover {
+  /// One side of the largest thing there is to cover: a cursor.
+  static constexpr unsigned side = 16;
+
+  unsigned left{};
+  unsigned top{};
+  unsigned width{};
+  unsigned height{};
+  /// The picture's pixels, row-major, `width` to a row.
+  std::array<std::uint8_t, std::size_t{side} * side> under{};
+
+  [[nodiscard]] bool has(unsigned x, unsigned y) const noexcept {
+    // Unsigned on purpose: a pixel left of or above the rectangle wraps
+    // past its width or its height.
+    return x - left < width && y - top < height;
+  }
+
+  /// The picture's pixel at a place `has()` answers for.
+  [[nodiscard]] std::uint8_t at(unsigned x, unsigned y) const noexcept {
+    return under[(std::size_t{y - top} * width) + (x - left)];
+  }
+};
+
 /// The completed frame, and the counter that says it is a new one.
 ///
 /// Written by the renderer (M2-D3) on a virtual-time deadline, read by
@@ -371,6 +405,10 @@ class framebuffer {
   [[nodiscard]] std::span<const rgb> palette() const noexcept {
     return palette_;
   }
+
+  /// What is over the picture in this frame, and what is under that:
+  /// for a read of what the program drew. A host shows `pixels()`.
+  [[nodiscard]] const frame_cover& covered() const noexcept { return covered_; }
 
   /// How many frames have been completed since the machine was built.
   ///
@@ -397,6 +435,10 @@ class framebuffer {
     return pixels_;
   }
 
+  /// What is over the picture, to write: whoever draws over
+  /// `writable_pixels()` after the planes says so here, every frame.
+  [[nodiscard]] frame_cover& writable_cover() noexcept { return covered_; }
+
   /// Set one palette entry. Out-of-range indices are ignored rather than
   /// clamped: an index past 15 is a caller bug, and clamping it would
   /// silently write entry 15 instead of saying nothing happened.
@@ -417,11 +459,13 @@ class framebuffer {
 
   /// The frame, its palette, its generation and when it completed
   /// (state.h): what a host presents is machine output and is pinned
-  /// with the rest.
+  /// with the rest. `covered()` is not written: it is the same frame's
+  /// planes again, kept for a read, and the frame it is under is here.
   void save_state(state_sink& out) const;
 
  private:
   std::array<std::uint8_t, frame_pixels> pixels_{};
+  frame_cover covered_{};
   std::array<rgb, palette_entries> palette_{};
   std::uint64_t generation_{};
   ticks completed_at_{};

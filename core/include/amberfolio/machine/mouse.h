@@ -58,9 +58,12 @@
 // was under it, which is why a program hides the cursor around its own
 // drawing. This one is composed over the frame by the renderer and is
 // never in the planes. To the eye it is the same cursor at the same
-// moments. To everything that reads the screen (a seam's handler, the
-// screen text, the scene) there is no arrow to find, and no save-under
-// to go stale when something other than the program draws.
+// moments. To everything that reads the screen there is no arrow to
+// find: a seam's handler and the scene read the planes and the program's
+// memory, and the screen text reads the frame with the picture's own
+// pixels where the cursor is (`frame_cover`, platform.h). That is the only
+// save-under there is, made again with every frame, so none goes stale
+// when something other than the program draws.
 
 #pragma once
 
@@ -137,7 +140,10 @@ class mouse {
 
   /// Draw the cursor over `pixels`, a frame of palette indices, when
   /// there is a mouse and its cursor is shown. Nothing otherwise.
-  void compose(std::span<std::uint8_t> pixels) const noexcept;
+  /// `covered` is left saying which pixels it took and what the picture
+  /// has there, or that it took none.
+  void compose(std::span<std::uint8_t> pixels,
+               frame_cover& covered) const noexcept;
 
   /// The machine's reset: a driver as it is before a program has called
   /// it, and no button down. `present()` is untouched.
