@@ -1023,7 +1023,8 @@ TEST(mouse_driver, function_nine_takes_the_hot_spot_and_the_masks_at_es_dx) {
   ASSERT_FALSE(r.pc().stopped());
 
   std::vector<std::uint8_t> frame(frame_pixels, 5);
-  r.pc().pointer().compose(frame);
+  frame_cover under;
+  r.pc().pointer().compose(frame, under);
   const auto at = [&](unsigned x, unsigned y) {
     return frame[std::size_t{y} * frame_width + x];
   };

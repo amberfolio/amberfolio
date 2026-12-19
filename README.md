@@ -10,7 +10,7 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.4.** `v1.4.0` is the current release: the machine has a
+**Status: 1.4.** `v1.4.1` is the current release: the machine has a
 mouse when it is asked for, which Secret of the Silver Blades reads. 1.3
 was the first that plays that game as well: its Steam and GOG copies boot, play
 and save, with the controls, the lettering, the message pause, the

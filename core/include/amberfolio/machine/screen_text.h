@@ -11,6 +11,12 @@
 // and nothing about the machine changes. It is a read, like the
 // framebuffer is.
 //
+// **It is a read of what the program drew.** The frame a host shows may
+// have the mouse's cursor over it (mouse.h), which the program never put
+// in video memory; the frame keeps the picture's pixels under it
+// (`frame_cover`, platform.h), and those are what a cell there is read
+// from. A word with the pointer resting on it reads as it does without.
+//
 //
 // Where the glyphs come from
 // --------------------------
@@ -124,9 +130,13 @@ enum class screen_text_trouble : std::uint8_t {
 /// is being drawn in now (a face, text_face.h), tried first; a cell it
 /// finds nothing in is tried against `program_font`, which is what text
 /// drawn before the face changed is still in.
+///
+/// `covered`, when it is not null, is what was drawn over `pixels` after
+/// the program's picture: a pixel it has is read from under it.
 void read_text_cells(std::span<const std::uint8_t> pixels,
                      std::span<const std::uint8_t> program_font, text_grid& out,
-                     std::span<const std::uint8_t> drawn_font = {}) noexcept;
+                     std::span<const std::uint8_t> drawn_font = {},
+                     const frame_cover* covered = nullptr) noexcept;
 
 /// The text on `box`'s screen now. Every cell is `cell_not_text` unless
 /// the answer is `none`.

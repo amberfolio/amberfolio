@@ -2359,7 +2359,9 @@ What the program has on the screen now, read back as characters: a host
 that cannot look at a picture — a screen reader, an assistant playing
 for a player, a test that wants to say what a screen *says* — asks the
 core rather than rasterizing a font of its own
-(`core/include/amberfolio/machine/screen_text.h`).
+(`core/include/amberfolio/machine/screen_text.h`). It is what the
+program drew: the mouse's cursor (§14) is on the frame a host shows and
+not in this, and a cell it lies over is read from the picture under it.
 
 ### How it reads
 
@@ -3073,11 +3075,15 @@ a replay's `pointer=` (`docs/replay.md`).
 
 `af_machine_mouse_cursor_shown` is what a page hides its pointer by.
 The cursor a player sees is the program's own, in the frame: a host
-draws none.
+draws none. It is in the frame a host shows and in a `--dump` still,
+and in no read of the screen: the screen text (§10) is the same with
+the pointer on a word as off it (`docs/machine.md` §5).
 
 Checked by `tests/core/machine/mouse_test.cpp` (the class, the masks,
-the state), `service_floor_test.cpp`'s `mouse_driver` suite,
-`replay_test.cpp` and `abi_test.cpp`; `pointer_feed_test.cpp` and its
+the state, what the cursor covered), `service_floor_test.cpp`'s
+`mouse_driver` suite, `replay_test.cpp` and `abi_test.cpp`;
+`screen_text_test.cpp` (a word under the cursor);
+`pointer_feed_test.cpp` and its
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse` is the game

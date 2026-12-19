@@ -137,7 +137,8 @@ seconds for the credits, so `--speed` shortens only the computation
 before and between them. The
 last screen offers `PLAY` or `DEMO` and starts the demo by itself after
 thirty seconds. **A key during the titles goes straight to that
-screen**, and `Return` there takes `PLAY`, so at `386`
+screen** (with a mouse a click does too, `docs/playable-secret.md`,
+"The mouse"), and `Return` there takes `PLAY`, so at `386`
 `--press Return@600 --press Return@900` has the play-or-demo screen at
 0:10.5 and the party menu at 0:15.5; a third `Return` at frame 1500
 takes the menu's first row into character creation. Nothing asks a

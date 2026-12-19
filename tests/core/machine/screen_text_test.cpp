@@ -11,6 +11,7 @@
 
 #include "amberfolio/machine/screen_text.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +25,7 @@
 #include "amberfolio/machine/log.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/state.h"
 #include "amberfolio/sha256.h"
@@ -335,6 +337,68 @@ TEST(ScreenTextOnAMachine, ReadsTheScreenInTheFontTheProgramInstalled) {
   ASSERT_EQ(read_screen_text(*r.box, grid), screen_text_trouble::none);
   EXPECT_EQ(read(grid, 0, 24, 17), "CHOOSE A FUNCTION");
   EXPECT_EQ(cell(grid, 0, 24).ink, 13);
+}
+
+// A host's frame has the mouse's cursor on it and the program's picture
+// does not (mouse.h). The read is of the picture.
+
+TEST(ScreenTextOnAMachine, AWordUnderTheMouseCursorReadsAsItDoesWithout) {
+  rig r;
+  r.load_baseline();
+  const program_font font = make_font();
+  r.install(font);
+  framebuffer& screen = r.box->display();
+  draw(screen.writable_pixels(), font, 10, 12, "LOAD SAVED GAME", 10, 0);
+
+  text_grid without{};
+  ASSERT_EQ(read_screen_text(*r.box, without), screen_text_trouble::none);
+  ASSERT_EQ(read(without, 10, 12, 15), "LOAD SAVED GAME");
+
+  // The arrow, its point at the top of the blank after `LOAD`: it widens
+  // down and to the right, across the start of `SAVED` and the row below.
+  mouse& hand = r.box->pointer();
+  hand.plug(true);
+  hand.show();
+  hand.point(116, 96);
+  const auto before = std::make_unique<frame>();
+  std::ranges::copy(screen.pixels(), before->begin());
+  hand.compose(screen.writable_pixels(), screen.writable_cover());
+  ASSERT_FALSE(std::ranges::equal(screen.pixels(), *before));
+
+  // The frame alone is the misreading: cells the arrow crosses are no
+  // longer one glyph in two colours.
+  text_grid frame_only{};
+  read_text_cells(screen.pixels(), font, frame_only);
+  EXPECT_NE(read(frame_only, 10, 12, 15), "LOAD SAVED GAME");
+
+  // The machine's read is of what the program drew, cell for cell.
+  text_grid with{};
+  ASSERT_EQ(read_screen_text(*r.box, with), screen_text_trouble::none);
+  EXPECT_EQ(read(with, 10, 12, 15), "LOAD SAVED GAME");
+  for (std::size_t i = 0; i < with.size(); ++i) {
+    ASSERT_EQ(with[i].code, without[i].code) << "cell " << i;
+    ASSERT_EQ(with[i].ink, without[i].ink) << "cell " << i;
+    ASSERT_EQ(with[i].paper, without[i].paper) << "cell " << i;
+  }
+
+  // Hidden again, nothing is over the frame and the read is the frame's.
+  hand.hide();
+  std::ranges::copy(*before, screen.writable_pixels().begin());
+  hand.compose(screen.writable_pixels(), screen.writable_cover());
+  text_grid after{};
+  ASSERT_EQ(read_screen_text(*r.box, after), screen_text_trouble::none);
+  EXPECT_EQ(read(after, 10, 12, 15), "LOAD SAVED GAME");
+}
+
+TEST(ScreenText, ACoverWithNothingInItIsTheFrame) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw(*pixels, font, 3, 5, "STR 18(42)", 15, 1);
+
+  const frame_cover nothing{};
+  text_grid grid{};
+  read_text_cells(*pixels, font, grid, {}, &nothing);
+  EXPECT_EQ(read(grid, 3, 5, 10), "STR 18(42)");
 }
 
 TEST(ScreenTextOnAMachine, ReadingChangesNothing) {

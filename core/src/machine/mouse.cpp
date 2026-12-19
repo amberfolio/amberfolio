@@ -64,6 +64,28 @@ constexpr mouse::masks arrow_masks = masks_of(arrow);
 /// Every plane alike: a mask bit is all four of a pixel's.
 constexpr std::uint8_t every_plane = 0x0F;
 
+// A frame keeps what one cursor covers (platform.h).
+static_assert(frame_cover::side == mouse::cursor_size);
+
+/// Where `extent` pixels from `from` fall on a frame `limit` wide or
+/// high: the first one on it, and how many.
+struct clipped {
+  unsigned first{};
+  unsigned count{};
+};
+
+[[nodiscard]] constexpr clipped clip(int from, unsigned extent,
+                                     unsigned limit) noexcept {
+  const int end = from + static_cast<int>(extent);
+  const int lo = from < 0 ? 0 : from;
+  const int hi = std::cmp_less(end, limit) ? end : static_cast<int>(limit);
+  if (hi <= lo) {
+    return {};
+  }
+  return {.first = static_cast<unsigned>(lo),
+          .count = static_cast<unsigned>(hi - lo)};
+}
+
 }  // namespace
 
 void mouse::plug(bool present) noexcept {
@@ -121,12 +143,35 @@ void mouse::set_cursor(std::int16_t hot_x, std::int16_t hot_y,
   shape_ = shape;
 }
 
-void mouse::compose(std::span<std::uint8_t> pixels) const noexcept {
+void mouse::compose(std::span<std::uint8_t> pixels,
+                    frame_cover& covered) const noexcept {
+  covered.width = 0;
+  covered.height = 0;
   if (!present_ || !shown() || pixels.size() < frame_pixels) {
     return;
   }
   const int left = static_cast<int>(x_ / 2u) - hot_x_;
   const int top = static_cast<int>(y_) - hot_y_;
+
+  // The picture under it first, for whoever reads the screen and not
+  // the frame (platform.h): the cursor's square, as much as is on the
+  // frame.
+  const clipped across = clip(left, cursor_size, frame_width);
+  const clipped down = clip(top, cursor_size, frame_height);
+  if (across.count == 0 || down.count == 0) {
+    return;
+  }
+  covered.left = across.first;
+  covered.top = down.first;
+  covered.width = across.count;
+  covered.height = down.count;
+  for (unsigned row = 0; row < down.count; ++row) {
+    for (unsigned col = 0; col < across.count; ++col) {
+      covered.under[(std::size_t{row} * across.count) + col] =
+          pixels[(std::size_t{down.first + row} * frame_width) + across.first +
+                 col];
+    }
+  }
   for (unsigned row = 0; row < cursor_size; ++row) {
     const int py = top + static_cast<int>(row);
     if (py < 0 || std::cmp_greater_equal(py, frame_height)) {
