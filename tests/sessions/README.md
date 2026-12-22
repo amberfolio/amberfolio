@@ -216,7 +216,7 @@ the sweep and on the wasm module (`drive.mjs --install '\CURSE'
 
 ### Secret of the Silver Blades
 
-Thirty-eight sessions, `secret-*`, on the Steam copy at `--speed 386` and
+Forty-one sessions, `secret-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#608, #609), each `disk external`: `secret-load` is pinned
 to the disk `secret-save` wrote (the `secret-saved` snapshot) and the
 rest to the copy with its shipped slots A and B (`secret-slots`). `docs/playable-secret.md`
@@ -228,7 +228,10 @@ that needs a game: its `mouse` line is the machine's, and a replay is
 told nothing), the fight with
 its aim walked (`secret-aim`), a character's name (`secret-name`), the
 walk through the town to the ruins (`secret-town`), on through four of
-the ruins' doors and back into the town (`secret-ruins`), the party menu's
+the ruins' doors and back into the town (`secret-ruins`), the three that
+go on into the story with `cheat-kill-all` pulled in their fights
+(`secret-well`, `secret-headquarters` and `secret-vala`, whose seventh
+member is saved at camp), the party menu's
 member picker answered with the number row (`secret-pick`) and Modify's
 fields stepped (`secret-modify`), each with no seam, a cure at the temple on a party the wound cheat has hurt
 (`secret-heal`), the automap's two pairs, `secret-camp-automap` `identical

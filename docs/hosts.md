@@ -1727,8 +1727,11 @@ neither wrote an `.STF`. After the first member took two items from the
 treasure the story opens with, `ENCAMP`, `SAVE` into slot C wrote
 `CHRDATC1.STF` (134 bytes) among the eleven files, and removing that
 member from a load of slot C wrote a `.WHO`, an `.STF` of the same size
-and an `.SFX`. Six members is as many as a shipped party has; the bound
-of eight is the first two games' until a seventh record is seen. A
+and an `.SFX`. **A seventh member, one who joins in the story, is a
+member like the rest** (#667, `docs/playable-secret.md` leg 18): the save
+at camp wrote `CHRDATC7.SAV` (439 bytes), an `.SFX` and an `.STF` of 201
+bytes, no file of another kind, and loading slot C brought seven back. No
+party of eight has been seen; that bound is the first two games'. A
 character created and kept wrote a `.WHO` and an `.SFX` under its name,
 and a first deposit at the town's vault created `VAULT.DAT`, 28 bytes,
 in the save directory: one file whichever slot is loaded, so a host

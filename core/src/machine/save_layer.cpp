@@ -185,8 +185,10 @@ constexpr save_layer curse{
 /// shipped parties carry nothing, and a save from the camp after one
 /// member took two items from the opening's treasure wrote that member's
 /// `CHRDAT<S><N>.STF`, and removing the member then wrote `<NAME>.STF`
-/// (#608). The shipped parties have six members, and the bound of eight
-/// is the first two games' until a seventh record has been seen.
+/// (#608). The shipped parties have six members; a seventh, who joined in
+/// the story, was saved and loaded as another member, `CHRDAT<S>7.SAV`
+/// with its `.SFX` and `.STF` (#667), and the bound of eight is the first
+/// two games'.
 /// `AFMAP<S>.DAT` and `AFSEEN<S>.DAT` are this build's own, the automap's
 /// exploration and the journal's read log (#609).
 ///

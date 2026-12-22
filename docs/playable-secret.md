@@ -6,9 +6,10 @@ shows, and the traps. `docs/playable.md` is the same for Pool of Radiance
 and has the method in full; `docs/first-light.md` stops at the party
 menu. Nothing in this repository can run any of it (PLAN.md §6).
 
-The legs here are the ones driven so far. What is still to be driven is
-on #668: the ruins beyond the six of their script's doors that leg 15
-and the runs beside it went through, and the places after them.
+The legs here are the ones driven so far: the town, the ruins to the mine
+and to the Black Circle's headquarters, the Well of Knowledge, the temple
+of Tyr and the mine's level 6. What is still to be driven is on #668: the
+rest of the mine, and the places on the disks after it.
 
 ---
 
@@ -644,8 +645,101 @@ north through stored `10,4` the party is at stored `0,7`, the line's
 `YOU SEE AN ARROW POINTING NORTH.`, waits for `Return`, and its south
 face leads to stored `4,8`, the line's `14,25`. Leg 4's pacing meets its
 wandering monsters on the first street, at the line's `0,13`. The doors
-to the area's other two scripts (blocks 33 and 34, which print the
-stored square) were not driven.
+to the area's other scripts are legs 16 to 18.
+
+## Leg 16: the Well of Knowledge
+
+```
+... leg 1 ...
+--press M@8000                                        # MOVE, a key every 60 frames
+  Right Up Right Up Up Up Right Up                    # to the archway at 3,0
+--press Y@8570 --press Return@8690                    # through it, to the Well's 1,1
+  Left Up Up Up                                       # to 4,1: two sides of a street fight
+  Return Return, Return at ATTACK MAGES, Return       # and which of them to attack
+--seam cheat-kill-all --pull cheat-kill-all@9470      # then Q for each member
+...
+```
+
+The archway in the mayor's house asks `YES NO` and puts the party in area
+33 at `1,1` facing south. A stored grid whose status line prints the
+stored square, with these on it:
+
+| stored square | what is there |
+|---|---|
+| `4,1` and seven like it | the street fight: a four-row list, and the side left standing attacks as well |
+| `5,5` and three like it | eight small red dragons, once |
+| `6,6` and the ring round the Well | three larger ones, once |
+| `7,7` to `8,8` | the Well: an ancient red dragon the first time, then a question about gems, answered `N` here, after which the party is put outside at `7,6` |
+| `1,1` and fifteen like it | a portal each, open or shut by a bit of script variables `0x4C60` and `0x4C61`; the town's is always open |
+
+With the ancient dragon dead script variable `0x4C63` is 255 and nothing
+more is met. The walk back to `1,1` and `Y` puts the party at `3,0` in the
+town. Five fights, each ended by `cheat-kill-all`: played by the
+program's `QUICK` alone the shipped party lost the first. `secret-well`
+is this leg, 250 checkpoints.
+
+## Leg 17: the Black Circle's headquarters
+
+```
+... leg 1 ...
+--press M@8000                                        # MOVE, a key every 60 frames
+  Up x5, Left, Up x13, Y                              # out of the east gate, 11,2 in the ruins
+  ... leg 15's walk out, then on through the script's doors ...
+```
+
+Across the ruins to the line's `30,47`, stored `0,2` facing south, whose
+south face is the door of area 34: the party arrives at stored `8,0`
+facing south, and from there the line prints the stored square. A captain stops it (`ATTACK PARLAY LEAVE`); after him the rooms
+at `5,2` and `11,2` are each behind a guarded door. The three fights
+inside are ended by `cheat-kill-all`, and the one met on the way, at the
+line's `20,16`, is fought out by the program's `QUICK`. The last key is
+at frame 24,850, the party at `11,2 E` at 02:06. `secret-headquarters` is
+this leg, 453 checkpoints.
+
+**The rest of the ruins' script, as this leg and the next met it.** The
+grid is ten pieces, script variable `0x4C4B`. A face of kind 7 or 8 is a
+door only where the script has one for the square and the facing, and what
+it does is a table's: the destination square, and whether the piece
+changes. A route found over the planes and those tables together, by
+piece, square and facing, walked as computed.
+
+## Leg 18: the mine, the temple of Tyr, and a seventh member
+
+```
+... leg 17's walk to the eighth piece, then to stored 3,13 ...
+                                                      # the line's 44,38: the mine's head
+--press Y                                             # DO YOU GO INTO THE MINE
+  ... from the lift, south to the temple's doors: Return at ATTACK, Return at ENTER ...
+  ... to the caretaker at 14,2, out, back to the lift, Y ...
+--press Right x7 --press Return                       # SURFACE TEMPLE 1 2 3 4 5 6: level 6
+  ... Return at ATTACK, at the barricade; to stored 14,14 ...
+--press Return                                        # LET HER JOIN
+--press E@41060 --press E@41240                       # out of MOVE, ENCAMP
+--press S@41420 --press C@41600 --press N@42000 --press E@42300
+```
+
+The guards at the mine's head are fought, and `Y` puts the party on the
+temple level at the line's `50,50`, stored `3,3`, by play what "The mine,
+from a prepared save" (below) reaches with an edited one. The temple's
+doors are at the line's `50,57`, past a guard at `50,54`, and lead to area
+52 at stored `8,0`.
+
+**The caretaker comes first.** The temple's one conversation, at stored
+`14,2` and past a door at `12,11` and one at `13,13`, sets script variable
+`0x4C85` to 1, and level 6's barricade (stored `5,1`, the line's
+`27,51`) offers its `ATTACK BRIBE LEAVE TALK` only then: before it
+the defenders throw, the party takes damage, and it is put back, every
+time. He puts the party out of the room when he has done, so a route that
+crosses his square never ends.
+
+On level 6 the king's room is stored `14,14`, the line's `28,62`. After
+its fight the seventh member asks to join, `LET HER JOIN` lit, and
+`Return` takes her: the roster has seven rows, and the save at camp writes
+her as any other member (`docs/hosts.md` §6). Slot C loaded from the disk
+the leg leaves shows the seven again. Nine fights, each ended by
+`cheat-kill-all`. `secret-vala` is this leg, 551 checkpoints: one at
+every key as in the rest, and the timed ones every 512 frames rather
+than 128, which keeps the recording under the content guard's size.
 
 ## The host reads on this program
 
@@ -690,9 +784,9 @@ ticks (`tests/sessions/README.md`).
 
 ### The mine, from a prepared save
 
-No snapshot reaches the mine by play: its way in is a square of the
-ruins' script past a fight. A copy of `secret-saved` whose slot C is
-moved to the wheel lift reaches it. `SAVGAM<L>.DAT` is one byte, then
+Leg 18 reaches the mine by play. This is the short way, without the walk
+or a fight: a copy of `secret-saved` whose slot C is
+moved to the wheel lift. `SAVGAM<L>.DAT` is one byte, then
 the area record (`0x800` bytes), the state block (`0x800`) and `0x400`
 more, as the program keeps them behind DGROUP `0x67C6` and `0x67CA`,
 then the party's square, facing and wall sets. Four changes, offsets in
@@ -832,7 +926,7 @@ where that mechanism is (`docs/seams.md` §10).
 
 ## The sessions
 
-Thirty-eight, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
+Forty-one, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
 on the disk `secret-save` leaves (the `secret-saved` snapshot), and the
 rest on the Steam copy with its shipped slots (`secret-slots`).
 
@@ -845,7 +939,7 @@ rest on the Steam copy with its shipped slots (`secret-slots`).
 | `secret-vault` | | | leg 8 |
 | `secret-save` | | | leg 12, the save |
 | `secret-load` | | | leg 12, the load |
-| `secret-mouse` | | | "The mouse", above: a machine with a mouse, slot A loaded and begun by clicks, 43 checkpoints, 18 pointer events. The one session here in recording format 6 |
+| `secret-mouse` | | | "The mouse", above: a machine with a mouse, slot A loaded and begun by clicks, 43 checkpoints, 18 pointer events |
 | `secret-heal` | cheat-wound-party, pulled | | leg 11 |
 | `secret-camp-cheats` | the three cheats, none pulled | `identical secret-camp` | no point acts: all 106 checkpoints |
 | `secret-camp-wound` | cheat-wound-party, pulled | `contrast secret-camp` | 93 of 106 identical, divergent from tick 169,050,886, the pull |
@@ -875,3 +969,6 @@ rest on the Steam copy with its shipped slots (`secret-slots`).
 | `secret-ruins` | | | leg 15, out through four of the ruins' script's doors and back into the town, 279 checkpoints |
 | `secret-ruins-automap` | automap | `identical secret-ruins` | `Tab` never pressed, the town and the ruins' pages recorded: all 279 checkpoints |
 | `secret-ruins-map` | automap | `contrast secret-ruins` | `Tab` on `MOVE`'s frame, 8,200: 90 of 279 identical, divergent from tick 163,085,086 |
+| `secret-well` | cheat-kill-all, pulled | | leg 16, 250 checkpoints |
+| `secret-headquarters` | cheat-kill-all, pulled | | leg 17, 453 checkpoints |
+| `secret-vala` | cheat-kill-all, pulled | | leg 18, 551 checkpoints |
