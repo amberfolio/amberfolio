@@ -1730,8 +1730,9 @@ member from a load of slot C wrote a `.WHO`, an `.STF` of the same size
 and an `.SFX`. **A seventh member, one who joins in the story, is a
 member like the rest** (#667, `docs/playable-secret.md` leg 18): the save
 at camp wrote `CHRDATC7.SAV` (439 bytes), an `.SFX` and an `.STF` of 201
-bytes, no file of another kind, and loading slot C brought seven back. No
-party of eight has been seen; that bound is the first two games'. A
+bytes, no file of another kind, and loading slot C brought seven back. An
+eighth, who joins in the dungeon (leg 28), was `CHRDATC8.SAV`, `.SFX` and
+`.STF` (439, 9 and 67 bytes) the same way, and eight came back. A
 character created and kept wrote a `.WHO` and an `.SFX` under its name,
 and a first deposit at the town's vault created `VAULT.DAT`, 28 bytes,
 in the save directory: one file whichever slot is loaded, so a host

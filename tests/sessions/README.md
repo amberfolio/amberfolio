@@ -216,12 +216,12 @@ the sweep and on the wasm module (`drive.mjs --install '\CURSE'
 
 ### Secret of the Silver Blades
 
-Forty-six sessions, `secret-*`, on the Steam copy at `--speed 386` and
+Sixty sessions, `secret-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#608, #609, #668), each `disk external`: `secret-load` is
 pinned to the disk `secret-save` wrote (the `secret-saved` snapshot), the
-five below the mine's lift to the disks other sessions leave
-(`secret-vala-saved`, `secret-lower-saved`, `secret-upper-saved` and
-`secret-top-saved`), and the rest to the copy with its shipped slots A
+nineteen from the mine's lift to the end of the story each to the disk
+another session leaves (the `secret-*-saved` snapshots its descriptor and
+the legs' tables name), and the rest to the copy with its shipped slots A
 and B (`secret-slots`). `docs/playable-secret.md`
 has the legs and the table: the boot, a camp, a wandering fight, a new
 party, a purchase at the armoury, a deposit at the vault, a save at
@@ -236,7 +236,10 @@ go on into the story with `cheat-kill-all` pulled in their fights
 (`secret-well`, `secret-headquarters` and `secret-vala`, whose seventh
 member is saved at camp), the five that go on from her through the rest
 of the mine the same way (`secret-mine-lower`, `secret-mine-upper`,
-`secret-mine-top`, `secret-staff` and `secret-mine-deep`), the party menu's
+`secret-mine-top`, `secret-staff` and `secret-mine-deep`), the fourteen
+from the mended staff through the dungeon, the glacier and the castle to
+the end of the story (`secret-descent` to `secret-dreadlord`, legs 24 to
+37), the party menu's
 member picker answered with the number row (`secret-pick`) and Modify's
 fields stepped (`secret-modify`), each with no seam, a cure at the temple on a party the wound cheat has hurt
 (`secret-heal`), the automap's two pairs, `secret-camp-automap` `identical

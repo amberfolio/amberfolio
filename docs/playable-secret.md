@@ -6,10 +6,10 @@ shows, and the traps. `docs/playable.md` is the same for Pool of Radiance
 and has the method in full; `docs/first-light.md` stops at the party
 menu. Nothing in this repository can run any of it (PLAN.md §6).
 
-The legs here are the ones driven so far: the town, the ruins to the mine
-and to the Black Circle's headquarters, the Well of Knowledge, the temple
-of Tyr and the mine's level 6. What is still to be driven is on #668: the
-rest of the mine, and the places on the disks after it.
+The legs go from the opening to the end of the story: the town, the ruins,
+the Well of Knowledge, the Black Circle's headquarters, the temple of Tyr,
+the mine, the dungeon under it, the glacier and the castle. They are one
+way through, not every square: a side room off that way has not been seen.
 
 ---
 
@@ -513,11 +513,12 @@ choose and `Return` takes one.
   changed. That is every member of both shipped parties, who stand at
   200,000 or 100,000, and a new character.
 
-No party in the session library has the experience for a level, so the
-first case was driven from a copy of slot A whose first member had been
-given it: the experience is the four bytes at `0x12C` of a member's
-`CHRDAT<S><N>.SAV`. A leg that earns a level is further into the story
-than the library goes (#668).
+The first case was driven from a copy of slot A whose first member had
+been given the experience: it is the four bytes at `0x12C` of a member's
+`CHRDAT<S><N>.SAV`. The legs that go on through the story earn it as they
+go, 1,430,164 for the first member at the end, and none of them comes back
+to the hall to train.
+
 ## Leg 12: a save, and its load
 
 ```
@@ -804,6 +805,102 @@ Camp on level 9 is broken into; at the dungeon's `0,15` five presses of
 Every fight is ended by `cheat-kill-all`: eight, six, three, five and
 sixteen of them. The timed checkpoints are every 512 frames, as leg 18's.
 
+## Legs 24 to 37: the dungeon, the glacier and the castle, to the end
+
+From the mended staff to the story's last scene, each leg from slot C of
+the disk the one before it leaves, begun with the keys "Legs 19 to 23"
+gives and ended at the camp the same way. A leg is cut where its recording
+would pass the content guard's size: about 550 bytes a key, so some 440
+presses.
+
+| leg | session | disk | the way | the save |
+|---|---|---|---|---|
+| 24 | `secret-descent` | `secret-staff-saved`, as leg 22 leaves it | the lift to level 8, its teleporter, levels 9 and 10, the hole | area 64, `0,15` |
+| 25 | `secret-well-clear` | `secret-dungeon-saved` | the dungeon's teleporter, a riddle, the Well of Knowledge's dragon | area 33, `7,9` |
+| 26 | `secret-amulet` | `secret-well-saved` | the ruins from the Well's corner, the dragon there, the amulet | area 32, `7,15` |
+| 27 | `secret-gate` | `secret-amulet-saved` | back to the Well, and by its gate to the dungeon | area 64, `3,6` |
+| 28 | `secret-compound` | `secret-gate-saved` | the brass key; an eighth member | area 68, `7,15` |
+| 29 | `secret-silver-key` | `secret-compound-saved` | eight loaded, the eighth's errand and his leaving, the silver key | area 66, `0,7` |
+| 30 | `secret-gold-key` | `secret-silver-saved` | the gold key | area 66, `2,15` |
+| 31 | `secret-crevasse` | `secret-gold-saved` | the first crevasse | area 81, `0,8` |
+| 32 | `secret-village` | `secret-crevasse-saved` | the second, its boulders and its stuck doors | area 82, `1,11` |
+| 33 | `secret-glacier` | `secret-village-saved` | the third, half way | area 82, `3,14` |
+| 34 | `secret-oswulf` | `secret-glacier-saved` | to the castle's gate and the fight before it | area 82, `14,12` |
+| 35 | `secret-castle` | `secret-oswulf-saved` | the castle's first two levels | area 98, `0,15` |
+| 36 | `secret-locks` | `secret-castle-saved` | the third level and its three locked doors | area 98, `6,1` |
+| 37 | `secret-dreadlord` | `secret-locks-saved` | the last two fights, the Well, the town | area 16, the mayor's house |
+
+Squares are stored ones; the status line prints them as they are in the
+Well, the dungeon and the castle, and numbers its own in the ruins and the
+crevasses. A square's event is a list counted from zero, as in the mine.
+
+**The dungeon** (areas 64, 65, 66 and 68) is joined by stairs and by doors
+its script opens. The teleporter at `3,6` of area 64 is known to the Well
+once a party has stood on it, and the Well's gate at `8,14` leads there
+from then on; until then the gate is dead. The creatures that ask
+riddles offer `ANSWER FIGHT`, and either opens the way. The three keys are
+script variables, 255 when held:
+
+| key | variable | where |
+|---|---|---|
+| brass | `0x4CDE` | area 64, `12,15` |
+| silver | `0x4CDF` | area 65, `1,8` |
+| gold | `0x4CE0` | area 66, `2,11` |
+
+**An eighth member** asks to join on the way east out of area 64 at
+`15,7`. `Y` takes him, the roster has eight rows, and the save writes him
+as any other member (`docs/hosts.md` §6); leg 29 loads the eight. He leaves
+again when the room at `1,7` of area 68 is cleared, and the save after
+that has seven, his three files still on the disk where slot C's older
+save put them.
+
+**The amulet** is not on the way down: it is in the ruins, `0x4C53` is 255
+once it is taken, and the Well is the short way there. A party of townsmen
+met on the way back offers an escort, and `Y` ends the leg in the town.
+
+**The crevasses** (areas 80, 81 and 82) are each pages of one grid,
+with tunnels that change the page. Area 81 is entered through one corridor,
+where ice falls on a party at several squares and again at every `BASH`
+that fails at the two stuck doors, `3,8` and `7,8`. Two and three members
+were at no hit points there until the leg rested before each door.
+Area 82's castle gate is the east face of `15,11` and `15,12` and asks
+for the mended staff, `0x4C86`.
+
+**The castle** is areas 96 to 99, levels one above the other.
+
+- *96.* The gate is at `0,8`, and nothing but the hall is reached from it
+  by walking: the rooms are entered by alcoves that turn. `WAIT` at the
+  prompt, the first choice, turns one: at `y` 6 the party is put at `y` 5
+  facing south, and at `y` 9 at `y` 10 facing north. By the script an
+  alcove goes back only once a lever in its room is pulled, which no leg does. The
+  stairs up are the east face of `15,0`, by the alcove at `14,6`. The
+  castellan met before it asks for a signature, and the leg answers with
+  `ATTACK`, the last of four choices: `SIGN WITHOUT READING` puts the party
+  in the dungeon without most of what it carries.
+- *97.* In at `15,0`, up again by the west face of `0,15`. Guards on the
+  way want a word that a letter on the level gives. The magic mouth
+  offers another, which makes them attack. Typed letters are keys like
+  any other.
+- *98.* In at `0,15`. A door of lightning at `13,9` hurts whoever picks
+  its lock and is an illusion to whoever takes `BASH` and then `YES`. The
+  lich is one too, `LET LICH ATTACK FIRST`; the other choice moves the
+  party among golems. Each of the three locked doors takes its own key,
+  silver at `12,0`, gold at `2,9` and brass at `6,1`, and any other, or
+  `PICK LOCK`, is a fight.
+- *99.* The other side of the brass door, the same grid. The Dreadlord,
+  then a hidden door north of `1,3` and the room at `1,2`, where
+  `EXPLORE ROOM` is the last fight. Script variable `0x4CD9` is 1 after
+  it: the story is over. A gate opens at `0,0`, to the Well at `12,12`;
+  the Well's portal at `1,1` is the archway in the mayor's house, and the
+  mayor, one square west of it, has the closing words. There is no
+  picture after them and no credits: the game goes on.
+
+Every fight is ended by `cheat-kill-all`. **The Dreadlord's outlasts one
+pull**: with only one, from this leg's disk, the whole party was killed at
+six timings out of six, and with another every 240 frames until the fight
+was over the seven of them lived. The timed checkpoints are every 512
+frames, and every 2,048 in leg 31, the longest.
+
 ## The host reads on this program
 
 | run | what it shows |
@@ -989,9 +1086,9 @@ where that mechanism is (`docs/seams.md` §10).
 
 ## The sessions
 
-Forty-six, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
+Sixty, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
 on the disk `secret-save` leaves (the `secret-saved` snapshot), legs 19
-to 23 on the disks their table names, and the rest on the Steam copy with
+to 37 on the disks their tables name, and the rest on the Steam copy with
 its shipped slots (`secret-slots`).
 
 | session | seams | relation | what it is |
@@ -1041,3 +1138,17 @@ its shipped slots (`secret-slots`).
 | `secret-mine-top` | cheat-kill-all, pulled | | leg 21, 332 checkpoints |
 | `secret-staff` | cheat-kill-all, pulled | | leg 22, 457 checkpoints |
 | `secret-mine-deep` | cheat-kill-all, pulled | | leg 23, 485 checkpoints |
+| `secret-descent` | cheat-kill-all, pulled | | leg 24, 472 checkpoints |
+| `secret-well-clear` | cheat-kill-all, pulled | | leg 25, 135 checkpoints |
+| `secret-amulet` | cheat-kill-all, pulled | | leg 26, 406 checkpoints |
+| `secret-gate` | cheat-kill-all, pulled | | leg 27, 383 checkpoints |
+| `secret-compound` | cheat-kill-all, pulled | | leg 28, 259 checkpoints |
+| `secret-silver-key` | cheat-kill-all, pulled | | leg 29, 428 checkpoints |
+| `secret-gold-key` | cheat-kill-all, pulled | | leg 30, 222 checkpoints |
+| `secret-crevasse` | cheat-kill-all, pulled | | leg 31, 513 checkpoints |
+| `secret-village` | cheat-kill-all, pulled | | leg 32, 261 checkpoints |
+| `secret-glacier` | cheat-kill-all, pulled | | leg 33, 357 checkpoints |
+| `secret-oswulf` | cheat-kill-all, pulled | | leg 34, 323 checkpoints |
+| `secret-castle` | cheat-kill-all, pulled | | leg 35, 243 checkpoints |
+| `secret-locks` | cheat-kill-all, pulled | | leg 36, 218 checkpoints |
+| `secret-dreadlord` | cheat-kill-all, pulled | | leg 37, 142 checkpoints |
