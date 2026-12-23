@@ -741,6 +741,69 @@ the leg leaves shows the seven again. Nine fights, each ended by
 every key as in the rest, and the timed ones every 512 frames rather
 than 128, which keeps the recording under the content guard's size.
 
+## Legs 19 to 23: the mine's other levels, and the staff
+
+The caretaker of leg 18 wants the eight pieces of a staff, one on each of
+the mine's first eight levels, and the way under the castle asks for it.
+Each is a bit of script variable `0x4C84`, and none can be picked up
+before he has been met (`0x4C85`). Leg 18 already has level 6's: the room
+where the seventh member joins sets it.
+
+Each leg starts from the slot another left, on its own snapshot disk:
+
+```
+--press Return@600 --press Return@900 --press Down@1500 --press Down@1560
+--press Return@1620 --press C@2100                    # LOAD SAVED GAME, slot C
+--press Down@2760 ... five, 60 frames apart
+--press Return@3100                                   # BEGIN ADVENTURING
+--press M@3900                                        # MOVE, a key every 60 frames
+  ... to the lift, Y, Right to the level's word, Return, Return ...
+  ... to the piece, Return at every question but the level 9 guards' ...
+  E E, F while anybody is hurt, S C N E               # out of MOVE, camp, save, slot C
+```
+
+| leg | session | disk | the way | variable after |
+|---|---|---|---|---|
+| 19 | `secret-mine-lower` | `secret-vala-saved`, as `secret-vala` leaves it | level 6 to the lift; levels 7 and 8 | 224 |
+| 20 | `secret-mine-upper` | `secret-lower-saved`, as leg 19 leaves it | levels 5 and 4 | 248 |
+| 21 | `secret-mine-top` | `secret-upper-saved`, as leg 20 leaves it | levels 3 and 2 | 254 |
+| 22 | `secret-staff` | `secret-top-saved`, as leg 21 leaves it | level 1, the temple level, the caretaker | 255, and `0x4C86` is 1 |
+| 23 | `secret-mine-deep` | `secret-lower-saved` | level 8's teleporter, levels 9 and 10, the dungeon | 224 |
+
+Where the pieces are, the lift being the line's `50,50` and stored `3,3`
+on every level:
+
+| level | the line's square | stored | bit | what is there |
+|---|---|---|---|---|
+| 1 | `18,33` | `1,1` | 1 | a body, `SEARCH` |
+| 2 | `39,35` | `10,2` | 2 | a barracks, `SEARCH` |
+| 3 | `77,37` | `7,10` | 4 | a lair of wyverns, fought first |
+| 4 | `63,66` | `8,11` | 8 | a pouch on the ground |
+| 5 | `30,31` | `14,12` | 16 | a room of boxes |
+| 6 | `28,62` | `14,14` | 32 | leg 18's king and the seventh member |
+| 7 | `41,72` | `13,2` | 64 | a body, `SEARCH`, and the umber hulks that come back to it |
+| 8 | `61,74` | `7,10` | 128 | the tomb |
+
+On these levels a square whose event byte has `0x40` set is a room, and
+its low bits pick the room's script from a list **counted from zero**; a
+square without it picks from a list of its own. The room next to a
+piece's looks much like it, so the variable is what says a piece was
+taken, and leg 22 is where the program says so itself.
+
+**Below the eighth level.** The lift stops at level 8 while `0x4C70` is
+zero. Level 8's teleporter (`Return` at `ENTER LEAVE`) puts the party on
+level 9 at the line's `58,30`, stored `13,3`, hurt and in a fight. The
+guards at the line's `50,47`, stored `3,0`, are charged (`Right Return`),
+and beating them sets the variable and frees the lift. Level 10 is six
+groups of guards on the way to the line's `97,74`, stored `15,14`, whose
+east face is a hole: `Right Up` puts the party in the dungeon, area 64,
+at stored `0,15` facing east, where the line prints the stored square.
+Camp on level 9 is broken into; at the dungeon's `0,15` five presses of
+`F` made the party whole, and the save there was asked nothing.
+
+Every fight is ended by `cheat-kill-all`: eight, six, three, five and
+sixteen of them. The timed checkpoints are every 512 frames, as leg 18's.
+
 ## The host reads on this program
 
 | run | what it shows |
@@ -926,9 +989,10 @@ where that mechanism is (`docs/seams.md` §10).
 
 ## The sessions
 
-Forty-one, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
-on the disk `secret-save` leaves (the `secret-saved` snapshot), and the
-rest on the Steam copy with its shipped slots (`secret-slots`).
+Forty-six, `secret-*`, at `--speed 386` and `--wall none`: `secret-load`
+on the disk `secret-save` leaves (the `secret-saved` snapshot), legs 19
+to 23 on the disks their table names, and the rest on the Steam copy with
+its shipped slots (`secret-slots`).
 
 | session | seams | relation | what it is |
 |---|---|---|---|
@@ -972,3 +1036,8 @@ rest on the Steam copy with its shipped slots (`secret-slots`).
 | `secret-well` | cheat-kill-all, pulled | | leg 16, 250 checkpoints |
 | `secret-headquarters` | cheat-kill-all, pulled | | leg 17, 453 checkpoints |
 | `secret-vala` | cheat-kill-all, pulled | | leg 18, 551 checkpoints |
+| `secret-mine-lower` | cheat-kill-all, pulled | | leg 19, 444 checkpoints |
+| `secret-mine-upper` | cheat-kill-all, pulled | | leg 20, 393 checkpoints |
+| `secret-mine-top` | cheat-kill-all, pulled | | leg 21, 332 checkpoints |
+| `secret-staff` | cheat-kill-all, pulled | | leg 22, 457 checkpoints |
+| `secret-mine-deep` | cheat-kill-all, pulled | | leg 23, 485 checkpoints |
