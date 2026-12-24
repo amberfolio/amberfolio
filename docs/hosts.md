@@ -2676,7 +2676,7 @@ thing out from the screen.
 - **Where it comes from.** The `text-entry` piece of `modern-controls`
   notes the editor's first instruction and its one return
   (`core/src/machine/seam_text_entry.cpp`, `machine/text_entry.h`), on
-  each of the three programs (`docs/modern-controls.md`).
+  each program (`docs/modern-controls.md`).
   Reading runs from the entry until the line is accepted with Return or
   abandoned with Esc. A caller that asks again, after a number that was not
   one, enters again.
@@ -2739,6 +2739,13 @@ The overland (game mode 3, view kinds 2 to 4):
  "window":{"x":0,"y":27,"rows":[[{"terrain":2,"move":"open"}, ...5], ...5]}}
 ```
 
+The overland walked on a picture (Pools of Darkness' game mode 3):
+
+```json
+{"screen":"travel","disk":1,"area":17,"zone":"AREA 17",
+ "x":25,"y":5,"facing":"northwest","window":null}
+```
+
 The overland as a journey (Curse of the Azure Bonds' game mode 3, #586):
 
 ```json
@@ -2765,7 +2772,10 @@ A fight (game mode 5, the tactical grid):
 - **Coordinates.** x grows east and y south. A square of the grid is 0 to
   15 each way; an overland position is a column 0 to 15 and a row 0 to
   35 of the area. They are the numbers the program's status line prints,
-  and `facing` is the letter it prints.
+  and `facing` is the letter it prints. On Pools of Darkness' overland, a
+  picture that prints no numbers, they are the square its mark is on, 0
+  to 37 and 0 to 14, and `facing` is one of eight: `northeast`,
+  `southeast`, `southwest` and `northwest` beside the four.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which
@@ -2809,7 +2819,9 @@ A fight (game mode 5, the tactical grid):
   for a cell, the byte its move step tests, and two cells with the same
   number are the same terrain. `move` is what that step does with it:
   `open`, `blocked` (never), or `river` (only for a party that can cross
-  one).
+  one). **`null` where the overland is a picture** (Pools of Darkness):
+  that program asks no table whether a square can be walked, only the
+  area's script once the party is on it.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
   overland is a picture of the region with the party's mark on it, and
   the party goes from place to place off a list: there is no grid to
@@ -3090,6 +3102,45 @@ A fight (game mode 5, the tactical grid):
     transition flag set (its sites are Curse's, instruction for
     instruction; a still never falls inside one), a spell's aim, and a
     target outside the window. Unit: `SceneOnSecret.*`.
+- **On Pools of Darkness** the grid, the overland walked on its picture,
+  and a fight, with that program's facts (`pools_scene`, and its
+  profile):
+
+  | fact | Pools of Darkness |
+  | --- | --- |
+  | party x, y, facing; wall sets | `0xA9F3`..`0xA9F5`; `0xA9F4` |
+  | the loaded map; the area record | `0xA9EA`; `0x87F8`, whose fields are **bytes**: the geometry block at `+0x12`, the 3D byte at `+0x21` |
+  | the overland: up, column, row | the area record's `+0x23` (1), `+0x24`, `+0x25` |
+  | disk; area; in transition | none, so `disk` is always 1; `0xC580`; `0x7DE7` |
+  | slot records; squares; first body; body count; the fight's block | `0xA583`; `0x9EF1`; `0xA6A7`; `0xA6DF`; `0xA6E0` |
+  | ground costs; the acting figure | `0x3EBA`; `0x9CEE` |
+  | record: length, computer, AC | `0x1FE`, `0x1F0`, `0x1F2` |
+  | the aim bar's frames: target, its square, range; manual range, record | `+0x14`, `+8` and `+6`, the word at `-9`; `-0x10`, `+0x1E` (overlay 19) |
+  | the manual cursor's column and row | not in the frame: DGROUP `0xAEE5`, `0xAEE6` |
+  | the bar's words, where Target is number 3 | twenty pairs from DGROUP `0xAB0E`, `0xFF` for none |
+
+  - **`zone` is `AREA <n>`** and a door is what the loaded map says.
+  - **A later wave of a fight** waits off the grid with a status past the
+    sheet's scale, and is not listed.
+  - **Driven**, each read beside its still. New Phlan's streets, the
+    square and facing the line prints; for a moment after the party
+    crosses between two maps of a town the line still prints the square
+    it left. The overland: the mark's square at the arrival (`26,6`), and
+    after steps west, north, south, east and northwest; a step onto the
+    water, which the script puts right with a line about a boat, reads
+    the square the party is left on. The arena's fight, window `24,9`:
+    six of the party and eight ettins, one square wide and two high; two
+    of the party standing and three bodies on the squares they are drawn
+    on; a fight on the overland. The party menu, the camp, a shop, a
+    temple, the treasure and the start-up question read `null`.
+  - **The aim, driven** on Dominic's and Binky's turns: Next to an ettin
+    at range 1 with Target and at range 2 without; Manual's cursor over
+    Binky, over Paine and over an empty square at range 2; Exit is the
+    square with nobody under it, and a second Exit `"aim":null`; a
+    spell's aim prints no range.
+  - **Not seen in a run**: a step northeast, southeast or southwest, the
+    transition flag set, and manual's cursor out of sight. Unit:
+    `SceneOnPools.*`.
 
 ## 14. The mouse (#683)
 
