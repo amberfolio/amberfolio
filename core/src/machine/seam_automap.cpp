@@ -1966,10 +1966,10 @@ enum class claimable : std::uint8_t {
   out.disk = profile.data_disk_number == 0
                  ? std::uint8_t{1}
                  : cpu.read_byte(ds, profile.data_disk_number);
-  out.area = map_format::place_area(f.places(), out.disk,
-                                    cpu.read_byte(ds, profile.data_area_id));
   out.geo = cpu.read_byte(record_segment,
                           at(record_offset, profile.area_geometry_block));
+  out.area = map_format::place_area(
+      f.places(), out.disk, cpu.read_byte(ds, profile.data_area_id), out.geo);
   out.level = 0;
   if (profile.area_level != 0 &&
       map_format::area_keeps_levels(f.places(), out.disk, out.area)) {
@@ -2464,6 +2464,13 @@ void at_key_pending(machine& box, seam_context& ctx) {
           cpu.read_byte(ds, F.profile.data_party_y),
           cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel);
     }
+    return;
+  }
+  if (F.overland_keeps_the_square &&
+      (cpu.read_byte(ds, F.profile.data_party_facing) & 1U) != 0) {
+    // The overland is walked in eight directions, and the party comes into
+    // a place on the one it had there: a diagonal until the place's script
+    // has turned it, and no square to read before that.
     return;
   }
   sample now{};

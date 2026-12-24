@@ -466,6 +466,21 @@ TEST(SeamAutomapOnPools, OffTheOverlandTheSquareLeftIsNotTheNewMaps) {
   EXPECT_FALSE(automap_state::seen(*map, 3, 3));
 }
 
+TEST(SeamAutomapOnPools, TheOverlandsDiagonalIsWaitedOutAndNotRefused) {
+  // The party comes off the overland facing the way it last went, one of
+  // eight, and the place's script turns it some frames later.
+  const pools_rig r;
+  r.enable();
+  r.adventuring();
+  r.put_byte(pools_rig::dgroup(), data_party_facing, 3);
+  r.poll(4);
+  EXPECT_EQ(r.box->seams().status("automap").reason, seam_reason::none);
+  EXPECT_EQ(r.map_state().find(1, 16, 17), nullptr);
+  r.put_byte(pools_rig::dgroup(), data_party_facing, 2);
+  r.poll(4);
+  EXPECT_NE(r.map_state().find(1, 16, 17), nullptr);
+}
+
 TEST(SeamAutomapOnPools, TheImagesOwnSquareIsNotTheFirstMaps) {
   // Loading a game puts the map up with the square the program's image has,
   // and the opening script places the party some frames later.

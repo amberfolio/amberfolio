@@ -226,11 +226,10 @@ menu's, with create, modify, train, change of class, add and remove.
 From leg 3's overland to the end, driven once, on the wasm module, with
 `automap`, `journal`, `modern-controls`, `message-pause`, `quick-steps`,
 `cheat-invulnerable` and `cheat-kill-all` on from the boot. The last one
-ends each fight, so nothing here says how hard one is. The keys are the walker's own, some
-6,500 of them, and are not listed; what is listed is what a walk needs,
-the squares it stopped at on the way. The places come in this order. A
-square is column, row; the overland's is where the party stands to be
-asked.
+ends each fight, so nothing here says how hard one is. The keys, some
+6,500 of them, are not listed; what is listed is what a walk needs, the
+squares it stopped at on the way. The places come in this order. A square
+is column, row; the overland's is where the party stands to be asked.
 
 | place | script | how it is reached | squares |
 |---|---|---|---|
@@ -351,7 +350,5 @@ recording.
 The `.txt` beside a still is the screen's text (`docs/hosts.md` §10). The
 `.scene.json` (§13) reads the two towns, the overland (`travel`) and
 every fight; it is `null` at the menus, in camp, in a shop or temple and
-at a treasure. A place without a name is its script's number: the travel
-maps (`AREA 17`, `51`, `80`), script 20, script 75, which is the end of
-the palace and of the Red Tower, and script 27, the menu of a town, where
-the square is the one the party left.
+at a treasure, and in a town that is a menu (script 27). Script 20's small
+places have no name of their own and read `AREA 20`.

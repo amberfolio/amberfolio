@@ -2765,7 +2765,7 @@ The overland (game mode 3, view kinds 2 to 4):
 The overland walked on a picture (Pools of Darkness' game mode 3):
 
 ```json
-{"screen":"travel","disk":1,"area":17,"zone":"AREA 17",
+{"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
  "x":25,"y":5,"facing":"northwest","window":null}
 ```
 
@@ -3142,7 +3142,11 @@ A fight (game mode 5, the tactical grid):
   | the manual cursor's column and row | not in the frame: DGROUP `0xAEE5`, `0xAEE6` |
   | the bar's words, where Target is number 3 | twenty pairs from DGROUP `0xAB0E`, `0xFF` for none |
 
-  - **`zone` is `AREA <n>`** and a door is what the loaded map says.
+  - **`zone`** is the panel's name for the place (`docs/seams.md` §10), and
+    `MOONSEA`, `MOANDER` or `KALISTES' DIMENSION` on the three travel maps.
+  - **A town that is a menu is `null`** (script 27, most towns after the
+    story's end): the program is in mode 4 with the last place's grid and
+    square still in memory, under a picture of the town.
   - **A later wave of a fight** waits off the grid with a status past the
     sheet's scale, and is not listed.
   - **Driven**, each read beside its still. New Phlan's streets, the

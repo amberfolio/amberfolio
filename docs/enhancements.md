@@ -668,7 +668,9 @@ also answer whatever comes next.
 **In Pools of Darkness** a line saying that a figure goes down stands as
 long as the rest (its sound plays to its end either way), and a script's
 own pause is lengthened for the first wait after a line it printed; the
-steps of a walk a script takes the party on keep their pace.
+steps of a walk a script takes the party on keep their pace. The bar you
+last answered stays on the bottom line until the next one is drawn, as it
+does without the seam, so it stands there as long as the message.
 
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to

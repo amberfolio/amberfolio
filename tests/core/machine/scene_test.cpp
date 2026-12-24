@@ -2594,6 +2594,27 @@ TEST(SceneOnPools, AScriptCarryingOnInAPlaceHasThatPlacesMapAndName) {
   EXPECT_EQ(s.map_count, 1);
 }
 
+TEST(SceneOnPools, TheScriptThatEndsTwoPlacesIsNamedByItsGrid) {
+  // Script 75 runs on the Red Tower's grid and on the palace's.
+  const pools_rig r;
+  r.grid(13, 9, north, 75, 67);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"RED TOWER")"), std::string::npos)
+      << r.json();
+  r.grid(8, 8, north, 75, 65);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"GOTHMENES' PALACE")"), std::string::npos)
+      << r.json();
+}
+
+TEST(SceneOnPools, ATownThatIsAMenuIsNoScene) {
+  // Script 27: the grid in memory and the square are the last place's.
+  const pools_rig r;
+  r.grid(0, 4, north, 27, 18);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  EXPECT_EQ(r.last, scene_trouble::elsewhere);
+}
+
 TEST(SceneOnPools, AnAreasFieldIsOneByte) {
   // The byte after the geometry's is another field: a word there would say
   // a grid is up when none is.
@@ -2621,6 +2642,8 @@ TEST(SceneOnPools, TheOverlandIsASquareOfThePictureAndNoWindow) {
   EXPECT_EQ(s.x, 26);
   EXPECT_EQ(s.y, 6);
   EXPECT_FALSE(s.window_known);
+  EXPECT_NE(r.json().find(R"("zone":"MOONSEA")"), std::string::npos)
+      << r.json();
   EXPECT_NE(r.json().find(R"("x":26,"y":6,"facing":"west","window":null})"),
             std::string::npos)
       << r.json();

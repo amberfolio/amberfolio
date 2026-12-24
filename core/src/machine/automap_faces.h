@@ -302,10 +302,15 @@ struct zone_place {
 
 /// The area a map is kept under: the area itself, but for a script that
 /// carries on in another's place on the same grid (Pools of Darkness),
-/// whose map is that place's.
+/// whose map is that place's. `geo` is the loaded geometry block.
 [[nodiscard]] std::uint8_t place_area(const place_tables& places,
-                                      std::uint8_t disk,
-                                      std::uint8_t area) noexcept;
+                                      std::uint8_t disk, std::uint8_t area,
+                                      std::uint8_t geo) noexcept;
+
+/// Whether an area is a menu under a picture: the grid and the square in
+/// memory are the last place's, and the party is on neither.
+[[nodiscard]] bool area_is_a_menu(const place_tables& places, std::uint8_t disk,
+                                  std::uint8_t area) noexcept;
 
 /// Whether an area's script runs several levels on its one grid and numbers
 /// each from the same square, so that the level the program keeps

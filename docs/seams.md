@@ -1984,7 +1984,8 @@ and second poll are Secret's rules at these places:
   town after it 24, both kept as 16; so are 38 and 42 with 36, 40 with 39,
   41 with 35, 49 with 48, 54 with 50, 55 with 53, 71 with 68, 72 with 69,
   73 and 74 with 65, 76 with 70, 77 with 67, 84 with 82, 85 with 83 and 86
-  with 81. Zhentil Keep (19) and Mulmaster (26) load one grid and are two
+  with 81. Script 75 ends two places on the grid each was on, so it is 67's
+  on geometry block 67 and 65's on block 65. Zhentil Keep (19) and Mulmaster (26) load one grid and are two
   cities, and stay two maps.
 - **Names** are the area names of the same site's walkthrough of this game
   (`https://www.gamebanshee.com/poolsofdarkness/walkthrough.php`), matched
@@ -1995,6 +1996,9 @@ and second poll are Secret's rules at these places:
   draws only what the party has walked, and is up there, as in Secret's
   ruins, where the program refuses `Area` too.
 - **On the overland Tab does nothing**: mode 3 shows all 38 by 15 squares.
+  The party comes off it facing the way it last went, one of eight; a
+  diagonal is no facing on a grid, and is waited out until the place's
+  script turns the party.
 - **The first map's square**: a game's loading puts the area up with
   `7,13`, the square the program's image has, some twenty frames before
   the opening script places the party. The square held before any map is
@@ -2860,6 +2864,10 @@ animation step are Secret's at this program's addresses
   off.
 - **There is no encounter menu.** What wipes a printed line for a line of
   its own is the scripts' vertical menu, and it is given that wait.
+- **The bar under a line is the program's.** It clears the last bar when the
+  next one is drawn, so a `YES NO` just answered, or the move mode's `EXIT`,
+  stands under the line for as long as the pause does: a third of a second
+  with the seam off.
 - **A death's pause is lengthened with the rest.** It is the only one the
   line saying a figure goes down has (overlay 33 `0x11B1`), and its sound
   is a sample that plays to its end whatever the pause.
