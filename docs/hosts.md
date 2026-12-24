@@ -2928,7 +2928,7 @@ A fight (game mode 5, the tactical grid):
   gone), in the fight at `+0x10D`, the side at `+0x10E` (0 the party's),
   the computer commanding it at `+0x10F`, sixty less the printed armour
   class at `+0x111`, the current hit points at `+0x11B`. The fallen: a
-  count at `0x6715` and seven bytes each from `0x66D6` (the record's far
+  count at `0x6715` and seven bytes each from `0x66DD` (the record's far
   pointer, column, row, the ground covered). The fight's block: a far
   pointer at `0x6716`; the drawn window's top-left at `+2`/`+3`; the
   ground from `+7`, fifty bytes a row. A ground number's cost is the first
@@ -2947,7 +2947,7 @@ A fight (game mode 5, the tactical grid):
   | the loaded map; the area record | `0x6A5C`; `0x49D2` (fields `0x186` to `0x1CC`) | `0x7220`; `0x4FB2` (the same fields) |
   | disk; area; in transition | `0x5376`; `0x84DC`; `0x442F` | `0x5C08`; `0x8B78`; `0x47F9` |
   | the view kind | `0x49FA` | none: mode 4 is always the grid |
-  | slot records; squares; bodies; body count; the fight's block | `0x65B9`; `0x5F27`; `0x66D6`; `0x6715`; `0x6716` | `0x6D4F`; `0x66BD`; `0x6E6C`; `0x6EAB`; `0x6EAC` |
+  | slot records; squares; first body; body count; the fight's block | `0x65B9`; `0x5F27`; `0x66DD`; `0x6715`; `0x6716` | `0x6D4F`; `0x66BD`; `0x6E73`; `0x6EAB`; `0x6EAC` |
   | ground costs; the acting figure | `0x2744`; `0x5D92` | `0x26A4`; `0x6520` |
   | record: length, computer, AC | `0x11D`, `0x10F`, `0x111` | `0x1A6`, `0x198`, `0x19A` |
   | the aim bar's frames: target, range; manual column, row, range, record | `+0x0C`, `-0x30`; `-0x33`, `-0x34`, `-0x38`, `+0x14` (overlay 13) | `+0x0E`, `-0x30`; `-0x33`, `-0x34`, `-0x38`, `+0x16` (overlay 14) |
@@ -3011,7 +3011,7 @@ A fight (game mode 5, the tactical grid):
   | disk; area; in transition | `0x7420`; `0xA4C2`; `0x59B5` |
   | the view kind | none: mode 4 is always the grid |
   | the square the status line prints | the area record's `+0x3FA` and `+0x3FC`, `0xFF` in the first says the stored one; the script's quarter turns at `+0x3FE` |
-  | slot records; squares; bodies; body count; the fight's block | `0x8571`; `0x7EDF`; `0x868E`; `0x86CD`; `0x86CE` |
+  | slot records; squares; first body; body count; the fight's block | `0x8571`; `0x7EDF`; `0x8695`; `0x86CD`; `0x86CE` |
   | ground costs; the acting figure | `0x1A9E`; `0x7D38` |
   | record: length, computer, AC | `0x1B7`, `0x1A9`, `0x1AB` |
   | the aim bar's frames: target, its square, range; manual range, record | `+0x14`, `+8` and `+6`, the word at `-0x31`; `-0x38`, `+0x1E` (overlay 16) |
