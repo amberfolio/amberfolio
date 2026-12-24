@@ -1,10 +1,10 @@
 # Amber Folio — Project Plan
 
-*Current milestone: M10, Secret of the Silver Blades. Last revised 2026-11-17.*
+*Current milestone: M11, Pools of Darkness. Last revised 2026-12-23.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
-1.1, and Curse of the Azure Bonds as 1.2; M10 brings Secret of the
-Silver Blades to the same bar (§1, §7).
+1.1, Curse of the Azure Bonds as 1.2, and Secret of the Silver Blades as
+1.3 and 1.4; M11 brings Pools of Darkness to the same bar (§1, §7).
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -27,8 +27,10 @@ falling back to C++20 where a platform toolchain lags), built with CMake.
 
 **Pool of Radiance** is v1: 1.0 shipped when the gate below was green
 for it, and 1.1 added the controller layer (M8). **Curse of the Azure
-Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** is
-M10, and the goal now: the third game, played to the same bar.
+Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
+M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness** is
+M11, and the goal now: the fourth game and the last of the series,
+played to the same bar.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -39,8 +41,8 @@ Tandy sound; the host surfaces (onboarding, the config file, the toggle
 panel, the document control, the key card, the on-screen keyboard,
 screen text, the scene, per-slot sidecars); and every enhancement its
 milestone ports (§7), off by default, each with its session pair.
-Milestones are ordered by dependency, not calendar; M10 ships as
-**1.3** when the gate is green for all three games.
+Milestones are ordered by dependency, not calendar; M11 ships as
+**1.5** when the gate is green for all four games.
 
 ## 2. What the player supplies
 
@@ -95,8 +97,10 @@ special handling beyond working DOS file I/O.
 - **Video** — EGA, 320×200 16-color planar graphics: the sequencer /
   graphics-controller register subset the game uses (map mask,
   set/reset, data rotate/ALU, read map, write modes, bit mask, latches)
-  and the palette registers. Output is an indexed framebuffer the host
-  presents.
+  and the palette registers. For Pools of Darkness the board is a VGA:
+  mode 13h, 320×200 at a byte a pixel, and the 256-entry DAC, both
+  asleep until a program asks for them. Output is an indexed framebuffer
+  the host presents.
 - **Timer** — 8253 PIT, channels 0 (system tick, delivered as the timer
   interrupt) and 2 (speaker tone).
 - **Sound** — the PC speaker (PIT channel 2 plus the port 61h gate),
@@ -107,24 +111,30 @@ special handling beyond working DOS file I/O.
   programs play their music and effects through the Tandy chip only
   when their configuration file says Tandy, so every host starts every
   copy that way, the way the Steam release's own launcher does (#404).
-  A program that knows the card finds it by itself (#616). Writes to
-  any other sound hardware are ignored (logged, not faked).
+  A program that knows the card finds it by itself (#616). Pools of
+  Darkness has a Sound Blaster as well: its digital side, fed by the DMA
+  controller, for the program's sampled effects. Writes to any other
+  sound hardware are ignored (logged, not faked).
 - **Input** — BIOS keyboard services (poll / blocking read) and the
   Ctrl-Break path.
 - **DOS/BIOS services** — the small INT 21h subset the game actually
   uses (file open/create/read/write/seek/close/unlink/mkdir, date/time,
   console output, exit) over a virtual filesystem, plus the equally
   small INT 10h video subset (mode set, palette register set) and the
-  BIOS tick count. A mouse and its driver are there when a host plugs
+  BIOS tick count. A game that is several programs is started by its own
+  batch file, with DOS's memory blocks and EXEC behind it
+  (`docs/machine.md` §8). A mouse and its driver are there when a host plugs
   one in (§7, M10); otherwise the mouse's vector has DOS's own `IRET`
   behind it, which is how a program that asks learns there is none.
 
 The scope is deliberately the surface *this game* exercises — but the
 Gold Box family shares its toolchain and engine lineage, so the machine
 is built as a general small-PC core with the game-specific knowledge
-confined to the seam layer (§5). Curse of the Azure Bonds (M9) was the
-first sibling and Secret of the Silver Blades (M10) is the second, and
-each means new seam facts and a few more services, not a new machine.
+confined to the seam layer (§5). Curse of the Azure Bonds (M9) and
+Secret of the Silver Blades (M10) each meant new seam facts and a few
+more services. Pools of Darkness (M11) is the first to need devices of
+its own, and a run that uses none of them is the machine it always was,
+to the byte of its state.
 
 **Discipline rule carried from the machine's design into code review:**
 an unimplemented service or register is a loud log line and a clean
@@ -358,7 +368,7 @@ that line:
 
 Ordered by dependency; each has a crisp exit criterion. Every milestone
 exit is tagged, and a tag is also cut whenever the build is worth
-pinning, so there is always a current, runnable release. M0–M9 are
+pinning, so there is always a current, runnable release. M0–M10 are
 done.
 
 ### Done: Pool of Radiance (M0–M8)
@@ -411,192 +421,101 @@ browser, are what #555 and #556 still hold.
   a per-program row in each seam's own table; a seam is available on
   the programs whose facts it has (§5).
 
-### M10 — Secret of the Silver Blades (current)
+### Done: Secret of the Silver Blades (M10)
 
-Bring the third Gold Box game to the bar the first two meet (§1): the
-store copy boots, plays and saves as sold; a playthrough sweep passes
-on all targets; every enhancement that fits the game is ported; and the
-shells carry it. It exits as **1.3**. Tracking: #611.
+The third Gold Box game at the same bar: the Steam and GOG copies boot,
+play and save as sold; a session library and its legs, from the opening
+to the end of the story (`docs/playable-secret.md`); the shells per
+game. *Exit: 1.3.* 1.4 added the mouse.
 
-**Known at the start.** These facts were measured on the Steam copy on
-2026-11-17.
+- **Ported:** the debug cheats, the host reads, `font-sans` and
+  `font-chisel`, `message-pause`, `automap`, the journal, per-slot
+  sidecars, and from `modern-controls` the hero keys, the selection block
+  and the two pieces that observe.
+- **Not ported:** `code-wheel` (this copy asks nothing); the rest of
+  `modern-controls` (the menus are already lists under a highlight, and
+  the program has its own move mode); `quick-steps` and the timer fix (a
+  step's wait is the program's own, whatever is heard); `explored` (there
+  is no overland that is walked); the Encamp (F)ix (the camp has its own
+  Fix); the roster fix; `fanfare` (the titles have a tune).
+- **An AdLib card** (#616): a YM3812 written here, in every machine. The
+  program's driver plays the title tune through it whenever it finds one,
+  and Tandy is still what every copy is started as.
+- **The mouse** (#683): there when a host plugs one in and off by
+  default, `INT 33h` answered for the seven functions this program calls
+  and a loud stop on any other (`docs/machine.md` §5, `docs/hosts.md`
+  §14). Its cursor is composed over the frame and never written to the
+  adapter's memory, and its hand is in a recording. There is no joystick
+  (§9): a controller reaches the game as keys.
 
-- The store copy identifies itself as **version 1.30**, of May 18,
-  1990. Its `START.EXE` is EXEPACK-packed and 72,097 bytes. The
-  launcher installs the game at `C:\SECRET` and starts it there. Forty
-  program and data files and a configuration file. The GOG copy is the
-  same forty files byte for byte, installed at the root, with its own
-  configuration file (AdLib, and `C:\SAVE\`).
-- `BLADES.CFG` has nineteen lines: graphics, sound, the alternate
-  input, **the save directory on line 4**, a flag, and fourteen
-  numbers. As shipped it says EGA, Tandy and the mouse.
-- **No new video device.** The program's own setup offers CGA, EGA and
-  Tandy, and it draws in the EGA mode the machine already has.
-- **An AdLib card, which this milestone adds** (#616; §9 had it out of
-  scope). The setup offers AdLib, Tandy, the PC speaker and silence, and
-  the store copy is set to Tandy. The sound driver is a new one, with a
-  data file of its own, and at start it looks for a card at port `388h`
-  and then across `220h`–`2FFh`. Measured with a card in the machine:
-  **the driver plays the title tune through the card whenever it finds
-  one**, whatever the configuration says short of silent, and through
-  the PC speaker when it does not. The effects in play follow the
-  configuration: the Tandy chip under Tandy, the PC speaker under AdLib
-  or speaker. So the card is in every machine, and Tandy is still what
-  every copy is started as.
-- **The boot was unrecognized, and stopped at the mouse.** The
-  shipped configuration asks for the mouse, and the program resets the
-  mouse driver through `INT 33h` without reading the vector first; that
-  was the stop, 79 frames in. The next was `INT 1Ah AH=00h`, the BIOS
-  tick count, from the sound driver.
-- **Past those two, nothing stops.** With both answered (#607), the
-  titles run, the party menu comes up, and a character is created as
-  far as the reroll. The party menu has no music: the Tandy chip is
-  written continuously from there on, and is silent.
-- **The overlay manager is a later generation, and keeps the same
-  record.** `GAME.OVR` begins `TPOV` where the first two games' begins
-  `FBOV`. Where a seam reads a module's load segment was measured again
-  from this image and confirmed by a driven run: the word is where the
-  first two games keep it (`docs/seams.md` §4).
-- **The menus are lists.** Each row is chosen with the arrow keys under
-  a highlight, over a `SELECT`/`EXIT` bar. The party menu has an
-  `INITIALIZE MOUSE/JOYSTICK` row.
-- The shipped `SAVE\` holds saved games A and B, six characters each:
-  `CHRDAT<S><N>.SAV` at 439 bytes, a `CHRDAT<S><N>.SFX` beside some of
-  them, and `SAVGAM<S>.DAT` at 5,469 bytes.
-- Steam's Adventurer's Journal is typeset, with pictures. It should
-  take the text route (#398) and the picture route (#328, #345), with
-  no OCR.
-- **The Steam copy asks no copy-protection question.** The program has
-  two, a journal word at the boot and a rule-book word at the camp's
-  `SAVE`, and in this copy's files each is stepped over by a jump
-  (`docs/playable-secret.md`). So the code-wheel seam is not ported for
-  it. The GOG copy's program files are Steam's byte for byte.
-- **The camp has its own Fix**, and the adventuring bar its own move
-  mode.
-- **Not yet known:** where its character import looks; whether there is
-  an overland.
+### M11 — Pools of Darkness (current)
 
-**Carried from the first two games.**
+Bring the fourth and last game of the series to the bar the first three
+meet (§1): the store copy boots, plays and saves as sold; a playthrough
+sweep passes on all targets; every enhancement that fits the game is
+ported; and the shells carry it. It exits as **1.5**.
 
-- Facts come from the store copies, never from a repack (#396–#398).
-  GOG and Steam are compared byte for byte first.
-- Launcher facts are edition facts, and a fact about a program is
-  stated once, in its profile or in its seam's own row.
-- Every fact is checked twice from the artifact and confirmed by a
-  driven run. Overlaid points resolve from the program's own
-  load-segment word.
-- The snapshot disks are made first and never played in. The shipped
-  saved games are read before any leg is planned.
-- Every seam port brings its `identical`/`contrast` pair, recorded on a
-  Secret of the Silver Blades disk. With every seam off the game is a
-  plain machine, and that is a test.
-- **A port is decided on this game's evidence.** What the program
-  already does is measured before a seam is ported to do it: this one
-  has list menus under a highlight, and its own title music.
-- Before a visible seam is done, a person looks at it on the web build
-  (#263, #345).
-- The site agrees any ABI change before it ships (#375). Nothing
-  game-specific goes into a host's `main.cpp`.
+**What this game is, measured on the Steam copy (version 1.10).**
 
-**The mouse** (#683). Secret of the Silver Blades is the first of the
-three with a pointer: its menus, lists and prompts answer a click, the
-left button taking what Return takes and the right what Escape does.
-So a machine has a mouse when a host plugs one in, and it is **off by
-default**, like everything a player did not ask for: `--mouse` and the
-config file's `mouse on` on the desktop, a checkbox on the page, a call
-in the ABI. Plugged in, `INT 33h` is a driver for the seven functions
-the program calls and a loud stop on any other (`docs/machine.md` §5);
-the pointer is where the host's is over the picture; and the cursor is
-the program's own shape, composed over the frame and never written to
-the adapter's memory. The mouse is machine state and its hand is in a
-recording (`docs/replay.md`).
+- **Several programs and a batch file.** `START.BAT` runs a configuration
+  program, a sound driver that stays resident, and a control program that
+  runs an animation player and the game in turn. The game's own program,
+  `GAME.EXE`, is the one the edition, its fingerprint and its seams are
+  about, and it is not in memory at the start.
+- **A new video mode.** The setup offers EGA, Tandy and VGA, and the copy
+  is set to VGA: mode 13h, a byte a pixel, with a palette of its own for
+  each picture. A panel a seam draws is drawn a byte a pixel here.
+- **A Sound Blaster.** The copy is set to it: FM music through the
+  YM3812, and sampled effects through the card's digital side. The
+  setup's other choices are AdLib, two groups of Tandy 1000, the PC
+  speaker and silence.
+- **A faster machine.** It is started at `386`, where the others start at
+  `xt`; a player's own choice wins over either.
+- `POOL4.CFG` has the save directory on line 4 and the last game's on
+  line 5, which its import reads.
+- **One question at the start**, a word of the printed journal. This
+  copy's files take any answer.
+- The program has its own Fix, its own move mode, and an overland that is
+  walked, a square at a time in eight directions.
 
-Without one the machine does not edit the player's configuration file
-to say so. A PC with no mouse driver loaded has DOS's own `IRET` behind
-`INT 33h`: the call comes back with its registers as they went, and
-`AX=0000` after a reset is how a program learns that no driver is
-there. That is this machine's answer, said once in the log as a notice,
-and the game is played from the keyboard. There is no joystick (§9): a
-controller reaches the game as keys.
+**The seams on Pools of Darkness**:
 
-**Phases.** Each may take an interim tag.
-
-- **S0 — Ready** (#606).
-  - The Steam and GOG edition rows (`data/editions.json`,
-    `machine/edition.cpp`).
-  - `BLADES.CFG` and its line roles in the edition row.
-  - The save-layer rows that have been watched.
-  - The snapshot disks.
-
-  *Exit: the game is recognized by name, with no seams available, and
-  stops cleanly at its first unimplemented service. Pool of Radiance
-  and Curse of the Azure Bonds are byte-identical.*
-- **S1 — First light** (#607).
-  - The two services the boot reaches, one per change, each with a
-    `tests/programs` fixture and a unit test.
-  - Tandy sound and the speed presets checked on this game.
-
-  *Exit: title → party menu on desktop and web from the store copy,
-  with every seam off.*
-- **The AdLib card** (#616), beside the phases and not one of them.
-  - The YM3812's registers and its two timers as a device, and its
-    synthesizer on the audio timeline's consumer side, written here.
-  - Its writes in the state, which is a state-format change: the
-    session library is re-hashed and verified in the same change.
-  - What the game does with it, measured.
-
-  *Exit: the game plays its title music through the card on desktop
-  and web, every committed session verifies, and a person has
-  listened.*
-- **S2 — Playable** (#608).
-  - The program profile, begun with the facts the debug cheats read,
-    and the cheats first. Done: the three cheats, and the screen's
-    text, work on this game.
-  - How a seam finds an overlay under this overlay manager. Done: as
-    under the first two games'.
-  - The legs, in `docs/playable-secret.md`: a new party, loading saved
-    games A and B, the town and a story event, a fight, a shop and the
-    temple, a camp, save and load, and whatever the game has where the
-    first two have a wilderness.
-  - The program's own keys on every screen, written down.
-  - The copy protection, found: this copy asks nothing. The character
-    import, still to find.
-  - A session library pinned to the snapshots.
-  - The save-layer row and per-slot sidecars.
-
-  *Exit: a playthrough sweep passes on all targets, and the cheats
-  toggle end-to-end.*
-- **S3 — Enhanced** (#609). The seams below, in the table's order.
-  *Exit: each works and toggles independently on desktop and web, with
-  its pair, its leg and a person's look.*
-- **S4 — Onboarded** (#610).
-  - Both shells recognize a copy.
-  - The toggle panel, the key card and the controls page have this
-    game's form.
-  - The document control knows its journals.
-
-  *Exit: a new player goes from a Secret of the Silver Blades copy to
-  playing without reading source.*
-- **S5 — Release 1.3.** The docs and the release bundle. *Exit: the
-  gate in §1 is green for all three games.*
-
-**The seams on Secret of the Silver Blades**, in S3's order:
-
-| Seam | On Secret of the Silver Blades |
+| Seam | On Pools of Darkness |
 |---|---|
-| debug cheats | Port, first (S2). |
-| `code-wheel` | Not ported for the Steam copy, which asks nothing: both of the program's questions are stepped over in its files. Port it if a copy that asks turns up. |
-| screen text, scene, aim, text entry | Port the facts. The controls and the site both read them. |
-| `modern-controls` | Port piece by piece, and only where S2's key table shows a gap: the game's menus are already lists under a highlight. |
+| debug cheats | Ported. |
+| `code-wheel` | Ported: the question is asked once. |
+| screen text, scene, aim, text entry | Ported. The scene reads the walked overland as `travel`. |
+| `modern-controls` | Port the pieces its lists, bars and prompts lack. |
 | `font-sans`, `font-chisel` | Port. |
 | `message-pause` | Port, and re-measure the pause. |
-| `automap` | Port. |
-| journal | Port. It is the largest item. |
-| `quick-steps`, and the timer fix | Decided after the maintainer has played at 386, as for Curse. |
-| `explored` | Only if the game has an overland that is walked. |
-| Encamp (F)ix | Only if the camp has no Fix of its own. |
-| roster fix | Only if the program has the failure. |
-| `fanfare` | Decided by ear: the titles play a tune of their own, on the AdLib card, and the seam exists for titles that play none. |
+| `automap` | Port, drawn a byte a pixel. |
+| journal | Port, for the Steam edition's typeset document. |
+| `quick-steps` | A step waits for the last one's sampled sound, so port it for that. |
+| `explored` | Decided on what its overland leaves unsaid. |
+| Encamp (F)ix, roster fix, timer fix | Not needed: the camp has its own Fix, there is no roster file, and the sound driver hooks no timer. |
+| `fanfare` | Not needed: the titles have a tune. |
+
+**Phases**, as M10's: *ready* (the edition row, the configuration file,
+the save layer, the snapshots), *first light* (the devices and services
+the boot reaches), *playable* (the profile, the cheats, the legs in
+`docs/playable-pools.md`, the sessions), *enhanced* (the table above, each
+seam with its pair, its leg and a person's look), *onboarded* (both shells,
+the key card, the document control) and *release*.
+
+**Carried from the first three games.**
+
+- Facts come from the store copies, never from a repack (#396–#398).
+- Launcher facts are edition facts, and a fact about a program is stated
+  once, in its profile or in its seam's own row.
+- Every fact is checked twice from the artifact and confirmed by a driven
+  run. The snapshot disks are made first and never played in.
+- Every seam port brings its `identical`/`contrast` pair, and every
+  committed session of the earlier games verifies with its hashes
+  unchanged.
+- **A port is decided on this game's evidence.** What the program already
+  does is measured before a seam is ported to do it.
+- Before a visible seam is done, a person looks at it on the web build
+  (#263, #345). The site agrees any ABI change before it ships (#375).
 
 ## 8. Risks and mitigations
 
@@ -614,8 +533,8 @@ controller reaches the game as keys.
 - **macOS distribution.** Signing/notarization needs an Apple developer
   account. 1.0 ships no desktop binaries, so the question waits for
   the release that does (below).
-- **A new program perturbing the ones that play.** A seam's third row
-  touches the table two games already read. A seam whose facts are
+- **A new program perturbing the ones that play.** A seam's new row
+  touches the table the other games already read. A seam whose facts are
   still at file scope gets its refactor as a commit of its own, before
   the new row, and every port is gated on every committed session
   verifying with unchanged hashes.
@@ -624,26 +543,23 @@ controller reaches the game as keys.
   for (§7, M10), and the shells say how to ask.
 - **The journal's cost is per edition** (#357, #361), though the
   typeset Steam editions need no OCR.
-- **Scope creep toward the rest of the family.** Pools of Darkness and
-  the Savage Frontier games share the engine lineage, but they start
-  after M10 ships. Pools of Darkness's 256-colour VGA would be a new
-  device module.
+- **Scope creep toward the rest of the family.** The Savage Frontier and
+  Krynn games share the engine lineage, but they start after M11 ships.
 
 ## 9. Out of scope
 
 - The amberfolio.org website and hosted player (separate initiative;
   the reference shell here is its future substrate).
-- Gold Box titles past Secret of the Silver Blades. They start after
-  M10.
+- Gold Box titles past Pools of Darkness. They start after M11.
 - Hillsfar character import into Curse.
 - Putting an earlier game's party where the next game's import reads
   it, in that game's own save directory: Pool of Radiance into Curse,
-  Curse into Secret of the Silver Blades. It will be solved through the
-  web page, not in a milestone here.
-- Other audio hardware (the OPL3, a Sound Blaster's digital side,
-  Roland), a joystick, a mouse for a program that reads one any other
+  Curse into Secret of the Silver Blades, Secret into Pools of Darkness.
+  It will be solved through the web page, not in a milestone here.
+- Other audio hardware (the OPL3, Roland), a Sound Blaster for a program
+  that is not started with one, a joystick, a mouse for a program that reads one any other
   way than through the seven driver calls §7 names,
-  other video modes (CGA/MCGA/Hercules), machine save-states,
+  other video modes (CGA/Hercules), machine save-states,
   localization, 32-bit builds.
 - A CRT presentation filter. What a frame looks like on the way to a
   screen is a host's to decide, and amberfolio.org has its own; the
@@ -661,13 +577,13 @@ controller reaches the game as keys.
   the repack adds, and every seam is valid on both (`docs/seams.md` §5,
   #396). Curse has its Steam and GOG copies, one v1.3 image in two
   rows, and so has Secret of the Silver Blades, one version 1.30 image
-  in two rows. Other builds of any of the programs are open.
+  in two rows. Pools of Darkness has the Steam copy, version 1.10. Other builds of any of the programs are open.
 - Which **document** editions to fingerprint. The table
   (`machine/document.cpp`) has a code wheel (a fact; it gates nothing
   since #290) and an Adventurer's Journal for each of the GOG and Steam
   releases: the GOG journal is scans, read by OCR (#214), and the Steam
   collection's is text, read out of the document (#398). Every other
   journal is refused as unrecognized, which is the fail-closed direction.
-  Curse has both stores' journals in the table as well, and Secret of
-  the Silver Blades' join it in M10. Which re-scans or reissues to add
+  Curse has both stores' journals in the table as well, and so has
+  Secret of the Silver Blades; Pools of Darkness has Steam's. Which re-scans or reissues to add
   is open.

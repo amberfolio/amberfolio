@@ -164,7 +164,7 @@ snapshot `pools-moonsea`.
 
 ## Leg 5: a fight
 
-On `pools-moonsea`, leg 0 and leg 1's first two lines with `D` for the
+On `pools-moonsea`, leg 0 and leg 1's first three lines with `D` for the
 slot, `Return@3730`, `Return@4092`, then:
 
 ```
