@@ -2518,24 +2518,26 @@ file.
 
 **A program is shown its own card** (#556, #610). A context or a row may
 name a program, by `key_card_program()`'s word for an edition (the stem
-of its configuration file in lower case: `pool`, `curse`, `blades`), and
-is then shown only while that program runs; one that names none is true
-of every program, and only the desktop's own keys name none. A screen
-the first two games share is in the table once for each of them, over
-one list of rows, so a context's `id` is unique within a program's card
-and not across the table. Curse of the Azure Bonds has no wilderness
-context and has one for its overland journey; its Modify has a context
-of its own, for the name field; and where the first two programs differ
-on a key each has a row. Secret of the Silver Blades has six contexts of
-its own and no other (below). With no program, or one this build does
-not recognize, the card is the baseline's. The JSON carries `program` on
-every context and row and `programs`, each word with its program image's
-SHA-256 and its **note under the card** (`legend`; the top-level
-`legend` is the baseline's, and Secret of the Silver Blades' is its
-own), so a page gets the word from `Machine.programFingerprint()`
-through `keyCardProgram()` and the note through `keyCardLegend()`. A
-page that ignores `program` shows every game's contexts together. The
-JSON gained fields and no export moved, so the ABI version does not.
+of its configuration file in lower case: `pool`, `curse`, `blades`,
+`pools`), and is then shown only while that program runs; one that names
+none is true of every program, and only the desktop's own keys name
+none. A screen the first two games share is in the table once for each
+of them, over one list of rows, so a context's `id` is unique within a
+program's card and not across the table. Curse of the Azure Bonds has no
+wilderness context and has one for its overland journey; its Modify has
+a context of its own, for the name field; and where the first two
+programs differ on a key each has a row. Secret of the Silver Blades has
+six contexts of its own and no other, and Pools of Darkness ten, its
+overland among them, with Secret's rows for the journal (below). With no
+program, or one this build does not recognize, the card is the
+baseline's. The JSON carries `program` on every context and row and
+`programs`, each word with its program image's SHA-256 and its **note
+under the card** (`legend`; the top-level `legend` is the baseline's,
+and Secret of the Silver Blades' and Pools of Darkness' are their own),
+so a page gets the word from `Machine.programFingerprint()` through
+`keyCardProgram()` and the note through `keyCardLegend()`. A page that
+ignores `program` shows every game's contexts together. The JSON gained
+fields and no export moved, so the ABI version does not.
 
 | host | where | how it reads the table |
 | --- | --- | --- |
@@ -2660,6 +2662,20 @@ to step the member back once and `Home` to do nothing, too little to
 write a row from. No `modern-controls` or `journal` row is on this
 card: on this program the one changes no key and the other has no
 `Notes`.
+
+**Pools of Darkness' rows** are its own on every screen but the journal's,
+whose rows are Secret's. Driven on the Steam copy, seam off unless one is
+named: at the party's bar Up and Down stepping the member, Left and Right
+the lit word, Escape doing nothing; the walk's start on `M`, `8`, `2`, `4`
+and `6`, and its end on Return, `E` and Escape; the overland's four
+directions and its diagonals, `E` and Escape; Escape leaving camp, a
+sheet, a list and the member picker, where `E` does nothing; the party
+menu's arrows and Return, `L` and Home doing nothing; in a fight the arrows over
+the two rows, `M` and a move, Escape putting the fighter back, a diagonal,
+Aim's N, P and M and its cursor, Use, View, Guard, Delay, Quick and End;
+Modify's arrows, its name field, `K`, `E` and Escape; and every row that
+names `modern-controls` with it on. Resting on a reading: Up and Down in a
+shop, PgUp and PgDn in a list, and the letters of a bar nobody opened.
 
 ## 12. A line of text, being read (#504)
 

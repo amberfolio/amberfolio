@@ -98,7 +98,7 @@
 // at the sample's length, twelve frames a step at the 386 governor. With
 // the seam on, a step that finds the last step's sound still going has the
 // driver stop it (AX=068Fh, through the routine's own INT 66h) and starts
-// its own: five frames, and every step still heard. The step's own
+// its own: six frames, and every step still heard. The step's own
 // `Delay(50)` stays, and so does the wait of every other sound.
 //
 //
