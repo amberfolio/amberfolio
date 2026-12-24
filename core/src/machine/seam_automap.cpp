@@ -445,6 +445,11 @@ struct automap_facts {
   /// to the roster the panel would take them first.
   bool reader_has_the_keys{};
 
+  /// Whether the overland is a screen of its own that keeps the stored
+  /// square of the last map: a game loaded there goes into its first map
+  /// with a square that is not that map's (`automap_state::hold_square`).
+  bool overland_keeps_the_square{};
+
   /// The floor's colour while the program's ground byte is zero: brown,
   /// Pool of Radiance's own default terrain, where the byte is only zero
   /// before the program sets it. Secret of the Silver Blades draws its
@@ -703,6 +708,7 @@ constexpr automap_facts pools_automap{
     .geometry_says_a_grid_is_up = true,
     .polls_before_its_read = true,
     .reader_has_the_keys = true,
+    .overland_keeps_the_square = true,
     .floor_when_unset = 8,
     .screen = seam_pixels::screen_format::byte_a_pixel,
     .data_colours = 0xD21E};
@@ -1059,8 +1065,8 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
       std::array<std::uint8_t, 3> colour{};
       for (std::size_t part = 0; part < colour.size(); ++part) {
         colour[part] = cpu.read_byte(
-            ds, at(f.data_colours,
-                   static_cast<std::uint16_t>((index * 3U) + part)));
+            ds, at(f.data_colours, static_cast<std::uint16_t>(
+                                       (std::size_t{index} * 3U) + part)));
       }
       ++counts[nearest_of_sixteen(colour)];
     }
@@ -2431,6 +2437,11 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   if (!adventuring(F, cpu, ds)) {
+    if (F.overland_keeps_the_square &&
+        cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel) {
+      state.hold_square(cpu.read_byte(ds, F.profile.data_party_x),
+                        cpu.read_byte(ds, F.profile.data_party_y));
+    }
     return;
   }
   sample now{};

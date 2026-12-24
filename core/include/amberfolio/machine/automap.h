@@ -1038,6 +1038,18 @@ class automap_state {
     return observe(automap_map_kind::grid, disk, area, geo, x, y);
   }
 
+  /// The party is on a screen with no map, and (`x`, `y`) is the square its
+  /// last map left behind: before any map has been believed, the next
+  /// map's look at that square waits as one after a map change does.
+  void hold_square(std::uint8_t x, std::uint8_t y) noexcept {
+    if (!settled_) {
+      pending_entrance_ = true;
+      holding_ = true;
+      held_x_ = x;
+      held_y_ = y;
+    }
+  }
+
   /// The overland's form: keyed (disk, area), no geometry block, and the
   /// row may be up to 35.
   bool observe_overland(std::uint8_t disk, std::uint8_t area, std::uint8_t x,
