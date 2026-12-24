@@ -58,24 +58,25 @@ constexpr std::array<edition, 4> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
-     .configuration = {.file = "POOL.CFG",
-                       .sound_line = 2,
-                       .save_line = 4,
-                       .sounds = "PTS"}},
+     .configuration =
+         {.file = "POOL.CFG", .sound_line = 2, .save_line = 4, .sounds = "PTS"},
+     .word = "pool"},
     {.fingerprint =
          "42fcefd6785679568b00bc1fb5b1d81ac2773416be4a35e0363920ddf6b78acd",
      .name = "Curse of the Azure Bonds (START.EXE)",
      .configuration = {.file = "CURSE.CFG",
                        .sound_line = 2,
                        .save_line = 3,
-                       .sounds = "PTS"}},
+                       .sounds = "PTS"},
+     .word = "curse"},
     {.fingerprint =
          "8b937984878ec72aa531335dd381a21bda67675408b5fd8e716a35ccd049999e",
      .name = "Secret of the Silver Blades (START.EXE)",
      .configuration = {.file = "BLADES.CFG",
                        .sound_line = 2,
                        .save_line = 4,
-                       .sounds = "ATPS"}},
+                       .sounds = "ATPS"},
+     .word = "blades"},
     // Its first line is a digit and names the resident driver beside it,
     // SND.COM, which the two have to agree on: so it is started as it is
     // configured, and no line of it is this machine's to choose.
@@ -86,6 +87,7 @@ constexpr std::array<edition, 4> table{{
                        .sound_line = 0,
                        .save_line = 4,
                        .sounds = "123456"},
+     .word = "pools",
      .launcher = "START.BAT"},
 }};
 

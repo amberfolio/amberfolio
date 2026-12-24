@@ -115,6 +115,7 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
   for (std::size_t i = 0; i < table.size(); ++i) {
     const launcher_configuration& mine = table[i].configuration;
     EXPECT_FALSE(mine.file.empty()) << table[i].name;
+    EXPECT_FALSE(table[i].word.empty()) << table[i].name;
     EXPECT_EQ(mine.sound_line == 0, !table[i].launcher.empty())
         << table[i].name;
     EXPECT_GT(mine.save_line, 0U) << table[i].name;
@@ -122,6 +123,7 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
     EXPECT_EQ(find_configuration(mine.file), &mine) << table[i].name;
     for (std::size_t j = i + 1; j < table.size(); ++j) {
       EXPECT_NE(mine.file, table[j].configuration.file);
+      EXPECT_NE(table[i].word, table[j].word);
     }
   }
   EXPECT_EQ(find_configuration("OTHER.CFG"), nullptr);

@@ -125,7 +125,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 6U);
+  ASSERT_EQ(table.size(), 7U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.

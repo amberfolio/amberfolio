@@ -1190,5 +1190,36 @@ TEST(SlotStoreOnCurse, LoadingASlotReadsBothBackFromBesideItsSaves) {
   EXPECT_EQ(shown[0].what.number, 31) << "D's reading list is not C's";
 }
 
+// Pools of Darkness calls its slot files `.PTY`, and may have another
+// game's saves named in its own save directory's style beside them.
+
+TEST(SlotStoreOnPools, ASlotIsTheProgramsOwnWordForOne) {
+  rig r;
+  ASSERT_EQ(r.files->unlink(path_of("POOL.CFG")), vfs_error::none);
+  ASSERT_EQ(r.files->mkdir(path_of("DARKNESS")), vfs_error::none);
+  ASSERT_EQ(r.files->mkdir(path_of("DARKNESS\\SAVE")), vfs_error::none);
+  const std::string_view text =
+      "1\r\nV\r\nM\r\nC:\\DARKNESS\\SAVE\\\r\nC:\\SECRET\\SAVE\\\r\n";
+  r.put("DARKNESS\\POOL4.CFG",
+        {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()});
+  ASSERT_EQ(r.box->dos().set_current_directory(*r.files, path_of("DARKNESS")),
+            vfs_error::none);
+  sha256_digest pools;
+  ASSERT_TRUE(parse_hex(machine::known_editions()[3].fingerprint, pools));
+  r.box->seams().expected(pools);
+  r.store.enable(true);
+  r.store.attach(*r.box);
+  r.explore(2, 1, 1, 7, 13);
+
+  r.store.saw(event_of(file_action::create, "DARKNESS\\SAVE\\SAVGAMC.DAT"));
+  r.store.saw(event_of(file_action::close, "DARKNESS\\SAVE\\SAVGAMC.DAT"));
+  EXPECT_EQ(r.store.slot(), 0);
+
+  r.store.saw(event_of(file_action::create, "DARKNESS\\SAVE\\SAVGAMC.PTY"));
+  r.store.saw(event_of(file_action::close, "DARKNESS\\SAVE\\SAVGAMC.PTY"));
+  EXPECT_EQ(r.store.slot(), 'C');
+  EXPECT_TRUE(r.files->exists(path_of("DARKNESS\\SAVE\\AFMAPC.DAT")));
+}
+
 }  // namespace
 }  // namespace amberfolio::host

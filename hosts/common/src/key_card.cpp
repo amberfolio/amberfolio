@@ -29,7 +29,7 @@ namespace amberfolio::host {
 namespace {
 
 // The words a row or a context names a program by: what
-// `key_card_program()` answers for the two editions this build knows. The
+// `key_card_program()` answers for the editions this build knows. The
 // unit suite holds each to the edition table.
 constexpr std::string_view pool = "pool";
 constexpr std::string_view curse = "curse";
@@ -510,17 +510,7 @@ std::string_view key_card_legend(std::string_view program) {
 }
 
 std::string key_card_program(const machine::edition* program) {
-  if (program == nullptr) {
-    return {};
-  }
-  const std::string_view file = program->configuration.file;
-  const std::string_view stem = file.substr(0, file.find('.'));
-  std::string word;
-  word.reserve(stem.size());
-  for (const char c : stem) {
-    word.push_back(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
-  }
-  return word;
+  return program == nullptr ? std::string{} : std::string(program->word);
 }
 
 std::vector<key_page> key_card_for(

@@ -213,10 +213,9 @@ inline constexpr std::string_view journal_store_magic = "amberfolio-journal";
 /// where that program has no store of its own yet; never written.
 inline constexpr std::string_view journal_store_filename = "journal.txt";
 
-/// The word a program's store is kept under (#584): the stem of the
-/// configuration file it reads, in lower case, `pool` and `curse`. A fact
-/// the edition table already has, and no two programs it knows read the
-/// same file (`edition_test.cpp`), so no two share a store.
+/// The word a program's store is kept under (#584): its edition's, `pool`
+/// and `curse`. No two programs have the same (`edition_test.cpp`), so no
+/// two share a store.
 [[nodiscard]] std::string journal_store_word(const machine::edition& program);
 
 /// The file the desktop host keeps `program`'s journal in when it was not

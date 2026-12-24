@@ -84,6 +84,11 @@ struct edition {
   std::string_view name;
   launcher_configuration configuration;
 
+  /// The one lower-case word this program is called by where a name has to
+  /// be short: a journal store's file name, a key card's row, a page's
+  /// setting. No two programs have the same.
+  std::string_view word;
+
   /// The batch file the copy is started with, when it is started with one:
   /// it gets to the program by way of others (launch.h). Empty for a
   /// program that is started by itself.

@@ -132,7 +132,7 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
   }
 }
 
-TEST(KeyCard, AProgramsWordIsTheStemOfItsConfigurationFile) {
+TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
   ASSERT_EQ(programs.size(), 4U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
