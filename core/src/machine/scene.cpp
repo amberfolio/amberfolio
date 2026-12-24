@@ -508,6 +508,13 @@ class memory {
   return grid;
 }
 
+/// The area the automap keeps this map under, which is the area the program
+/// says but for a script that carries on in another's place.
+[[nodiscard]] std::uint8_t map_area(const scene_facts& f,
+                                    const scene& out) noexcept {
+  return map_format::place_area(f.places(), out.disk, out.area);
+}
+
 /// The zone name, by the map's identity. `geo` is the loaded geometry
 /// block, zero where there is none to read, and `where` the party's
 /// square on the grid, none on the overland (`zone_label`).
@@ -515,7 +522,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
                const map_format::zone_place& where) noexcept {
   map_format::zone_fallback fallback{};
   const std::string_view label = map_format::zone_label(
-      f.places(), out.disk, out.area, geo, where, fallback);
+      f.places(), out.disk, map_area(f, out), geo, where, fallback);
   std::size_t used = 0;
   for (const char ch : label) {
     if (ch != map_format::soft_break && used < out.zone.size()) {
@@ -678,12 +685,12 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
       }
     }
   } else if (kept != nullptr) {
-    const automap_record* explored =
-        kept->find(automap_map_kind::grid, out.disk, out.area, geo, 0, level);
+    const automap_record* explored = kept->find(
+        automap_map_kind::grid, out.disk, map_area(f, out), geo, 0, level);
     if (explored != nullptr) {
       // The panel's squares: only the lair the party is in.
-      const map_format::place_squares here =
-          map_format::place_of(f.places(), out.disk, out.area, geo, where);
+      const map_format::place_squares here = map_format::place_of(
+          f.places(), out.disk, map_area(f, out), geo, where);
       for (unsigned y = 0; y < automap_map_side; ++y) {
         for (unsigned x = 0; x < automap_map_side; ++x) {
           if (here[map_format::cell_of(x, y)] &&

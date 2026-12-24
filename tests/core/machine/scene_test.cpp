@@ -2579,6 +2579,21 @@ TEST(SceneOnPools, SaysWhereThePartyIsOnTheProgramsOneDisk) {
       << r.json();
 }
 
+TEST(SceneOnPools, AScriptCarryingOnInAPlaceHasThatPlacesMapAndName) {
+  // Script 23 is the town hall, on the town's own grid; the automap keeps
+  // the two as one map, and the program's area is still what it says.
+  const pools_rig r;
+  ASSERT_EQ(r.box->seams().enable("automap"), seam_reason::none);
+  r.grid(11, 7, west, 23, 16);
+  automap_state& store = r.box->automap();
+  (void)store.reveal(store.record_for(1, 16, 16), 11, 7);
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.area, 23U);
+  EXPECT_NE(r.json().find(R"("zone":"PHLAN")"), std::string::npos) << r.json();
+  EXPECT_EQ(s.map_count, 1);
+}
+
 TEST(SceneOnPools, AnAreasFieldIsOneByte) {
   // The byte after the geometry's is another field: a word there would say
   // a grid is up when none is.
