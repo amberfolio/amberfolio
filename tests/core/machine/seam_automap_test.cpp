@@ -2575,14 +2575,16 @@ TEST(AutomapDefinition, ItIsACommandAndNotAPullAndItNamesEveryProgram) {
     EXPECT_EQ(point.module.file, resident_image.file);
   }
   // The baseline's points are the definition's own; Curse of the Azure
-  // Bonds' and Secret of the Silver Blades' are their program rows
-  // (seam_automap_curse_test.cpp, seam_automap_secret_test.cpp).
-  ASSERT_EQ(automap->fingerprints.size(), 3u);
+  // Bonds', Secret of the Silver Blades' and Pools of Darkness' are their
+  // program rows (seam_automap_curse_test.cpp, seam_automap_secret_test.cpp,
+  // seam_automap_pools_test.cpp).
+  ASSERT_EQ(automap->fingerprints.size(), 4u);
   EXPECT_EQ(automap->fingerprints.front(),
             known_editions().front().fingerprint);
-  ASSERT_EQ(automap->programs.size(), 2u);
+  ASSERT_EQ(automap->programs.size(), 3u);
   EXPECT_EQ(automap->programs[0].fingerprint, automap->fingerprints[1]);
   EXPECT_EQ(automap->programs[1].fingerprint, automap->fingerprints[2]);
+  EXPECT_EQ(automap->programs[2].fingerprint, automap->fingerprints[3]);
 }
 
 }  // namespace

@@ -2076,9 +2076,9 @@ TEST(JournalDefinition, ItIsACommandAndNotAPullAndItNamesTheBaseline) {
   // point at the call's own return can keep it.
   EXPECT_EQ(resident, 6u);
   EXPECT_EQ(overlaid, 4u);
-  ASSERT_EQ(journal->fingerprints.size(), 3u)
-      << "the baseline, Curse of the Azure Bonds (#555) and Secret of the "
-         "Silver Blades (#609)";
+  ASSERT_EQ(journal->fingerprints.size(), 4u)
+      << "the baseline, Curse of the Azure Bonds (#555), Secret of the "
+         "Silver Blades (#609) and Pools of Darkness";
   EXPECT_EQ(journal->fingerprints.front(),
             known_editions().front().fingerprint);
 }
@@ -5459,6 +5459,193 @@ TEST(JournalReaderOnSecret, SwitchedOnAgainItWritesAsBefore) {
   EXPECT_EQ(r.routine_copy(), secret::party_bar_with_notes);
   r.party_bar_back('N');
   EXPECT_EQ(r.reader().reader(), journal_reader_mode::listing);
+}
+
+// ---------------------------------------------------------------------------
+// Pools of Darkness
+// ---------------------------------------------------------------------------
+//
+// A script command prints this program's citations and has the entry's
+// number in its frame. Its bar routine answers with a word's number, out
+// of a table filled before every call.
+
+namespace pools {
+constexpr std::uint16_t dgroup_paragraphs = 0x9E7;
+constexpr std::uint16_t citation_call = 0x247B;
+constexpr std::uint16_t citation_number = 0x103;
+constexpr std::uint16_t groups_parsed = 0x1099;
+constexpr std::uint16_t party_bar_return = 0x0269;
+constexpr std::uint16_t move_bar_return = 0x03D0;
+constexpr std::uint16_t local_bar = 0x288;
+constexpr std::uint16_t group_table = 0x17B;
+constexpr std::uint16_t data_answers = 0xAB0E;
+constexpr std::uint16_t data_out_flag = 0xAAE6;
+constexpr std::uint16_t data_overhead_view = 0xA9F2;
+constexpr std::uint16_t interpreter_word = 0x410;
+constexpr std::uint16_t adventure_word = 0x690;
+constexpr std::uint16_t interpreter_segment = 0x5000;
+constexpr std::uint16_t adventure_segment = 0x6000;
+constexpr std::uint16_t menu_segment = 0x6800;
+constexpr std::uint16_t frame_bp = 0x1000;
+constexpr std::string_view party_bar = "Move Area Cast View Encamp Search Look";
+constexpr std::string_view with_notes =
+    "Move Notes Cast View Encamp Search Look";
+}  // namespace pools
+
+struct pools_rig : rig {
+  pools_rig() {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(
+        "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+        digest));
+    box->seams().loaded(digest, image_load_segment);
+    const seam_definition* journal = box->seams().find("journal");
+    points = points_on(*journal, digest);
+    put_word(image_load_segment, pools::interpreter_word,
+             pools::interpreter_segment);
+    put_word(image_load_segment, pools::adventure_word,
+             pools::adventure_segment);
+    for (const seam_point& point : points) {
+      if (point.offset == pools::groups_parsed) {
+        put_word(image_load_segment,
+                 static_cast<std::uint16_t>(point.module.load_segment_at),
+                 pools::menu_segment);
+      }
+    }
+    enable();
+    attach_host();
+  }
+
+  [[nodiscard]] static std::uint16_t data() noexcept {
+    return static_cast<std::uint16_t>(image_load_segment +
+                                      pools::dgroup_paragraphs);
+  }
+
+  /// One step at `segment:offset` in a frame at `frame_bp`.
+  void arrive(std::uint16_t segment, std::uint16_t offset,
+              std::uint8_t al = 0) const {
+    box->memory().ram()[cpu::physical_address(segment, offset)] = 0xF4;
+    box->processor().reset();
+    cpu::registers& r = box->processor().regs();
+    r[cpu::sreg::cs] = segment;
+    r.ip = offset;
+    r[cpu::sreg::ds] = data();
+    r[cpu::sreg::ss] = data();
+    r[cpu::reg16::sp] = 0x0400;
+    r[cpu::reg16::bp] = pools::frame_bp;
+    r.set(cpu::reg8::al, al);
+    box->step();
+  }
+
+  void cites(std::uint16_t number) const {
+    put_word(data(), pools::frame_bp - pools::citation_number, number);
+    arrive(pools::interpreter_segment, pools::citation_call);
+  }
+
+  /// The bar routine has cut `bar` into groups, one a capital, for the
+  /// loop's call that returns to `returns_to`, over a fresh answer table.
+  void routine_has_cut(std::string_view bar, std::uint16_t returns_to) const {
+    const auto copy =
+        static_cast<std::uint16_t>(pools::frame_bp - pools::local_bar);
+    const auto table =
+        static_cast<std::uint16_t>(pools::frame_bp - pools::group_table);
+    put_byte(data(), copy, static_cast<std::uint8_t>(bar.size()));
+    std::uint8_t groups = 0;
+    for (std::size_t i = 0; i < bar.size(); ++i) {
+      const auto character = static_cast<std::uint8_t>(bar[i]);
+      put_byte(data(), static_cast<std::uint16_t>(copy + 1 + i), character);
+      if (character >= 'A' && character <= 'Z') {
+        const auto answer =
+            static_cast<std::uint16_t>(pools::data_answers + (2U * groups));
+        put_byte(data(), answer, groups);
+        put_byte(data(), static_cast<std::uint16_t>(answer + 1), character);
+        ++groups;
+        put_byte(data(), static_cast<std::uint16_t>(table + (2U * groups)),
+                 static_cast<std::uint8_t>(i + 1));
+      }
+      if (i + 1 == bar.size() || bar[i + 1] == ' ') {
+        put_byte(data(), static_cast<std::uint16_t>(table + (2U * groups) + 1),
+                 static_cast<std::uint8_t>(i + 1));
+      }
+    }
+    put_byte(data(), static_cast<std::uint16_t>(table + 1), groups);
+    put_word(data(), pools::frame_bp + 2, returns_to);
+    put_word(data(), pools::frame_bp + 4, pools::adventure_segment);
+    arrive(pools::menu_segment, pools::groups_parsed);
+  }
+  [[nodiscard]] std::string routine_copy() const {
+    return pascal_at(
+        data(), static_cast<std::uint16_t>(pools::frame_bp - pools::local_bar));
+  }
+
+  void party_bar_back(std::uint8_t number, std::uint8_t flag = 0) const {
+    put_byte(data(), pools::data_out_flag, flag);
+    arrive(pools::adventure_segment, pools::party_bar_return, number);
+  }
+
+  std::span<const seam_point> points;
+};
+
+TEST(JournalOnPools, ACitationIsTheNumberInTheCommandsFrame) {
+  const pools_rig r;
+  ASSERT_EQ(r.points.size(), 9u);
+  r.cites(25);
+  ASSERT_EQ(r.reader().seen().size(), 1u);
+  EXPECT_EQ(r.reader().seen().front().what, Entry(25));
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::closed)
+      << "a citation is a line on the log";
+}
+
+TEST(JournalOnPools, ANumberThatIsNoEntrysIsDeclined) {
+  const pools_rig r;
+  r.cites(0);
+  r.cites(0x100);
+  EXPECT_EQ(r.reader().seen().size(), 0u);
+  EXPECT_EQ(r.pc().seams().status("journal").fired, 0u);
+}
+
+TEST(JournalOnPools, WatchingIsNotMachineState) {
+  const pools_rig r;
+  r.cites(25);
+  const pools_rig plain;
+  ASSERT_EQ(plain.pc().seams().disable("journal"), seam_reason::none);
+  plain.cites(25);
+  EXPECT_EQ(hash_state(r.pc()), hash_state(plain.pc()));
+}
+
+TEST(JournalReaderOnPools, NotesTakesAreasPlaceAndItsAnswer) {
+  const pools_rig r;
+  r.routine_has_cut(pools::party_bar, pools::party_bar_return);
+  EXPECT_EQ(r.routine_copy(), pools::with_notes);
+  EXPECT_EQ(r.byte_at(pools_rig::data(), pools::data_answers + 2), 7u)
+      << "a number the loop has no command for";
+  EXPECT_EQ(r.byte_at(pools_rig::data(), pools::data_answers + 3), 'N');
+  EXPECT_EQ(r.byte_at(pools_rig::data(), pools::data_answers + 4), 2u)
+      << "Cast's answer is the program's";
+  r.party_bar_back(7);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::listing);
+}
+
+TEST(JournalReaderOnPools, AnyOtherAnswerIsTheLoops) {
+  const pools_rig r;
+  r.routine_has_cut(pools::party_bar, pools::party_bar_return);
+  r.party_bar_back(2);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::closed);
+  r.routine_has_cut(pools::party_bar, pools::party_bar_return);
+  r.party_bar_back(7, 1);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::closed)
+      << "the flag says no word was chosen";
+}
+
+TEST(JournalReaderOnPools, TheMoveModesBarAndTheOverheadViewsAreThePrograms) {
+  const pools_rig r;
+  r.routine_has_cut("Exit", pools::move_bar_return);
+  EXPECT_EQ(r.routine_copy(), "Exit");
+  r.put_byte(pools_rig::data(), pools::data_overhead_view, 1);
+  r.routine_has_cut(pools::party_bar, pools::party_bar_return);
+  EXPECT_EQ(r.routine_copy(), pools::party_bar)
+      << "Area is what takes the view down";
+  EXPECT_EQ(r.byte_at(pools_rig::data(), pools::data_answers + 3), 'A');
 }
 
 }  // namespace
