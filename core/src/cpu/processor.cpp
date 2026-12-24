@@ -56,29 +56,6 @@ void processor::reset() noexcept {
 
 // --- Memory -----------------------------------------------------------
 
-std::uint8_t processor::read_byte(std::uint16_t segment, std::uint16_t offset) {
-  return bus_->read_memory(physical_address(segment, offset));
-}
-
-void processor::write_byte(std::uint16_t segment, std::uint16_t offset,
-                           std::uint8_t value) {
-  bus_->write_memory(physical_address(segment, offset), value);
-}
-
-std::uint16_t processor::read_word(std::uint16_t segment,
-                                   std::uint16_t offset) {
-  const std::uint8_t low = read_byte(segment, offset);
-  const std::uint8_t high = read_byte(segment, wrap(offset + 1u));
-  return static_cast<std::uint16_t>(low | (high << 8u));
-}
-
-void processor::write_word(std::uint16_t segment, std::uint16_t offset,
-                           std::uint16_t value) {
-  write_byte(segment, offset, static_cast<std::uint8_t>(value));
-  write_byte(segment, wrap(offset + 1u),
-             static_cast<std::uint8_t>(value >> 8u));
-}
-
 std::uint16_t processor::read(width w, address at) {
   return w == width::byte ? read_byte(at.segment, at.offset)
                           : read_word(at.segment, at.offset);
@@ -103,20 +80,6 @@ std::uint16_t processor::pop_word() {
   const std::uint16_t value = read_word(regs_[sreg::ss], regs_[reg16::sp]);
   regs_[reg16::sp] = wrap(regs_[reg16::sp] + 2u);
   return value;
-}
-
-// --- The instruction stream -------------------------------------------
-
-std::uint8_t processor::fetch_byte() {
-  const std::uint8_t byte = read_byte(regs_[sreg::cs], regs_.ip);
-  regs_.ip = wrap(regs_.ip + 1u);
-  return byte;
-}
-
-std::uint16_t processor::fetch_word() {
-  const std::uint8_t low = fetch_byte();
-  const std::uint8_t high = fetch_byte();
-  return static_cast<std::uint16_t>(low | (high << 8u));
 }
 
 // --- Operands ---------------------------------------------------------

@@ -391,15 +391,6 @@ constexpr dispatch_table the_instruction_set = build_instruction_set();
 
 }  // namespace
 
-handler dispatch_table::find(std::uint8_t opcode,
-                             std::uint8_t extension) const noexcept {
-  const std::size_t slot = group_slot(opcode);
-  if (slot != not_a_group) {
-    return group[slot][extension & 7u];
-  }
-  return primary[opcode];
-}
-
 const dispatch_table& instruction_set() noexcept { return the_instruction_set; }
 
 }  // namespace amberfolio::cpu

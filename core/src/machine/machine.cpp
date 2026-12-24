@@ -36,6 +36,7 @@ machine::machine(memory_layout layout, diagnostics* log)
   // constructor, because that one runs while this object is still being
   // built and has no business reading it.
   services_.reset();
+  cpu_.map_plain_memory(memory_.plain());
 
   // INT 16h and the default Ctrl-Break hook, installed into the floor
   // `reset()` just laid the stubs down for. Wiring, like the timer
@@ -81,6 +82,7 @@ bool machine::attach(device& dev) {
 
   devices_[attached_] = &dev;
   ++attached_;
+  cpu_.map_plain_memory(memory_.plain());
   return true;
 }
 
@@ -236,7 +238,7 @@ cpu::step_status machine::step() {
   // queue for it, and the engine hands them over as it finishes (seam.h,
   // "A key the player presses during a batch"). With every seam off there
   // is never a batch, and this is the drain it always was.
-  if (!seams_.calling()) {
+  if (!input_.empty() && !seams_.calling()) {
     keyboard_.drain(*this);
   }
 
@@ -300,8 +302,10 @@ cpu::step_status machine::step() {
   // the processor actually stood when it ran one: after the deadlines,
   // after the keyboard drain, and after any service handler the callout
   // above ran. One branch when the ring is off (trace.h).
-  trace_.record(
-      trace_step{.cs = cpu_.regs()[cpu::sreg::cs], .ip = cpu_.regs().ip});
+  if (trace_.enabled()) {
+    trace_.record(
+        trace_step{.cs = cpu_.regs()[cpu::sreg::cs], .ip = cpu_.regs().ip});
+  }
 
   const cpu::step_status status = cpu_.step();
   if (status != cpu::step_status::stopped) {

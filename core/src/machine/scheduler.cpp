@@ -27,6 +27,7 @@ bool scheduler::arm(scheduled& who, ticks when) {
 
   entries_[at].due = when;
   entries_[at].armed = true;
+  find_soonest();
   return true;
 }
 
@@ -34,6 +35,7 @@ void scheduler::disarm(scheduled& who) noexcept {
   const std::size_t at = index_of(who);
   if (at != max_participants) {
     entries_[at].armed = false;
+    find_soonest();
   }
 }
 
@@ -45,17 +47,16 @@ ticks scheduler::deadline(const scheduled& who) const noexcept {
   return entries_[at].due;
 }
 
-ticks scheduler::next_deadline() const noexcept {
-  ticks soonest = never;
+void scheduler::find_soonest() noexcept {
+  soonest_ = never;
   for (std::size_t i = 0; i < registered_; ++i) {
-    if (entries_[i].armed && entries_[i].due < soonest) {
-      soonest = entries_[i].due;
+    if (entries_[i].armed && entries_[i].due < soonest_) {
+      soonest_ = entries_[i].due;
     }
   }
-  return soonest;
 }
 
-void scheduler::dispatch_due(ticks now) {
+void scheduler::wake(ticks now) {
   // The loop re-scans after every handler because a handler may arm
   // anything, including a participant earlier in the list than the one
   // that just fired. What it may not do is arm at or before the deadline
@@ -69,6 +70,7 @@ void scheduler::dispatch_due(ticks now) {
     // handler that wants another moment says so rather than having to
     // remember to cancel one it did not.
     entries_[at].armed = false;
+    find_soonest();
 
     dispatching_ = due;
     in_handler_ = true;
@@ -89,6 +91,7 @@ void scheduler::disarm_all() noexcept {
   for (std::size_t i = 0; i < registered_; ++i) {
     entries_[i].armed = false;
   }
+  soonest_ = never;
 }
 
 std::size_t scheduler::index_of(const scheduled& who) const noexcept {

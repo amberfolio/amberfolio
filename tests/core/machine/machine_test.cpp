@@ -62,6 +62,28 @@ struct rig {
 
 // --- Memory ------------------------------------------------------------
 
+TEST(machine_memory, a_window_over_ram_answers_the_program_and_not_the_ram) {
+  // The processor goes straight to the RAM below every window: a window a
+  // device claims there afterwards has to be the end of that.
+  const rig r(memory_layout::flat);
+  recording_device card;
+  card.wants(memory_window{.first = 0x20000, .last = 0x2FFFF});
+  card.answer = 0x5A;
+  ASSERT_TRUE(r.pc().attach(card));
+  r.pc().memory().ram()[0x20000] = 0x11;
+  r.pc().memory().ram()[0x1FFFF] = 0x22;
+
+  // MOV AL,[0]; MOV [1],AL with DS on the window.
+  r.program({0xA0, 0x00, 0x00, 0xA2, 0x01, 0x00});
+  r.pc().processor().regs()[cpu::sreg::ds] = 0x2000;
+  static_cast<void>(r.pc().step());
+  EXPECT_EQ(r.pc().processor().regs().get(cpu::reg8::al), 0x5A);
+  static_cast<void>(r.pc().step());
+  EXPECT_EQ(r.pc().memory().ram()[0x20001], 0) << "the card's, not the RAM's";
+  EXPECT_EQ(card.accesses.size(), 2U);
+  EXPECT_EQ(r.pc().processor().read_byte(0x1FFF, 0x000F), 0x22);
+}
+
 TEST(machine_memory, reads_back_what_was_written_to_conventional_ram) {
   const rig r;
 

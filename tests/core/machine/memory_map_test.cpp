@@ -132,6 +132,28 @@ TEST(memory_map_claim, refuses_more_windows_than_it_has_room_for) {
   EXPECT_EQ(map->classify(0xE0000), region::open_bus);
 }
 
+TEST(memory_map_ram, plain_memory_is_the_run_of_ram_from_address_zero) {
+  // What the processor reads without asking (cpu/processor.h) is exactly
+  // what the map would have called RAM.
+  recording_device card;
+  for (const memory_layout layout : {memory_layout::pc, memory_layout::flat}) {
+    for (const bool claimed : {false, true}) {
+      const auto map = make(layout);
+      if (claimed) {
+        ASSERT_TRUE(map->claim({.first = 0x9F000, .last = 0x9FFFF}, card));
+        ASSERT_TRUE(map->claim({.first = 0xA0000, .last = 0xAFFFF}, card));
+      }
+      std::uint32_t first_other = 0;
+      while (first_other < cpu::address_space_size &&
+             map->classify(first_other) == region::ram) {
+        ++first_other;
+      }
+      EXPECT_EQ(map->plain().size(), first_other);
+      EXPECT_EQ(map->plain().data(), map->ram().data());
+    }
+  }
+}
+
 TEST(memory_map_ram, is_the_whole_megabyte_and_starts_at_zero) {
   const auto map = make(memory_layout::pc);
 
