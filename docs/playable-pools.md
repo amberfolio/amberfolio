@@ -6,9 +6,11 @@ traps. `docs/playable.md` is the same for Pool of Radiance and has the
 method in full; `docs/playable-secret.md` is the game before this one.
 Nothing in this repository can run any of it (PLAN.md §6).
 
-The legs go from the opening through New Phlan and the ruins of the old
-town to the overland map and a fight on it. The rest of the story has not
-been driven.
+Legs 0 to 7 are keystrokes, from the opening through New Phlan and the
+ruins of the old town to the overland map and a fight on it. Legs 8 to 11
+are the squares of the rest of the story, to its end. Not driven: Myth
+Drannor, the Drow Slave Pits, Dave's Challenge, the Temple of Tyr, the
+cave system (script 37) and most of script 20's small places.
 
 ---
 
@@ -219,6 +221,100 @@ question at the door that `Y` answers.
 The training hall is where a party is changed: its list is the party
 menu's, with create, modify, train, change of class, add and remove.
 
+## Leg 8: the story, place by place
+
+From leg 3's overland to the end, driven once, on the wasm module, with
+`automap`, `journal`, `modern-controls`, `message-pause`, `quick-steps`,
+`cheat-invulnerable` and `cheat-kill-all` on from the boot. The last one
+ends each fight, so nothing here says how hard one is. The keys are the walker's own, some
+6,500 of them, and are not listed; what is listed is what a walk needs,
+the squares it stopped at on the way. The places come in this order. A
+square is column, row; the overland's is where the party stands to be
+asked.
+
+| place | script | how it is reached | squares |
+|---|---|---|---|
+| Taydome's Keep | 22 | overland `19,1` | in at `7,15`; `7,11`, `8,5`, `9,5` |
+| the Hill Giant Steading | 21 | overland `8,2` | in at `7,15`; `7,7`, `6,4`, `13,1`; out by `15,0` |
+| the Fire Giant Cave | 32 | the steading's `15,0` | in at `3,15`; `11,15`, `2,3`; out at `0,0` |
+| the Dragon Aerie | 33 | overland `6,0` | in at `8,15`; `4,14`, `11,1`, `9,7`, `7,2` |
+| Limbo | 18 | what ends a chapter puts the party here | `8,4` is the one who heals, trains, keeps the vault and rests |
+| Thorne's Cave | 34 | from Limbo | in by `1,13`; `15,8`, `9,4`, `4,7`; back at Limbo's `0,13` |
+| Zhentil Keep | 19 | overland `0,4` | in at `8,15`; stores at `5,9` and `1,12`; `15,10` to the tower |
+| Manshoon's Tower | 48, 49 | the city's `15,10` | in at `0,15`; every level is on the one grid |
+| the Drow Stronghold | 35, 41 | the tower | in at `0,2`; `4,5`, `3,10`, `2,7` |
+| Kalistes' Temple | 69, 72 | the stronghold | in at `8,15`; `12,10`, `9,5`; ends in Limbo |
+| Kalistes' lands | 83, then 80 | Limbo's `8,4` | 83 is seven small places on one grid; 80 is a travel map |
+| the Testing Grounds | 81, 86 | 80's `14,7` | in at `15,7`; `9,14`, `11,11`, `7,4`, `4,12`, `7,8`, `5,15` |
+| Kalistes' Parlor | 82, 84 | 80's `33,1` | in at `4,0`; `7,8`, `10,1`, `2,1`, then a second grid; `2,6` |
+| the way back | 80 | the parlor's `4,0` | 80's `4,13`, to Limbo |
+| the Red Tower | 70, 76, then 67, 77 | overland `5,10` | in at `4,15`; three grids, 70, 71 and 67; `0,13` |
+| Moander | 52 and 51 | from Limbo | 51 is a travel map and 52 its places: the way in at 51's `12,4`, two more at `15,13` and `21,3` |
+| the Heart of Moander | 53, 55 | from the place at 51's `21,3`: its `12,4` going east, or its `9,5` going south | leg 9 |
+| Mulmaster | 26 | overland `31,11` | in at `0,3`; `7,4`, then the arena at `7,6` |
+| the Beholder Caves | 36, 38, 42 | the arena, or overland `31,13` | leg 10 |
+| Dark Phlan | 64 | the pool in the caves, by way of Limbo | in at `13,0`; leg 11 |
+| Gothmenes' Palace | 65, 73, 75 | Dark Phlan's `14,4` | leg 11 |
+| Phlan, after the end | 24 | the closing animation | at `0,5`; `0,4` going west leads to the overland, script 25, where most towns are a menu, script 27 |
+
+- **Every grid wraps**: a step off one edge is a step on to the other,
+  and in Moander, the caves and Dark Phlan it is the way through.
+- **A script goes on in the move mode.** `EXIT` may be up with a message
+  still there, and the next question is asked over it.
+- **Without a boat** the overland's water turns the party back.
+
+## Leg 9: the Heart of Moander
+
+Script 53. Script 52's `12,4` comes in at `2,15`, its `9,5` at `13,0`. The party gathers what it makes three weapons from, and goes for
+the heart with them.
+
+| what | squares |
+|---|---|
+| the tools | `11,1` |
+| the arrow, the horn of plenty | `4,5`, `8,0` |
+| the Watcher, which flees from one chamber to the next | `0,12`, `10,10` to `10,13`, `14,6`, `9,4` to `9,7`, `7,4` to `7,7` |
+| the golems that magnetise | `9,3`, by way of `8,10` and `8,9` |
+| the unguent | `15,3`, from `11,3` going east |
+| the shock | `13,7` |
+| the last chase | `15,4`, `15,15`, `12,12`, `9,12`, `9,15`, `2,15`, then `5,12` |
+
+`2,3`, `6,3`, `10,3`, `12,3`, `14,3`, `8,8` and `10,8` move the party
+elsewhere, so a walk goes round them. Out by `2,0` going north, to the
+travel map at `20,3`; its `12,4` is the place the party came in by, whose
+`7,10` going north is Limbo. What is won at `5,12` is
+asked for at the end of leg 10, so this place comes first.
+
+## Leg 10: the Beholder Caves
+
+Script 36, from the arena at `0,0`: `5,6` to `5,8`, `5,10`, `1,14`,
+`4,15`, south over the edge to `11,3` and `11,5`, then the labyrinth,
+which is left by `12,8` going north for `14,9`. The master of the caves
+is met at `12,13`, and `11,13` going west leads to `7,13`. At `8,11`
+script 38 takes over. At `2,11`, going east, a passage is shut without
+what leg 9 won, and is tried twice with it; `4,12` going east is the pool
+to Limbo.
+
+## Leg 11: Dark Phlan, the palace and the end
+
+Script 64: `13,0`, `11,2`, then `0,4` going west to `15,4` and `14,4`.
+The wall there asks how many times the horn is blown: once for each
+member. The palace is script 65, in at `0,0`. At `3,0` `L` finds the door
+to the east; `8,7` is a fight, after which script 73 runs, and `9,8` going
+south is the pool. Then the party walks about until the hours run out.
+Script 75 is the rest: two fights, an offer to refuse and the last fight.
+The closing animation plays, and the game goes on in Phlan.
+
+## Leg 12: the screens a store and a scroll have
+
+| screen | where it was driven | keys |
+|---|---|---|
+| buying | Zhentil Keep's `5,9` | `B`, `N` for the second page, the arrows to the row, `B` again. `P` first pools the money, `S` shares it |
+| leaving with money pooled | the same | `E` asks; `Y` goes back to the bar |
+| `APPRAISE` | the same, with gems from a treasure | `A`, `G` or `J`, then `S` sells the one valued and `K` keeps it. Jewelry's word goes from the bar with the last piece |
+| scribing | at camp, a mage scroll handed over with `VIEW`, `ITEMS`, `TRADE` | `M`, `S`, a row, `S`. The two refusals were met, a spell known and one out of reach; no spell was scribed |
+| a bow | a fight on the overland, the bow and its arrows made ready | `A`, `N` to an enemy, `T` |
+| raising the dead | Limbo's `8,4` | the member, `HEAL`, then the row |
+
 ## The mouse on this program
 
 The program has a mouse of its own and calls the same seven functions of
@@ -255,4 +351,7 @@ recording.
 The `.txt` beside a still is the screen's text (`docs/hosts.md` §10). The
 `.scene.json` (§13) reads the two towns, the overland (`travel`) and
 every fight; it is `null` at the menus, in camp, in a shop or temple and
-at a treasure.
+at a treasure. A place without a name is its script's number: the travel
+maps (`AREA 17`, `51`, `80`), script 20, script 75, which is the end of
+the palace and of the Red Tower, and script 27, the menu of a town, where
+the square is the one the party left.
