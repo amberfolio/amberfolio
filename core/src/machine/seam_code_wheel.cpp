@@ -162,7 +162,15 @@ struct code_wheel_facts {
   /// (Curse of the Azure Bonds): a byte in the protection routine's own
   /// frame, this far below BP. Zero on a program whose answer is a word.
   std::uint16_t expected_below_bp;
+
+  /// How far past the call's first byte the program goes on once it has
+  /// been answered: the instruction after it, or, on a program that tests
+  /// what the routine left behind, the one after that test.
+  std::uint16_t skip_length;
 };
+
+/// A far call is five bytes.
+constexpr std::uint16_t challenge_call_length = 5;
 
 /// Pool of Radiance: thirteen six-character words, twenty-one bytes apart,
 /// and one call into the protection overlay, in the boot's own tail.
@@ -175,13 +183,12 @@ constexpr code_wheel_facts pool_of_radiance_code_wheel{
     .word_table_stride = 21,
     .word_table_entries = 13,
     .word_length = 6,
-    .expected_below_bp = 0};
+    .expected_below_bp = 0,
+    .skip_length = challenge_call_length};
 
 /// The far call into the protection overlay, in the boot's own tail, as
-/// an offset from the image segment. A far call is five bytes, and the
-/// program goes on at the instruction after it.
+/// an offset from the image segment.
 constexpr std::uint16_t pool_of_radiance_challenge_call = 0x0122;
-constexpr std::uint16_t challenge_call_length = 5;
 
 /// Curse of the Azure Bonds (#555). The challenge is one character, read
 /// off a translation wheel, and the routine that asks it lives in an
@@ -199,15 +206,17 @@ constexpr std::uint16_t challenge_call_length = 5;
 /// *differ*. A right answer falls through to the program's refusal line,
 /// and then to the exit as well. The watch does not care which way the
 /// branch goes: it latches what the compare finds equal.
-constexpr code_wheel_facts curse_code_wheel{.profile = curse_of_the_azure_bonds,
-                                            .challenge_stub_paragraph = 0x003F,
-                                            .challenge_stub_offset = 0x0025,
-                                            .compare_loop_offset = 0x03C4,
-                                            .word_table_offset = 0,
-                                            .word_table_stride = 0,
-                                            .word_table_entries = 0,
-                                            .word_length = 0,
-                                            .expected_below_bp = 3};
+constexpr code_wheel_facts curse_code_wheel{
+    .profile = curse_of_the_azure_bonds,
+    .challenge_stub_paragraph = 0x003F,
+    .challenge_stub_offset = 0x0025,
+    .compare_loop_offset = 0x03C4,
+    .word_table_offset = 0,
+    .word_table_stride = 0,
+    .word_table_entries = 0,
+    .word_length = 0,
+    .expected_below_bp = 3,
+    .skip_length = challenge_call_length};
 
 /// The overlay the protection routine lives in, on Curse: one routine and
 /// its strings. The stub's record is at image `0x03F0`, so the
@@ -226,8 +235,45 @@ constexpr std::uint16_t curse_first_challenge_call = 0x01F1;
 constexpr std::uint16_t curse_demo_challenge_call = 0x0344;
 constexpr std::uint16_t curse_script_challenge_call = 0x3263;
 
-constexpr auto code_wheel_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds});
+/// Pools of Darkness. The question is a word of the printed journal, by
+/// page and heading, and the routine that asks it is overlay 5's, called
+/// once, after the party menu. The answer goes through the program's string
+/// compare, and the watch sits on the instruction after that call, where ZF
+/// is what the compare found.
+///
+/// **The store copy accepts any answer** here too: the branch after the
+/// compare is two NOPs. The watch reads the compare and not the routine's
+/// verdict, so a wrong answer that the program lets through is not an
+/// answer.
+///
+/// **The boot tests what the routine leaves**: AL, and four bytes of the
+/// data segment (`0xC5BB` to `0xC5BE`) that the routine sets on its way
+/// through and nothing else in the program reads. A program that skipped
+/// the call alone would leave through that test, so the skip goes past it
+/// too, to `0x0236`, and still writes nothing.
+constexpr code_wheel_facts pools_code_wheel{.profile = pools_of_darkness,
+                                            .challenge_stub_paragraph = 0x0049,
+                                            .challenge_stub_offset = 0x0025,
+                                            .compare_loop_offset = 0x0300,
+                                            .word_table_offset = 0,
+                                            .word_table_stride = 0,
+                                            .word_table_entries = 0,
+                                            .word_length = 0,
+                                            .expected_below_bp = 0,
+                                            .skip_length = 0x0039};
+
+constexpr seam_module pools_protection_overlay{
+    .file = "GAME.OVR",
+    .file_offset = 13583,
+    .length = 797,
+    .digest =
+        "956054e1a831365a98b586481da0d061b26966432da3e5cd8d9075657a863ae2",
+    .load_segment_at = 0x04A0};
+
+constexpr std::uint16_t pools_challenge_call = 0x01FD;
+
+constexpr auto code_wheel_binaries = fingerprints_of(std::array{
+    &pool_of_radiance, &curse_of_the_azure_bonds, &pools_of_darkness});
 
 /// `offset + by`, wrapping in the segment as the program's own
 /// addressing does.
@@ -325,8 +371,19 @@ void watch_the_character(machine& box, seam_context& ctx) {
   static_cast<void>(ctx.call_host(seam_host_service::code_wheel_answered, 0));
 }
 
+/// Pools of Darkness' compare, after it: ZF is its answer. The same
+/// contract: read, and on an equal one latch and tell the host.
+void watch_the_verdict(machine& box, seam_context& ctx) {
+  if (box.seams().code_wheel_answered() ||
+      !box.processor().regs().flag_set(cpu::flag::zf)) {
+    return;
+  }
+  box.seams().set_code_wheel_answered(true);
+  static_cast<void>(ctx.call_host(seam_host_service::code_wheel_answered, 0));
+}
+
 /// The boot's call into the protection overlay: once the challenge has
-/// been answered, go on at the instruction after it.
+/// been answered, go on past it (`skip_length`).
 template <const code_wheel_facts& F>
 void skip_the_challenge(machine& box, seam_context& ctx) {
   if (!box.seams().code_wheel_answered()) {
@@ -358,7 +415,7 @@ void skip_the_challenge(machine& box, seam_context& ctx) {
     return;
   }
 
-  ctx.redirect(cs, at(ip, challenge_call_length));
+  ctx.redirect(cs, at(ip, F.skip_length));
 }
 
 /// Both points are in the resident image (seam.h: neither the compare
@@ -389,11 +446,23 @@ constexpr std::array<seam_point, 4> curse_code_wheel_points{
       .offset = curse_script_challenge_call,
       .run = &skip_the_challenge<curse_code_wheel>}}};
 
+/// On Pools of Darkness the watch is in the question's overlay and its one
+/// call is the boot's.
+constexpr std::array<seam_point, 2> pools_code_wheel_points{
+    {{.module = pools_protection_overlay,
+      .offset = pools_code_wheel.compare_loop_offset,
+      .run = &watch_the_verdict},
+     {.module = resident_image,
+      .offset = pools_challenge_call,
+      .run = &skip_the_challenge<pools_code_wheel>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 1> code_wheel_programs{
+constexpr std::array<seam_program_points, 2> code_wheel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
-      .points = curse_code_wheel_points}}};
+      .points = curse_code_wheel_points},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = pools_code_wheel_points}}};
 
 constexpr seam_definition code_wheel_definition{
     .id = "code-wheel",
