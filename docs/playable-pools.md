@@ -9,7 +9,8 @@ Nothing in this repository can run any of it (PLAN.md §6).
 Legs 0 to 7 are keystrokes, from the opening through New Phlan and the
 ruins of the old town to the overland map and a fight on it. Legs 8 to 11
 are the squares of the rest of the story, to its end, and leg 13 the
-places off its road. Not driven: the Drow Slave Pits, Dave's Challenge.
+places off its road. Not driven: the second level of Dave's Challenge
+(script 40), and the far ends of the places leg 13 lists.
 
 ---
 
@@ -322,6 +323,8 @@ From the overland, by its own question at the square.
 | Myth Drannor | 66 | `0,13` | in at `15,4`; `13,6`, `10,7`, `8,4`, `4,6`, `14,1`, `15,9`. The menu there (`DETECT MAGIC`, `APPROACH`, `CHARGE`, `LEAVE`) takes `A` |
 | the Temple of Tyr | 50 | `20,5` | in at `3,7`; `P` at `3,5` leads to a fight at `11,1`; `9,4`, `15,2` |
 | the cave system | 37 | `27,2` | in at `0,8`; `2,5`, where a seventh joins; every room but the far east's, which wants what the others hold |
+| the Drow Slave Pits | 68, 71 | from Kalistes' temple | west from the temple's `0,0`, `Y`: in at `15,1`; `9,3`, `7,13`, where `A` has a seventh join; east past `12,13` the script is 71 |
+| Dave's Challenge | 39 | from Phlan, after the story's end | the harbour's `13,0`: `C`, a camp to leave with `E`, `Y`; `7,5`, `7,2`, `4,2`, `2,1` |
 | the small places | 20 | `9,3`, `3,9`, `1,2`, `23,12`, `20,2`, `14,2`, `30,12`, `12,3` | the farmyard, the huts, the keep, the wayhouse, the farmhouse, the stockade, the village, the crossroads |
 
 ## The mouse on this program
