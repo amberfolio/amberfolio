@@ -23,6 +23,7 @@
 #include "amberfolio/machine/device.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/service_floor.h"
+#include "amberfolio/machine/state.h"
 #include "gtest/gtest.h"
 #include "machine/test_device.h"
 
@@ -244,6 +245,100 @@ TEST(pic_service_cycle, requires_eoi_before_the_next_delivery) {
 
   r.pc().write_port8(master_command_port, end_of_interrupt);
   EXPECT_TRUE(r.pc().processor().intr_pending());
+}
+
+// --- The other lines ------------------------------------------------------
+
+/// The vector the processor is being offered, or -1.
+int offered(const rig& r) {
+  const cpu::processor& cpu = r.pc().processor();
+  return cpu.intr_pending() ? int{cpu.intr_vector()} : -1;
+}
+
+TEST(pic_priority, a_line_goes_out_on_its_own_vector) {
+  rig r;
+  r.stock_init_single();
+  r.irq.raise(7);
+  EXPECT_EQ(offered(r), 0x0F);
+}
+
+TEST(pic_priority, the_timer_overtakes_a_request_nobody_has_taken) {
+  rig r;
+  r.stock_init_single();
+  r.irq.raise(7);
+  r.irq.raise_irq0();
+  EXPECT_EQ(offered(r), 0x08);
+
+  r.pc().processor().clear_intr();  // Taken.
+  EXPECT_EQ(offered(r), -1);
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  EXPECT_EQ(offered(r), 0x0F);
+}
+
+TEST(pic_priority, the_timer_interrupts_a_less_urgent_handler) {
+  rig r;
+  r.stock_init_single();
+  r.irq.raise(7);
+  r.pc().processor().clear_intr();
+  r.irq.raise_irq0();
+  EXPECT_EQ(offered(r), 0x08);
+  r.pc().processor().clear_intr();
+
+  // Each EOI ends the most urgent of the two in service.
+  r.irq.raise(7);
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  EXPECT_EQ(offered(r), -1);
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  EXPECT_EQ(offered(r), 0x0F);
+}
+
+TEST(pic_priority, an_eoi_ends_the_handler_that_is_running) {
+  // Line 7's handler has interrupts off when the timer asks. Its EOI is
+  // its own, not the waiting timer's.
+  rig r;
+  r.stock_init_single();
+  r.irq.raise(7);
+  r.pc().processor().clear_intr();
+  r.irq.raise_irq0();
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  EXPECT_EQ(offered(r), 0x08);
+  r.pc().processor().clear_intr();
+
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  r.irq.raise(7);
+  EXPECT_EQ(offered(r), 0x0F);
+}
+
+TEST(pic_priority, a_masked_or_lowered_request_is_withdrawn) {
+  rig r;
+  r.stock_init_single();
+  r.irq.raise(7);
+  r.pc().write_port8(data_port, 0x80);
+  EXPECT_EQ(offered(r), -1);
+  r.pc().write_port8(data_port, 0x00);
+  EXPECT_EQ(offered(r), 0x0F);
+  r.irq.lower(7);
+  EXPECT_EQ(offered(r), -1);
+  r.pc().write_port8(data_port, 0x80);
+  r.pc().write_port8(data_port, 0x00);
+  EXPECT_EQ(offered(r), -1);
+}
+
+TEST(pic_state, a_line_at_rest_is_not_in_it) {
+  const auto state_of = [](const controller& irq) {
+    state_hasher hasher;
+    hasher.begin(state_section::devices);
+    irq.save_state(hasher);
+    return hasher.finish();
+  };
+  rig r;
+  r.stock_init_single();
+  const state_hashes before = state_of(r.irq);
+  r.irq.raise(7);
+  EXPECT_NE(state_of(r.irq), before);
+  r.pc().processor().clear_intr();
+  r.pc().write_port8(master_command_port, end_of_interrupt);
+  EXPECT_EQ(state_of(r.irq), before);
 }
 
 // --- The exit-relevant fact: the right vector, end to end -----------------

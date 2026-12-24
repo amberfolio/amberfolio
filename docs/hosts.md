@@ -853,8 +853,8 @@ pattern, and the negative half of a wave is the negation of the
 positive, where the chip's is one unit lower. **What is refused**: a
 test bit of register 01 and the composite sine mode of register 08
 (bit 7) are a loud stop, `unimplemented_device`. A write to an address
-that is not a register is dropped, as the chip drops it, and the OPL3
-and a Sound Blaster's other ports are not here.
+that is not a register is dropped, as the chip drops it, and the OPL3 is
+not here. A Sound Blaster's digitised half is §4c.
 
 **What a program sends it.** The first two games never touch it. Secret
 of the Silver Blades looks for it at every start, and **when it finds
@@ -887,6 +887,59 @@ refused for a device the program's own setup does not offer
 because a recording has no line for it. `opl2_test.cpp` pins the
 waveform, `adlib_test.cpp` the card, and `AudioTimeline` and
 `AudioState` in `platform_test.cpp` the ring and the state.
+
+## 4c. The Sound Blaster
+
+The digitised-sound half of a Sound Blaster 1.5 (`machine/sound_blaster.h`):
+base 220h, IRQ 7, DMA channel 1, DSP version 1.05. With it comes the one
+channel of the 8237 it needs (`machine/dma.h`), and the interrupt
+controller's line 7 (`machine/pic.h`). **It is on no machine unless the
+wiring fits it**, before the first step: `wired_machine::fit_sound_blaster()`
+on the desktop, `reference_devices::fit_sound_blaster()` behind the ABI.
+Without it those ports are open bus and nothing about a machine or its
+hash is different.
+
+| port | |
+| --- | --- |
+| 226h | bit 0 up and then down resets the DSP, which says AAh 100 microseconds later |
+| 22Ah | the next byte the DSP has said |
+| 22Ch | a command or a parameter; read, bit 7 is busy: during a reset, and for the first half of each sample of a block |
+| 22Eh | bit 7, a byte waits; reading it lowers the interrupt line |
+| 02h, 03h, 83h | channel 1's address, count and page |
+| 0Ah, 0Bh, 0Ch | its mask, its mode (49h and no other), the flip-flop |
+
+**The commands** are 14h (play a block over DMA), 40h (the time constant:
+a sample lasts 256 less it, in microseconds), D0h and D4h (pause and
+continue), D1h and D3h (output connected or not), E0h and E1h (identify,
+version) and F2h (raise the interrupt, by which a driver finds the line).
+**What is refused**, with a loud stop: every other command, the direct
+DAC, recording and the later cards' among them; a time constant above
+213, which is faster than the part's 23 kHz; and on the DMA side another
+mode, another channel, a page past the first megabyte, and ports 08h,
+09h, 0Dh, 0Eh and 0Fh.
+
+**A block of N bytes ends N samples after the command**, at the tick:
+byte k is read from memory at `floor(k * period)`, and the interrupt is
+one sample after the last. Samples are published at their ticks onto a
+fourth ring in `audio_timeline` (`publish_pcm`), and `render()` takes the
+mean of the level over each output sample, as it does the speaker's. Full
+travel is `pcm_amplitude`, 0.5, the same as the FM chip's nine channels
+together. The level is held between bytes and after a block. The audio
+state has the count and the digest of every sample, and only once there
+has been one.
+
+**The FM chip answers at 388h and 389h only** (§4b), where the card has it
+at 228h and 229h too. Those two, and the optional C/MS chips' 220h to
+223h, are open bus, with the usual one notice each.
+
+```
+amberfolio: sound blaster samples=9000 dropped=0
+```
+
+is the desktop's line, on the other two's terms; connecting and
+disconnecting the output count as one each. `sound_blaster_test.cpp` and
+`dma_test.cpp` are the tests, `pic_test.cpp` has the second interrupt
+line, and `AudioTimeline` and `AudioState` in `platform_test.cpp` the ring.
 
 ---
 

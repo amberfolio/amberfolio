@@ -280,6 +280,11 @@ void report_audio(bool verify, const machine::machine& box,
                                     box.audio().dropped_fm_writes())
                  .c_str(),
              stderr);
+  // And the Sound Blaster's.
+  std::fputs(sdl::blaster_traffic_line(box.audio().pcm_published(),
+                                       box.audio().dropped_pcm())
+                 .c_str(),
+             stderr);
 }
 
 }  // namespace amberfolio::sdl

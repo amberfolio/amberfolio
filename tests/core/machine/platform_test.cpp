@@ -478,6 +478,97 @@ TEST(AudioState, ARestartForgetsTheCardsWrites) {
   EXPECT_TRUE(audio.publish_fm(50, 0x40, 0x10));
 }
 
+// --- The Sound Blaster's samples --------------------------------------------
+
+TEST(AudioTimeline, ASampleIsTheMeanOfTheLevelOverItsInterval) {
+  audio_timeline audio;
+  ASSERT_TRUE(audio.publish_pcm(100, 0xC0));
+  ASSERT_TRUE(audio.publish_pcm(300, 0x40));
+  audio.advance(1000);
+  std::array<float, 20> out{};
+  ASSERT_EQ(audio.render(out, 48000), out.size());
+
+  // A sample is 24.858 ticks. The fifth covers ticks 99 to 124, one of
+  // them at rest and 24 at half of the way up; the thirteenth 298 to
+  // 323, two of them up and 23 as far down.
+  constexpr float half = pcm_amplitude / 2.0F;
+  for (std::size_t i = 0; i < 4; ++i) {
+    EXPECT_EQ(out[i], 0.0F) << i;
+  }
+  EXPECT_FLOAT_EQ(out[4], half * 24.0F / 25.0F);
+  for (std::size_t i = 5; i < 12; ++i) {
+    EXPECT_EQ(out[i], half) << i;
+  }
+  EXPECT_FLOAT_EQ(out[12], half * -21.0F / 25.0F);
+  for (std::size_t i = 13; i < out.size(); ++i) {
+    EXPECT_EQ(out[i], -half) << i;
+  }
+}
+
+TEST(AudioTimeline, TheLevelIsHeldThroughAnUnderrunAndASkip) {
+  audio_timeline audio;
+  ASSERT_TRUE(audio.publish_pcm(100, 0xC0));
+  audio.advance(200);
+  std::array<float, 64> out{};
+  EXPECT_LT(audio.render(out, 48000), out.size());
+  EXPECT_EQ(out.back(), pcm_amplitude / 2.0F);
+
+  ASSERT_TRUE(audio.publish_pcm(300, 0x40));
+  audio.advance(10 * audio_timeline::max_lag);
+  EXPECT_EQ(audio.render(out, 48000), out.size());
+  EXPECT_EQ(audio.resyncs(), 1u);
+  EXPECT_EQ(out.front(), -pcm_amplitude / 2.0F);
+}
+
+TEST(AudioState, TheSamplesAreTheSameWhetherOrNotTheyAreDrained) {
+  audio_timeline listened;
+  audio_timeline deaf;
+  constexpr std::size_t total = audio_timeline::pcm_capacity + 17;
+  for (std::size_t i = 0; i < total; ++i) {
+    const auto at = static_cast<ticks>(i * 100);
+    const auto level = static_cast<std::uint8_t>(i);
+    ASSERT_TRUE(listened.publish_pcm(at, level));
+    static_cast<void>(deaf.publish_pcm(at, level));
+    if (i % 64 == 63) {
+      listen(listened, at);
+    }
+  }
+  EXPECT_EQ(listened.dropped_pcm(), 0u);
+  EXPECT_EQ(deaf.dropped_pcm(), 17u);
+  EXPECT_EQ(listened.pcm_published(), total);
+  EXPECT_EQ(audio_state_of(listened), audio_state_of(deaf));
+
+  // The digest has no last sample: one past any ring's end still counts.
+  static_cast<void>(deaf.publish_pcm(total * 100, 1));
+  static_cast<void>(listened.publish_pcm(total * 100, 2));
+  EXPECT_NE(audio_state_of(listened), audio_state_of(deaf));
+}
+
+TEST(AudioState, ATimelineWithNoSamplesHasNoWordOfThem) {
+  /// Counts what is written.
+  class counter final : public state_sink {
+   public:
+    void begin(state_section /*which*/) override {}
+    void bytes(std::span<const std::uint8_t> data) override {
+      size += data.size();
+    }
+    std::size_t size{};
+  };
+  const auto size_of = [](const audio_timeline& audio) {
+    counter sink;
+    audio.save_state(sink);
+    return sink.size;
+  };
+  audio_timeline audio;
+  const state_hashes fresh = audio_state_of(audio);
+  EXPECT_EQ(size_of(audio), 7 * sizeof(std::uint64_t) + 1);
+  ASSERT_TRUE(audio.publish_pcm(100, 0x80));
+  EXPECT_FALSE(audio.publish_pcm(99, 0x80));
+  EXPECT_EQ(size_of(audio), 9 * sizeof(std::uint64_t) + 1);
+  audio.restart();
+  EXPECT_EQ(audio_state_of(audio), fresh);
+}
+
 // The same claim through the device and the machine's own serialization,
 // which is what a checkpoint hashes.
 TEST(AudioState, AMachineThatIsListenedToHashesAsOneThatIsNot) {

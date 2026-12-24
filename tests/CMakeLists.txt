@@ -37,6 +37,7 @@ add_executable(amberfolio-core-tests
   core/cpu/registers_test.cpp
   core/machine/adlib_test.cpp
   core/machine/clock_test.cpp
+  core/machine/dma_test.cpp
   core/machine/dos_test.cpp
   core/machine/document_test.cpp
   core/machine/edition_test.cpp
@@ -100,6 +101,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_modern_controls_test.cpp
   core/machine/seam_test.cpp
   core/machine/service_floor_test.cpp
+  core/machine/sound_blaster_test.cpp
   core/machine/session_test.cpp
   core/machine/speaker_test.cpp
   core/machine/state_test.cpp

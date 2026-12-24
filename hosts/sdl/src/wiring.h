@@ -13,12 +13,14 @@
 #include "amberfolio/host/slot_store.h"
 #include "amberfolio/machine/adlib.h"
 #include "amberfolio/machine/diagnostics.h"
+#include "amberfolio/machine/dma.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/pit.h"
 #include "amberfolio/machine/renderer.h"
 #include "amberfolio/machine/report.h"
+#include "amberfolio/machine/sound_blaster.h"
 #include "amberfolio/machine/speaker.h"
 #include "amberfolio/machine/tandy_sound.h"
 
@@ -30,6 +32,13 @@ namespace amberfolio::sdl {
 struct wired_machine {
   explicit wired_machine(machine::diagnostics* log);
 
+  /// Fit the Sound Blaster and the DMA controller it needs
+  /// (machine/sound_blaster.h). Not done by the constructor: they are for
+  /// the one program that looks for them, and a machine with them in it is
+  /// another machine to a recording. Before the first step; a second call
+  /// does nothing.
+  void fit_sound_blaster();
+
   std::unique_ptr<machine::machine> box;
   machine::pic::controller irq;
   machine::pit timer;
@@ -38,6 +47,9 @@ struct wired_machine {
   machine::renderer render;
   machine::tandy_sound chip;
   machine::adlib_card card;
+  machine::dma_controller dma;
+  machine::sound_blaster blaster;
+  bool blaster_fitted{false};
 };
 
 /// Reports what the core would not fake, to stderr. A host has to have

@@ -95,10 +95,10 @@ struct run_result {
 
 class machine final : public cpu::bus {
  public:
-  /// How many devices can be attached. M2 has four in the plan — PIT,
-  /// PIC, EGA, speaker — and eight leaves room for the milestone to
-  /// surprise us without making `reset()` a data structure.
-  static constexpr std::size_t max_devices = 8;
+  /// How many devices can be attached. Six are on every machine a host
+  /// wires (PIC, PIT, speaker, EGA, Tandy chip, AdLib card) and two more
+  /// where a Sound Blaster is fitted.
+  static constexpr std::size_t max_devices = 10;
 
   /// `log` may be null, and everything the machine does is the same
   /// either way: the first-touch bookkeeping behind the notices runs

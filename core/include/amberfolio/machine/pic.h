@@ -25,46 +25,41 @@
 // `pic::master_command_port` and `pic::end_of_interrupt` are untouched.
 //
 //
-// One controller, no slave, no priority scheme
-// ----------------------------------------------
+// One controller, no slave, fixed priority
+// ----------------------------------------
 //
-// A real PC wires two 8259As, master and slave, and the slave does not
-// exist in this machine — nothing in PLAN.md's device list needs IRQ8
-// upward, and the scope this issue was given is explicit: "no priority
-// rotation, no special mask, no slave." IRQ1 (the keyboard) stays
-// unwired for the same reason M2-D8's own issue gives: keyboard input
-// goes through the BIOS buffer, and a program that hooks INT 09h
-// directly is an M3 discovery, not an M2 one.
+// A real AT wires two 8259As; the slave does not exist in this machine.
+// Of this one's eight lines, IRQ0 is PIT channel 0's output edge (pit.h)
+// and is on every machine. IRQ7 is the Sound Blaster's (sound_blaster.h)
+// and is raised only where one is fitted. IRQ1, the keyboard, is unwired:
+// keyboard input goes through the BIOS buffer (keyboard.h).
 //
-// So there is exactly one interrupt request line this controller ever
-// sees raised — IRQ0, PIT channel 0's output edge (pit.h) — and exactly
-// one behaviour worth building for the request/service/acknowledge
-// cycle: request, deliver if nothing is in the way, hold if something
-// is, and release on a plain EOI. IRR and ISR are each one bit because
-// there is only ever one line to have an opinion about.
+// Priority is the chip's default and only that: line 0 first, line 7
+// last. A request goes out when no line of its own priority or higher is
+// in service, and a plain EOI ends the highest one that is. No rotation,
+// no special mask, no specific EOI.
 //
 //
-// Simplification: "in service" starts at hand-off, not at INTA
-// ---------------------------------------------------------------
+// "In service" starts at hand-off, not at INTA
+// --------------------------------------------
 //
-// A real 8259A only sets its in-service bit at the CPU's interrupt
-// acknowledge cycle — if IF stays clear for a long time after the
-// request is raised, the request sits in IRR, not ISR, however many
-// more edges arrive in the meantime. `cpu::processor` does not expose
-// that moment: `raise_intr()` asserts a level and the processor's own
-// acknowledgement (auto-clearing it on delivery) is internal
-// bookkeeping this controller cannot observe (processor.h).
+// A real 8259A sets its in-service bit at the processor's acknowledge
+// cycle. `cpu::processor` does not announce that moment, so the bit is
+// set when `raise_intr()` is called. Whether the vector has been taken
+// since can still be asked (`intr_pending()`), and three things ask:
 //
-// So `try_deliver()` sets `isr0_` the moment it calls `raise_intr()`,
-// not the moment the CPU actually takes the vector. The two diverge only
-// while IF is clear and a request is outstanding, and in that window
-// every observable fact still comes out the same: a second edge before
-// delivery just leaves the level asserted (`raise_intr` on an already
-// asserted line changes nothing), so it is coalesced exactly as it
-// would be coalesced by real IRR/ISR bookkeeping — this controller never
-// queues more than one pending request, and neither does the real chip.
-// The two models can only disagree about *when* ISR became true, and
-// nothing in this machine can ask that question.
+//   * a more urgent request takes the place of one handed over and not
+//     yet taken, which goes back to waiting;
+//   * an EOI is not for a line that was handed over and not yet taken: a
+//     handler that ends its own line with interrupts off, while the timer
+//     has asked, ends its own;
+//   * masking a line, or its device lowering it, withdraws a request
+//     nobody has taken.
+//
+// IRQ0 alone keeps the simpler rule it always had, where masking does not
+// withdraw it and an EOI with nothing else in service ends it: a machine
+// with only the timer behaves, and hashes, exactly as before there was a
+// second line.
 //
 //
 // The stock BIOS-shaped init sequence, and nothing else
@@ -115,12 +110,11 @@
 // What is deliberately not here
 // ------------------------------
 //
-// IRQ1 and the slave controller: see above. Priority rotation and the
-// special mask mode: PLAN.md §3's line for this issue rules them out by
-// name, and with one IRQ line there is no priority question to rotate
-// in the first place. A read of IRR/ISR through OCW3: nothing in the
-// plan needs it, and PLAN.md §3's discipline is exactly for the case
-// where "just return something plausible" is on the table and wrong.
+// IRQ1 and the slave controller: see above. Priority rotation, the
+// special mask mode, and a read of IRR/ISR through OCW3: nothing in the
+// plan needs them. Nor the spurious IRQ7 a real chip answers with when a
+// line drops between the request and the acknowledge: here the request is
+// simply withdrawn.
 
 #pragma once
 
@@ -161,15 +155,14 @@ inline constexpr std::uint8_t expected_vector_base = 0x08;
 inline constexpr std::uint8_t icw4_8086_mode = 0x01;
 
 /// The 8259A at 20h-21h, minimal on purpose (this file's top comment).
-/// One IRQ line — channel 0's output edge, raised through `raise_irq0()`
-/// — an init state machine that accepts the stock BIOS-shaped ICW
-/// sequence and nothing else, and a mask register that is otherwise
-/// exactly what OCW1 makes it.
+/// Eight request lines at fixed priority, an init state machine that
+/// accepts the stock BIOS-shaped ICW sequence and nothing else, and a mask
+/// register that is exactly what OCW1 makes it.
 class controller final : public device {
  public:
   /// `box` must outlive this. Not the fault channel — that is
   /// `report_fault()`, device.h's own door (#65) — but the processor's
-  /// `raise_intr()`, for delivering IRQ0.
+  /// `raise_intr()`, for delivering a request.
   explicit controller(machine& box) noexcept;
 
   static constexpr port_range port_window{.first = master_command_port,
@@ -192,12 +185,21 @@ class controller final : public device {
   /// — for `try_deliver()` to find it later. Never queues more than one
   /// outstanding request, which is what the real chip's one IRR bit
   /// does too.
-  void raise_irq0() noexcept;
+  void raise_irq0() noexcept { raise(0); }
+
+  /// A rising edge on request line `line`, 0 to 7: the same bargain as
+  /// `raise_irq0()`, at that line's priority.
+  void raise(unsigned line) noexcept;
+
+  /// Line `line` went low again before anybody took the request, because
+  /// the program acknowledged the device some other way: a request still
+  /// waiting is forgotten. One already taken is not affected.
+  void lower(unsigned line) noexcept;
 
  private:
   enum class init_state : std::uint8_t {
-    /// No ICW1 has ever arrived. IRQ0 can be raised (pit.h does not know
-    /// or care whether the controller is ready) but nothing is ever
+    /// No ICW1 has ever arrived. A line can be raised (pit.h does not
+    /// know or care whether the controller is ready) but nothing is ever
     /// delivered from here.
     uninitialized,
     expect_icw2,
@@ -206,7 +208,7 @@ class controller final : public device {
     expect_icw3,
     expect_icw4,
     /// The steady state: 20h takes OCW2 (EOI), 21h takes OCW1 (the
-    /// mask), and IRQ0 can be delivered.
+    /// mask), and requests can be delivered.
     ready,
   };
 
@@ -219,10 +221,20 @@ class controller final : public device {
   /// ICW4, or — once `ready` — a plain OCW1 mask write.
   void write_data(std::uint8_t value) noexcept;
 
-  /// IRR/ISR/IMR resolved into "does IRQ0 go out right now": only once,
-  /// on whichever of raise_irq0()/EOI/unmask/ICW4-completion could have
+  /// IRR/ISR/IMR resolved into "does a request go out right now": only
+  /// once, on whichever of raise()/EOI/unmask/ICW4-completion could have
   /// changed the answer, never polled.
   void try_deliver() noexcept;
+
+  /// The line handed to the processor and not yet taken, as its bit, or 0.
+  [[nodiscard]] std::uint8_t handed_over() const noexcept;
+
+  /// Take back what was handed over: the processor never sees it. The
+  /// caller says what becomes of the request.
+  void withdraw(std::uint8_t bit) noexcept;
+
+  /// A non-specific EOI.
+  void end_interrupt() noexcept;
 
   machine* box_;
   init_state state_{init_state::uninitialized};
@@ -233,14 +245,12 @@ class controller final : public device {
 
   std::uint8_t vector_base_{0};
 
-  /// OCW1: the mask register. Only bit 0 (IRQ0) is ever meaningful here,
-  /// but the whole byte is stored and read back, because a program that
-  /// reads its own mask back is entitled to every bit it wrote.
+  /// OCW1: the mask register, a bit a line.
   std::uint8_t imr_{0};
 
-  /// IRR and ISR, one bit each — there is only ever one IRQ line here.
-  bool irr0_{false};
-  bool isr0_{false};
+  /// IRR and ISR, a bit a line.
+  std::uint8_t irr_{0};
+  std::uint8_t isr_{0};
 };
 
 }  // namespace pic

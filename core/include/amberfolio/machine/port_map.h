@@ -29,7 +29,7 @@ class port_map {
   /// PIT's four, the PIC's two, the speaker gate, and the EGA's register
   /// pairs — and sixteen leaves the whole milestone room without making
   /// the scan worth thinking about.
-  static constexpr std::size_t max_ranges = 16;
+  static constexpr std::size_t max_ranges = 24;
 
   /// Route `range` to `dev`. False, and nothing registered, if it
   /// overlaps a range already claimed or there is no room left. Two

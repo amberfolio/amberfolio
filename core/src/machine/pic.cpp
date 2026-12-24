@@ -2,6 +2,7 @@
 
 #include "amberfolio/machine/pic.h"
 
+#include <bit>
 #include <cstdint>
 
 #include "amberfolio/cpu/processor.h"
@@ -21,8 +22,16 @@ constexpr std::uint8_t icw1_level_triggered = 0x08;
 constexpr std::uint8_t icw1_single = 0x02;
 constexpr std::uint8_t icw1_icw4_follows = 0x01;
 
-/// The one IMR bit this controller ever consults.
-constexpr std::uint8_t irq0_mask_bit = 0x01;
+constexpr std::uint8_t irq0_bit = 0x01;
+
+/// The highest-priority line of a register, as its bit: line 0 first.
+constexpr std::uint8_t most_urgent(std::uint8_t lines) noexcept {
+  return static_cast<std::uint8_t>(lines & (~unsigned{lines} + 1U));
+}
+
+constexpr std::uint8_t without(std::uint8_t lines, std::uint8_t bit) noexcept {
+  return static_cast<std::uint8_t>(lines & ~unsigned{bit});
+}
 
 }  // namespace
 
@@ -33,8 +42,8 @@ void controller::reset() {
   expects_icw3_ = false;
   vector_base_ = 0;
   imr_ = 0;
-  irr0_ = false;
-  isr0_ = false;
+  irr_ = 0;
+  isr_ = 0;
 }
 
 void controller::save_state(state_sink& out) const {
@@ -42,8 +51,14 @@ void controller::save_state(state_sink& out) const {
   out.flag(expects_icw3_);
   out.u8(vector_base_);
   out.u8(imr_);
-  out.flag(irr0_);
-  out.flag(isr0_);
+  out.flag((irr_ & irq0_bit) != 0);
+  out.flag((isr_ & irq0_bit) != 0);
+  // The other lines only while one is asking or being served, so that a
+  // machine with nothing on them hashes as it did with one line.
+  if (((irr_ | isr_) & ~irq0_bit) != 0) {
+    out.u8(irr_);
+    out.u8(isr_);
+  }
 }
 
 std::uint8_t controller::read_port(std::uint16_t port) {
@@ -87,7 +102,7 @@ void controller::write_port(std::uint16_t port, std::uint8_t value) {
     return;
   }
 
-  isr0_ = false;
+  end_interrupt();
   try_deliver();
 }
 
@@ -105,8 +120,8 @@ void controller::begin_init(std::uint8_t icw1) noexcept {
   }
 
   expects_icw3_ = !single;
-  irr0_ = false;
-  isr0_ = false;
+  irr_ = 0;
+  isr_ = 0;
   imr_ = 0;
   state_ = init_state::expect_icw2;
 }
@@ -149,27 +164,76 @@ void controller::write_data(std::uint8_t value) noexcept {
       return;
     case init_state::ready:
       imr_ = value;
+      if (const std::uint8_t handed = handed_over();
+          (handed & imr_ & ~irq0_bit) != 0) {
+        withdraw(handed);
+        irr_ |= handed;
+      }
       try_deliver();
       return;
   }
 }
 
-void controller::raise_irq0() noexcept {
-  irr0_ = true;
+void controller::raise(unsigned line) noexcept {
+  irr_ |= static_cast<std::uint8_t>(1U << (line & 7U));
   try_deliver();
 }
 
+void controller::lower(unsigned line) noexcept {
+  const auto bit = static_cast<std::uint8_t>(1U << (line & 7U));
+  irr_ = without(irr_, bit);
+  if (handed_over() == bit) {
+    withdraw(bit);
+    try_deliver();
+  }
+}
+
+std::uint8_t controller::handed_over() const noexcept {
+  const cpu::processor& cpu = box_->processor();
+  if (!cpu.intr_pending()) {
+    return 0;
+  }
+  const unsigned line = unsigned{cpu.intr_vector()} - vector_base_;
+  return line < 8U ? static_cast<std::uint8_t>((1U << line) & isr_)
+                   : std::uint8_t{0};
+}
+
+void controller::withdraw(std::uint8_t bit) noexcept {
+  box_->processor().clear_intr();
+  isr_ = without(isr_, bit);
+}
+
+void controller::end_interrupt() noexcept {
+  const std::uint8_t handed = handed_over();
+  std::uint8_t serving = without(isr_, handed);
+  if (serving == 0 && handed == irq0_bit) {
+    serving = irq0_bit;
+  }
+  isr_ = without(isr_, most_urgent(serving));
+}
+
 void controller::try_deliver() noexcept {
-  if (state_ != init_state::ready || isr0_ || !irr0_) {
+  if (state_ != init_state::ready) {
     return;
   }
-  if ((imr_ & irq0_mask_bit) != 0) {
+  const std::uint8_t request = most_urgent(without(irr_, imr_));
+  if (request == 0) {
     return;
   }
 
-  irr0_ = false;
-  isr0_ = true;
-  box_->processor().raise_intr(vector_base_);
+  // A less urgent request nobody has taken yet gives way and waits.
+  if (const std::uint8_t handed = handed_over(); handed > request) {
+    withdraw(handed);
+    irr_ |= handed;
+  }
+  if (isr_ != 0 && most_urgent(isr_) <= request) {
+    return;
+  }
+
+  irr_ = without(irr_, request);
+  isr_ |= request;
+  box_->processor().raise_intr(static_cast<std::uint8_t>(
+      vector_base_ + static_cast<unsigned>(std::countr_zero(request))));
 }
 
 }  // namespace amberfolio::machine::pic
