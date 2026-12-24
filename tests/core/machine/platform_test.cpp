@@ -480,29 +480,47 @@ TEST(AudioState, ARestartForgetsTheCardsWrites) {
 
 // --- The Sound Blaster's samples --------------------------------------------
 
-TEST(AudioTimeline, ASampleIsTheMeanOfTheLevelOverItsInterval) {
+TEST(AudioTimeline, ALevelIsReachedThroughTheCardsLowPass) {
   audio_timeline audio;
   ASSERT_TRUE(audio.publish_pcm(100, 0xC0));
-  ASSERT_TRUE(audio.publish_pcm(300, 0x40));
-  audio.advance(1000);
-  std::array<float, 20> out{};
+  audio.advance(10000);
+  std::array<float, 200> out{};
   ASSERT_EQ(audio.render(out, 48000), out.size());
 
-  // A sample is 24.858 ticks. The fifth covers ticks 99 to 124, one of
-  // them at rest and 24 at half of the way up; the thirteenth 298 to
-  // 323, two of them up and 23 as far down.
-  constexpr float half = pcm_amplitude / 2.0F;
+  // A sample is 24.858 ticks, so the fifth is the first with any of it.
   for (std::size_t i = 0; i < 4; ++i) {
     EXPECT_EQ(out[i], 0.0F) << i;
   }
-  EXPECT_FLOAT_EQ(out[4], half * 24.0F / 25.0F);
-  for (std::size_t i = 5; i < 12; ++i) {
-    EXPECT_EQ(out[i], half) << i;
+  constexpr float half = pcm_amplitude / 2.0F;
+  EXPECT_GT(out[4], 0.0F);
+  EXPECT_LT(out[4], half / 2.0F) << "not all at once";
+  for (std::size_t i = 5; i < out.size(); ++i) {
+    EXPECT_GE(out[i], out[i - 1]) << i;
   }
-  EXPECT_FLOAT_EQ(out[12], half * -21.0F / 25.0F);
-  for (std::size_t i = 13; i < out.size(); ++i) {
-    EXPECT_EQ(out[i], -half) << i;
+  EXPECT_NEAR(out[40], half, half / 1000.0F);
+}
+
+/// How far a level swinging between the ends every `half_period` ticks is
+/// heard to travel.
+[[nodiscard]] float swing(ticks half_period) {
+  audio_timeline audio;
+  bool up = false;
+  for (ticks at = 0; at < 60000; at += half_period) {
+    up = !up;
+    static_cast<void>(audio.publish_pcm(at, up ? 0xFF : 0x01));
   }
+  audio.advance(60000);
+  std::vector<float> out(2000);
+  static_cast<void>(audio.render(out, 48000));
+  const auto [low, high] = std::ranges::minmax(std::span(out).subspan(200));
+  return high - low;
+}
+
+TEST(AudioTimeline, TheLowPassKeepsAnEffectAndDropsTheEdgesOfItsSamples) {
+  constexpr float whole = 2.0F * pcm_amplitude * 127.0F / 128.0F;
+  // 200 Hz goes through; 12 kHz, where the steps of an effect are, does not.
+  EXPECT_NEAR(swing(pit_input_hz / 400), whole, whole / 50.0F);
+  EXPECT_LT(swing(pit_input_hz / 24000), whole / 4.0F);
 }
 
 TEST(AudioTimeline, TheLevelIsHeldThroughAnUnderrunAndASkip) {
@@ -511,13 +529,14 @@ TEST(AudioTimeline, TheLevelIsHeldThroughAnUnderrunAndASkip) {
   audio.advance(200);
   std::array<float, 64> out{};
   EXPECT_LT(audio.render(out, 48000), out.size());
-  EXPECT_EQ(out.back(), pcm_amplitude / 2.0F);
+  EXPECT_GT(out.back(), 0.0F) << "on its way up";
+  EXPECT_EQ(out.back(), out[out.size() - 2]);
 
   ASSERT_TRUE(audio.publish_pcm(300, 0x40));
   audio.advance(10 * audio_timeline::max_lag);
   EXPECT_EQ(audio.render(out, 48000), out.size());
   EXPECT_EQ(audio.resyncs(), 1u);
-  EXPECT_EQ(out.front(), -pcm_amplitude / 2.0F);
+  EXPECT_FLOAT_EQ(out.front(), -pcm_amplitude / 2.0F);
 }
 
 TEST(AudioState, TheSamplesAreTheSameWhetherOrNotTheyAreDrained) {

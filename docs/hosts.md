@@ -922,9 +922,10 @@ mode, another channel, a page past the first megabyte, and ports 08h,
 byte k is read from memory at `floor(k * period)`, and the interrupt is
 one sample after the last. Samples are published at their ticks onto a
 fourth ring in `audio_timeline` (`publish_pcm`), and `render()` takes the
-mean of the level over each output sample, as it does the speaker's. Full
-travel is `pcm_amplitude`, 0.5, the same as the FM chip's nine channels
-together. The level is held between bytes and after a block. The audio
+mean of the level over each output sample, as it does the speaker's, and
+puts it through a two-pole low-pass at `pcm_corner_hz`, where the card has
+its own. Full travel is `pcm_amplitude`, 0.35: a tune uses a few of the FM
+chip's nine channels and an effect the whole of its travel. The level is held between bytes and after a block. The audio
 state has the count and the digest of every sample, and only once there
 has been one.
 
