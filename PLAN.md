@@ -1,10 +1,10 @@
 # Amber Folio — Project Plan
 
-*Current milestone: M11, Pools of Darkness. Last revised 2026-12-23.*
+*M0 to M11 are done; no milestone is open. Last revised 2026-12-24.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
-1.1, Curse of the Azure Bonds as 1.2, and Secret of the Silver Blades as
-1.3 and 1.4; M11 brings Pools of Darkness to the same bar (§1, §7).
+1.1, Curse of the Azure Bonds as 1.2, Secret of the Silver Blades as
+1.3 and 1.4, and Pools of Darkness as 1.5 (§1, §7).
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -28,9 +28,8 @@ falling back to C++20 where a platform toolchain lags), built with CMake.
 **Pool of Radiance** is v1: 1.0 shipped when the gate below was green
 for it, and 1.1 added the controller layer (M8). **Curse of the Azure
 Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
-M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness** is
-M11, and the goal now: the fourth game and the last of the series,
-played to the same bar.
+M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness**,
+the fourth game and the last of the series, was M11 and shipped as 1.5.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -41,8 +40,7 @@ Tandy sound; the host surfaces (onboarding, the config file, the toggle
 panel, the document control, the key card, the on-screen keyboard,
 screen text, the scene, per-slot sidecars); and every enhancement its
 milestone ports (§7), off by default, each with its session pair.
-Milestones are ordered by dependency, not calendar; M11 ships as
-**1.5** when the gate is green for all four games.
+Milestones are ordered by dependency, not calendar.
 
 ## 2. What the player supplies
 
@@ -448,12 +446,13 @@ game. *Exit: 1.3.* 1.4 added the mouse.
   adapter's memory, and its hand is in a recording. There is no joystick
   (§9): a controller reaches the game as keys.
 
-### M11 — Pools of Darkness (current)
+### Done: Pools of Darkness (M11)
 
-Bring the fourth and last game of the series to the bar the first three
-meet (§1): the store copy boots, plays and saves as sold; a playthrough
-sweep passes on all targets; every enhancement that fits the game is
-ported; and the shells carry it. It exits as **1.5**.
+The fourth and last game of the series at the bar the first three meet
+(§1): the Steam copy boots, plays and saves as sold; a session library
+and its legs, from the opening to the end of the story
+(`docs/playable-pools.md`); every enhancement that fits the game; the
+shells per game. *Exit: 1.5.* The GOG copy has not been seen.
 
 **What this game is, measured on the Steam copy (version 1.10).**
 
@@ -494,13 +493,6 @@ ported; and the shells carry it. It exits as **1.5**.
 | `explored` | Not needed: the overland's whole map is on the screen. |
 | Encamp (F)ix, roster fix, timer fix | Not needed: the camp has its own Fix, there is no roster file, and the sound driver hooks no timer. |
 | `fanfare` | Not needed: the titles have a tune. |
-
-**Phases**, as M10's: *ready* (the edition row, the configuration file,
-the save layer, the snapshots), *first light* (the devices and services
-the boot reaches), *playable* (the profile, the cheats, the legs in
-`docs/playable-pools.md`, the sessions), *enhanced* (the table above, each
-seam with its pair, its leg and a person's look), *onboarded* (both shells,
-the key card, the document control) and *release*.
 
 **Carried from the first three games.**
 

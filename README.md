@@ -10,17 +10,16 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.4.** `v1.4.1` is the current release: the machine has a
-mouse when it is asked for, which Secret of the Silver Blades reads. 1.3
-was the first that plays that game as well: its Steam and GOG copies boot, play
-and save, with the controls, the lettering, the message pause, the
-automap, the journal (both editions) and the AdLib card its title tune
-plays on. Curse of the Azure Bonds came with 1.2, with the same and the
-code wheel and a fanfare of its own.
-On `main`, and in 1.5 when it ships, is Pools of Darkness: its Steam copy
+**Status: 1.5.** `v1.5.0` is the current release, the first that plays
+Pools of Darkness as well, the last of the four games: its Steam copy
 boots, plays and saves in 256 colours with its Sound Blaster, with the
-controls, the lettering, the message pause, quick steps, the automap and
-the journal.
+code wheel, the controls, the lettering, the message pause, quick steps,
+the automap and the journal. Secret of the Silver Blades came with 1.3,
+its Steam and GOG copies with the controls, the lettering, the message
+pause, the automap, the journal (both editions) and the AdLib card its
+title tune plays on, and its mouse with 1.4. Curse of the Azure Bonds
+came with 1.2, with the same enhancements and the code wheel and a
+fanfare of its own.
 Pool of Radiance plays end to end on all four targets from a player-supplied copy,
 and the six v1 enhancements work and toggle independently on desktop and
 in the browser: *Answer the code wheel once*, the Encamp Fix, the
