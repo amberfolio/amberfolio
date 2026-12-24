@@ -293,7 +293,6 @@
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/document.h"
-#include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
@@ -306,6 +305,7 @@
 #include "automap_overland.h"
 #include "seam_builtin.h"
 #include "seam_key_read.h"
+#include "seam_pixels.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -440,12 +440,25 @@ struct automap_facts {
   /// (`at_key_read()`).
   bool polls_before_its_read{};
 
+  /// Whether the panel takes no key while the journal's reader is up over
+  /// it. Up and Down are the reader's rows, and on a bar that hands them
+  /// to the roster the panel would take them first.
+  bool reader_has_the_keys{};
+
   /// The floor's colour while the program's ground byte is zero: brown,
   /// Pool of Radiance's own default terrain, where the byte is only zero
   /// before the program sets it. Secret of the Silver Blades draws its
   /// ground from tiles and never sets the byte, and its floor is Curse's
   /// dark grey, the colour of its streets' cobbles.
   std::uint8_t floor_when_unset{6};
+
+  /// How the program's screen keeps a pixel, and its wall tiles with it.
+  seam_pixels::screen_format screen{seam_pixels::screen_format::planes};
+
+  /// On a program whose tiles are a byte a pixel (Pools of Darkness): its
+  /// table of the 256 colours, three bytes each, where the tiles' own
+  /// colours are six bits a component (`histogram_tile_of_bytes()`).
+  std::uint16_t data_colours{};
 };
 
 /// The four moves: scan codes the bar hands the adventuring loop as
@@ -586,14 +599,15 @@ constexpr std::array<std::uint8_t, 2> secret_bar_kept_scans{0x4B, 0x4D};
 constexpr std::array<std::uint8_t, 8> secret_roster_chars{'1', '2', '3', '5',
                                                           '7', '8', '9', '\\'};
 
-/// Whose bar is going up, on Secret of the Silver Blades: the adventure
-/// loop copies its bars onto the stack as every other caller does, so the
+/// Whose bar is going up, on a program with a move mode of its own (Secret
+/// of the Silver Blades, Pools of Darkness): the adventure loop copies its bars onto the stack as every other caller does, so the
 /// call is all that says so, by the far return on top of the stack and the
 /// segment the overlay manager's word says the adventure overlay is at
 /// now. Two calls are the party's: the bar's, and its move mode's.
-void note_secret_bar(machine& box, const seam_context& ctx, std::uint16_t ds) {
+template <const program_profile& P>
+void note_moded_bar(machine& box, const seam_context& ctx, std::uint16_t ds) {
   (void)ds;
-  const program_profile& p = secret_of_the_silver_blades;
+  const program_profile& p = P;
   cpu::processor& cpu = box.processor();
   const cpu::registers& regs = cpu.regs();
   const std::uint16_t ss = regs[cpu::sreg::ss];
@@ -629,7 +643,7 @@ constexpr automap_facts secret_automap{
     .data_ground_colour = 0x89D5,
     .roster_call_paragraph = secret_of_the_silver_blades.screen_paragraph,
     .roster_call_offset = secret_of_the_silver_blades.roster_draw_offset,
-    .note_bar = &note_secret_bar,
+    .note_bar = &note_moded_bar<secret_of_the_silver_blades>,
     .records_overland = false,
     .doors_over_party = true,
     .bar_kept_scans = secret_bar_kept_scans,
@@ -640,9 +654,62 @@ constexpr automap_facts secret_automap{
     .polls_before_its_read = true,
     .floor_when_unset = 8};
 
-constexpr auto automap_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades});
+// --- Pools of Darkness ------------------------------------------------------
+
+/// Secret's two roster returns, in the profile's `summary_overlay`: the
+/// drawer's, and its one-row redraw's, which clears the row after the
+/// party through the region clear.
+constexpr std::uint16_t pools_roster_drawn_return = 0x0984;
+constexpr std::uint16_t pools_roster_row_return = 0x0B1C;
+
+/// The second region clear: the same frame, and a fill of the same rect.
+constexpr std::uint16_t pools_text_clear_entry = 0x56F7;
+
+/// The menu-bar routine's own entry, in the profile's `menu_overlay`, with
+/// the thunk's frame. The point is here and not at the thunk because the
+/// overlay's yes-or-no question and its lists call the routine near, and
+/// a script's question put up that way is somebody else's bar.
+constexpr std::uint16_t pools_bar_entry = 0x1009;
+
+/// The byte that says the program's own move mode is on.
+constexpr std::uint16_t pools_data_move_mode = 0xC591;
+
+/// Pools of Darkness. The renderer's tables are Secret's at their own
+/// offsets, but the screen and the wall tiles are a byte a pixel, and every
+/// wall tile is in the first bank. The keys, the bars and the move mode are
+/// Secret's; the overhead view is refused in many areas (the area record's
+/// `+0x19`), where the panel still draws what the party has walked. No
+/// ground byte is set: the view's ground is a picture.
+constexpr automap_facts pools_automap{
+    .profile = pools_of_darkness,
+    .places = &map_format::pools_of_darkness_places,
+    .data_shape_tiles = 0xA9E6,
+    .data_shape_first_slot = 0x0D64,
+    .data_shape_columns = 0x0D6E,
+    .data_shape_rows = 0x0D78,
+    .data_tile_banks = 0x9DA8,
+    .data_bank_first_tile = 0x3EA0,
+    .data_frame_colour = 0xA9EE,
+    .data_ground_colour = 0xA9F1,
+    .roster_call_paragraph = pools_of_darkness.screen_paragraph,
+    .roster_call_offset = pools_of_darkness.roster_draw_offset,
+    .note_bar = &note_moded_bar<pools_of_darkness>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = pools_data_move_mode,
+    .move_bar_return = pools_of_darkness.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .reader_has_the_keys = true,
+    .floor_when_unset = 8,
+    .screen = seam_pixels::screen_format::byte_a_pixel,
+    .data_colours = 0xD21E};
+
+constexpr auto automap_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+               &secret_of_the_silver_blades, &pools_of_darkness});
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -684,6 +751,19 @@ constexpr std::uint16_t tile_header_width = 0x02;
 constexpr std::uint16_t tile_header_frame_bytes = 0x11;
 constexpr std::uint16_t tile_first_frame = 0x17;
 constexpr unsigned tile_planes = 4;
+
+/// A tile set of a byte a pixel (Pools of Darkness): how many bytes one
+/// tile takes, a word in its header, and where its first tile starts. A
+/// tile code is the tile's number in the first bank.
+constexpr std::uint16_t byte_tile_bytes = 0x12;
+constexpr std::uint16_t byte_tile_first = 0x1B;
+constexpr std::uint16_t tile_pixels = 64;
+
+/// The colour such a tile is seen through at, and where the wall sets' own
+/// colours are in the 256.
+constexpr std::uint8_t byte_tile_clear = 13;
+constexpr unsigned wall_colours_first = 32;
+constexpr unsigned wall_colours = 112;
 
 /// The last tile code each bank answers for. The renderer's own range
 /// map; a code past the last of these belongs to a bank that holds
@@ -922,6 +1002,71 @@ void histogram_tile(const automap_facts& f, cpu::processor& cpu,
   }
 }
 
+/// Which of the sixteen colours a colour of six bits a component is
+/// nearest to.
+[[nodiscard]] std::uint8_t nearest_of_sixteen(
+    const std::array<std::uint8_t, 3>& colour) noexcept {
+  std::uint8_t best = 0;
+  int best_away = 0;
+  for (std::uint8_t index = 0; index < 16; ++index) {
+    // The sixteen as an adapter shows them: bits 2, 1 and 0 are red, green
+    // and blue at two thirds, bit 3 a third on all three, and 6 is brown.
+    const int bright = (index & 8U) != 0 ? 21 : 0;
+    const std::array<int, 3> shown{
+        ((index & 4U) != 0 ? 42 : 0) + bright,
+        index == colour_brown ? 21 : ((index & 2U) != 0 ? 42 : 0) + bright,
+        ((index & 1U) != 0 ? 42 : 0) + bright};
+    int away = 0;
+    for (std::size_t part = 0; part < shown.size(); ++part) {
+      const int apart = shown[part] - static_cast<int>(colour[part]);
+      away += apart * apart;
+    }
+    if (index == 0 || away < best_away) {
+      best = index;
+      best_away = away;
+    }
+  }
+  return best;
+}
+
+/// Add every pixel of one tile of a byte a pixel to a histogram of the
+/// sixteen colours, a wall set's own colours at the nearest of them. The
+/// colour a tile is seen through at is no colour of the wall's.
+void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
+                             std::uint16_t ds, std::uint8_t code,
+                             std::array<std::uint32_t, 16>& counts) {
+  const far_pointer tiles = far_at(cpu, ds, f.data_tile_banks);
+  if (!followable(tiles, byte_tile_first)) {
+    return;
+  }
+  const std::uint16_t bytes =
+      cpu.read_word(tiles.segment, at(tiles.offset, byte_tile_bytes));
+  if (bytes != tile_pixels ||
+      !followable(tiles, byte_tile_first + ((code + 1U) * tile_pixels))) {
+    return;
+  }
+  const auto first = static_cast<std::uint16_t>(tiles.offset + byte_tile_first +
+                                                (code * tile_pixels));
+  for (std::uint16_t pixel = 0; pixel < tile_pixels; ++pixel) {
+    const std::uint8_t index = cpu.read_byte(tiles.segment, at(first, pixel));
+    if (index == byte_tile_clear) {
+      continue;
+    }
+    if (index < counts.size()) {
+      ++counts[index];
+    } else if (index >= wall_colours_first &&
+               index < wall_colours_first + wall_colours) {
+      std::array<std::uint8_t, 3> colour{};
+      for (std::size_t part = 0; part < colour.size(); ++part) {
+        colour[part] = cpu.read_byte(
+            ds, at(f.data_colours,
+                   static_cast<std::uint16_t>((index * 3U) + part)));
+      }
+      ++counts[nearest_of_sixteen(colour)];
+    }
+  }
+}
+
 /// The colour of a wall face of kind `nibble`, or -1 when the program is
 /// not holding what this would need to work it out.
 [[nodiscard]] int texture_colour(const automap_facts& f, cpu::processor& cpu,
@@ -966,7 +1111,12 @@ void histogram_tile(const automap_facts& f, cpu::processor& cpu,
       continue;
     }
     const std::uint8_t code = cpu.read_byte(table.segment, at(row, slot));
-    if (code != 0) {
+    if (code == 0) {
+      continue;
+    }
+    if (f.screen == seam_pixels::screen_format::byte_a_pixel) {
+      histogram_tile_of_bytes(f, cpu, ds, code, counts);
+    } else {
       histogram_tile(f, cpu, ds, code, counts);
     }
   }
@@ -1587,82 +1737,27 @@ void render(const automap_facts& f, automap_state& state,
 }
 
 // ---------------------------------------------------------------------------
-// Putting it on the planes
+// Putting it on the screen
 // ---------------------------------------------------------------------------
 
-/// The graphics-controller registers a plane-select write needs, and the
-/// values a write mode 0 byte-for-byte copy wants: no set/reset
-/// substitution, no rotate and no logical function, and every bit of the
-/// byte taken from the CPU rather than from the latches.
-constexpr std::uint8_t gc_enable_set_reset_index = 1;
-constexpr std::uint8_t gc_data_rotate_index = 3;
-constexpr std::uint8_t gc_write_mode_index = 5;
-constexpr std::uint8_t gc_bit_mask_index = 8;
-constexpr std::uint8_t sequencer_map_mask_index = 2;
-constexpr std::uint8_t all_planes = 0x0F;
-constexpr std::uint8_t all_bits = 0xFF;
-
-/// Bytes per scanline of one plane in the 320-pixel graphics mode the
-/// program runs in, and the screen the panel lands on. Page zero: the
-/// program keeps a second page for its own composition, but page zero is
-/// the one being displayed while the party is on the adventure screen.
-constexpr std::uint16_t plane_bytes_per_row = 40;
-constexpr std::uint16_t video_window_segment = 0xA000;
-
-void write_register(machine& box, std::uint16_t index_port,
-                    std::uint16_t data_port, std::uint8_t index,
-                    std::uint8_t value) {
-  box.write_port8(index_port, index);
-  box.write_port8(data_port, value);
-}
-
-/// The panel into the planes, one plane at a time.
+/// The panel onto the screen, page zero: the program keeps a second page
+/// for its own composition, but page zero is the one being displayed while
+/// the party is on the adventure screen.
 ///
 /// A row of the panel is twenty-two whole bytes of a plane, so nothing is
 /// shifted and nothing is read back to be merged (`automap.h` has why the
-/// rect is the rect). The registers are left as the program's own drawing
-/// primitives leave them, which is the state they were found in.
-void blit(machine& box, const automap_state& state) {
+/// rect is the rect).
+void blit(const automap_facts& f, machine& box, const automap_state& state) {
   const panel_pixels& panel = state.pixels();
-  cpu::processor& cpu = box.processor();
-
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_enable_set_reset_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_data_rotate_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_write_mode_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_bit_mask_index, all_bits);
-
-  constexpr std::uint16_t bytes_across = automap_panel_width / 8;
-  constexpr std::uint16_t first_byte_column = automap_panel_x / 8;
-
-  for (std::uint8_t plane = 0; plane < ega::plane_count; ++plane) {
-    write_register(box, ega::sequencer_index_port, ega::sequencer_data_port,
-                   sequencer_map_mask_index,
-                   static_cast<std::uint8_t>(1U << plane));
-    for (std::uint16_t row = 0; row < automap_panel_height; ++row) {
-      const auto line = static_cast<std::uint16_t>(
-          ((automap_panel_y + row) * plane_bytes_per_row) + first_byte_column);
-      const std::size_t source =
-          static_cast<std::size_t>(row) * automap_panel_width;
-      for (std::uint16_t column = 0; column < bytes_across; ++column) {
-        std::uint8_t bits = 0;
-        for (unsigned bit = 0; bit < 8; ++bit) {
-          const std::uint8_t colour =
-              panel[source + (static_cast<std::size_t>(column) * 8) + bit];
-          if (((colour >> plane) & 1U) != 0) {
-            bits = static_cast<std::uint8_t>(bits | (0x80U >> bit));
-          }
-        }
-        cpu.write_byte(video_window_segment, at(line, column), bits);
-      }
-    }
-  }
-
-  write_register(box, ega::sequencer_index_port, ega::sequencer_data_port,
-                 sequencer_map_mask_index, all_planes);
+  constexpr seam_pixels::block where{
+      .first_column = automap_panel_x / 8,
+      .last_column = ((automap_panel_x + automap_panel_width) / 8) - 1,
+      .top = automap_panel_y,
+      .rows = automap_panel_height};
+  seam_pixels::put(box, f.screen, where, [&panel](unsigned x, unsigned row) {
+    return panel[(static_cast<std::size_t>(row) * automap_panel_width) +
+                 (x - automap_panel_x)];
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1822,8 +1917,10 @@ enum class claimable : std::uint8_t {
   }
   // Pages of story whose script has no grid: the map pointer is the last
   // area's, or nobody's.
-  return cpu.read_word(record_segment,
-                       at(record_offset, profile.area_geometry_block)) != 0;
+  const std::uint16_t block = at(record_offset, profile.area_geometry_block);
+  return profile.area_fields_are_bytes
+             ? cpu.read_byte(record_segment, block) != 0
+             : cpu.read_word(record_segment, block) != 0;
 }
 
 /// Everything one pass needs off the data segment. The geometry block
@@ -1840,8 +1937,12 @@ enum class claimable : std::uint8_t {
     return false;
   }
 
-  out.disk = cpu.read_byte(ds, profile.data_disk_number);
-  out.area = cpu.read_byte(ds, profile.data_area_id);
+  // A program with one disk keeps no number for it (Pools of Darkness).
+  out.disk = profile.data_disk_number == 0
+                 ? std::uint8_t{1}
+                 : cpu.read_byte(ds, profile.data_disk_number);
+  out.area = map_format::place_area(f.places(), out.disk,
+                                    cpu.read_byte(ds, profile.data_area_id));
   out.geo = cpu.read_byte(record_segment,
                           at(record_offset, profile.area_geometry_block));
   out.level = 0;
@@ -2064,6 +2165,11 @@ bool give_the_roster_back(const automap_facts& f, machine& box,
     return false;
   }
   return state.panel_open() && !state.panel_covered();
+}
+
+/// Whether the panel may take a key at all (`reader_has_the_keys`).
+[[nodiscard]] bool takes_keys(const automap_facts& f, const machine& box) {
+  return !f.reader_has_the_keys || !box.journal().reader_open();
 }
 
 /// This seam's own word that says whose bar is up has been read since it
@@ -2291,7 +2397,8 @@ void at_key_pending(machine& box, seam_context& ctx) {
     }
   } else {
     const claimable which = claim_key(
-        F, cpu, ds, true, cursor_keys_are_the_panels(F, cpu, ds, state));
+        F, cpu, ds, takes_keys(F, box),
+        takes_keys(F, box) && cursor_keys_are_the_panels(F, cpu, ds, state));
     note_poll(F, ctx, which != claimable::none);
     switch (which) {
       case claimable::panel:
@@ -2520,7 +2627,7 @@ void at_key_pending(machine& box, seam_context& ctx) {
   // is drawing one: the label is the program's text and has to match it.
   text_face::apply(face, font);
   render(F, state, *map, grid, now, have_font ? &font : nullptr);
-  blit(box, state);
+  blit(F, box, state);
   state.set_panel_on_screen(true);
   state.set_drawn_signature(drawn);
   state.set_stranded(false);
@@ -2574,7 +2681,8 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   const claimable which = claim_key(
-      F, cpu, ds, true, cursor_keys_are_the_panels(F, cpu, ds, state));
+      F, cpu, ds, takes_keys(F, box),
+      takes_keys(F, box) && cursor_keys_are_the_panels(F, cpu, ds, state));
   if (which == claimable::none) {
     return;
   }
@@ -2767,13 +2875,46 @@ constexpr std::array<seam_point, 8> secret_automap_points{
       .run = &and_say_what_it_holds<secret_automap,
                                     &at_command_bar<secret_automap>>}}};
 
+/// Pools of Darkness': Secret's eight, at its own addresses, the bar's at
+/// the routine rather than its thunk.
+constexpr std::array<seam_point, 8> pools_automap_points{
+    {{.module = resident_image,
+      .offset = pools_of_darkness.key_pending_entry,
+      .run = &and_say_what_it_holds<pools_automap,
+                                    &at_key_pending<pools_automap>>},
+     {.module = resident_image,
+      .offset = pools_of_darkness.key_read_entry,
+      .run =
+          &and_say_what_it_holds<pools_automap, &at_key_read<pools_automap>>},
+     {.module = resident_image,
+      .offset = pools_of_darkness.clear_region_entry,
+      .run = &and_say_what_it_holds<pools_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = pools_text_clear_entry,
+      .run = &and_say_what_it_holds<pools_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = pools_of_darkness.clear_screen_entry,
+      .run = &and_say_what_it_holds<pools_automap, &at_clear_screen>},
+     {.module = pools_of_darkness.summary_overlay,
+      .offset = pools_roster_drawn_return,
+      .run = &and_say_what_it_holds<pools_automap, &at_roster_drawn>},
+     {.module = pools_of_darkness.summary_overlay,
+      .offset = pools_roster_row_return,
+      .run = &and_say_what_it_holds<pools_automap, &at_roster_drawn>},
+     {.module = pools_of_darkness.menu_overlay,
+      .offset = pools_bar_entry,
+      .run = &and_say_what_it_holds<pools_automap,
+                                    &at_command_bar<pools_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> automap_programs{
+constexpr std::array<seam_program_points, 3> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = secret_automap_points}}};
+      .points = secret_automap_points},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = pools_automap_points}}};
 
 constexpr seam_definition automap_definition{
     .id = "automap",
