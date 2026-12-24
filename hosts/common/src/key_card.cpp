@@ -34,6 +34,7 @@ namespace {
 constexpr std::string_view pool = "pool";
 constexpr std::string_view curse = "curse";
 constexpr std::string_view blades = "blades";
+constexpr std::string_view pools = "pools";
 constexpr std::string_view no_seam;
 
 // Contexts are in the order a player is likely to want them: where the
@@ -306,6 +307,109 @@ constexpr std::array blades_text_rows{
     key_row{"arrows", "nothing here: an arrow types no letter"},
 };
 
+// Pools of Darkness is Secret's kin, and its screens are its own again: its
+// lists turn a page, Escape ends a walk, its overland is walked on a picture
+// and a fight's bar has two rows. modern-controls puts Home and End on its
+// party and its lists, as on the first two games, and Escape on its Yes/No
+// questions. Driven (docs/modern-controls.md) unless docs/hosts.md says a
+// row was read.
+
+constexpr std::array pools_explore_rows{
+    key_row{"Up, Down", "at the bar: the previous or next party member"},
+    key_row{"Left, Right", "at the bar: step the lit word"},
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk"},
+    key_row{"Up, 8", "walking: step forward one square"},
+    key_row{"Left, Right, 4, 6", "walking: turn a quarter turn left or right"},
+    key_row{"Down, 2", "walking: turn around"},
+    key_row{"Return, Esc, E", "walking: back to the bar, Move lit"},
+    key_row{"Home, End", "the previous or next member, walking too",
+            "modern-controls"},
+    key_row{"Tab", "show or hide the map over the party list", "automap"},
+};
+
+constexpr std::array pools_overland_rows{
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk"},
+    key_row{"Up, Right, Down, Left",
+            "walking: one square north, east, south, west"},
+    key_row{"Home, PgUp, End, PgDn", "walking: one square NW, NE, SW, SE"},
+    key_row{"Return, Esc, E", "walking: back to the bar, Move lit"},
+    key_row{"E", "at the bar: Encamp"},
+};
+
+constexpr std::array pools_bar_rows{
+    key_row{"its first letter", "take that command; lower case works"},
+    key_row{"Left, Right", "step the lit word, except where they walk or turn"},
+    key_row{"Return", "take the lit word"},
+    key_row{"Up, Down", "the previous or next member, at camp and in a shop"},
+    key_row{"Home, End", "as Up and Down, and at camp's save bar too",
+            "modern-controls"},
+    key_row{"Y, N", "answer a Yes/No question"},
+    key_row{"Esc", "leave camp or a member's sheet; not the party's bar"},
+    key_row{"Esc at Yes/No", "answer No to the question", "modern-controls"},
+    key_row{"the selection", "a block, white: the lit word, row or member",
+            "modern-controls"},
+};
+
+constexpr std::array pools_menu_rows{
+    key_row{"Up, Down", "move the highlight over the rows"},
+    key_row{"Home, End", "the same", "modern-controls"},
+    key_row{"Return", "take the highlighted row"},
+    key_row{"letters", "nothing here: a row is taken by Return"},
+};
+
+constexpr std::array pools_list_rows{
+    key_row{"Up, Down", "move the lit row"},
+    key_row{"Home, End", "the same", "modern-controls"},
+    key_row{"Return", "take the bar's lit word for the lit row"},
+    key_row{"PgUp, PgDn", "turn the page, when the list has more than one"},
+    key_row{"Esc, E", "leave the list (E is the bar's EXIT)"},
+};
+
+constexpr std::array pools_picker_rows{
+    key_row{"Up, Down", "the previous or next member"},
+    key_row{"Home, End", "the same", "modern-controls"},
+    key_row{"1-8 on the number row",
+            "at the party menu: that member; the list is numbered",
+            "modern-controls"},
+    key_row{"Return", "choose this member"},
+    key_row{"Esc", "choose nobody"},
+};
+
+constexpr std::array pools_combat_rows{
+    key_row{"arrows, at the bar", "step the lit word; Up and Down change row"},
+    key_row{"M, then the arrows",
+            "move one square a key; the bar counts what is left"},
+    key_row{"Home, PgUp, End, PgDn", "while moving: step NW, NE, SW, SE"},
+    key_row{"Esc", "while moving: the bar, and back where the move began"},
+    key_row{"A", "Aim: N, P choose a target, M a cursor, E leaves"},
+    key_row{"arrows, in Aim's M", "step the cursor one square; Esc leaves it"},
+    key_row{"U, V", "Use: the member's items; View: the sheet"},
+    key_row{"G, D", "Guard, or Delay this member's turn"},
+    key_row{"Q", "Quick: the computer plays this member to the end"},
+    key_row{"E", "End the turn"},
+    key_row{"any key", "end a message's pause; that key does no more",
+            "message-pause"},
+};
+
+constexpr std::array pools_field_rows{
+    key_row{"Up, Down", "the field above or below: name, scores, hit points"},
+    key_row{"Left, Right", "step the lit word: Add, Subtract, Keep, Exit"},
+    key_row{"Return, A, S", "raise or lower the lit score"},
+    key_row{"letters, Backspace", "in the name: type and erase"},
+    key_row{"K", "keep the changes, outside the name"},
+    key_row{"Esc", "put the old scores back and leave"},
+};
+
+constexpr std::array pools_text_rows{
+    key_row{"letters, digits", "typed in; lower case shows as capitals"},
+    key_row{"Backspace", "erase the last character"},
+    key_row{"Return", "accept what is typed"},
+    key_row{"arrows, Home, F-keys",
+            "do nothing here, and no longer type digits", "modern-controls"},
+};
+
 constexpr std::array desktop_rows{
     key_row{"F11", "mute or unmute"},
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
@@ -318,8 +422,8 @@ constexpr std::array desktop_rows{
 };
 
 // A context is one program's, or every program's (the desktop's own keys).
-// The first two games share most of their screens and Secret of the
-// Silver Blades shares none of theirs, so a screen of the first two is
+// The first two games share most of their screens and the other two share
+// none of theirs but the journal's, so a screen of the first two is
 // named once for each, over one list of rows, and an `id` is a program's
 // once: no program is shown two contexts of one id.
 constexpr std::array contexts{
@@ -329,50 +433,69 @@ constexpr std::array contexts{
                 explore_rows, card_shell::both, curse},
     key_context{"explore", "Exploring: the 3D view (the town, the ruins)",
                 blades_explore_rows, card_shell::both, blades},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                pools_explore_rows, card_shell::both, pools},
     key_context{"wilderness", "Exploring: the wilderness map", wilderness_rows,
                 card_shell::both, pool},
     key_context{"journey", "Exploring: the overland journey", journey_rows,
                 card_shell::both, curse},
+    key_context{"overland", "Exploring: the overland map", pools_overland_rows,
+                card_shell::both, pools},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
                 card_shell::both, pool},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
                 card_shell::both, curse},
     key_context{"bars", "Command bars (the line along the bottom)",
                 blades_bar_rows, card_shell::both, blades},
+    key_context{"bars", "Command bars (the line along the bottom)",
+                pools_bar_rows, card_shell::both, pools},
     key_context{"menu", "The main menu (party setup, training halls)",
                 menu_rows, card_shell::both, pool},
     key_context{"menu", "The main menu (party setup, training halls)",
                 menu_rows, card_shell::both, curse},
     key_context{"menu", "The party menu (party setup, training halls)",
                 blades_menu_rows, card_shell::both, blades},
+    key_context{"menu", "The party menu (party setup, training halls)",
+                pools_menu_rows, card_shell::both, pools},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
                 list_rows, card_shell::both, pool},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
                 list_rows, card_shell::both, curse},
     key_context{"lists", "Pick-lists (race, class, a shop's goods, cures)",
                 blades_list_rows, card_shell::both, blades},
+    key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
+                pools_list_rows, card_shell::both, pools},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, pool},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, curse},
+    key_context{"picker", "Choosing a party member", pools_picker_rows,
+                card_shell::both, pools},
     key_context{"combat", "Combat", combat_rows, card_shell::both, pool},
     key_context{"combat", "Combat", combat_rows, card_shell::both, curse},
     key_context{"combat", "Combat", blades_combat_rows, card_shell::both,
                 blades},
+    key_context{"combat", "Combat", pools_combat_rows, card_shell::both, pools},
     key_context{"scores", "Modify: a new character's scores", score_rows,
                 card_shell::both, pool},
     key_context{"fields", "Modify: a new character's scores and name",
                 field_rows, card_shell::both, curse},
+    key_context{"fields", "Modify: a new character's scores and name",
+                pools_field_rows, card_shell::both, pools},
     key_context{"text", "Typing a name", text_rows, card_shell::both, pool},
     key_context{"text", "Typing a name", text_rows, card_shell::both, curse},
     key_context{"text", "Typing a name or a number", blades_text_rows,
                 card_shell::both, blades},
+    key_context{"text", "Typing a name", pools_text_rows, card_shell::both,
+                pools},
     key_context{"journal", "Notes (the journal)", journal_rows,
                 card_shell::both, pool},
     key_context{"journal", "Notes (the journal)", journal_rows,
                 card_shell::both, curse},
     key_context{"journal", "Notes (the journal)", blades_journal_rows,
                 card_shell::both, blades},
+    key_context{"journal", "Notes (the journal)", blades_journal_rows,
+                card_shell::both, pools},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
 };
@@ -404,6 +527,17 @@ constexpr std::array legends{
                 "journal on, Notes takes Area's place on the party's bar, "
                 "which has no room for a word more. A row that names a seam "
                 "shows only while that seam is on."},
+    program_legend{
+        .program = pools,
+        .text = "On the screens that use the arrows, the number row does what "
+                "the keypad does: 8 2 4 6 are Up Down Left Right, so no keypad "
+                "is needed. Home and End do nothing in this game by "
+                "themselves; with modern-controls on they step the party and "
+                "the lists, as in the other games, and the number row's 1 to "
+                "8 choose a party member at the party menu's Pick Character. "
+                "With the journal on, Notes takes Area's place on the party's "
+                "bar, which has no room for a word more. A row that names a "
+                "seam shows only while that seam is on."},
 };
 
 [[nodiscard]] std::string_view shell_word(card_shell shell) {
