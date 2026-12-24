@@ -97,8 +97,9 @@ way.**
 The question is on the screen from the first `Return` and the second is
 its answer. The party stands in New Phlan (script block 16) at `15,0`.
 `Y` takes the guide's tour, which walks the party round the town by
-itself and ends at `3,6`, the adventuring bar up by frame 7,000. Slot A
-is the same town with the tour behind it: `N` instead of `Y`.
+itself and ends at `3,6`, the adventuring bar up by frame 7,000. `N`
+declines it, and two `Return` later the party has the bar at `11,2`, by
+frame 5,400. Slot A opens the same way, and is what the sessions load.
 
 ## Leg 2: the council
 
