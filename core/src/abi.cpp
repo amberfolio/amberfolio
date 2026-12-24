@@ -1349,6 +1349,12 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
     return AF_INVALID;
   }
 
+  // The card the program looks for, before the machine's first step.
+  if (const amberfolio::machine::edition* known = box->seams().known_edition();
+      known != nullptr && known->sound_blaster && devices_live != nullptr) {
+    devices_live->fit_sound_blaster(*box);
+  }
+
   // The program is known to the seam engine by now (machine/launch.h):
   // a host that loaded one and forgot to say which would be a host whose
   // seams are all unavailable for a reason nothing explains.

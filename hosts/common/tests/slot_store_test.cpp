@@ -35,6 +35,7 @@
 
 #include "amberfolio/host/journal_store.h"
 #include "amberfolio/machine/automap.h"
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
@@ -1205,7 +1206,8 @@ TEST(SlotStoreOnPools, ASlotIsTheProgramsOwnWordForOne) {
   ASSERT_EQ(r.box->dos().set_current_directory(*r.files, path_of("DARKNESS")),
             vfs_error::none);
   sha256_digest pools;
-  ASSERT_TRUE(parse_hex(machine::known_editions()[3].fingerprint, pools));
+  ASSERT_TRUE(
+      machine::parse_digest(machine::known_editions()[3].fingerprint, pools));
   r.box->seams().expected(pools);
   r.store.enable(true);
   r.store.attach(*r.box);

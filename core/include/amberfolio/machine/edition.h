@@ -93,6 +93,11 @@ struct edition {
   /// it gets to the program by way of others (launch.h). Empty for a
   /// program that is started by itself.
   std::string_view launcher{};
+
+  /// Whether the program looks for a Sound Blaster, so that a host fits
+  /// one (sound_blaster.h). The first three were written before there was
+  /// one, and run on a machine without it.
+  bool sound_blaster{false};
 };
 
 /// Every edition this build knows: the baseline (PLAN.md §10, answered

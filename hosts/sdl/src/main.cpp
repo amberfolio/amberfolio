@@ -386,6 +386,11 @@ int main(int argc, char** argv) try {
     }
     sdl::report_save_layer_table(box, files, opts);
   }
+  if (const machine::edition* known = box.seams().known_edition();
+      known != nullptr && known->sound_blaster) {
+    wired.fit_sound_blaster();
+    std::fprintf(stderr, "amberfolio: a Sound Blaster at 220h, IRQ 7, DMA 1\n");
+  }
   // The documents the player presented, before the seams that may be
   // gated on them (#171). Before, and not after, so that a gated seam's
   // very first `enable()` sees the gate satisfied and its startup line
