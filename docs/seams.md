@@ -3306,8 +3306,12 @@ six on one, which the roster shows the next time the program draws it.
 - **A later wave is not in the fight yet**: monsters waiting to come on
   have status 9 and the held byte clear, and are not in the side count.
   A pull leaves them alone.
-- **Six kinds of monster have more than 120 hit points** (122 to 162), so
-  one pull leaves them standing and a second downs them.
+- **Some monsters have more than 120 hit points** (an evil champion 124,
+  a large iron golem 180), so one pull leaves them standing and a second
+  downs them.
+- **A level drained is not damage.** A vampire's or a spectre's blow lands
+  for nothing with `cheat-invulnerable` on, and the drain that follows
+  still takes the level and its hit points.
 - **Driven** on the Steam copy, slot A. In the arena's fight with eight
   ettins the counts at `0xA7CE` go from `0608` to `0600` at the pull, the
   round's end asks the **continue battle** question, and No goes to the

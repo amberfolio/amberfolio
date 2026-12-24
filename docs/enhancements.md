@@ -750,7 +750,8 @@ again.
 
 ## The debug cheats
 
-**What they do.** `cheat-invulnerable` (the party takes no damage),
+**What they do.** `cheat-invulnerable` (the party takes no damage; a
+level drained is not damage, and still goes),
 `cheat-kill-all` (every enemy takes 120 damage, when pulled),
 `cheat-wound-party` (the whole party drops to one hit point, when pulled
 at camp). Each writes through the path the program's own routines use.
