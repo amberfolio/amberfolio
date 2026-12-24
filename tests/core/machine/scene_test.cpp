@@ -66,7 +66,7 @@ constexpr std::uint16_t data_slot_records = 0x65B9;
 constexpr std::uint16_t data_slot_squares = 0x5F27;
 constexpr std::uint16_t data_actor = 0x5D92;
 constexpr std::uint16_t data_body_count = 0x6715;
-constexpr std::uint16_t data_bodies = 0x66D6;
+constexpr std::uint16_t data_bodies = 0x66DD;
 constexpr std::uint16_t data_combat_block = 0x6716;
 constexpr std::uint16_t data_ground_cost = 0x2744;
 constexpr std::uint16_t record_status = 0x10C;
@@ -1519,7 +1519,7 @@ constexpr std::uint16_t area_level = 0x2D2;
 
 constexpr std::uint16_t data_slot_records = 0x8571;
 constexpr std::uint16_t data_slot_squares = 0x7EDF;
-constexpr std::uint16_t data_bodies = 0x868E;
+constexpr std::uint16_t data_bodies = 0x8695;
 constexpr std::uint16_t data_body_count = 0x86CD;
 constexpr std::uint16_t data_combat_block = 0x86CE;
 constexpr std::uint16_t data_ground_cost = 0x1A9E;

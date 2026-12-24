@@ -160,6 +160,23 @@
 // call returns to on Curse.
 //
 //
+// On Pools of Darkness
+// --------------------
+//
+// The pause and the animation step are Secret's, at this program's
+// addresses (`pools_message_pause`). **The script opcode waits by
+// itself**, 600 of the runtime's milliseconds through `Delay` whatever the
+// game speed, so it has a point of its own at its `push ax`, which
+// lengthens the first wait after a printed line, and the countdown knows
+// its wait by the return into the interpreter. **There is no encounter
+// menu.** The wipe it stands for is the scripts' vertical menu, whose
+// prompt clears the message area: two of the game's three come straight
+// after a line describing what the party has found. A death's pause is a
+// message's here: it is the only one the line saying that a figure goes
+// down has, and the death's sound is a sample that plays to its end
+// whatever the pause, so it is lengthened like any other.
+//
+//
 // What it is not yet (docs/seams.md §8.5)
 // ---------------------------------------
 //
@@ -227,7 +244,7 @@ struct message_pause_facts {
 
   /// The death routine's calls, in the module whose load-segment word is
   /// the profile's `death_load_segment_at`: the offsets the calls return
-  /// to.
+  /// to, or none on a program whose death's sound the pause does not time.
   std::array<std::uint16_t, 2> death_return_offsets;
 
   /// In the interpreter overlay: the offset the script's animation step
@@ -242,6 +259,15 @@ struct message_pause_facts {
   /// much short. On such a program the seam holds a pause by virtual time
   /// and not by the count alone.
   bool delay_runs_short;
+
+  /// In the interpreter overlay, on a program whose script opcode waits
+  /// through `Delay` itself and not through the pause: its `push ax`, and
+  /// `script_return_offset` is then where that `Delay` returns to. Zero on
+  /// a program whose opcode calls the pause.
+  std::uint16_t script_delay_push{0};
+
+  /// Whether the approach's count is a byte and not a word.
+  bool approach_is_a_byte{false};
 };
 
 /// Pool of Radiance.
@@ -321,9 +347,35 @@ constexpr message_pause_facts secret_message_pause{
     .animation_return_offset = 0x3527,
     .delay_runs_short = true};
 
-constexpr auto message_pause_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades});
+/// Pools of Darkness. The same pause and the same short millisecond. Its
+/// script opcode does not come through the pause: it waits 600 of the
+/// runtime's milliseconds through `Delay` itself, whatever the game speed.
+/// There is no encounter menu; the menu that wipes the message area for a
+/// line of its own is the scripts' vertical one, and `encounter_print_call`
+/// is its call.
+constexpr message_pause_facts pools_message_pause{
+    .profile = pools_of_darkness,
+    .push_offset = 0x551C,
+    .pause_return_offset = 0x5522,
+    .countdown_offset = 0x76C9,
+    .delay_paragraphs = 0x741,
+    .delay_offset = 0x029C,
+    .script_return_offset = 0x177A,
+    .print_append_call = 0x0A68,
+    .print_clear_call = 0x0A94,
+    .encounter_print_call = 0x0EE1,
+    .data_print_line = 0xB16E,
+    .data_state_block = 0x87F8,
+    .state_approach_frames = 0x36,
+    .death_return_offsets = {},
+    .animation_return_offset = 0x1EBE,
+    .delay_runs_short = true,
+    .script_delay_push = 0x1774,
+    .approach_is_a_byte = true};
+
+constexpr auto message_pause_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+               &secret_of_the_silver_blades, &pools_of_darkness});
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -391,17 +443,18 @@ template <const message_pause_facts& F>
                            F.profile.interpreter_overlay.load_segment_at));
 }
 
-/// Whether the pause was called by the script opcode while an approach
-/// is still counting its frames.
+/// Whether `segment:offset` is where the script opcode's wait returns to.
 template <const message_pause_facts& F>
-[[nodiscard]] bool approach_beat(cpu::processor& cpu, const seam_context& ctx,
-                                 std::uint16_t ds, std::uint16_t segment,
-                                 std::uint16_t offset) {
+[[nodiscard]] bool script_wait(cpu::processor& cpu, const seam_context& ctx,
+                               std::uint16_t segment, std::uint16_t offset) {
   const std::uint16_t script = script_segment<F>(cpu, ctx);
-  if (script == 0 ||
-      linear(segment, offset) != linear(script, F.script_return_offset)) {
-    return false;
-  }
+  return script != 0 &&
+         linear(segment, offset) == linear(script, F.script_return_offset);
+}
+
+/// Whether an approach is still counting its frames.
+template <const message_pause_facts& F>
+[[nodiscard]] bool approaching(cpu::processor& cpu, std::uint16_t ds) {
   const std::uint16_t block_offset = cpu.read_word(ds, F.data_state_block);
   const std::uint16_t block_segment =
       cpu.read_word(ds, static_cast<std::uint16_t>(F.data_state_block + 2));
@@ -410,9 +463,19 @@ template <const message_pause_facts& F>
     // video window to find one (docs/seams.md §8.4).
     return false;
   }
-  return cpu.read_word(block_segment,
-                       static_cast<std::uint16_t>(
-                           block_offset + F.state_approach_frames)) != 0;
+  const auto at =
+      static_cast<std::uint16_t>(block_offset + F.state_approach_frames);
+  return F.approach_is_a_byte ? cpu.read_byte(block_segment, at) != 0
+                              : cpu.read_word(block_segment, at) != 0;
+}
+
+/// Whether the pause was called by the script opcode while an approach
+/// is still counting its frames.
+template <const message_pause_facts& F>
+[[nodiscard]] bool approach_beat(cpu::processor& cpu, const seam_context& ctx,
+                                 std::uint16_t ds, std::uint16_t segment,
+                                 std::uint16_t offset) {
+  return script_wait<F>(cpu, ctx, segment, offset) && approaching<F>(cpu, ds);
 }
 
 /// Whether the pause was called by the script's animation step, between
@@ -441,7 +504,7 @@ template <const message_pause_facts& F>
     return false;
   }
   for (const std::uint16_t site : F.death_return_offsets) {
-    if (linear(segment, offset) == linear(death, site)) {
+    if (site != 0 && linear(segment, offset) == linear(death, site)) {
       return true;
     }
   }
@@ -503,6 +566,33 @@ void lengthen_the_pause(machine& box, seam_context& ctx) {
   }
 }
 
+/// The script opcode's own wait, on a program where it is not the pause:
+/// the count in AX, about to be pushed for `Delay`. Raised for a line
+/// nobody has had a wait for yet; any other is a step of a walk the script
+/// takes the party on, and keeps its length.
+template <const message_pause_facts& F>
+void lengthen_the_script_wait(machine& box, seam_context& ctx) {
+  static_assert(F.delay_runs_short);
+  cpu::processor& cpu = box.processor();
+  cpu::registers& regs = cpu.regs();
+  const std::uint16_t ds = regs[cpu::sreg::ds];
+  if (ds != dgroup_of<F>(ctx) || regs[cpu::reg16::bp] != regs[cpu::reg16::sp]) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const bool unread = ctx.scratch(word_unread) != 0;
+  ctx.set_scratch(word_unread, 0);
+  keep_moment(ctx, word_pause_end, 0);
+  const std::uint16_t wanted = ctx.setting();
+  if (!unread || wanted == 0 || approaching<F>(cpu, ds)) {
+    return;
+  }
+  keep_moment(ctx, word_pause_end, after(box, wanted));
+  if (regs[cpu::reg16::ax] < wanted) {
+    regs[cpu::reg16::ax] = wanted;
+  }
+}
+
 /// Take the key at the head of the BIOS buffer. The caller has checked
 /// there is one.
 void take_key(cpu::processor& cpu) {
@@ -524,8 +614,10 @@ void end_on_a_key(machine& box, seam_context& ctx) {
   const std::uint16_t return_offset = cpu.read_word(ss, sp);
   const std::uint16_t return_segment =
       cpu.read_word(ss, static_cast<std::uint16_t>(sp + 2));
-  if (linear(return_segment, return_offset) !=
-      ctx.image_base() + F.pause_return_offset) {
+  const bool script = F.script_delay_push != 0 &&
+                      script_wait<F>(cpu, ctx, return_segment, return_offset);
+  if (!script && linear(return_segment, return_offset) !=
+                     ctx.image_base() + F.pause_return_offset) {
     // Some other wait: the typing, the music, a beat a routine times
     // itself.
     return;
@@ -540,7 +632,9 @@ void end_on_a_key(machine& box, seam_context& ctx) {
       cpu.read_word(ss, static_cast<std::uint16_t>(bp + frame_return));
   const std::uint16_t caller_segment =
       cpu.read_word(ss, static_cast<std::uint16_t>(bp + frame_return + 2));
-  if (keeps_its_length<F>(cpu, ctx, ds, caller_segment, caller_offset)) {
+  if (script
+          ? approaching<F>(cpu, ds)
+          : keeps_its_length<F>(cpu, ctx, ds, caller_segment, caller_offset)) {
     return;
   }
   if (cpu.read_word(bda::segment, bda::keyboard_buffer_head) ==
@@ -670,13 +764,29 @@ constexpr std::array<seam_point, 6> message_pause_points{{
      .run = &wait_before_the_menu<F>},
 }};
 
+/// The same, and the script opcode's own wait.
+template <const message_pause_facts& F>
+constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
+    message_pause_points<F>[0],
+    message_pause_points<F>[1],
+    message_pause_points<F>[2],
+    message_pause_points<F>[3],
+    message_pause_points<F>[4],
+    message_pause_points<F>[5],
+    {.module = F.profile.interpreter_overlay,
+     .offset = F.script_delay_push,
+     .run = &lengthen_the_script_wait<F>},
+}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> message_pause_programs{
+constexpr std::array<seam_program_points, 3> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = message_pause_points<secret_message_pause>}}};
+      .points = message_pause_points<secret_message_pause>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = message_pause_points_with_script_wait<pools_message_pause>}}};
 
 constexpr seam_definition message_pause_definition{
     .id = "message-pause",

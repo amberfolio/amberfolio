@@ -131,6 +131,21 @@ if(NOT budget_err MATCHES "amberfolio: stop trace step=0 at=[0-9A-F]+:[0-9A-F]+"
     "the trace ring listed no steps.\n${budget_context}")
 endif()
 
+# The same at a speed that takes several steps to a tick, where the last
+# of a budget can be owed with no tick left to run to.
+execute_process(
+  COMMAND "${HOST}" --no-config "${DISK}" HELLO.EXE --headless --steps 3
+    --speed 386
+  TIMEOUT 20
+  RESULT_VARIABLE fast_code
+  OUTPUT_VARIABLE fast_out
+  ERROR_VARIABLE fast_err)
+if(NOT fast_err MATCHES "amberfolio: stop reason=step_budget steps=3 ")
+  message(FATAL_ERROR
+    "--steps 3 --speed 386 did not end the run at step 3.\n"
+    "exit: ${fast_code}\nstdout: ${fast_out}\nstderr: ${fast_err}")
+endif()
+
 # --- 3. The dump --------------------------------------------------------
 
 file(REMOVE "${OUT}.ppm")

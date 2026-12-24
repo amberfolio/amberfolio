@@ -1213,7 +1213,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.6): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.7): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1255,7 +1255,10 @@ which is what a page keys a kept store by so that each game has its own
 (`docs/journal.md` §6). 3.6 adds the mouse (#683, §14):
 `af_machine_set_mouse` and `af_machine_mouse`, `af_machine_post_pointer`
 and `af_machine_post_mouse_button`, and `af_machine_mouse_cursor_shown`.
-A page that never plugs one in has the machine it had.
+A page that never plugs one in has the machine it had. 3.7 adds
+`af_machine_edition_speed`, the speed the loaded program's edition starts
+at (§5), and the palette is 256 entries long, for a program that draws a
+byte a pixel.
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -2518,24 +2521,26 @@ file.
 
 **A program is shown its own card** (#556, #610). A context or a row may
 name a program, by `key_card_program()`'s word for an edition (the stem
-of its configuration file in lower case: `pool`, `curse`, `blades`), and
-is then shown only while that program runs; one that names none is true
-of every program, and only the desktop's own keys name none. A screen
-the first two games share is in the table once for each of them, over
-one list of rows, so a context's `id` is unique within a program's card
-and not across the table. Curse of the Azure Bonds has no wilderness
-context and has one for its overland journey; its Modify has a context
-of its own, for the name field; and where the first two programs differ
-on a key each has a row. Secret of the Silver Blades has six contexts of
-its own and no other (below). With no program, or one this build does
-not recognize, the card is the baseline's. The JSON carries `program` on
-every context and row and `programs`, each word with its program image's
-SHA-256 and its **note under the card** (`legend`; the top-level
-`legend` is the baseline's, and Secret of the Silver Blades' is its
-own), so a page gets the word from `Machine.programFingerprint()`
-through `keyCardProgram()` and the note through `keyCardLegend()`. A
-page that ignores `program` shows every game's contexts together. The
-JSON gained fields and no export moved, so the ABI version does not.
+of its configuration file in lower case: `pool`, `curse`, `blades`,
+`pools`), and is then shown only while that program runs; one that names
+none is true of every program, and only the desktop's own keys name
+none. A screen the first two games share is in the table once for each
+of them, over one list of rows, so a context's `id` is unique within a
+program's card and not across the table. Curse of the Azure Bonds has no
+wilderness context and has one for its overland journey; its Modify has
+a context of its own, for the name field; and where the first two
+programs differ on a key each has a row. Secret of the Silver Blades has
+six contexts of its own and no other, and Pools of Darkness ten, its
+overland among them, with Secret's rows for the journal (below). With no
+program, or one this build does not recognize, the card is the
+baseline's. The JSON carries `program` on every context and row and
+`programs`, each word with its program image's SHA-256 and its **note
+under the card** (`legend`; the top-level `legend` is the baseline's,
+and Secret of the Silver Blades' and Pools of Darkness' are their own),
+so a page gets the word from `Machine.programFingerprint()` through
+`keyCardProgram()` and the note through `keyCardLegend()`. A page that
+ignores `program` shows every game's contexts together. The JSON gained
+fields and no export moved, so the ABI version does not.
 
 | host | where | how it reads the table |
 | --- | --- | --- |
@@ -2660,6 +2665,20 @@ to step the member back once and `Home` to do nothing, too little to
 write a row from. No `modern-controls` or `journal` row is on this
 card: on this program the one changes no key and the other has no
 `Notes`.
+
+**Pools of Darkness' rows** are its own on every screen but the journal's,
+whose rows are Secret's. Driven on the Steam copy, seam off unless one is
+named: at the party's bar Up and Down stepping the member, Left and Right
+the lit word, Escape doing nothing; the walk's start on `M`, `8`, `2`, `4`
+and `6`, and its end on Return, `E` and Escape; the overland's four
+directions and its diagonals, `E` and Escape; Escape leaving camp, a
+sheet, a list and the member picker, where `E` does nothing; the party
+menu's arrows and Return, `L` and Home doing nothing; in a fight the arrows over
+the two rows, `M` and a move, Escape putting the fighter back, a diagonal,
+Aim's N, P and M and its cursor, Use, View, Guard, Delay, Quick and End;
+Modify's arrows, its name field, `K`, `E` and Escape; and every row that
+names `modern-controls` with it on. Resting on a reading: Up and Down in a
+shop, PgUp and PgDn in a list, and the letters of a bar nobody opened.
 
 ## 12. A line of text, being read (#504)
 
@@ -2928,7 +2947,7 @@ A fight (game mode 5, the tactical grid):
   gone), in the fight at `+0x10D`, the side at `+0x10E` (0 the party's),
   the computer commanding it at `+0x10F`, sixty less the printed armour
   class at `+0x111`, the current hit points at `+0x11B`. The fallen: a
-  count at `0x6715` and seven bytes each from `0x66D6` (the record's far
+  count at `0x6715` and seven bytes each from `0x66DD` (the record's far
   pointer, column, row, the ground covered). The fight's block: a far
   pointer at `0x6716`; the drawn window's top-left at `+2`/`+3`; the
   ground from `+7`, fifty bytes a row. A ground number's cost is the first
@@ -2947,7 +2966,7 @@ A fight (game mode 5, the tactical grid):
   | the loaded map; the area record | `0x6A5C`; `0x49D2` (fields `0x186` to `0x1CC`) | `0x7220`; `0x4FB2` (the same fields) |
   | disk; area; in transition | `0x5376`; `0x84DC`; `0x442F` | `0x5C08`; `0x8B78`; `0x47F9` |
   | the view kind | `0x49FA` | none: mode 4 is always the grid |
-  | slot records; squares; bodies; body count; the fight's block | `0x65B9`; `0x5F27`; `0x66D6`; `0x6715`; `0x6716` | `0x6D4F`; `0x66BD`; `0x6E6C`; `0x6EAB`; `0x6EAC` |
+  | slot records; squares; first body; body count; the fight's block | `0x65B9`; `0x5F27`; `0x66DD`; `0x6715`; `0x6716` | `0x6D4F`; `0x66BD`; `0x6E73`; `0x6EAB`; `0x6EAC` |
   | ground costs; the acting figure | `0x2744`; `0x5D92` | `0x26A4`; `0x6520` |
   | record: length, computer, AC | `0x11D`, `0x10F`, `0x111` | `0x1A6`, `0x198`, `0x19A` |
   | the aim bar's frames: target, range; manual column, row, range, record | `+0x0C`, `-0x30`; `-0x33`, `-0x34`, `-0x38`, `+0x14` (overlay 13) | `+0x0E`, `-0x30`; `-0x33`, `-0x34`, `-0x38`, `+0x16` (overlay 14) |
@@ -3011,7 +3030,7 @@ A fight (game mode 5, the tactical grid):
   | disk; area; in transition | `0x7420`; `0xA4C2`; `0x59B5` |
   | the view kind | none: mode 4 is always the grid |
   | the square the status line prints | the area record's `+0x3FA` and `+0x3FC`, `0xFF` in the first says the stored one; the script's quarter turns at `+0x3FE` |
-  | slot records; squares; bodies; body count; the fight's block | `0x8571`; `0x7EDF`; `0x868E`; `0x86CD`; `0x86CE` |
+  | slot records; squares; first body; body count; the fight's block | `0x8571`; `0x7EDF`; `0x8695`; `0x86CD`; `0x86CE` |
   | ground costs; the acting figure | `0x1A9E`; `0x7D38` |
   | record: length, computer, AC | `0x1B7`, `0x1A9`, `0x1AB` |
   | the aim bar's frames: target, its square, range; manual range, record | `+0x14`, `+8` and `+6`, the word at `-0x31`; `-0x38`, `+0x1E` (overlay 16) |

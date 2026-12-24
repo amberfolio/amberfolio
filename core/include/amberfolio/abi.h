@@ -462,6 +462,12 @@ uint32_t af_version(void);
 ///     its hand, and `af_machine_mouse_cursor_shown` says whether the
 ///     program's own cursor is on the frame. Minor: a host that never
 ///     plugs one in has the machine it had, to the byte of its state.
+///   * **3.7** — one added entry point, `af_machine_edition_speed`, the
+///     preset a program starts at when nobody has chosen one, and a wider
+///     answer from an old one: `af_palette_entries` is 256, for the programs
+///     that draw a byte a pixel. Minor: the index buffer and the palette
+///     are read as they were, and a program that has sixteen colours uses
+///     the first sixteen.
 #define AF_ABI_VERSION_MAJOR 3u
 #define AF_ABI_VERSION_MINOR 7u
 
