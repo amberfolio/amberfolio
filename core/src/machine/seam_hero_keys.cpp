@@ -253,6 +253,11 @@ struct hero_keys_facts {
   std::uint32_t ac_column_pushed;
   std::uint32_t heading_copied;
 
+  /// Whether the armour class and its heading move a column right with the
+  /// names. Not on Pools of Darkness, whose parties have three-digit hit
+  /// points: the one column between the two is all there is.
+  bool moves_the_armour_class;
+
   /// The routine that draws one member's row again, in the same module,
   /// where a program has one (zero where it has none): before the name is
   /// drawn (the row is not cleared), where its two name paths meet, and the
@@ -293,6 +298,7 @@ constexpr hero_keys_facts pool_of_radiance_hero_keys{
     .name_drawn = 0x13CB,
     .ac_column_pushed = 0x140F,
     .heading_copied = 0x135A,
+    .moves_the_armour_class = true,
     .row_name_next = 0,
     .row_name_drawn = 0,
     .row_ac_column_pushed = 0,
@@ -319,6 +325,7 @@ constexpr hero_keys_facts curse_hero_keys{
     .name_drawn = 0x086F,
     .ac_column_pushed = 0x08B3,
     .heading_copied = 0x07FB,
+    .moves_the_armour_class = true,
     .row_name_next = 0,
     .row_name_drawn = 0,
     .row_ac_column_pushed = 0,
@@ -360,6 +367,7 @@ constexpr hero_keys_facts secret_hero_keys{
     .name_drawn = 0x08C5,
     .ac_column_pushed = 0x0909,
     .heading_copied = 0x084F,
+    .moves_the_armour_class = true,
     .row_name_next = 0x0A1B,
     .row_name_drawn = 0x0A50,
     .row_ac_column_pushed = 0x0A94,
@@ -369,6 +377,31 @@ constexpr hero_keys_facts secret_hero_keys{
     .glyph_takes_paper = true,
     .clear_paragraph = 0x19D,
     .clear_offset = 0x0519};
+
+/// Pools of Darkness. Secret of the Silver Blades' picker and roster at this
+/// program's addresses. Its party cursor steps back on Up to the member
+/// whose next is the current one, from the head to the tail, as there; a
+/// step on from the tail goes to the head, which the piece never asks for.
+constexpr hero_keys_facts pools_hero_keys{
+    .profile = pools_of_darkness,
+    .caller_load_segment_at = pools_of_darkness.view_overlay.load_segment_at,
+    .caller_return = 0x35C2,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0x9CEA,
+    .row_cleared = 0x0883,
+    .name_drawn = 0x08C2,
+    .ac_column_pushed = 0x0906,
+    .heading_copied = 0x084A,
+    .moves_the_armour_class = false,
+    .row_name_next = 0x0A1D,
+    .row_name_drawn = 0x0A52,
+    .row_ac_column_pushed = 0x0A96,
+    .row_frame = {.column = 9, .row = 0x0A, .member = 4},
+    .glyph_paragraph = 0x47F,
+    .glyph_offset = 0x01DF,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x142,
+    .clear_offset = 0x0217};
 
 // --- The menu-bar routine, in the menu overlay (the profile's) -----------
 
@@ -876,13 +909,15 @@ void at_heading_copied(machine& box, seam_context& ctx) {
     // is drawn whole again (#665).
     hold_for_piece(ctx, held_by_hero_keys, true);
   }
-  // The armour class's two characters one column right, into the gap's
-  // first space; the hit points' stay where they are.
-  const std::uint8_t first = read(1);
-  const std::uint8_t second = read(2);
-  cpu.write_byte(ss, heading_at(1), ' ');
-  cpu.write_byte(ss, heading_at(2), first);
-  cpu.write_byte(ss, heading_at(3), second);
+  if constexpr (F.moves_the_armour_class) {
+    // The armour class's two characters one column right, into the gap's
+    // first space; the hit points' stay where they are.
+    const std::uint8_t first = read(1);
+    const std::uint8_t second = read(2);
+    cpu.write_byte(ss, heading_at(1), ' ');
+    cpu.write_byte(ss, heading_at(2), first);
+    cpu.write_byte(ss, heading_at(3), second);
+  }
 }
 
 // --- The definition --------------------------------------------------------
@@ -948,6 +983,19 @@ constexpr std::array<seam_point, 8> secret_hero_keys_point_table =
 static_assert(secret_hero_keys_point_table.size() ==
               secret_hero_keys_point_count);
 
+/// The same without the two points that move the armour class.
+template <const hero_keys_facts& F>
+constexpr std::array<seam_point, 6> hero_keys_points_with_row_in_place() {
+  static_assert(!F.moves_the_armour_class);
+  const std::array<seam_point, 8> all = hero_keys_points_with_row_of<F>();
+  return {{all[0], all[1], all[2], all[4], all[5], all[6]}};
+}
+
+constexpr std::array<seam_point, 6> pools_hero_keys_point_table =
+    hero_keys_points_with_row_in_place<pools_hero_keys>();
+static_assert(pools_hero_keys_point_table.size() ==
+              pools_hero_keys_point_count);
+
 }  // namespace
 
 std::span<const seam_point> hero_keys_points() noexcept {
@@ -960,6 +1008,10 @@ std::span<const seam_point> curse_hero_keys_points() noexcept {
 
 std::span<const seam_point> secret_hero_keys_points() noexcept {
   return secret_hero_keys_point_table;
+}
+
+std::span<const seam_point> pools_hero_keys_points() noexcept {
+  return pools_hero_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

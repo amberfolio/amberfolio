@@ -308,6 +308,9 @@ struct bar_keys_facts {
   /// whose routine takes Enter as the highlighted command itself.
   bool rewrites_enter;
 
+  /// Whether Left and Right are: not on a program whose bars take them.
+  bool rewrites_arrows;
+
   /// Below the routine's BP: its parse of the bar. `enter_allowed` is a
   /// byte, then the group count, then, from the same base, a pair of bytes
   /// per group (its first position and its last), group one first.
@@ -432,6 +435,7 @@ constexpr std::array<caller, 7> pool_of_radiance_arrow_callers{{
 constexpr bar_keys_facts pool_of_radiance_bar_keys{
     .profile = pool_of_radiance,
     .rewrites_enter = true,
+    .rewrites_arrows = true,
     .local_enter_allowed = 0x8F,
     .local_group_count = 0x8E,
     .enter_callers = pool_of_radiance_enter_callers,
@@ -486,6 +490,7 @@ constexpr std::array<caller, 7> curse_arrow_callers{{
 /// Enter facts is needed.
 constexpr bar_keys_facts curse_bar_keys{.profile = curse_of_the_azure_bonds,
                                         .rewrites_enter = false,
+                                        .rewrites_arrows = true,
                                         .local_enter_allowed = 0,
                                         .local_group_count = 0,
                                         .enter_callers = {},
@@ -496,6 +501,35 @@ constexpr bar_keys_facts curse_bar_keys{.profile = curse_of_the_azure_bonds,
                                         .list_callers_dropping_enter = {},
                                         .picker_takes_enter = false,
                                         .arrow_callers = curse_arrow_callers};
+
+// --- Pools of Darkness -----------------------------------------------------
+//
+// Its bars take Left, Right and Return themselves, so what is left of this
+// piece is Escape for No. Its Yes/No prompt (overlay 28 `0x2254`) and its
+// script runner's bar are the first games'.
+
+constexpr const program_profile& pools = pools_of_darkness;
+
+constexpr std::array<caller, 1> pools_yes_no_caller{
+    {{.load_segment_at = pools.menu_overlay.load_segment_at,
+      .return_offset = 0x2292}}};
+constexpr std::array<caller, 1> pools_script_caller{
+    {{.load_segment_at = pools.script_runner_load_segment_at,
+      .return_offset = 0x0FB1}}};
+
+constexpr bar_keys_facts pools_bar_keys{.profile = pools_of_darkness,
+                                        .rewrites_enter = false,
+                                        .rewrites_arrows = false,
+                                        .local_enter_allowed = 0,
+                                        .local_group_count = 0,
+                                        .enter_callers = {},
+                                        .yes_no_caller = pools_yes_no_caller,
+                                        .script_caller = pools_script_caller,
+                                        .runner_allow_enter = 0,
+                                        .pick_list_caller = {},
+                                        .list_callers_dropping_enter = {},
+                                        .picker_takes_enter = false,
+                                        .arrow_callers = {}};
 
 // --- The keys, as the BIOS ring holds them: scan code high, character low --
 
@@ -668,11 +702,15 @@ template <const bar_keys_facts& F>
 void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
 
-  // Enter only where the program's routine does not take it itself.
-  constexpr std::array<std::uint16_t, 4> keys{key_left, key_right, key_escape,
+  // Enter, and the arrows, only where the program's routine does not take
+  // them itself.
+  constexpr std::array<std::uint16_t, 4> keys{key_escape, key_left, key_right,
                                               key_enter};
+  static_assert(F.rewrites_arrows || !F.rewrites_enter);
   const std::span<const std::uint16_t> wanted{
-      keys.data(), F.rewrites_enter ? keys.size() : keys.size() - 1};
+      keys.data(), F.rewrites_enter    ? std::size_t{4}
+                   : F.rewrites_arrows ? std::size_t{3}
+                                       : std::size_t{1}};
   const std::optional<menu_bar::pending_key> pending =
       menu_bar::key_about_to_be_read(box, F.profile, wanted);
   if (!pending) {
@@ -741,6 +779,9 @@ static_assert(bar_keys_point_table.size() == bar_keys_point_count);
 constexpr std::array<seam_point, 1> curse_bar_keys_point_table =
     bar_keys_points_of<curse_bar_keys>();
 
+constexpr std::array<seam_point, 1> pools_bar_keys_point_table =
+    bar_keys_points_of<pools_bar_keys>();
+
 }  // namespace
 
 std::span<const seam_point> bar_keys_points() noexcept {
@@ -749,6 +790,10 @@ std::span<const seam_point> bar_keys_points() noexcept {
 
 std::span<const seam_point> curse_bar_keys_points() noexcept {
   return curse_bar_keys_point_table;
+}
+
+std::span<const seam_point> pools_bar_keys_points() noexcept {
+  return pools_bar_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

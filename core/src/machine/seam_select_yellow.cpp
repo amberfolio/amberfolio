@@ -151,6 +151,15 @@
 // finds no key there, so the points decline it and it is the program's
 // block, with no margin.
 //
+// **On Pools of Darkness** the draws are Secret's and the screen is mode
+// 13h, a byte a pixel. The blitter's path stores each pixel in its ink or
+// its paper, so a block is the two arguments changed over once a cell
+// (`cell_begun`) and no row is inverted; the margins are bytes read and
+// written (`linear_screen`), on the one page there is. The bar's colours
+// are bytes of the data segment, and a bar may take two rows. Set up for
+// another adapter the program keeps its own highlight and this piece does
+// nothing.
+//
 // The selection already on the screen at a switch keeps its colour until
 // the program draws it again, as a face does. While the seam is switched
 // off and stopping (another piece giving back what only the program can
@@ -168,6 +177,7 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 #include "amberfolio/cpu/address.h"
@@ -221,11 +231,28 @@ struct select_yellow_facts {
   std::uint32_t bar_rest_call;
   std::uint32_t list_row_call;
 
-  /// In the menu-bar routine's frame, below its BP: the length of its copy
-  /// of the bar (a byte of its own), and the group table, a first and a
-  /// last position to a group, the first at `caller - caller_groups + 2g`.
+  /// In the menu-bar routine's frame, below its BP: the bar, a Pascal
+  /// string; its length (a byte of its own); and the group table, a first
+  /// and a last position to a group, the first at
+  /// `caller - caller_groups + 2g`. And in the leaf's, the position of the
+  /// character it is drawing.
+  std::uint16_t caller_bar;
   std::uint16_t caller_bar_length;
   std::uint16_t caller_groups;
+  std::uint16_t leaf_index;
+
+  /// The longest bar, in characters.
+  std::uint8_t longest_bar;
+
+  /// Where the bar's two colours are: words above the menu-bar routine's
+  /// BP, or, on a program whose routine takes none, bytes of the data
+  /// segment. The list's highlighted row is drawn in the same bright there.
+  std::uint16_t data_colour_lo;
+  std::uint16_t data_colour_hi;
+
+  /// Whether a bar may take two rows, the last two of the screen: an `@` in
+  /// it ends the first, and is no more a character of a word than a space.
+  bool two_row_bars;
 
   /// Whether the program draws its own highlight, the bar's group and the
   /// list's row, as paper in the highlight's colour with the ink black. A
@@ -278,6 +305,16 @@ struct select_yellow_facts {
   cpu::reg8 row_register;
   unsigned row_write_depth;
 
+  /// On a program that draws its text in mode 13h, zero on any other: the
+  /// blitter's VGA path once its frame is up and before it stores a pixel,
+  /// where its ink and paper arguments are, above its BP, and the data
+  /// segment's byte that says which adapter it draws for. Such a program
+  /// has no row write a block is made at: the two colours change places.
+  std::uint32_t cell_begun;
+  std::uint16_t cell_ink;
+  std::uint16_t cell_paper;
+  std::uint16_t data_adapter;
+
   /// The resident image: the blitter's step to the next cell, `inc` of its
   /// column argument once a cell is drawn on the EGA; the rectangle fill's
   /// epilogue, `mov sp, bp`, once the rectangle is filled; and the picture
@@ -285,6 +322,10 @@ struct select_yellow_facts {
   std::uint32_t cell_drawn;
   std::uint32_t rectangle_filled;
   std::uint32_t picture_drawn;
+
+  /// A second rectangle fill's end, or zero; and the frame both have.
+  std::uint32_t rectangle_cleared;
+  bool fill_takes_a_page;
 
   /// The string routine's call into the blitter, as the image offset of the
   /// instruction after it: the routine pushes CS and calls near, so the
@@ -316,8 +357,14 @@ constexpr select_yellow_facts pool_of_radiance_select_yellow{
     .bar_letter_call = 0x02CA,
     .bar_rest_call = 0x0305,
     .list_row_call = 0x09FD,
+    .caller_bar = 0x53,
     .caller_bar_length = 0x64,
     .caller_groups = 0x8F,
+    .leaf_index = 1,
+    .longest_bar = 0x28,
+    .data_colour_lo = 0,
+    .data_colour_hi = 0,
+    .two_row_bars = false,
     .highlight_on_paper = false,
     .roster_selected_call = 0x13AF,
     .hit_points_chosen = 0x153F,
@@ -336,9 +383,15 @@ constexpr select_yellow_facts pool_of_radiance_select_yellow{
     .row_write_count = 2,
     .row_register = cpu::reg8::dl,
     .row_write_depth = 0,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0,
     .cell_drawn = 0x7667,
     .rectangle_filled = 0x71FB,
     .picture_drawn = 0x618C,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = true,
     .string_glyph_return = 0x7724,
     .glyph = {.colour = 6, .paper = 0, .row = 8, .column = 0x0A},
     .string = {.colour = 4, .paper = 0, .row = 6, .column = 8},
@@ -359,8 +412,14 @@ constexpr select_yellow_facts curse_select_yellow{
     .bar_letter_call = 0x02DF,
     .bar_rest_call = 0x031D,
     .list_row_call = 0x0AFC,
+    .caller_bar = 0x53,
     .caller_bar_length = 0x64,
     .caller_groups = 0x8F,
+    .leaf_index = 1,
+    .longest_bar = 0x28,
+    .data_colour_lo = 0,
+    .data_colour_hi = 0,
+    .two_row_bars = false,
     .highlight_on_paper = true,
     .roster_selected_call = 0x0853,
     .hit_points_chosen = 0x09E6,
@@ -379,9 +438,15 @@ constexpr select_yellow_facts curse_select_yellow{
     .row_write_count = 1,
     .row_register = cpu::reg8::ah,
     .row_write_depth = 1,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0,
     .cell_drawn = 0x4F98,
     .rectangle_filled = 0x4E4B,
     .picture_drawn = 0x3542,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = true,
     .string_glyph_return = 0x509B,
     .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
     .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
@@ -405,8 +470,14 @@ constexpr select_yellow_facts secret_select_yellow{
     .bar_letter_call = 0x02CB,
     .bar_rest_call = 0x0309,
     .list_row_call = 0x104B,
+    .caller_bar = 0x53,
     .caller_bar_length = 0x68,
     .caller_groups = 0x93,
+    .leaf_index = 1,
+    .longest_bar = 0x28,
+    .data_colour_lo = 0,
+    .data_colour_hi = 0,
+    .two_row_bars = false,
     .highlight_on_paper = true,
     .roster_selected_call = 0x08A9,
     .hit_points_chosen = 0x0BD5,
@@ -425,10 +496,73 @@ constexpr select_yellow_facts secret_select_yellow{
     .row_write_count = 1,
     .row_register = cpu::reg8::ah,
     .row_write_depth = 1,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0,
     .cell_drawn = 0x56C0,
     .rectangle_filled = 0x5573,
     .picture_drawn = 0x3CBE,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = true,
     .string_glyph_return = 0x57D4,
+    .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
+    .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
+    .data_page_segments = {},
+    .fixed_page_segment = 0xA000};
+
+/// Pools of Darkness. Secret of the Silver Blades' draws again, at this
+/// program's addresses: the bar leaf (`0x025A`) and the list's (`0x192D`)
+/// are overlay 28's, the roster drawer, its one-row redraw and the hit
+/// points' draw overlay 25's, Modify's score overlay 20's and its name
+/// field overlay 16's. Three things differ. The bar routine takes no
+/// colours: the plain, the prompt and the lit are bytes of the data
+/// segment. A bar may take two rows. And the screen is mode 13h, a byte a
+/// pixel: the blitter (paragraph `0x47F`, `0x01DF`) calls a path that
+/// stores each pixel in the ink or the paper, so a block is the two
+/// changed over, once a cell.
+constexpr select_yellow_facts pools_select_yellow{
+    .profile = pools_of_darkness,
+    .bar_group_call = 0x0349,
+    .bar_letter_call = 0x03A3,
+    .bar_rest_call = 0x03E0,
+    .list_row_call = 0x19C0,
+    .caller_bar = pools_of_darkness.menu_local_bar,
+    .caller_bar_length = pools_of_darkness.menu_local_bar,
+    .caller_groups = 0x17B,
+    .leaf_index = 3,
+    .longest_bar = 0x51,
+    .data_colour_lo = 0xAB36,
+    .data_colour_hi = 0xAB38,
+    .two_row_bars = true,
+    .highlight_on_paper = true,
+    .roster_selected_call = 0x08A6,
+    .hit_points_chosen = 0x0BDA,
+    .hit_points_string_call = 0x0C12,
+    .hit_points_highlighted = 8,
+    .hit_points_local_colour = 0x101,
+    .row_selected_call = 0x0A36,
+    .row_selected_column = 9,
+    .row_selected_row = 0x0A,
+    .score_chosen = 0x0AFC,
+    .score_string_call = 0x0B61,
+    .percentage_string_call = 0x0C2F,
+    .mark_string_call = 0x0C91,
+    .name_string_call = 0x25AC,
+    .row_writes = {},
+    .row_write_count = 0,
+    .row_register = cpu::reg8::al,
+    .row_write_depth = 1,
+    .cell_begun = 0x59C2,
+    .cell_ink = 0x0A,
+    .cell_paper = 8,
+    .data_adapter = 0x8834,
+    .cell_drawn = 0x4AEA,
+    .rectangle_filled = 0x56EC,
+    .picture_drawn = 0x2D27,
+    .rectangle_cleared = 0x17CA,
+    .fill_takes_a_page = false,
+    .string_glyph_return = 0x4BBB,
     .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
     .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
     .data_page_segments = {},
@@ -459,15 +593,10 @@ constexpr std::uint16_t caller_colour_lo = 0x10;
 constexpr std::uint16_t caller_return_ip = 2;
 constexpr std::uint16_t caller_return_cs = 4;
 
-/// The leaf's own locals and argument: the position of the character it is
-/// drawing (one-based, a byte at BP - 1) and the group the highlight is on
-/// (a byte at BP + 8). And the caller's: the bar, a Pascal string whose
-/// characters are numbered from one (its length is a byte of its own, and
-/// the group table a pair of positions to a group, the first at
-/// `caller - caller_groups + 2g` and the last the byte after: the row's).
-constexpr std::uint16_t leaf_index = 1;
+/// The leaf's argument, the group the highlight is on (a byte at BP + 8).
+/// Its position in the bar (one-based) and the caller's bar and group table
+/// are the row's.
 constexpr std::uint16_t leaf_group = 8;
-constexpr std::uint16_t caller_bar = 0x53;
 
 /// The glyph blitter's call, from the top of the stack: a fold flag, the
 /// character and a count, then the program's own `call_shape`.
@@ -475,6 +604,8 @@ constexpr std::uint16_t glyph_fold = 0;
 constexpr std::uint16_t glyph_character = 2;
 constexpr std::uint16_t glyph_count = 4;
 constexpr std::uint16_t bar_row = 0x18;
+/// What ends the first row of a two-row bar.
+constexpr std::uint8_t row_break = '@';
 
 /// The string drawer's call, from the top of the stack: the string's offset
 /// and segment, then the program's own `call_shape`.
@@ -510,9 +641,12 @@ constexpr std::uint16_t frame_arguments = 6;
 /// bottom, right, top and left cells.
 constexpr std::uint16_t fill_page = 8;
 constexpr std::uint16_t fill_bottom = 0x0A;
-constexpr std::uint16_t fill_right = 0x0C;
-constexpr std::uint16_t fill_top = 0x0E;
-constexpr std::uint16_t fill_left = 0x10;
+
+/// Pools of Darkness has two fills, and neither takes a page: the clear's
+/// frame from BP + 6 is the bottom, right, top and left cells, and the
+/// other's is the fill and then those four.
+constexpr std::uint16_t clear_bottom = 6;
+constexpr std::uint16_t pageless_fill_bottom = 8;
 
 /// The picture drawer's frame: from BP + 6, the picture's far pointer
 /// (offset, then segment), then the row and the column of its top-left
@@ -523,6 +657,9 @@ constexpr std::uint16_t picture_row = 0x0A;
 constexpr std::uint16_t picture_column = 0x0C;
 constexpr std::uint16_t picture_lines = 0;
 constexpr std::uint16_t picture_bytes = 2;
+
+/// `data_adapter` for a VGA: the only one the byte-a-pixel path is for.
+constexpr std::uint8_t adapter_vga = 2;
 
 /// The display pages: a page is `0xA000` and the next is `0x200` paragraphs
 /// on (the fill's page select).
@@ -569,6 +706,22 @@ struct stack {
           .ss = regs[cpu::sreg::ss],
           .sp = regs[cpu::reg16::sp],
           .bp = regs[cpu::reg16::bp]};
+}
+
+/// The program's data segment.
+template <const select_yellow_facts& F>
+[[nodiscard]] std::uint16_t dgroup_of(const seam_context& ctx) {
+  return static_cast<std::uint16_t>((ctx.image_base() / 16U) +
+                                    F.profile.dgroup_paragraphs);
+}
+
+/// Whether the program is drawing for the adapter this row's facts are
+/// about. A program with one path has no other; Pools of Darkness set up
+/// for an EGA or a Tandy keeps its own highlight, a block already.
+template <const select_yellow_facts& F>
+[[nodiscard]] bool this_adapter(cpu::processor& cpu, const seam_context& ctx) {
+  return F.data_adapter == 0 ||
+         cpu.read_byte(dgroup_of<F>(ctx), F.data_adapter) == adapter_vga;
 }
 
 /// The colour of the paper a call at the top of `s` draws on: the word
@@ -694,38 +847,44 @@ struct bar_call {
   bool sentence{false};
 };
 
-/// The widest bar the routine copies (a Pascal string of at most forty).
-constexpr std::uint8_t max_bar = 0x28;
-
 /// Read the call and work out whether its character is in the word the
 /// highlight is on. False if it is not the call these facts describe.
 template <const select_yellow_facts& F>
-[[nodiscard]] bool read_bar_call(const stack& s, bar_call& out) {
+[[nodiscard]] bool read_bar_call(const stack& s, const seam_context& ctx,
+                                 bar_call& out) {
   out.colour = s.top_byte(F.glyph.colour);
   out.character = s.top_byte(glyph_character);
+  const std::uint8_t row = s.top_byte(F.glyph.row);
   if (s.top_byte(glyph_fold) != 1 || s.top_byte(glyph_count) != 1 ||
-      s.top_byte(F.glyph.row) != bar_row) {
+      (row != bar_row && !(F.two_row_bars && row == bar_row - 1))) {
     return false;
   }
   const std::uint16_t caller = s.above_bp(leaf_caller_bp);
   const auto at = [&](std::uint16_t offset) {
     return s.cpu.read_byte(s.ss, static_cast<std::uint16_t>(offset));
   };
-  out.color_hi = at(static_cast<std::uint16_t>(caller + caller_colour_hi));
-  out.color_lo = at(static_cast<std::uint16_t>(caller + caller_colour_lo));
+  if constexpr (F.data_colour_hi != 0) {
+    out.color_hi = s.cpu.read_byte(dgroup_of<F>(ctx), F.data_colour_hi);
+    out.color_lo = s.cpu.read_byte(dgroup_of<F>(ctx), F.data_colour_lo);
+  } else {
+    out.color_hi = at(static_cast<std::uint16_t>(caller + caller_colour_hi));
+    out.color_lo = at(static_cast<std::uint16_t>(caller + caller_colour_lo));
+  }
 
   // The bar as the routine copied it, the character this call is drawing,
   // and the group the highlight is on.
   const std::uint8_t length =
       at(static_cast<std::uint16_t>(caller - F.caller_bar_length));
-  const std::uint8_t index = s.byte_below_bp(leaf_index);
+  const std::uint8_t index = s.byte_below_bp(F.leaf_index);
   const std::uint8_t group = s.byte_above_bp(leaf_group);
-  if (length == 0 || length > max_bar || index < 1 || index > length ||
-      group < 1 || group > max_bar / 2) {
+  if (length == 0 || length > F.longest_bar || index < 1 || index > length ||
+      group < 1 || group > F.longest_bar / 2) {
     return false;
   }
   const auto bar = [&](std::uint8_t position) {
-    return at(static_cast<std::uint16_t>(caller - caller_bar + position));
+    const std::uint8_t c =
+        at(static_cast<std::uint16_t>(caller - F.caller_bar + position));
+    return F.two_row_bars && c == row_break ? std::uint8_t{' '} : c;
   };
   if (bar(index) != out.character) {
     return false;
@@ -822,8 +981,11 @@ void at_bar(machine& box, seam_context& ctx, bool expect_bright,
   }
   const bool needs_colour = group_arm;
   const stack s = stack_of(box);
+  if (!this_adapter<F>(s.cpu, ctx)) {
+    return;
+  }
   bar_call call;
-  if (!read_bar_call<F>(s, call)) {
+  if (!read_bar_call<F>(s, ctx, call)) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
@@ -898,6 +1060,9 @@ void at_list_row(machine& box, seam_context& ctx) {
   }
   constexpr std::uint8_t selection = F.profile.selection_colour;
   const stack s = stack_of(box);
+  if (!this_adapter<F>(s.cpu, ctx)) {
+    return;
+  }
   std::uint8_t colour = s.top_byte(F.string.colour);
   std::uint8_t black = paper_of(s, F.string.paper);
   if constexpr (F.highlight_on_paper) {
@@ -911,9 +1076,12 @@ void at_list_row(machine& box, seam_context& ctx) {
     return;
   }
   const std::uint16_t context = s.above_bp(list_context);
-  if (black != 0 ||
-      s.cpu.read_byte(s.ss, static_cast<std::uint16_t>(
-                                context + list_colour_hi)) != colour) {
+  const std::uint8_t bright =
+      F.data_colour_hi != 0
+          ? s.cpu.read_byte(dgroup_of<F>(ctx), F.data_colour_hi)
+          : s.cpu.read_byte(
+                s.ss, static_cast<std::uint16_t>(context + list_colour_hi));
+  if (black != 0 || bright != colour) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
@@ -1000,12 +1168,18 @@ void choose_score_colour(machine& box, seam_context& ctx,
 
 template <const select_yellow_facts& F>
 void at_ability_score(machine& box, seam_context& ctx) {
+  if (!this_adapter<F>(box.processor(), ctx)) {
+    return;
+  }
   choose_score_colour(box, ctx, score_highlighted, sheet_local_colour, false,
                       F.profile.selection_colour);
 }
 
 template <const select_yellow_facts& F>
 void at_hit_points(machine& box, seam_context& ctx) {
+  if (!this_adapter<F>(box.processor(), ctx)) {
+    return;
+  }
   // A hit-point value is yellow when the character is hurt.
   choose_score_colour(box, ctx, F.hit_points_highlighted,
                       F.hit_points_local_colour, true,
@@ -1029,7 +1203,7 @@ constexpr std::uint8_t name_column = 1;
 
 template <const select_yellow_facts& F>
 void at_name_field(machine& box, seam_context& ctx) {
-  if (ctx.stopping()) {
+  if (ctx.stopping() || !this_adapter<F>(box.processor(), ctx)) {
     return;  // on its way off: the program's colours (#665).
   }
   const stack s = stack_of(box);
@@ -1087,7 +1261,7 @@ template <const select_yellow_facts& F>
                      .bp = s.cpu.read_word(s.ss, static_cast<std::uint16_t>(
                                                      s.bp + frame_saved_bp))};
     bar_call read;
-    if (!read_bar_call<F>(call, read) || read.color_hi == 0) {
+    if (!read_bar_call<F>(call, ctx, read) || read.color_hi == 0) {
       return false;
     }
     if (!read.one_command) {
@@ -1173,6 +1347,20 @@ void at_row_store(machine& box, seam_context& ctx) {
   cpu::registers& regs = box.processor().regs();
   regs.set(F.row_register,
            static_cast<std::uint8_t>(~regs.get(F.row_register)));
+}
+
+/// The same on a screen of a byte a pixel, once a cell: the path stores each
+/// pixel in one of its two colours, so a block is the two changed over.
+template <const select_yellow_facts& F>
+void at_cell_begun(machine& box, seam_context& ctx) {
+  const stack s = stack_of(box);
+  if (!draws_a_selection<F>(blitter_frame(s, F.row_write_depth), ctx)) {
+    return;
+  }
+  const std::uint8_t ink = s.byte_above_bp(F.cell_ink);
+  const std::uint8_t paper = s.byte_above_bp(F.cell_paper);
+  s.cpu.write_byte(s.ss, static_cast<std::uint16_t>(s.bp + F.cell_ink), paper);
+  s.cpu.write_byte(s.ss, static_cast<std::uint16_t>(s.bp + F.cell_paper), ink);
 }
 
 // --- Points 10 to 12: the margin outside the block ---------------------------
@@ -1270,6 +1458,50 @@ class adapter_kept {
   std::uint8_t map_mask_{};
 };
 
+/// The same three questions of a screen of a byte a pixel (mode 13h). It has
+/// no registers to keep, and a byte's eight pixels are eight bytes, the
+/// leftmost first.
+class linear_screen {
+ public:
+  explicit linear_screen(machine& box) : box_(box) {}
+
+  [[nodiscard]] std::uint8_t in_colour(std::uint16_t segment,
+                                       std::uint16_t offset,
+                                       std::uint8_t colour, std::uint8_t bits) {
+    std::uint8_t out = 0;
+    for (unsigned x = 0; x < 8; ++x) {
+      const auto bit = static_cast<std::uint8_t>(0x80U >> x);
+      if ((bits & bit) != 0 &&
+          box_.processor().read_byte(segment, pixel(offset, x)) == colour) {
+        out |= bit;
+      }
+    }
+    return out;
+  }
+
+  void paint(std::uint16_t segment, std::uint16_t offset, std::uint8_t colour,
+             std::uint8_t bits) {
+    for (unsigned x = 0; x < 8; ++x) {
+      if ((bits & (0x80U >> x)) != 0) {
+        box_.processor().write_byte(segment, pixel(offset, x), colour);
+      }
+    }
+  }
+
+ private:
+  [[nodiscard]] static std::uint16_t pixel(std::uint16_t offset,
+                                           unsigned x) noexcept {
+    return static_cast<std::uint16_t>((offset * 8U) + x);
+  }
+
+  machine& box_;
+};
+
+/// What a program's margins are read and painted through.
+template <const select_yellow_facts& F>
+using screen_of =
+    std::conditional_t<F.data_adapter == 0, adapter_kept, linear_screen>;
+
 /// The page a display segment is, or `pages` for none of them.
 [[nodiscard]] unsigned page_of(std::uint16_t segment) noexcept {
   if (segment < first_page_segment) {
@@ -1291,7 +1523,8 @@ class adapter_kept {
 /// column 0 and its row 7, paper in every glyph, are its colour but for a
 /// descender or two. Something the program drew there some other way (the
 /// automap's panel over the roster) is not, and the block is forgotten.
-[[nodiscard]] bool still_a_block(adapter_kept& adapter, std::uint16_t segment,
+template <typename Screen>
+[[nodiscard]] bool still_a_block(Screen& adapter, std::uint16_t segment,
                                  unsigned row, unsigned column,
                                  std::uint8_t colour) {
   constexpr unsigned enough = 6;
@@ -1310,11 +1543,11 @@ class adapter_kept {
 
 /// The cells whose margin may have changed, settled on one page: what each
 /// wants is painted and what it no longer wants is taken back.
-template <std::size_t N>
+template <typename Screen, std::size_t N>
 void settle(machine& box, unsigned page, std::uint16_t segment,
             const std::array<std::array<int, 2>, N>& cells, std::size_t count) {
   selection_margins& margins = box.margins();
-  std::optional<adapter_kept> adapter;
+  std::optional<Screen> adapter;
   for (std::size_t i = 0; i < count; ++i) {
     const int row = cells[i][0];
     const int column = cells[i][1];
@@ -1439,6 +1672,9 @@ template <const select_yellow_facts& F>
 template <const select_yellow_facts& F>
 void at_cell_drawn(machine& box, seam_context& ctx) {
   const stack s = stack_of(box);
+  if (!this_adapter<F>(s.cpu, ctx)) {
+    return;
+  }
   const std::uint8_t row = s.byte_above_bp(frame_arguments + F.glyph.row);
   const std::uint8_t column = s.byte_above_bp(frame_arguments + F.glyph.column);
   if (row >= selection_margins::rows || column >= selection_margins::columns) {
@@ -1462,26 +1698,32 @@ void at_cell_drawn(machine& box, seam_context& ctx) {
     const int c = column;
     const std::array<std::array<int, 2>, 4> cells{
         {{r, c}, {r - 1, c}, {r, c + 1}, {r - 1, c + 1}}};
-    settle(box, page, segments[i], cells, cells.size());
+    settle<screen_of<F>>(box, page, segments[i], cells, cells.size());
   }
   note_holding(box, ctx);
 }
 
-void at_rectangle_filled(machine& box, seam_context& ctx) {
+/// A fill's cells are its last four arguments: `bottom_at` above BP the
+/// bottom, and the right, the top and the left a word apart above it.
+template <typename Screen>
+void rectangle_changed(machine& box, seam_context& ctx, unsigned page,
+                       std::uint16_t bottom_at) {
   const stack s = stack_of(box);
-  const unsigned page = s.byte_above_bp(fill_page);
   if (page >= selection_margins::pages || !box.margins().any(page)) {
     return;
   }
   const auto signed_at = [&](std::uint16_t at) {
     return static_cast<int>(static_cast<std::int8_t>(s.byte_above_bp(at)));
   };
-  const int top = std::max(signed_at(fill_top), 0);
-  const int left = std::max(signed_at(fill_left), 0);
-  const int bottom = std::min(signed_at(fill_bottom),
+  const int top =
+      std::max(signed_at(static_cast<std::uint16_t>(bottom_at + 4)), 0);
+  const int left =
+      std::max(signed_at(static_cast<std::uint16_t>(bottom_at + 6)), 0);
+  const int bottom = std::min(signed_at(bottom_at),
                               static_cast<int>(selection_margins::rows) - 1);
-  const int right = std::min(signed_at(fill_right),
-                             static_cast<int>(selection_margins::columns) - 1);
+  const int right =
+      std::min(signed_at(static_cast<std::uint16_t>(bottom_at + 2)),
+               static_cast<int>(selection_margins::columns) - 1);
   if (top > bottom || left > right) {
     return;
   }
@@ -1500,8 +1742,23 @@ void at_rectangle_filled(machine& box, seam_context& ctx) {
       cells[count++] = {row, column};
     }
   }
-  settle(box, page, segment, cells, count);
+  settle<Screen>(box, page, segment, cells, count);
   note_holding(box, ctx);
+}
+
+template <const select_yellow_facts& F>
+void at_rectangle_filled(machine& box, seam_context& ctx) {
+  if constexpr (F.fill_takes_a_page) {
+    rectangle_changed<screen_of<F>>(
+        box, ctx, stack_of(box).byte_above_bp(fill_page), fill_bottom);
+  } else {
+    rectangle_changed<screen_of<F>>(box, ctx, 0, pageless_fill_bottom);
+  }
+}
+
+template <const select_yellow_facts& F>
+void at_rectangle_cleared(machine& box, seam_context& ctx) {
+  rectangle_changed<screen_of<F>>(box, ctx, 0, clear_bottom);
 }
 
 // A picture the program lays over a margin (the frame's chain above a bar,
@@ -1512,6 +1769,7 @@ void at_rectangle_filled(machine& box, seam_context& ctx) {
 // drawer finds its page through a line table of its own, not the blitter's
 // words, so every page that holds a margin is settled, and one the picture
 // did not touch has lost nothing.
+template <typename Screen>
 void at_picture_drawn(machine& box, seam_context& ctx) {
   const stack s = stack_of(box);
   const std::uint16_t offset = s.above_bp(picture_pointer);
@@ -1543,10 +1801,10 @@ void at_picture_drawn(machine& box, seam_context& ctx) {
   }
   for (unsigned page = 0; page < selection_margins::pages; ++page) {
     if (box.margins().any(page)) {
-      settle(box, page,
-             static_cast<std::uint16_t>(first_page_segment +
-                                        (page * page_paragraphs)),
-             cells, count);
+      settle<Screen>(box, page,
+                     static_cast<std::uint16_t>(first_page_segment +
+                                                (page * page_paragraphs)),
+                     cells, count);
     }
   }
   note_holding(box, ctx);
@@ -1562,29 +1820,32 @@ template <const select_yellow_facts& F>
 constexpr auto select_yellow_points_of() {
   constexpr std::size_t name_points = F.name_string_call != 0 ? 1 : 0;
   constexpr std::size_t row_points = F.row_selected_call != 0 ? 1 : 0;
-  std::array<seam_point, 10 + F.row_write_count + name_points + row_points> out{
-      {{.module = F.profile.menu_overlay,
-        .offset = F.bar_group_call,
-        .run = &at_bar_group<F>},
-       {.module = F.profile.menu_overlay,
-        .offset = F.list_row_call,
-        .run = &at_list_row<F>},
-       {.module = F.profile.summary_overlay,
-        .offset = F.roster_selected_call,
-        .run = &at_selected_member<F>,
-        .inside_calls = true},
-       {.module = F.profile.view_overlay,
-        .offset = F.score_chosen,
-        .run = &at_ability_score<F>},
-       {.module = F.profile.summary_overlay,
-        .offset = F.hit_points_chosen,
-        .run = &at_hit_points<F>},
-       {.module = F.profile.menu_overlay,
-        .offset = F.bar_letter_call,
-        .run = &at_bar_letter<F>},
-       {.module = F.profile.menu_overlay,
-        .offset = F.bar_rest_call,
-        .run = &at_bar_rest<F>}}};
+  constexpr std::size_t cell_points = F.cell_begun != 0 ? 1 : 0;
+  constexpr std::size_t clear_points = F.rectangle_cleared != 0 ? 1 : 0;
+  std::array<seam_point, 10 + F.row_write_count + name_points + row_points +
+                             cell_points + clear_points>
+      out{{{.module = F.profile.menu_overlay,
+            .offset = F.bar_group_call,
+            .run = &at_bar_group<F>},
+           {.module = F.profile.menu_overlay,
+            .offset = F.list_row_call,
+            .run = &at_list_row<F>},
+           {.module = F.profile.summary_overlay,
+            .offset = F.roster_selected_call,
+            .run = &at_selected_member<F>,
+            .inside_calls = true},
+           {.module = F.profile.view_overlay,
+            .offset = F.score_chosen,
+            .run = &at_ability_score<F>},
+           {.module = F.profile.summary_overlay,
+            .offset = F.hit_points_chosen,
+            .run = &at_hit_points<F>},
+           {.module = F.profile.menu_overlay,
+            .offset = F.bar_letter_call,
+            .run = &at_bar_letter<F>},
+           {.module = F.profile.menu_overlay,
+            .offset = F.bar_rest_call,
+            .run = &at_bar_rest<F>}}};
   std::size_t next = 7;
   // The stores run inside batches too: the roster is given back through
   // one, and the seams' own selections are drawn in one.
@@ -1594,19 +1855,31 @@ constexpr auto select_yellow_points_of() {
                    .run = &at_row_store<F>,
                    .inside_calls = true};
   }
+  if constexpr (cell_points != 0) {
+    out[next++] = {.module = resident_image,
+                   .offset = F.cell_begun,
+                   .run = &at_cell_begun<F>,
+                   .inside_calls = true};
+  }
   out[next++] = {.module = resident_image,
                  .offset = F.cell_drawn,
                  .run = &at_cell_drawn<F>,
                  .inside_calls = true};
   out[next++] = {.module = resident_image,
                  .offset = F.rectangle_filled,
-                 .run = &at_rectangle_filled,
+                 .run = &at_rectangle_filled<F>,
                  .inside_calls = true};
   // Inside batches too: the Fix's report borders itself through one.
   out[next++] = {.module = resident_image,
                  .offset = F.picture_drawn,
-                 .run = &at_picture_drawn,
+                 .run = &at_picture_drawn<screen_of<F>>,
                  .inside_calls = true};
+  if constexpr (clear_points != 0) {
+    out[next++] = {.module = resident_image,
+                   .offset = F.rectangle_cleared,
+                   .run = &at_rectangle_cleared<F>,
+                   .inside_calls = true};
+  }
   if constexpr (name_points != 0) {
     out[next++] = {.module = F.profile.roster_overlay,
                    .offset = F.name_string_call,
@@ -1636,44 +1909,17 @@ constexpr auto secret_select_yellow_point_table =
 static_assert(secret_select_yellow_point_table.size() ==
               secret_select_yellow_point_count);
 
-}  // namespace
+constexpr auto pools_select_yellow_point_table =
+    select_yellow_points_of<pools_select_yellow>();
+static_assert(pools_select_yellow_point_table.size() ==
+              pools_select_yellow_point_count);
 
-std::span<const seam_point> select_yellow_points() noexcept {
-  return select_yellow_point_table;
-}
-
-std::span<const seam_point> curse_select_yellow_points() noexcept {
-  return curse_select_yellow_point_table;
-}
-
-std::span<const seam_point> secret_select_yellow_points() noexcept {
-  return secret_select_yellow_point_table;
-}
-
-// The seam switched off with a margin on the screen (#655). The program
-// never draws in most of the margin's pixels (the frame's black above a
-// bar, the column right of the roster's names), so with the seam off
-// nothing would settle them: every one this machine still holds, on both
-// pages, goes back to black now, only where it is still this machine's
-// colour, as `settle` takes one back. The blocks are left: their cells are
-// the program's, drawn by its own blitter with the rows inverted, and they
-// are the program's again at its next draw of them. Then the bookkeeping
-// goes, so a seam switched on again starts from what it draws itself.
-void take_back_selection_margins(machine& box) {
+/// Every margin pixel this machine still holds, back to black through
+/// `Screen`, only where it is still this machine's colour.
+template <typename Screen>
+void take_back(machine& box) {
   selection_margins& margins = box.margins();
-  // The stop lands at no known instruction, perhaps between the program's
-  // read that loads the latches and the latched write after it, so the
-  // latches are put back as they were after the last write here; the
-  // registers are, by `adapter_kept`. The three points leave the latches
-  // as their last read loaded them, as they always have; putting them back
-  // there too would change the state of every run with the seam on.
-  ega* const video =
-      ega::of(box.memory().owner(std::uint32_t{first_page_segment} * 16U));
-  std::array<std::uint8_t, ega::plane_count> latched{};
-  if (video != nullptr) {
-    latched = video->latches();
-  }
-  std::optional<adapter_kept> adapter;
+  std::optional<Screen> adapter;
   for (unsigned page = 0; page < selection_margins::pages; ++page) {
     if (!margins.any(page)) {
       continue;
@@ -1700,7 +1946,54 @@ void take_back_selection_margins(machine& box) {
       }
     }
   }
-  adapter.reset();
+}
+
+}  // namespace
+
+std::span<const seam_point> select_yellow_points() noexcept {
+  return select_yellow_point_table;
+}
+
+std::span<const seam_point> curse_select_yellow_points() noexcept {
+  return curse_select_yellow_point_table;
+}
+
+std::span<const seam_point> secret_select_yellow_points() noexcept {
+  return secret_select_yellow_point_table;
+}
+
+std::span<const seam_point> pools_select_yellow_points() noexcept {
+  return pools_select_yellow_point_table;
+}
+
+// The seam switched off with a margin on the screen (#655). The program
+// never draws in most of the margin's pixels (the frame's black above a
+// bar, the column right of the roster's names), so with the seam off
+// nothing would settle them: every one this machine still holds, on both
+// pages, goes back to black now, only where it is still this machine's
+// colour, as `settle` takes one back. The blocks are left: their cells are
+// the program's, drawn by its own blitter with the rows inverted, and they
+// are the program's again at its next draw of them. Then the bookkeeping
+// goes, so a seam switched on again starts from what it draws itself.
+void take_back_selection_margins(machine& box) {
+  selection_margins& margins = box.margins();
+  // The stop lands at no known instruction, perhaps between the program's
+  // read that loads the latches and the latched write after it, so the
+  // latches are put back as they were after the last write here; the
+  // registers are, by `adapter_kept`. The three points leave the latches
+  // as their last read loaded them, as they always have; putting them back
+  // there too would change the state of every run with the seam on.
+  ega* const video =
+      ega::of(box.memory().owner(std::uint32_t{first_page_segment} * 16U));
+  std::array<std::uint8_t, ega::plane_count> latched{};
+  if (video != nullptr) {
+    latched = video->latches();
+  }
+  if (video != nullptr && video->shows_256_colors()) {
+    take_back<linear_screen>(box);
+  } else {
+    take_back<adapter_kept>(box);
+  }
   if (video != nullptr) {
     video->restore_latches(latched);
   }
