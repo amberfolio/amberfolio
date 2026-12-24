@@ -241,10 +241,12 @@ Driven, with `--mouse` and `--click X,Y@FRAME`:
 | a member in the party's list | picks that member |
 | the text box, or the bar, of a page of story | turns the page. The picture and the party's list do not |
 | the view, walking | the middle or the top steps forward, a side turns to it |
-| the field, in a fight's `MOVE` | one square toward the pointer |
+| the field, in a fight's `MOVE` or `AIM`'s `MANUAL` | the figure, or the aim, goes one square toward the pointer |
+| the overland, walking | one square toward the pointer |
 
-`pools-mouse` is the fight as a recording. Not driven: a shop, a temple,
-the camp, `AIM`'s manual cursor and the overland's walk with the pointer.
+Driven in the street, the camp with a member's sheet and items, a temple,
+the overland and a fight; not in a shop. `pools-mouse` is the fight as a
+recording.
 
 ---
 
