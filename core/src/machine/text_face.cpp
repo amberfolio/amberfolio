@@ -206,8 +206,7 @@ std::string_view seam_id(face which) noexcept {
 
 face drawing(const seam_engine& seams) noexcept {
   for (const face which : seam_faces) {
-    const seam_status status = seams.status(seam_id(which));
-    if (status.state == seam_state::on && status.armed) {
+    if (seams.armed(seam_id(which))) {
       return which;
     }
   }

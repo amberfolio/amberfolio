@@ -480,8 +480,9 @@
 //   --speed NAME     which machine to be: xt, turbo, at or 386
 //
 //     The virtual clock's step cost (machine/clock.h), by the names the
-//     presets already have. `xt` is the default and is the machine the
-//     game was written for — a 4.77 MHz 8088 at about 298,000
+//     presets already have. Without it a program starts at its edition's
+//     own (machine/edition.h): 386 for Pools of Darkness, and `xt` for
+//     the rest, the machine they were written for — a 4.77 MHz 8088 at about 298,000
 //     instructions a second, which is slow enough to watch a title
 //     screen paint itself line by line, because that is what an XT did.
 //
@@ -637,6 +638,7 @@
 #include <vector>
 
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
 #include "desktop_config.h"
 #include "press_spec.h"
@@ -820,6 +822,9 @@ struct options {
   /// usage block above says why.
   bool cite_all_journal{false};
   machine::speed_preset speed{machine::default_speed};
+  /// Whether the command line or the config file named it. When neither
+  /// did, the program's edition does (machine/edition.h).
+  bool speed_chosen{false};
 
   /// Where the speaker's level starts, and whether it starts latched to
   /// silence (#148). Two things and not one, for the reason every mixer
@@ -942,6 +947,12 @@ struct options {
 
   bool valid{false};
 };
+
+/// Put `box` on the speed this run was asked for, or on the one its
+/// program's edition starts at when it was asked for none, and say so
+/// whenever it is not the machine's default. After the load, which is what
+/// identifies the program, and before the first step.
+void settle_speed(options& opts, machine::machine& box);
 
 /// A speed preset in words, for the line a non-default run prints.
 [[nodiscard]] const char* speed_name(machine::speed_preset preset) noexcept;

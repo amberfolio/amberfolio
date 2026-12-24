@@ -14,6 +14,7 @@
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/sha256.h"
+#include "journal_facts_pools_steam.h"
 #include "journal_facts_secret_gog.h"
 
 namespace amberfolio::host {
@@ -5759,12 +5760,17 @@ constexpr std::array<journal_entry_fact, 72> secret_entries{{
 }};
 // --- secret edition end
 
+/// The program Pools of Darkness runs its game in, GAME.EXE. Written out
+/// here until that program has a profile (`machine/program_profile.h`).
+constexpr std::string_view pools_of_darkness_program =
+    "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69";
+
 /// The editions this build knows the insides of.
 ///
 /// Each fingerprint is the same one `machine::known_documents()` carries
 /// for the gate: one artifact seen twice, and the suite checks that the
 /// two agree.
-constexpr std::array<journal_edition, 6> table{{
+constexpr std::array<journal_edition, 7> table{{
     {.fingerprint =
          "67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c",
      .name = "Pool of Radiance Adventurer's Journal, archive release",
@@ -5799,6 +5805,13 @@ constexpr std::array<journal_edition, 6> table{{
      .name = "Secret of the Silver Blades Adventurer's Journal, GOG release",
      .program = machine::secret_of_the_silver_blades.fingerprint,
      .entries = journal_rows::secret_gog_entries},
+    {.fingerprint =
+         "3e6286560ae7807f0d1d0409273c1ca7bf8f7c81e0c738910f601cbd907ba70e",
+     .name = "Pools of Darkness Adventurer's Journal, Steam release",
+     .program = pools_of_darkness_program,
+     .entries = journal_rows::pools_steam_entries,
+     .pages = journal_rows::pools_steam_pages,
+     .paragraph_gap = 13},
 }};
 
 }  // namespace

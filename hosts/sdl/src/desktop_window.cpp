@@ -66,7 +66,7 @@ void desktop_window::present(const machine::machine& box, overlays& furniture,
   const std::span<const std::uint8_t> pixels = box.display().pixels();
   const std::span<const machine::rgb> palette = box.display().palette();
   for (std::size_t i = 0; i < argb_.size(); ++i) {
-    const machine::rgb color = palette[pixels[i] & 0x0FU];
+    const machine::rgb color = palette[pixels[i]];
     argb_[i] = (static_cast<std::uint32_t>(color.red) << 16) |
                (static_cast<std::uint32_t>(color.green) << 8) |
                static_cast<std::uint32_t>(color.blue);

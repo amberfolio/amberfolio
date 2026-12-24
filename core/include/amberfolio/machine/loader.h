@@ -363,6 +363,25 @@ struct loaded_program {
   std::uint16_t entry_sp{};
 };
 
+/// A program file whose header has been read and holds together.
+struct program_shape {
+  mz_header header{};
+  /// The load module: what is placed in memory, without the header.
+  std::uint32_t module_size{};
+};
+
+/// Read and check an MZ file's header. Touches no memory.
+[[nodiscard]] loader_result<program_shape> read_program_shape(
+    filesystem& fs, const dos_path& path);
+
+/// Read `path`'s load module into memory at `load_segment` and relocate
+/// it. The caller has made room for it; the PSP and the registers are the
+/// caller's too.
+[[nodiscard]] loader_error place_program(machine& box, filesystem& fs,
+                                         const dos_path& path,
+                                         const program_shape& shape,
+                                         std::uint16_t load_segment);
+
 /// Load `path` off `fs` into `box`'s conventional memory the way DOS
 /// does, and leave the processor ready to run it.
 ///

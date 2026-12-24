@@ -39,7 +39,7 @@ style every seam in the tree follows.
 | `about` | one line for a listing |
 | `fingerprints` | the SHA-256s of the program images the addresses below are facts about |
 | `points` | interception points: a module, an offset in it, a handler |
-| `programs` | the points on a program whose points are not `points`, one entry per such program (schema 9); `points_on()` picks by the running program. The debug cheats use it for Curse of the Azure Bonds and Secret of the Silver Blades |
+| `programs` | the points on a program whose points are not `points`, one entry per such program (schema 9); `points_on()` picks by the running program. The debug cheats use it for Curse of the Azure Bonds, Secret of the Silver Blades and Pools of Darkness |
 | `trigger` | whether this seam is **pulled** rather than left on (§3a) |
 | `gate` | a document the player must present before it arms (§5); unused by every shipped seam |
 | `group` | seams that are **alternatives** share one: enabling one disables the others (§6); the text faces |
@@ -1170,6 +1170,32 @@ in the definition's `programs`:
   nothing. Tests:
   `SeamCodeWheelOnCurse.*` in `tests/core/machine/seam_test.cpp`.
 
+**On Pools of Darkness** the question is a word of the printed journal,
+by page and heading, asked once after the party menu, on the program's
+line editor. The same rule and the same store: a right answer is latched
+for the copy, and an answered copy is not asked again.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the protection routine | overlay 5 (file offset 13583, 797 bytes, load-segment word `0x04A0`), stub `0x49:0x0025` |
+| the watch | overlay 5 `+0x0300`, the instruction after the call of the string compare: ZF is what it found |
+| the call stepped over | the boot's one, image `0x01FD` |
+| where the boot goes on | image `0x0236` |
+
+- **The skip goes past a test as well as the call.** After the call the
+  boot tests AL and four bytes the routine sets, DGROUP `0xC5BB` to
+  `0xC5BE`, and leaves for DOS where they are not as it left them.
+  Nothing else in the program reads the four, so the skip goes to the
+  instruction after the test and still writes nothing.
+- **The store copy accepts any answer**: the branch after the compare is
+  two NOPs. The watch reads the compare, so a wrong answer the program
+  lets through is not an answer.
+- **Driven** on the Steam copy in the web build: a wrong word goes on to
+  the game and latches nothing; the right word latches; answered, the
+  boot goes from Begin Adventuring to the first square with `fired=1`,
+  no question drawn, the four bytes 0, and the screen the answered run's
+  pixel for pixel. Tests: `SeamCodeWheelOnPools.*`.
+
 ### The Encamp (F)ix (#172, #186, #189, #194, #298, #303, #304)
 
 PLAN.md §5 item 4, the one enhancement that automates play: the game's
@@ -1392,6 +1418,8 @@ or `*.guy` for the other answer, and the runtime's search (INT 21h `4Eh`
 and `4Fh`, image `0xBEEF` and `0xBF0C`) makes the list, so every name on
 it is a file there at that moment. Taking one opens each of its files,
 the `.WHO` and the `.SFX` beside it, only after a search has found it.
+Pools of Darkness makes its list the same way, by a search for `*.who`
+or `*.pc`.
 **Driven** over a
 character made as leg 5 makes one (`TO.WHO`, `TO.SFX`) on a scratch copy
 of the disk: with both files `SECRET` lists `TO` and `Return` adds it;
@@ -1592,7 +1620,8 @@ through the handle (`file_event`'s traffic flags).
 with a roster-cursor step and a roster redraw: every extended key but
 the four moves (scan `48 4B 4D 50`), and the characters `1 3 5 7 9 \`,
 which the bar's raw mode translates through DGROUP `0x288C` (digits
-`1`–`9` → `O P Q K space M G H I`; `\` → `7`).
+`1`–`9` → `O P Q K space M G H I`; `\` → `7`). None of them, Tab included,
+while the journal's reader is up over it: they are its rows.
 
 **Fidelity**: on and Tab never pressed, byte for byte the seam-off run
 (`AutomapFidelity.OnAndNeverAskedLeavesTheRunIdentical`;
@@ -1916,6 +1945,83 @@ three things of this program's own besides the facts above:
   `secret-town-map`'s last four checkpoints are in the ruins, with the
   panel on their first page. Tests: `SeamAutomapOnSecret.*`
   (`tests/core/machine/seam_automap_secret_test.cpp`).
+
+**On Pools of Darkness** the panel is Secret's, on a screen of a byte a
+pixel (`pools_automap`). Its label, party's bars, move mode, roster steps
+and second poll are Secret's rules at these places:
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the keyboard | image `0x770B`, `0x771D`; pushback `0xFB87` |
+| the region clears; the full-screen clear | `0x1637`, `0x56F7`; `0x5417` |
+| the roster drawer | overlay 25, its stub entry `0x00EC:0x002F`; its return `+0x0984`, the one-row redraw's `+0x0B1C` |
+| the bar | overlay 28 `+0x1009`, the routine and not its thunk (`0x10B4`): the overlay's own lists and its yes-or-no question call it near, returning to `+0x2053` and `+0x2292`, and a script's question is one of those |
+| the party's bars | the calls returning to overlay 13 `+0x0269` and, in the move mode (`0xC591`), `+0x03D0` |
+| an area is up | mode 4, area id `0xC580` and the area record's **byte** `+0x12`, the geometry block, non-zero. The program has no disk number: 1 |
+| shape tiles; first slot, columns, rows | `0xA9E6`; `0x0D64`, `0x0D6E`, `0x0D78`, Secret's values |
+| tiles | one bank, `0x9DA8`: the tile's bytes (64) at `+0x12`, tiles from `+0x1B`, a byte a pixel, colour 13 seen through |
+| the 256 colours | `0xD21E`, three bytes each; 32 to 143 are the wall set's own, six bits a component |
+| frame, ground colour | `0xA9EE`, `0xA9F1`; the ground byte stays zero, so the floor is dark grey |
+
+- **A byte a pixel** (`seam_pixels.h`): the one routine this panel and the
+  journal's pictures draw with takes the screen's format from the mode the
+  BIOS last set. On planes it makes the port and memory writes it always has;
+  here it writes bytes at `A000` and no register. The panel's sixteen
+  colours are the usual sixteen on this program too, and it uses no other,
+  since the ranges above change with the scene. A wall's own colour is
+  shown as the nearest of the sixteen, read from the program's table and
+  not the DAC, whose range is blank while a portrait is up. **Set up for an
+  EGA** the program runs mode `0Dh`: the panel goes to the planes, and a
+  tile of the same bank is 32 bytes, eight rows of a byte a plane.
+- **Doors**: no face of any grid here is shut, so there is no evidence of
+  that kind. A WALLDEF block fills all fifteen faces, and its number is
+  the first slot's word (`0xA9F8`); each block's door leaves were read off
+  the head-on picture of every face, one bit a face from bit 1: block 1
+  `0x5999`, 2 `0x3A11`, 3 `0x0619`, 4 `0x0189`, 5 `0xC831`, 6 none (bit 0
+  says measured).
+- **A script that goes on in another's place** shares its map
+  (`place_area()`): the town hall is script 23 on the town's grid and the
+  town after it 24, both kept as 16; so are 38 and 42 with 36, 40 with 39,
+  41 with 35, 49 with 48, 54 with 50, 55 with 53, 71 with 68, 72 with 69,
+  73 and 74 with 65, 76 with 70, 77 with 67, 84 with 82, 85 with 83 and 86
+  with 81. Script 75 ends two places on the grid each was on, so it is 67's
+  on geometry block 67 and 65's on block 65. Zhentil Keep (19) and Mulmaster (26) load one grid and are two
+  cities, and stay two maps.
+- **Names** are the area names of the same site's walkthrough of this game
+  (`https://www.gamebanshee.com/poolsofdarkness/walkthrough.php`), matched
+  by what each script does and where the overland's script leads.
+- **The overland's small places** share one grid, block 20 under script 20.
+  The script enters it at one of eight squares (its tables at `0x9DDF`,
+  `0x9DE7`), and the walls between make each a place alone, so they are
+  told apart as Pool of Radiance's lairs are (`find_lair()`): `FARMYARD`
+  `0,14`, `VALLEY HUTS` `0,9`, `SMALL KEEP` `3,7`, `WAYHOUSE` `5,10`,
+  `FARMHOUSE` `10,0`, `STOCKADE` `6,15`, `SMALL VILLAGE` `5,7`,
+  `CROSSROADS` `15,11`. The panel shows the squares of the one the party is
+  in. All eight were entered on the Steam copy.
+- **The script's own refusal is not the panel's.** The area record's
+  `+0x19` refuses `Area` on about a third of the interior maps; the panel
+  draws only what the party has walked, and is up there, as in Secret's
+  ruins, where the program refuses `Area` too.
+- **On the overland Tab does nothing**: mode 3 shows all 38 by 15 squares.
+  The party comes off it facing the way it last went, one of eight; a
+  diagonal is no facing on a grid, and is waited out until the place's
+  script turns the party.
+- **The first map's square**: a game's loading puts the area up with
+  `7,13`, the square the program's image has, some twenty frames before
+  the opening script places the party. The square held before any map is
+  up is not marked until the party is off it or its bar is up.
+  A game loaded there goes into its first map on the square the last map
+  left, so that square is waited out (`automap_state::hold_square`).
+- **Under the journal's reader no key is the panel's**
+  (`reader_has_the_keys`): Up and Down are the reader's rows.
+- **Driven** on the Steam copy: Phlan from the opening, walked in the move
+  mode, into the town hall and the council and back on one map; a script's
+  yes or no takes the panel off and its answer brings it back; Tab, and
+  the seam switched off, give the roster back; from a save on the overland,
+  a fight, then Taydome's Keep, its fight, and the map from its gate.
+  `--save-sidecars`: a save to slot C wrote `AFMAPC.DAT` and `AFSEENC.DAT`,
+  and a new run that loaded C had the map and the log. Tests:
+  `SeamAutomapOnPools.*`.
 
 ### The journal reader (#175, #221, #222, #232, #305, #328, #346)
 
@@ -2254,6 +2360,36 @@ maintainer: the bar reads `MOVE NOTES CAST VIEW ENCAMP SEARCH LOOK`.
   `tests/visual/secret-reader-store.txt`; 85 of 131, from the same
   tick). Tests: `JournalOnSecret.*`, `JournalReaderOnSecret.*`.
 
+**On Pools of Darkness** it is Secret's reader (`pools_journal`): `Notes`
+in `Area`'s place, the pages, and the pictures in the same four tones, a
+byte a pixel.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| a citation | a script command of its own, `0x1F`: at overlay 2 `+0x247B`, its call of the message box, the entry's number is the word at `BP-0x103`. No text is matched |
+| the outer frame; the string drawer | image `0x14F4`, one word; `0x4B44`, with a background |
+| the composer | stub entry `0x00EC:0x00DE` |
+| the bar's copy, cut into groups | overlay 28 `+0x1099`; the bar at `BP-0x288`, its table at `BP-0x17B` |
+| the party's bar's return | overlay 13 `+0x0269` |
+| the answer | `AL` is the word's number and `0xAAE6` zero; the pairs of number and letter are at `0xAB0E`, filled again before every call |
+| the overhead view | `0xA9F2` |
+| the reader's second poll | returns to image `0x6897` |
+
+- **`Notes` answers 7.** The routine looks the letter up in the pairs, so
+  the seam makes `Area`'s pair `7` and `N`; the loop's numbers are 0 to 6,
+  so it matches none and goes round.
+- **The give-back's key is Escape**, not a space: a space does not end
+  this bar, and at Escape the loop draws the member's row, the status line
+  and the bar again.
+- **The overland's bar** (`MOVE ENCAMP`) has no `Notes`: the log is read
+  on any map.
+- **Driven** over the Steam document's own store: entry 25 cited by the
+  council and read from the log; `--cite-all-journal`'s five screens of
+  log, and all six pictures (entries 5, 23, 36, 45, 64, 98), each read on
+  the screen; the reader over the map and the map back after it; the seam
+  switched on with the overhead view up, `Area` kept until it is down.
+  Tests: `JournalOnPools.*`, `JournalReaderOnPools.*`.
+
 ### The explored overlay (#179, M5-E5a to M5-E5g)
 
 PLAN.md §5 item 5 (`seam_explored.cpp`), the one enhancement with no
@@ -2310,7 +2446,9 @@ the old claim (`ExploredFidelity.TheArrivalIsNoLongerTheScreenItWouldHaveBeen`,
 squares named), `exp-steady.leg` (no flicker across the icon's
 animation).
 
-**Not on the later two games: neither has an overland that is walked.**
+**Not on Pools of Darkness**, whose overland is one picture the game shows
+whole, with the party's mark on it: there is no window to fog. **Nor on
+the two games between: neither has an overland that is walked.**
 Curse of the Azure Bonds' is a journey menu (its profile). Secret of the
 Silver Blades has no view kind and no travel view at all: the program
 sets game mode 3 in two places, both in the interpreter (overlay 4
@@ -2335,7 +2473,7 @@ every list, bar and prompt, a cursor on the main menu, the walking mode
 on the party's bar and a selection block instead of a colour. Its fact
 tables, on Pool of Radiance, on Curse of the Azure Bonds and, for the hero
 keys, the selection block and the two pieces that only observe, on Secret
-of the Silver Blades, are
+of the Silver Blades, and on Pools of Darkness, are
 [`docs/modern-controls.md`](modern-controls.md), a document of its own
 because it is as long as the rest of this section together.
 
@@ -2429,6 +2567,37 @@ of which 1.79 frames are the `Delay` (Secret's runtime millisecond is
 0.6 of one, *The message pause* below), and the profile is the same
 frame for frame under each of the four sound lines, silent included.
 There is nothing for the seam to remove, and nothing is ported.
+
+**On Pools of Darkness it is another wait, and there is one.** A turn
+makes no sound. A step asks once for the footstep, a digitised sample of
+1,772 bytes at 9,000 Hz, 197 ms, whose thud is over in its first 45 ms.
+Nothing waits after it: the *next* sound's routine first spins on the
+resident sample driver until the last has ended, so a held key walks at
+the sample's length.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the footstep's request | the word at data-segment `0x3DFE` (`0x0A`) |
+| a step's call; what follows it | adventure overlay (13, word `0x640`) `0x00AB`, returning to `0x00B0`; the runtime's `Delay(50)` |
+| the wait: its poll; the jump back; the end | image `0x6CB3`, `INT 66h` with AX `0x0689`; `0x6CBB`; `0x6CBD` |
+| the poll routine's `INT 66h`, before a `pop bp; retf` | image `0x6D8B` |
+| the driver's stop | AX `0x068F` |
+
+The one point is `0x6CBB`, the jump back, reached only while a sound is
+going. When the request in the frame is the footstep and the far return
+of the routine's caller is `0x00B0` in the adventure overlay's segment,
+the handler pushes the poll routine's frame with the end of the loop to
+return to, sets AX to the stop, and goes to the program's own `INT 66h`:
+the driver stops the last step's tail and this step's sound starts. Any
+other sound, the footstep call in a fight (overlay 19 `0x093D`) included,
+waits as it did.
+
+**Measured** at the 386 governor on the default Sound Blaster, Up held
+down a street: a step every 12 frames with the seam off, every 5 with the
+sound taken out, every 6 with the seam on (it acted at 10 steps
+of 10), each step's thud in the sound whole. A turn is 3 or 4 frames
+either way. The overland has no footstep and nothing to remove. Unit:
+`SeamQuickStepsOnPools.*`.
 
 ### The message pause (#531)
 
@@ -2676,6 +2845,46 @@ fight is still being fought at the run's end. Tests:
 `SeamMessagePauseSecret.*` in
 `tests/core/machine/seam_message_pause_test.cpp`.
 
+**On Pools of Darkness** the pause, the short millisecond and the
+animation step are Secret's at this program's addresses
+(`pools_message_pause`), and three things differ.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| data segment (paragraphs from the image) | `0x9E7` |
+| the pause: `push ax`, far return of its `Delay` | `0x551C`, `0x5522` |
+| `Delay`: entry, `dec dx`; paragraph:offset | `0x76AC`, `0x76C9`; `0x741:0x029C` |
+| `ReadKey` | `0x771D` |
+| interpreter overlay | overlay 2 |
+| print opcode's calls (append, clear); its line | `0x0A68`, `0x0A94`; data-segment `0xB16E` |
+| the script opcode's own wait: `push ax`, far return of its `Delay` | `0x1774`, `0x177A` |
+| the vertical menu's call (clear flag at `[SP+4]`) | `0x0EE1` |
+| game-state block's far pointer; approach count | data-segment `0x87F8`; a byte at `+0x36` |
+| a script's animation step, its far return | `0x1EBE` |
+
+- **The script opcode waits by itself**, 600 of the runtime's
+  milliseconds whatever the game speed, so it has a point of its own.
+  Scripts use it for two things: to hold a line they printed, and to pace
+  a walk they take the party on. So only the first wait after a printed
+  line nobody has had a wait or a key for is lengthened. Driven: the
+  guided tour that opens the game walks frame for frame as with the seam
+  off.
+- **There is no encounter menu.** What wipes a printed line for a line of
+  its own is the scripts' vertical menu, and it is given that wait.
+- **The bar under a line is the program's.** It clears the last bar when the
+  next one is drawn, so a `YES NO` just answered, or the move mode's `EXIT`,
+  stands under the line for as long as the pause does: a third of a second
+  with the seam off.
+- **A death's pause is lengthened with the rest.** It is the only one the
+  line saying a figure goes down has (overlay 33 `0x11B1`), and its sound
+  is a sample that plays to its end whatever the pause.
+
+**Driven** in the fight of the slot D save at the 386 governor: a line
+stands 15 frames with the seam off and 90 with it on, a death's 20 and
+96, and a key ends one in 2. Reached by no driven run, and held by the
+unit suite alone: a script's wait after a line, the vertical menu's wipe
+and an approach's beats. Unit: `SeamMessagePauseOnPools.*`.
+
 ### The fanfare (#538)
 
 Not a PLAN.md §5 item: the maintainer's request, and their own piece, about
@@ -2864,6 +3073,15 @@ being clear. **Driven** over leg 4, from the boot through the fight to
 its treasure: nine hooks and eight unhooks, alternating, and every hook
 found the BIOS's vector (`F000:0108`) in the table. Nothing is ported.
 
+**Nor on Pools of Darkness.** Its digitised sounds go to the card's
+driver and hook no timer. Its music driver hooks INT 1Ch for as long as a
+tune plays, and is not started over itself: the start, image `0x6BAF`, is
+called only with the music's state byte (DGROUP `0x92C0`) 0 and sets it
+to 2, and the stop, `0x6C66`, acts only on a 2 and clears it. **Driven**:
+the vector is the driver's on the overland, where a tune plays, the
+BIOS's again in the fight that follows, and INT 8's is the BIOS's in
+both.
+
 ### The text faces
 
 `seam_font.cpp`, and the faces themselves in `machine/text_face.h`. Not a
@@ -2945,6 +3163,16 @@ point in the definitions' `programs`:
 blitter instruction for instruction, and the same 177 glyphs. Driven on
 the Steam copy from the boot through the opening to a member's sheet at
 camp: the point fires 48,136 times in either face and declines none.
+
+**Pools of Darkness** draws in mode 13h. Its blitter copies the glyph as
+Curse's does, and the path that draws it goes back to the font (the far
+pointer at data-segment `0x9D86`, the same 177 glyphs) for the row at
+every pixel. So the one point is image `0x59D0`, after that read: AL holds
+the row and DS:SI is on it, and the guard is Pool of Radiance's, DS the
+pointer's segment and SI inside the buffer. Driven with either face from
+the party menu to a fight: party menu, camp, sheet, items and a fight's
+panel and bar all lettered in the face, and screen text reading them.
+Unit: `SeamFontOnPools.*`.
 
 - **The other adapters' paths** (CGA and Tandy, chosen by the program's
   video-mode byte at data-segment `0x5000`) read the same copy and are
@@ -3062,6 +3290,37 @@ and asks the **continue battle** question. `cheat-invulnerable` on
 through the same fight fires 28 times and no member loses a hit point,
 where three do without it. `cheat-wound-party` pulled at camp leaves all
 six on one, which the roster shows the next time the program draws it.
+
+**On Pools of Darkness** it is the same code a fourth time.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| data segment (paragraphs from the image) | `0x9E7` |
+| game mode byte; camp, combat | `0x880C`; 2, 5 |
+| roster head | `0x9CF2` |
+| side counts, a byte each | `0xA7CE` |
+| record: next, scratch, status, held, side, hit points | `0x1E3`, `0x1E7`, `0x1ED`, `0x1EE`, `0x1EF`, `0x1FC` |
+| damage point | its overlay's stub entry, image `0x0F6C`; the routine is overlay 25 `+0x2851` |
+| end check | overlay 10 (load-segment word `0x0600`) `+0x0FDC` |
+
+- **A later wave is not in the fight yet**: monsters waiting to come on
+  have status 9 and the held byte clear, and are not in the side count.
+  A pull leaves them alone.
+- **Some monsters have more than 120 hit points** (an evil champion 124,
+  a large iron golem 180), so one pull leaves them standing and a second
+  downs them.
+- **A level drained is not damage.** A vampire's or a spectre's blow lands
+  for nothing with `cheat-invulnerable` on, and the drain that follows
+  still takes the level and its hit points.
+- **Driven** on the Steam copy, slot A. In the arena's fight with eight
+  ettins the counts at `0xA7CE` go from `0608` to `0600` at the pull, the
+  round's end asks the **continue battle** question, and No goes to the
+  treasure; the same in a wandering fight on the overland, `060C` to
+  `0600`. The arena's fight on QUICK to its last ettin: with
+  `cheat-invulnerable` off three members are hurt, and on, blow for blow
+  the same fight, it fires 36 times and nobody is.
+  `cheat-wound-party` pulled at camp leaves all six on one. Tests:
+  `SeamCheatsOnPools.*`.
 
 **Host services**: none. **State**: none but the latch. **Keys**: none.
 

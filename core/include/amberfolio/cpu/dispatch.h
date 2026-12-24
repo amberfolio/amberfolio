@@ -47,13 +47,18 @@ inline constexpr std::size_t group_count = group_opcodes.size();
 /// What `group_slot` answers for an opcode that is not a group opcode.
 inline constexpr std::size_t not_a_group = group_count;
 
-[[nodiscard]] constexpr std::size_t group_slot(std::uint8_t opcode) noexcept {
+/// `group_slot`'s answers, by opcode: it is asked twice an instruction.
+inline constexpr std::array<std::uint8_t, 256> group_slots = [] {
+  std::array<std::uint8_t, 256> slots{};
+  slots.fill(static_cast<std::uint8_t>(not_a_group));
   for (std::size_t i = 0; i < group_opcodes.size(); ++i) {
-    if (group_opcodes[i] == opcode) {
-      return i;
-    }
+    slots[group_opcodes[i]] = static_cast<std::uint8_t>(i);
   }
-  return not_a_group;
+  return slots;
+}();
+
+[[nodiscard]] constexpr std::size_t group_slot(std::uint8_t opcode) noexcept {
+  return group_slots[opcode];
 }
 
 /// A complete instruction set: one entry per opcode, plus eight per group
@@ -74,7 +79,10 @@ struct dispatch_table {
   /// The handler for `opcode`, using `extension` — the ModRM reg field —
   /// when the opcode is a group. Null if there is none.
   [[nodiscard]] handler find(std::uint8_t opcode,
-                             std::uint8_t extension) const noexcept;
+                             std::uint8_t extension) const noexcept {
+    const std::size_t slot = group_slot(opcode);
+    return slot != not_a_group ? group[slot][extension & 7U] : primary[opcode];
+  }
 };
 
 /// The table the machine runs: every instruction M1 implements.

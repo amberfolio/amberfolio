@@ -68,6 +68,9 @@
 
 #pragma once
 
+#include <cstdint>
+#include <span>
+
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/scheduler.h"
@@ -99,6 +102,13 @@ class renderer final : public scheduled {
 
  private:
   void compose() const;
+
+  /// The two kinds of picture: mode 13h, a byte a pixel, and mode 0Dh,
+  /// four planes.
+  void compose_chunky(framebuffer& target,
+                      std::span<std::uint8_t> pixels) const;
+  void compose_planar(framebuffer& target,
+                      std::span<std::uint8_t> pixels) const;
 
   machine* box_;
   const ega* video_;

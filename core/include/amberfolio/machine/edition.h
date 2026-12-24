@@ -49,6 +49,7 @@
 #include <span>
 #include <string_view>
 
+#include "amberfolio/machine/clock.h"
 #include "amberfolio/sha256.h"
 
 namespace amberfolio::machine {
@@ -83,6 +84,26 @@ struct edition {
   std::string_view fingerprint;
   std::string_view name;
   launcher_configuration configuration;
+
+  /// The one lower-case word this program is called by where a name has to
+  /// be short: a journal store's file name, a key card's row, a page's
+  /// setting. No two programs have the same.
+  std::string_view word;
+
+  /// The batch file the copy is started with, when it is started with one:
+  /// it gets to the program by way of others (launch.h). Empty for a
+  /// program that is started by itself.
+  std::string_view launcher{};
+
+  /// Whether the program looks for a Sound Blaster, so that a host fits
+  /// one (sound_blaster.h). The first three were written before there was
+  /// one, and run on a machine without it.
+  bool sound_blaster{false};
+
+  /// The speed a host starts it at when nobody has chosen one. The first
+  /// three were written for an XT; a program of 1991 that draws 256
+  /// colours was not, and crawls on one.
+  speed_preset speed{default_speed};
 };
 
 /// Every edition this build knows: the baseline (PLAN.md §10, answered

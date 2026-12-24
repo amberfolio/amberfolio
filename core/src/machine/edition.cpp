@@ -54,28 +54,43 @@ namespace {
 /// `BLADES.CFG` nineteen with the save directory on the fourth, after a
 /// line the other two do not have (the alternate input: a joystick, a
 /// mouse or neither). All three say the sound device on the second.
-constexpr std::array<edition, 3> table{{
+constexpr std::array<edition, 4> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
-     .configuration = {.file = "POOL.CFG",
-                       .sound_line = 2,
-                       .save_line = 4,
-                       .sounds = "PTS"}},
+     .configuration =
+         {.file = "POOL.CFG", .sound_line = 2, .save_line = 4, .sounds = "PTS"},
+     .word = "pool"},
     {.fingerprint =
          "42fcefd6785679568b00bc1fb5b1d81ac2773416be4a35e0363920ddf6b78acd",
      .name = "Curse of the Azure Bonds (START.EXE)",
      .configuration = {.file = "CURSE.CFG",
                        .sound_line = 2,
                        .save_line = 3,
-                       .sounds = "PTS"}},
+                       .sounds = "PTS"},
+     .word = "curse"},
     {.fingerprint =
          "8b937984878ec72aa531335dd381a21bda67675408b5fd8e716a35ccd049999e",
      .name = "Secret of the Silver Blades (START.EXE)",
      .configuration = {.file = "BLADES.CFG",
                        .sound_line = 2,
                        .save_line = 4,
-                       .sounds = "ATPS"}},
+                       .sounds = "ATPS"},
+     .word = "blades"},
+    // Its first line is a digit and names the resident driver beside it,
+    // SND.COM, which the two have to agree on: so it is started as it is
+    // configured, and no line of it is this machine's to choose.
+    {.fingerprint =
+         "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+     .name = "Pools of Darkness (GAME.EXE)",
+     .configuration = {.file = "POOL4.CFG",
+                       .sound_line = 0,
+                       .save_line = 4,
+                       .sounds = "123456"},
+     .word = "pools",
+     .launcher = "START.BAT",
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386},
 }};
 
 }  // namespace
@@ -102,8 +117,20 @@ const edition* find_edition(const sha256_digest& digest) noexcept {
 }
 
 bool digest_is(const sha256_digest& digest, std::string_view text) noexcept {
-  sha256_digest parsed;
-  return parse_digest(text, parsed) && parsed == digest;
+  if (text.size() != sha256_digest::text_length) {
+    return false;
+  }
+  // A byte at a time, and the first that differs is the answer: a seam asks
+  // which program this is at every key the program polls for.
+  for (std::size_t i = 0; i < sha256_digest::byte_length; ++i) {
+    const std::uint8_t high = nibble(text[i * 2]);
+    const std::uint8_t low = nibble(text[(i * 2) + 1]);
+    if (high == 0xFF || low == 0xFF ||
+        static_cast<std::uint8_t>((high << 4U) | low) != digest.bytes[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool parse_digest(std::string_view text, sha256_digest& out) noexcept {

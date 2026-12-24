@@ -685,14 +685,7 @@ sha256_digest journal_store::fingerprint() const {
 }
 
 std::string journal_store_word(const machine::edition& program) {
-  const std::string_view file = program.configuration.file;
-  const std::string_view stem = file.substr(0, file.find('.'));
-  std::string word;
-  word.reserve(stem.size());
-  for (const char c : stem) {
-    word.push_back(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
-  }
-  return word;
+  return std::string(program.word);
 }
 
 std::string journal_store_filename_for(const machine::edition& program) {

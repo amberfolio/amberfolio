@@ -13,6 +13,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/bus.h"
@@ -214,15 +215,43 @@ class processor {
   // accesses in that order, low half first — the bus is eight bits wide
   // and stays that way.
 
+  /// The bytes from address 0 up that are memory and nothing else, as the
+  /// bus would read and write them: an access among them goes straight
+  /// there. Empty until the machine says (`machine::attach()`), and every
+  /// access is the bus's then. It is a short cut and not a second memory:
+  /// what it answers is what the bus would have.
+  void map_plain_memory(std::span<std::uint8_t> bytes) noexcept {
+    plain_ = bytes;
+  }
+
   [[nodiscard]] std::uint8_t read_byte(std::uint16_t segment,
-                                       std::uint16_t offset);
+                                       std::uint16_t offset) {
+    const std::uint32_t at = physical_address(segment, offset);
+    return at < plain_.size() ? plain_[at] : bus_->read_memory(at);
+  }
   void write_byte(std::uint16_t segment, std::uint16_t offset,
-                  std::uint8_t value);
+                  std::uint8_t value) {
+    const std::uint32_t at = physical_address(segment, offset);
+    if (at < plain_.size()) {
+      plain_[at] = value;
+    } else {
+      bus_->write_memory(at, value);
+    }
+  }
 
   [[nodiscard]] std::uint16_t read_word(std::uint16_t segment,
-                                        std::uint16_t offset);
+                                        std::uint16_t offset) {
+    const std::uint8_t low = read_byte(segment, offset);
+    const std::uint8_t high =
+        read_byte(segment, static_cast<std::uint16_t>(offset + 1U));
+    return static_cast<std::uint16_t>(low | (high << 8U));
+  }
   void write_word(std::uint16_t segment, std::uint16_t offset,
-                  std::uint16_t value);
+                  std::uint16_t value) {
+    write_byte(segment, offset, static_cast<std::uint8_t>(value));
+    write_byte(segment, static_cast<std::uint16_t>(offset + 1U),
+               static_cast<std::uint8_t>(value >> 8U));
+  }
 
   [[nodiscard]] std::uint16_t read(width w, address at);
   void write(width w, address at, std::uint16_t value);
@@ -246,8 +275,16 @@ class processor {
   /// instruction stream that runs off the end of a segment continues at
   /// the bottom of the same one, it does not roll into the next. Public
   /// because immediates are the handler's to fetch.
-  std::uint8_t fetch_byte();
-  std::uint16_t fetch_word();
+  std::uint8_t fetch_byte() {
+    const std::uint8_t byte = read_byte(regs_[sreg::cs], regs_.ip);
+    regs_.ip = static_cast<std::uint16_t>(regs_.ip + 1U);
+    return byte;
+  }
+  std::uint16_t fetch_word() {
+    const std::uint8_t low = fetch_byte();
+    const std::uint8_t high = fetch_byte();
+    return static_cast<std::uint16_t>(low | (high << 8U));
+  }
 
   // --- The decoded operands -------------------------------------------
 
@@ -304,6 +341,7 @@ class processor {
   }
 
   registers regs_{};
+  std::span<std::uint8_t> plain_{};
   bus* bus_;
   diagnostics* log_;
   const dispatch_table* table_;

@@ -1190,6 +1190,15 @@ export class Machine {
     return this.#text((out, max) => this.module._af_machine_edition(this.handle, out, max), 128);
   }
 
+  /// The speed to start the loaded program at when the player has chosen
+  /// none, as one of `SPEED_PRESETS`' names: the edition row's own
+  /// (machine/edition.h), and the machine's default for a program this
+  /// build does not know. Asking sets nothing.
+  editionSpeed() {
+    const preset = this.module._af_machine_edition_speed(this.handle);
+    return Object.keys(SPEED_PRESETS).find((name) => SPEED_PRESETS[name] === preset);
+  }
+
   /// The SHA-256 of the loaded program, or null when nothing is loaded.
   programFingerprint() {
     return this.#text(

@@ -37,6 +37,7 @@ add_executable(amberfolio-core-tests
   core/cpu/registers_test.cpp
   core/machine/adlib_test.cpp
   core/machine/clock_test.cpp
+  core/machine/dma_test.cpp
   core/machine/dos_test.cpp
   core/machine/document_test.cpp
   core/machine/edition_test.cpp
@@ -58,6 +59,7 @@ add_executable(amberfolio-core-tests
   core/machine/pit_test.cpp
   core/machine/platform_test.cpp
   core/machine/program_profile_test.cpp
+  core/machine/process_test.cpp
   core/machine/psg_test.cpp
   core/machine/renderer_test.cpp
   core/machine/replay_test.cpp
@@ -70,6 +72,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_automap_test.cpp
   core/machine/seam_automap_curse_test.cpp
   core/machine/seam_automap_secret_test.cpp
+  core/machine/seam_automap_pools_test.cpp
   core/machine/seam_bar_keys_test.cpp
   core/machine/seam_hero_keys_test.cpp
   core/machine/seam_move_mode_test.cpp
@@ -96,10 +99,12 @@ add_executable(amberfolio-core-tests
   core/machine/seam_roster_fix_test.cpp
   core/machine/seam_timer_fix_test.cpp
   core/machine/seam_modern_controls_curse_test.cpp
+  core/machine/seam_modern_controls_pools_test.cpp
   core/machine/seam_modern_controls_secret_test.cpp
   core/machine/seam_modern_controls_test.cpp
   core/machine/seam_test.cpp
   core/machine/service_floor_test.cpp
+  core/machine/sound_blaster_test.cpp
   core/machine/session_test.cpp
   core/machine/speaker_test.cpp
   core/machine/state_test.cpp

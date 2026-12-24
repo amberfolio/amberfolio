@@ -14,21 +14,15 @@
 #include "amberfolio/host/journal_store.h"
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/save_layer.h"
 #include "amberfolio/machine/vfs.h"
 
 namespace amberfolio::host {
 namespace {
 
-/// The stem of the program's own save slots. A path is one of them when
-/// it is `SAVGAM<L>.DAT` in the save directory — the letter is what this
-/// is here to read, and everything else about the traffic is the
-/// program's business.
-///
-/// The same fact `machine::save_layer` states as a pattern (#208), in
-/// the form this file needs it: that table is keyed on the loaded
-/// edition and is read by a host deciding what to persist, and this is a
-/// letter read off a file event as it happens, before anything here
-/// knows what was loaded.
+/// What a save slot is called when no program this build has a save layer
+/// for is running: `SAVGAM<L>.DAT`, as three of the four have it. For one
+/// it has, `slot_of()` asks the layer (`machine::save_layer`, #208).
 constexpr std::string_view slot_stem = "SAVGAM";
 constexpr std::string_view slot_extension = ".DAT";
 
@@ -88,6 +82,23 @@ char slot_store::slot_of(const machine::dos_path& path) const noexcept {
   if (!located_ || path.depth() != save_directory_.depth() + 1 ||
       !(path.parent() == save_directory_)) {
     return 0;
+  }
+  // The program's own table says what its slot file is called: one of the
+  // four has its own word for it, and keeps another game's under this one.
+  const machine::save_layer* layer =
+      box_->seams().have_program()
+          ? machine::save_layer_for(box_->seams().program())
+          : nullptr;
+  if (layer != nullptr) {
+    const machine::save_layer_places places{
+        .save_directory = save_directory_,
+        .current_directory = box_->dos().current_directory()};
+    const machine::save_layer_row row =
+        machine::match_save_file(*layer, places, path);
+    return row.file != nullptr &&
+                   row.file->kind == machine::save_file_kind::slot
+               ? row.slot
+               : 0;
   }
   const std::string_view leaf = text_of(path.leaf());
   if (leaf.size() != slot_stem.size() + 1 + slot_extension.size()) {
@@ -229,6 +240,7 @@ void slot_store::saw(const machine::file_event& event) {
     case machine::file_action::mkdir:
     case machine::file_action::unlink:
     case machine::file_action::find:
+    case machine::file_action::exec:
       break;
   }
 }

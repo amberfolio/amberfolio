@@ -132,12 +132,13 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
   }
 }
 
-TEST(KeyCard, AProgramsWordIsTheStemOfItsConfigurationFile) {
+TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 3U);
+  ASSERT_EQ(programs.size(), 4U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
+  EXPECT_EQ(key_card_program(&programs[3]), "pools");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");
@@ -237,6 +238,42 @@ TEST(KeyCard, SecretOfTheSilverBladesShowsNoRowOfAPieceItHasNot) {
   EXPECT_EQ(where_controls, (std::set<std::string_view>{"bars", "menu"}));
 }
 
+TEST(KeyCard, PoolsOfDarknessIsShownItsOwnScreensAndTheOverland) {
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  for (const std::string_view id :
+       {"explore", "overland", "bars", "menu", "lists", "picker", "combat",
+        "fields", "text", "journal", "desktop"}) {
+    EXPECT_TRUE(has_context(pools, id)) << id;
+  }
+  for (const std::string_view id : {"wilderness", "journey", "scores"}) {
+    EXPECT_FALSE(has_context(pools, id)) << id;
+  }
+  std::set<std::string_view> named;
+  std::set<std::string_view> where_controls;
+  for (const key_page& page : pools) {
+    EXPECT_TRUE(page.context->program == "pools" ||
+                page.context->shell == card_shell::desktop)
+        << page.context->id;
+    for (const key_row* row : page.rows) {
+      if (!row->seam.empty()) {
+        named.insert(row->seam);
+      }
+      if (row->seam == "modern-controls") {
+        where_controls.insert(page.context->id);
+      }
+    }
+  }
+  EXPECT_EQ(named,
+            (std::set<std::string_view>{"automap", "journal", "message-pause",
+                                        "modern-controls"}));
+  // Not a fight's bar, whose Up and Down change row, nor the overland,
+  // whose Home and End walk.
+  EXPECT_EQ(where_controls,
+            (std::set<std::string_view>{"explore", "bars", "menu", "lists",
+                                        "picker", "text"}));
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -247,6 +284,8 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("blades").find("number row"),
             std::string_view::npos);
   EXPECT_NE(key_card_legend("blades").find("Home"), std::string_view::npos);
+  EXPECT_NE(key_card_legend("pools"), key_card_legend());
+  EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
 }
 
 TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {

@@ -165,6 +165,12 @@ struct place_tables;
 /// on a map with none shut, every way through. No sub-maps and no lairs.
 [[nodiscard]] const place_tables& secret_of_the_silver_blades_places() noexcept;
 
+/// Pools of Darkness': its maps' names, by the script block that is its
+/// area id, and its door graphics by whole WALLDEF block, since a block
+/// fills every slot there (`docs/seams.md` §10, the automap). The program
+/// keeps no disk number; its disk is 1.
+[[nodiscard]] const place_tables& pools_of_darkness_places() noexcept;
+
 /// Which wall faces of this map are doors: its own shut faces, and the
 /// table's answer for the wall sets loaded with it.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,
@@ -293,6 +299,18 @@ struct zone_place {
   /// its levels is named on its own. Zero elsewhere.
   std::uint8_t level{};
 };
+
+/// The area a map is kept under: the area itself, but for a script that
+/// carries on in another's place on the same grid (Pools of Darkness),
+/// whose map is that place's. `geo` is the loaded geometry block.
+[[nodiscard]] std::uint8_t place_area(const place_tables& places,
+                                      std::uint8_t disk, std::uint8_t area,
+                                      std::uint8_t geo) noexcept;
+
+/// Whether an area is a menu under a picture: the grid and the square in
+/// memory are the last place's, and the party is on neither.
+[[nodiscard]] bool area_is_a_menu(const place_tables& places, std::uint8_t disk,
+                                  std::uint8_t area) noexcept;
 
 /// Whether an area's script runs several levels on its one grid and numbers
 /// each from the same square, so that the level the program keeps

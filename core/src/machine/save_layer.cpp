@@ -259,7 +259,79 @@ constexpr save_layer secret{
     .files = secret_files,
 };
 
-constexpr std::array<const save_layer*, 3> table{{&baseline, &curse, &secret}};
+/// Pools of Darkness. The vault is a slot's here: `TMPVAULT.DAT` is the
+/// party's own while it plays, and a save keeps it under the slot's letter.
+constexpr std::array<save_file, 12> pools_files{{
+    {.pattern = "SAVGAM<S>.PTY",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about = "the saved game; the load menu lists the slots whose file is "
+              "there"},
+    {.pattern = "CHRDAT<S><N>.SAV",
+     .kind = save_file_kind::member,
+     .required = true,
+     .about = "one party member's record, written for every member of the "
+              "party the save was taken from"},
+    {.pattern = "CHRDAT<S><N>.THG",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "what that member carries; absent for a member who carries "
+              "nothing"},
+    {.pattern = "CHRDAT<S><N>.EFX",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "the effects that member is under; absent for a member under "
+              "none"},
+    {.pattern = "VAULT<S>.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party had in the vault when slot <S> was written"},
+    {.pattern = "TMPVAULT.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party being played has in the vault, between one "
+              "save and the next"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot <S> "
+              "was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited "
+              "when slot <S> was written"},
+    {.pattern = "POOL4.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the "
+              "setup program beside it: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.PC",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose; a member "
+              "removed from the party is written as one"},
+    {.pattern = "<NAME>.THG",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "what that character carries"},
+    {.pattern = "<NAME>.EFX",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "the effects that character is under"},
+}};
+
+constexpr save_layer pools{
+    .fingerprint =
+        "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = pools_files,
+};
+
+constexpr std::array<const save_layer*, 4> table{
+    {&baseline, &curse, &secret, &pools}};
 
 /// The whole of one component's text. A `dos_name` is canonical and
 /// upper-cased already, so nothing here folds case.

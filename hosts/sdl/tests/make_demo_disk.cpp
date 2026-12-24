@@ -137,7 +137,7 @@ constexpr std::uint16_t bar_bytes = bar_rows * row_bytes;
   a.db({0xB8, 0x00, 0xA0, 0x8E, 0xC0});
   a.db({0x31, 0xFF, 0xFC, 0x30, 0xDB});
   a.db({0xBE});
-  a.dw(machine::palette_entries);
+  a.dw(machine::planar_colors);
 
   a.label("bar");
   a.db({0xBA});

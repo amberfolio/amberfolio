@@ -235,7 +235,11 @@ void put_setting(std::vector<seam_setting_choice>& into,
   }
   out.volume_percent = volume_percent(opts.volume);
   out.muted = opts.muted;
-  out.speed = speed_word(opts.speed);
+  // Only when somebody chose one: a file that says nothing leaves each
+  // program at its own edition's.
+  if (opts.speed_chosen) {
+    out.speed = speed_word(opts.speed);
+  }
   out.scale = opts.scale;
   out.save_sidecars = opts.save_sidecars;
   // Only when there is one: a file that says nothing plugs none in, and
@@ -394,6 +398,13 @@ void remember_panel_setting(const options& opts, std::string_view id,
       }
     }
   }
+
+  // Whether anybody named a speed, or the program's edition is to
+  // (`settle_speed()`), once its program is known. The default's name in a
+  // file is nobody's choice: `--remember` used to write one every time.
+  opts.speed_chosen =
+      opts.given.speed ||
+      (from_file.speed.has_value() && opts.speed != machine::default_speed);
 
   // The one question this host asks a person (#385). After the settling,
   // because a config that already answered it is the "once" in "asked

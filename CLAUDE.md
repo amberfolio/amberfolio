@@ -5,16 +5,17 @@ Guidance for Claude Code working in this repository.
 ## What this is
 
 Amber Folio is a purpose-built low-level emulator for the machine the SSI
-Gold Box CRPGs ran on (real-mode 8086, EGA, PC speaker), for
+Gold Box CRPGs ran on (real-mode 8086, EGA, PC speaker; for the last of
+them mode 13h and a Sound Blaster), for
 Windows/macOS/Linux (64-bit) and WebAssembly. v1 was Pool of Radiance
-and 1.2 added Curse of the Azure Bonds;
-**the current milestone is M10, Secret of the Silver Blades at the same
-bar** (PLAN.md §7). **PLAN.md is the plan of record**: scope, architecture,
+and 1.2 added Curse of the Azure Bonds, 1.3 Secret of the Silver Blades,
+1.5 Pools of Darkness at the same bar; no milestone is open past it
+(PLAN.md §7). **PLAN.md is the plan of record**: scope, architecture,
 milestones and settled decisions live there. Don't re-litigate them.
 
-**Status.** M0–M9 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.4.1` is the current tag; 1.3 is the first to play
-Secret of the Silver Blades, and 1.4 gives it its mouse. A release carries the web
+**Status.** M0–M11 are done, `v1.0.0` is the release PLAN.md §1's gate
+defines, and `v1.5.0` is the current tag, the first to play Pools of
+Darkness. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
 enhancements work and toggle independently on both hosts, and a player
@@ -50,7 +51,9 @@ Tandy chip from the end of the boot's loading on, paced by a point at a
 moment of virtual time rather than an address, and switched off
 mid-piece puts the chip back at once: #538, #540; a machine has a mouse
 when a host plugs one in, off by default, which Secret of the Silver
-Blades answers with its own cursor and both buttons: #683.
+Blades answers with its own cursor and both buttons: #683. Pools of
+Darkness is a run of several programs a batch file
+starts (`docs/machine.md` §8); its seams are drawn a byte a pixel: #691.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the
@@ -151,7 +154,7 @@ per-platform prerequisites; the wasm preset needs the emsdk pinned in
 | Adding a device or a DOS/BIOS service | `docs/machine.md` |
 | Writing or changing a seam | `docs/seams.md` (§8 house style, §8.4 traps, §10 per-seam facts) |
 | Recording or verifying a run | `docs/replay.md`, `tests/sessions/README.md` |
-| Driving the game headlessly | `docs/playable.md` (legs and keystrokes), `docs/first-light.md` (the boot) |
+| Driving a game headlessly | `docs/playable.md` and its `-curse`, `-secret` and `-pools` siblings (legs and keystrokes), `docs/first-light.md` (the boots) |
 | Hosts, flags, the wasm ABI, the speaker, the Tandy chip, the AdLib card | `docs/hosts.md` |
 | The journal (ingestion, store, reader) | `docs/journal.md`, `docs/journal-test-plan.md` |
 | The explored overlay's facts and decisions | `docs/explored-overlay.md` |

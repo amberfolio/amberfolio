@@ -338,12 +338,14 @@ inline constexpr unsigned frame_height = 200;
 inline constexpr std::size_t frame_pixels =
     std::size_t{frame_width} * frame_height;
 
-/// Sixteen palette entries, because mode 0Dh has four planes. The EGA's
-/// six-bit colour codes are the *source* of these values (M2-D3 maps them
-/// through the wires this machine's display actually has — ega.h); what
-/// crosses this boundary is already RGB, so that neither host has to know
-/// anything about EGA colour encoding.
-inline constexpr unsigned palette_entries = 16;
+/// The palette a frame carries, and how many of its entries a frame of
+/// each of the two modes can use: sixteen in mode 0Dh, which has four
+/// planes, and all of them in mode 13h. The card's own colour codes are the
+/// *source* of these values (ega.h); what crosses this boundary is already
+/// RGB, so that neither host has to know anything about how a card encodes
+/// a colour.
+inline constexpr unsigned palette_entries = 256;
+inline constexpr unsigned planar_colors = 16;
 
 /// One palette entry, 8 bits per channel, no alpha.
 ///
@@ -396,15 +398,19 @@ class framebuffer {
   // --- The host's side ------------------------------------------------
 
   /// One byte per pixel, row-major, `frame_width * frame_height` of them.
-  /// The value is a palette index in 0-15; nothing else can appear here,
-  /// because the planes only carry four bits.
+  /// The value is a palette index below `colors()`.
   [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept {
     return pixels_;
   }
 
+  /// All 256 entries, whatever the mode; those the mode cannot use are
+  /// black.
   [[nodiscard]] std::span<const rgb> palette() const noexcept {
     return palette_;
   }
+
+  /// How many of them this frame's mode has: 16 or 256.
+  [[nodiscard]] unsigned colors() const noexcept { return colors_; }
 
   /// What is over the picture in this frame, and what is under that:
   /// for a read of what the program drew. A host shows `pixels()`.
@@ -440,9 +446,13 @@ class framebuffer {
   [[nodiscard]] frame_cover& writable_cover() noexcept { return covered_; }
 
   /// Set one palette entry. Out-of-range indices are ignored rather than
-  /// clamped: an index past 15 is a caller bug, and clamping it would
-  /// silently write entry 15 instead of saying nothing happened.
+  /// clamped: clamping one would silently write the last entry instead of
+  /// saying nothing happened.
   void set_palette_entry(unsigned index, rgb color) noexcept;
+
+  /// How many colours the frame being composed has. Going down blanks the
+  /// entries the new mode cannot use.
+  void set_colors(unsigned colors) noexcept;
 
   /// Publish: this frame is finished, at virtual time `at`. The only
   /// thing that moves `generation()`.
@@ -467,6 +477,7 @@ class framebuffer {
   std::array<std::uint8_t, frame_pixels> pixels_{};
   frame_cover covered_{};
   std::array<rgb, palette_entries> palette_{};
+  unsigned colors_{planar_colors};
   std::uint64_t generation_{};
   ticks completed_at_{};
 };
@@ -507,6 +518,19 @@ struct audio_edge {
                                    const audio_edge&) = default;
 };
 
+/// What a Sound Blaster's output at one end of its travel writes into the
+/// sample buffer: a byte of 0 is minus this, and 80h is exactly 0.0. Below
+/// the FM chip's nine channels together (`opl2_amplitude`), because a tune
+/// seldom has more than a few of them sounding and an effect often travels
+/// the whole way: at the same figure a footstep is far louder than the
+/// music.
+inline constexpr float pcm_amplitude = 0.35F;
+
+/// The corner of the low-pass behind the converter, two poles of it. The
+/// card has one, and without it every sample's edge is heard as hiss over
+/// the effect. The figure is chosen here, not measured from a card.
+inline constexpr float pcm_corner_hz = 3800.0F;
+
 /// The virtual-time seam between the machine thread and the audio thread:
 /// a lock-free SPSC ring of output edges plus the horizon they are
 /// settled to.
@@ -537,6 +561,17 @@ struct fm_write {
   friend constexpr bool operator==(const fm_write&, const fm_write&) = default;
 };
 
+/// The Sound Blaster's output became `level` at tick `at`
+/// (sound_blaster.h): one digitised sample, or the output connected or
+/// not. The fourth part of the canonical audio state.
+struct pcm_level {
+  ticks at{};
+  std::uint8_t level{};
+
+  friend constexpr bool operator==(const pcm_level&,
+                                   const pcm_level&) = default;
+};
+
 class audio_timeline {
  public:
   /// How many unconsumed edges the ring holds. A 1 kHz tone at 60 pulls a
@@ -559,6 +594,11 @@ class audio_timeline {
   /// more, and a driver may load nine instruments in one tick of its
   /// own; this is several of those between pulls. A power of two.
   static constexpr std::size_t fm_write_capacity = 4096;
+
+  /// How many unconsumed samples the fourth ring holds. The card's
+  /// fastest rate is 23,000 a second, so this is a third of a second,
+  /// more than `max_lag` ever leaves unplayed. A power of two.
+  static constexpr std::size_t pcm_capacity = 8192;
 
   /// How many edges, and how many chip writes, the canonical state
   /// covers after a restart: the count and the digest fold the first
@@ -633,6 +673,14 @@ class audio_timeline {
   /// (`pinned_fm_writes`).
   bool publish_fm(ticks at, std::uint8_t reg, std::uint8_t value) noexcept;
 
+  /// The Sound Blaster's output became `level` at tick `at`, 80h being
+  /// rest. The rules are `publish_fm()`'s: a level at the same tick as the
+  /// last keeps its order, one before it is refused, and a full ring drops
+  /// and counts (`dropped_pcm()`), which is sound nobody hears and
+  /// changes nothing else. Every level is folded into the state, and the
+  /// state has a word of it only once there has been one.
+  bool publish_pcm(ticks at, std::uint8_t level) noexcept;
+
   /// Everything up to `now` is settled — the horizon. `machine::run()`
   /// calls this when its loop ends.
   ///
@@ -685,6 +733,17 @@ class audio_timeline {
     return fm_published_;
   }
   [[nodiscard]] std::uint64_t fm_digest() const noexcept { return fm_digest_; }
+
+  /// And for the Sound Blaster's output. The digest is of every level.
+  [[nodiscard]] std::uint64_t dropped_pcm() const noexcept {
+    return pcm_dropped_.load(std::memory_order_relaxed);
+  }
+  [[nodiscard]] std::uint64_t pcm_published() const noexcept {
+    return pcm_published_;
+  }
+  [[nodiscard]] std::uint64_t pcm_digest() const noexcept {
+    return pcm_digest_;
+  }
 
   /// How many edges the producer has published since the last restart,
   /// and a running digest of the first `pinned_edges` of them (tick and
@@ -775,7 +834,8 @@ class audio_timeline {
   /// edge list: each sample is the fraction of its interval the speaker
   /// output spent high, times `speaker_amplitude`, plus the Tandy chip's
   /// mean output over the same interval, run from its writes (psg.h),
-  /// plus the AdLib card's, run from its own (opl2.h).
+  /// plus the AdLib card's, run from its own (opl2.h), plus the mean of
+  /// the Sound Blaster's level.
   ///
   /// `out` is **always written in full**. The return value is how many of
   /// those frames came from settled virtual time; the remainder, if any,
@@ -818,13 +878,13 @@ class audio_timeline {
   /// Jump the cursor forward to `at`, consuming — and so discarding the
   /// audio of — every edge up to it. The overrun rule.
   void skip_to(ticks at, std::uint64_t head, std::uint64_t chip_head,
-               std::uint64_t fm_head) noexcept;
+               std::uint64_t fm_head, std::uint64_t pcm_head) noexcept;
 
   /// A new epoch: throw away every unconsumed edge whatever its tick, and
   /// start again silent at tick 0. The producer's `restart()` seen from
   /// the other side.
   void restart_playback(std::uint64_t head, std::uint64_t chip_head,
-                        std::uint64_t fm_head) noexcept;
+                        std::uint64_t fm_head, std::uint64_t pcm_head) noexcept;
 
   /// Run the chip across `[from, to)`, applying each write inside it at
   /// its tick, and answer its output summed in thirds of a tick.
@@ -843,9 +903,16 @@ class audio_timeline {
                                     std::uint64_t fm_head) noexcept;
   void skip_fm_to(ticks at, std::uint64_t fm_head) noexcept;
 
+  /// The Sound Blaster's level, less its rest, summed over every tick of
+  /// `[from, to)`; and the skip, which leaves the level it had reached.
+  [[nodiscard]] std::int64_t integrate_pcm(ticks from, ticks to,
+                                           std::uint64_t pcm_head) noexcept;
+  void skip_pcm_to(ticks at, std::uint64_t pcm_head) noexcept;
+
   std::array<audio_edge, edge_capacity> edges_{};
   std::array<chip_write, chip_write_capacity> chip_writes_{};
   std::array<fm_write, fm_write_capacity> fm_writes_{};
+  std::array<pcm_level, pcm_capacity> pcm_levels_{};
 
   /// Written by the producer, read by the consumer. `head_` is published
   /// with release *after* the slot it names is written, which is what
@@ -868,6 +935,11 @@ class audio_timeline {
   std::atomic<std::uint64_t> fm_head_{};
   std::atomic<std::uint64_t> fm_tail_{};
   std::atomic<std::uint64_t> fm_dropped_{};
+
+  /// And the fourth's.
+  std::atomic<std::uint64_t> pcm_head_{};
+  std::atomic<std::uint64_t> pcm_tail_{};
+  std::atomic<std::uint64_t> pcm_dropped_{};
 
   std::atomic<std::uint64_t> underruns_{};
   std::atomic<std::uint64_t> resyncs_{};
@@ -898,6 +970,11 @@ class audio_timeline {
   ticks last_fm_at_{};
   std::uint64_t fm_published_{};
   std::uint64_t fm_digest_{1469598103934665603ULL};
+
+  /// And the Sound Blaster's, folded over (tick, level).
+  ticks last_pcm_at_{};
+  std::uint64_t pcm_published_{};
+  std::uint64_t pcm_digest_{1469598103934665603ULL};
 
   /// The edge log, and the setting that fills it. Producer-only, all of
   /// it: written by `publish()` and emptied by `read_edge_log()`, both on
@@ -931,6 +1008,14 @@ class audio_timeline {
   std::uint64_t fm_taken_{};
   ticks fm_at_{};
   opl2_synth fm_synth_{};
+
+  /// And the Sound Blaster's level, less its rest.
+  std::uint64_t pcm_taken_{};
+  int pcm_level_{};
+  /// The low-pass's two poles, and how far each goes in one output sample.
+  float pcm_first_pole_{};
+  float pcm_second_pole_{};
+  float pcm_step_{};
 };
 
 // --- Input in ---------------------------------------------------------

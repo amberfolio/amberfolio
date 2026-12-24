@@ -61,8 +61,10 @@ constexpr std::array<std::string_view, mouse::cursor_size> arrow{
 
 constexpr mouse::masks arrow_masks = masks_of(arrow);
 
-/// Every plane alike: a mask bit is all four of a pixel's.
-constexpr std::uint8_t every_plane = 0x0F;
+/// What a cursor-mask bit flips: all four planes of a pixel, and the same
+/// four bits of a byte in the mode of a byte a pixel, whose upper four stay
+/// the picture's.
+constexpr std::uint8_t flipped_bits = 0x0F;
 
 // A frame keeps what one cursor covers (platform.h).
 static_assert(frame_cover::side == mouse::cursor_size);
@@ -189,8 +191,8 @@ void mouse::compose(std::span<std::uint8_t> pixels,
                                    static_cast<std::size_t>(px)];
       const std::uint8_t kept = (keep & bit) != 0 ? pixel : std::uint8_t{0};
       const std::uint8_t flipped =
-          (flip & bit) != 0 ? every_plane : std::uint8_t{0};
-      pixel = static_cast<std::uint8_t>((kept ^ flipped) & every_plane);
+          (flip & bit) != 0 ? flipped_bits : std::uint8_t{0};
+      pixel = static_cast<std::uint8_t>(kept ^ flipped);
     }
   }
 }

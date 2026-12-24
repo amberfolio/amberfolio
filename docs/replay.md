@@ -111,7 +111,8 @@ observes next: registers and interrupt latches, clock and step count,
 every byte of RAM, every device's architectural state in attach order,
 the armed deadlines, the DOS handle table and every open file's position
 (and the DTA and the directories searched, once a program has moved the
-one or made a search: before that they add nothing, `dos.h`),
+one or made a search: before that they add nothing, `dos.h`; and, in a run
+of several programs, what each waiting one has open beyond DOS's own five),
 the wall seed, queued input, undrained console bytes, the speaker's edge
 list and the Tandy chip's writes as a count and a running digest each,
 the framebuffer and its generation, and the stop record.
@@ -121,7 +122,7 @@ the framebuffer and its generation, and the stop record.
 | Out | Because |
 | --- | --- |
 | the speed governor | configuration; the preamble names it |
-| the current directory | set once before the load, and no DOS function this machine has can move it; the preamble names it (`cwd`) |
+| the directory the host started the program in | set once before the load; the preamble names it (`cwd`). One the program moved to (`AH=3Bh`) is state, for as long as it is another |
 | the seam engine and its toggles | configuration (`seam.h`); the preamble names each seam |
 | the overlay tracker | an observation, rebuilt by replaying |
 | the trace ring, first-touch notices | diagnostics; a run with `--trace` and one without must hash alike |

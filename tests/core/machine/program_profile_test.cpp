@@ -151,10 +151,11 @@ TEST(ProgramProfile, SecretsIsThePartItsSeamsAndItsReadsUse) {
 }
 
 TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
-  ASSERT_EQ(program_profiles().size(), 3U);
+  ASSERT_EQ(program_profiles().size(), 4U);
   EXPECT_EQ(program_profiles().front(), &pool_of_radiance);
   EXPECT_EQ(program_profiles()[1], &curse_of_the_azure_bonds);
-  EXPECT_EQ(program_profiles().back(), &secret_of_the_silver_blades);
+  EXPECT_EQ(program_profiles()[2], &secret_of_the_silver_blades);
+  EXPECT_EQ(program_profiles().back(), &pools_of_darkness);
   EXPECT_EQ(pool_of_radiance.dgroup_offset(),
             std::uint32_t{pool_of_radiance.dgroup_paragraphs} * 16U);
   // The facts the cheats and the host reads use on Curse (#554, #555), and

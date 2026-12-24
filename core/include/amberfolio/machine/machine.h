@@ -61,6 +61,7 @@
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/port_map.h"
+#include "amberfolio/machine/process.h"
 #include "amberfolio/machine/scheduler.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/selection_margin.h"
@@ -94,10 +95,10 @@ struct run_result {
 
 class machine final : public cpu::bus {
  public:
-  /// How many devices can be attached. M2 has four in the plan — PIT,
-  /// PIC, EGA, speaker — and eight leaves room for the milestone to
-  /// surprise us without making `reset()` a data structure.
-  static constexpr std::size_t max_devices = 8;
+  /// How many devices can be attached. Six are on every machine a host
+  /// wires (PIC, PIT, speaker, EGA, Tandy chip, AdLib card) and two more
+  /// where a Sound Blaster is fitted.
+  static constexpr std::size_t max_devices = 10;
 
   /// `log` may be null, and everything the machine does is the same
   /// either way: the first-touch bookkeeping behind the notices runs
@@ -458,6 +459,18 @@ class machine final : public cpu::bus {
   [[nodiscard]] dos_services& dos() noexcept { return dos_; }
   [[nodiscard]] const dos_services& dos() const noexcept { return dos_; }
 
+  /// The programs of a run a batch file started (process.h). Not active
+  /// in any other.
+  [[nodiscard]] process_table& processes() noexcept { return processes_; }
+  [[nodiscard]] const process_table& processes() const noexcept {
+    return processes_;
+  }
+
+  /// A program has been placed at `load_segment`, or the one there has
+  /// ended: for the seams, whose program may be one of several.
+  void program_started(const dos_path& file, std::uint16_t load_segment);
+  void program_ended(std::uint16_t load_segment);
+
   /// The filesystem INT 21h's file functions operate over. Null until a
   /// host or a test calls `set_filesystem()` — a machine with no
   /// filesystem attached is a real, testable state (a program that never
@@ -766,6 +779,7 @@ class machine final : public cpu::bus {
   /// file functions reach through `vfs()` — host- or test-attached, null
   /// until then.
   dos_services dos_;
+  process_table processes_;
   filesystem* vfs_{};
 
   /// Enabled seams and their armed interception points (seam.h). Costs

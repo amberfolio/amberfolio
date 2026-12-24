@@ -71,5 +71,11 @@ TEST(SoundReport, TheCardsTrafficOnlyWhenThereWasSome) {
   EXPECT_EQ(card_traffic_line(0, 2), "amberfolio: adlib writes=0 dropped=2\n");
 }
 
+TEST(SoundReport, TheSoundBlastersSamplesOnlyWhenThereWereSome) {
+  EXPECT_EQ(blaster_traffic_line(0, 0), "");
+  EXPECT_EQ(blaster_traffic_line(9000, 0),
+            "amberfolio: sound blaster samples=9000 dropped=0\n");
+}
+
 }  // namespace
 }  // namespace amberfolio::sdl

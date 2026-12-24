@@ -35,22 +35,38 @@ void renderer::on_deadline(ticks due) {
 
 void renderer::compose() const {
   framebuffer& target = box_->display();
-
-  // The palette: sixteen registers, each a 6-bit EGA colour code, looked
-  // up once a frame in the settled fact table (ega.h). Recomputing all
-  // sixteen unconditionally rather than tracking which changed is the
-  // straightforward answer and costs nothing that matters — sixteen
-  // table lookups beside the 64,000 pixels below.
-  for (unsigned i = 0; i < palette_entries; ++i) {
-    target.set_palette_entry(i, ega_color_table[video_->palette_register(i)]);
+  const std::span<std::uint8_t> pixels = target.writable_pixels();
+  if (video_->shows_256_colors()) {
+    compose_chunky(target, pixels);
+  } else {
+    compose_planar(target, pixels);
   }
 
-  // The pixels: each of the four planes contributes one bit per pixel,
-  // plane *n* to bit *n* of the four-bit palette index — the standard EGA
-  // plane-to-bit assignment mode 0Dh uses. A byte in a plane is eight
-  // horizontal pixels, MSB first (bit 7 is the leftmost pixel of the
-  // byte), which is why `shift` counts down from 7.
-  const std::span<std::uint8_t> pixels = target.writable_pixels();
+  // The mouse cursor, over the finished picture and never into the planes
+  // (mouse.h, #683). Nothing is drawn unless a mouse is plugged in and the
+  // program has it showing.
+  box_->pointer().compose(pixels, target.writable_cover());
+}
+
+void renderer::compose_chunky(framebuffer& target,
+                              std::span<std::uint8_t> pixels) const {
+  target.set_colors(palette_entries);
+  for (unsigned i = 0; i < palette_entries; ++i) {
+    target.set_palette_entry(i,
+                             video_->dac_color(static_cast<std::uint8_t>(i)));
+  }
+  for (std::size_t at = 0; at < pixels.size(); ++at) {
+    pixels[at] = video_->chained_byte(static_cast<std::uint16_t>(at));
+  }
+}
+
+void renderer::compose_planar(framebuffer& target,
+                              std::span<std::uint8_t> pixels) const {
+  target.set_colors(planar_colors);
+  for (unsigned i = 0; i < planar_colors; ++i) {
+    target.set_palette_entry(i, video_->palette_color(i));
+  }
+
   for (std::size_t row = 0; row < frame_height; ++row) {
     for (std::size_t byte_col = 0; byte_col < bytes_per_row; ++byte_col) {
       const std::size_t offset = row * bytes_per_row + byte_col;
@@ -74,11 +90,6 @@ void renderer::compose() const {
       }
     }
   }
-
-  // The mouse's cursor, over the picture and never in the planes
-  // (mouse.h), and what it covered kept beside the frame. Nothing on a
-  // machine with no mouse, or with it hidden.
-  box_->pointer().compose(pixels, target.writable_cover());
 }
 
 }  // namespace amberfolio::machine

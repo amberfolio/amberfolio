@@ -896,4 +896,10 @@ struct tree_file {
                                                   const dos_path& path,
                                                   std::span<std::uint8_t> out);
 
+/// Give `from` the name `to`: a copy, and the old one gone. DOS's own
+/// rules for the call: the old name has to be there and the new one must
+/// not. A file only.
+[[nodiscard]] vfs_error rename_file(filesystem& fs, const dos_path& from,
+                                    const dos_path& to);
+
 }  // namespace amberfolio::machine

@@ -132,7 +132,7 @@ class scheduler {
   /// The earliest armed deadline, or `never` if nothing is armed. This is
   /// what a host would consult to sleep until something happens, and what
   /// a future "skip ahead while halted" optimization would use.
-  [[nodiscard]] ticks next_deadline() const noexcept;
+  [[nodiscard]] ticks next_deadline() const noexcept { return soonest_; }
 
   /// Wake everything due at or before `now`, earliest first, ties broken
   /// by registration order.
@@ -143,7 +143,13 @@ class scheduler {
   /// does produce several output edges in the time one instruction takes,
   /// and dropping them would be faking. `arm`'s refusal rule is what
   /// bounds the loop.
-  void dispatch_due(ticks now);
+  ///
+  /// Asked at every step, and nearly always about nothing: one comparison.
+  void dispatch_due(ticks now) {
+    if (now >= soonest_) {
+      wake(now);
+    }
+  }
 
   /// Disarm everything, keeping the registrations. What `machine::reset()`
   /// calls: a deadline is something a device posted while running, so it
@@ -169,6 +175,12 @@ class scheduler {
   /// the earlier registration win a tie.
   [[nodiscard]] std::size_t earliest_due(ticks now) const noexcept;
 
+  /// The other half of `dispatch_due`, when something is.
+  void wake(ticks now);
+
+  /// Work `soonest_` out again, after anything that armed or disarmed.
+  void find_soonest() noexcept;
+
   struct entry {
     scheduled* who{};
     ticks due{};
@@ -177,6 +189,9 @@ class scheduler {
 
   std::array<entry, max_participants> entries_{};
   std::size_t registered_{};
+
+  /// The earliest armed deadline of `entries_`, or `never`.
+  ticks soonest_{never};
 
   /// The deadline `dispatch_due` is currently handing to a handler, and
   /// whether it is inside one at all. Only `arm`'s refusal rule reads

@@ -24,12 +24,14 @@
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/adlib.h"
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/dma.h"
 #include "amberfolio/machine/document.h"
 #include "amberfolio/machine/dos.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/fingerprint.h"
 #include "amberfolio/machine/int10.h"
+#include "amberfolio/machine/launch.h"
 #include "amberfolio/machine/launcher_view.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/log.h"
@@ -46,6 +48,7 @@
 #include "amberfolio/machine/screen_keyboard.h"
 #include "amberfolio/machine/screen_text.h"
 #include "amberfolio/machine/seam.h"
+#include "amberfolio/machine/sound_blaster.h"
 #include "amberfolio/machine/speaker.h"
 #include "amberfolio/machine/tandy_sound.h"
 #include "amberfolio/machine/text_entry.h"
@@ -371,6 +374,13 @@ struct reference_devices {
   /// timeline (adlib.h, #616).
   amberfolio::machine::adlib_card card;
 
+  /// The Sound Blaster and the DMA controller it needs
+  /// (sound_blaster.h). Built with the rest and on no machine until
+  /// `fit_sound_blaster()`.
+  amberfolio::machine::dma_controller dma;
+  amberfolio::machine::sound_blaster blaster;
+  bool blaster_fitted{false};
+
   /// What the program reads the disk through: `fs` with its configuration file's
   /// sound line read the way this machine's launcher writes it
   /// (launcher_view.h, #404). Host puts and reads go to `fs` itself, so
@@ -393,6 +403,8 @@ struct reference_devices {
         spk(box, pit_dev),
         chip(box),
         card(box),
+        dma(box),
+        blaster(box, pic_ctrl, dma),
         view(fs) {
     // Every attach() here claims a distinct, non-overlapping memory
     // window or port range (ega.h's 0xA0000 window; pic.h's 20h-21h;
@@ -436,6 +448,20 @@ struct reference_devices {
 
     amberfolio::machine::install_int10(box.services());
     amberfolio::machine::install_dos_services(box.services());
+  }
+
+  /// Put the Sound Blaster and its DMA controller into `box`, the machine
+  /// this was built with: for the one program that looks for them, before
+  /// the machine's first step, in `hosts/sdl`'s order. A second call does
+  /// nothing.
+  void fit_sound_blaster(machine& box) noexcept {
+    if (blaster_fitted) {
+      return;
+    }
+    blaster_fitted = true;
+    box.attach(dma);
+    box.attach(blaster);
+    box.schedule(blaster);
   }
 };
 
@@ -1314,7 +1340,7 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
     return AF_INVALID;
   }
 
-  const auto loaded = amberfolio::machine::load_program(
+  const auto loaded = amberfolio::machine::launch_program(
       *box, *fs, where,
       std::span<const char>(command_tail == nullptr ? "" : command_tail,
                             tail_length));
@@ -1323,15 +1349,15 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
     return AF_INVALID;
   }
 
-  // The identity of what was just loaded, handed to the seam engine: the
-  // file's SHA-256 and the segment the loader placed it at (machine/seam.h).
-  // Here rather than left to the page, because a host that loaded a
-  // program and forgot to say which is a host whose seams are all
-  // unavailable for a reason nothing explains. A file that loaded cannot
-  // fail to be read again a moment later; the answer is dropped because
-  // the load has already succeeded and is the thing this call reports.
-  static_cast<void>(
-      box->seams().identify(*fs, where, loaded.value.load_segment));
+  // The card the program looks for, before the machine's first step.
+  if (const amberfolio::machine::edition* known = box->seams().known_edition();
+      known != nullptr && known->sound_blaster && devices_live != nullptr) {
+    devices_live->fit_sound_blaster(*box);
+  }
+
+  // The program is known to the seam engine by now (machine/launch.h):
+  // a host that loaded one and forgot to say which would be a host whose
+  // seams are all unavailable for a reason nothing explains.
   return AF_OK;
 }
 
@@ -1346,6 +1372,14 @@ uint32_t af_machine_edition(const af_machine* handle, char* out, uint32_t max) {
   }
   return copy_out(std::span<const char>(known->name.data(), known->name.size()),
                   out, max);
+}
+
+uint32_t af_machine_edition_speed(const af_machine* handle) {
+  const machine* box = box_of(handle);
+  const amberfolio::machine::edition* known =
+      box == nullptr ? nullptr : box->seams().known_edition();
+  return static_cast<uint32_t>(
+      known == nullptr ? amberfolio::machine::default_speed : known->speed);
 }
 
 uint32_t af_machine_program_fingerprint(const af_machine* handle, char* out,

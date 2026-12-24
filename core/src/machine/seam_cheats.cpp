@@ -410,9 +410,21 @@ constexpr cheat_facts secret_cheats{.profile = secret_of_the_silver_blades,
                                     .damage_routine_offset = 0x15C1,
                                     .end_check_offset = 0x0F61};
 
-constexpr auto cheat_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades});
+/// Pools of Darkness'. The same mechanism with this program's offsets: the
+/// damage routine (overlay 25, `+0x2851`) takes the same two arguments,
+/// downs a combatant by the same five writes, and is reached through its
+/// stub's entry in the resident image, `0x0F6C`; the end check is in
+/// overlay 10 (the profile's `combat_overlay`), with the
+/// continue-the-battle question.
+constexpr cheat_facts pools_cheats{.profile = pools_of_darkness,
+                                   .rec_scratch_offset = 0x1E7,
+                                   .data_side_counts = 0xA7CE,
+                                   .damage_routine_offset = 0x0F6C,
+                                   .end_check_offset = 0x0FDC};
+
+constexpr auto cheat_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+               &secret_of_the_silver_blades, &pools_of_darkness});
 
 // --- The handlers ------------------------------------------------------------
 
@@ -847,21 +859,27 @@ constexpr std::array<seam_point, 1> wound_party_points{
 
 /// Each seam's points on every program but the baseline, whose points are
 /// the definition's own `points` (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> invulnerable_programs{
+constexpr std::array<seam_program_points, 3> invulnerable_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = invulnerable_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = invulnerable_points<secret_cheats>}}};
-constexpr std::array<seam_program_points, 2> kill_all_programs{
+      .points = invulnerable_points<secret_cheats>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = invulnerable_points<pools_cheats>}}};
+constexpr std::array<seam_program_points, 3> kill_all_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = kill_all_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = kill_all_points<secret_cheats>}}};
-constexpr std::array<seam_program_points, 2> wound_party_programs{
+      .points = kill_all_points<secret_cheats>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = kill_all_points<pools_cheats>}}};
+constexpr std::array<seam_program_points, 3> wound_party_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = wound_party_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = wound_party_points<secret_cheats>}}};
+      .points = wound_party_points<secret_cheats>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = wound_party_points<pools_cheats>}}};
 
 constexpr seam_definition invulnerable_definition{
     .id = "cheat-invulnerable",

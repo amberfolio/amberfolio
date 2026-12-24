@@ -5,6 +5,7 @@
 
 #include "automap_faces.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -287,6 +288,137 @@ constexpr std::array<level_name, 11> secret_level_names{
      {.disk = 2, .area = 51, .level = 9, .name = "MINE LEVEL 9"},
      {.disk = 2, .area = 51, .level = 10, .name = "MINE LEVEL B"}}};
 
+/// Pools of Darkness' maps, by its script block: the program keeps no disk
+/// number, and one disk holds them all. The names are the area names of the
+/// same site's walkthrough of that game (docs/seams.md §10 has what each was
+/// matched by). Many places run under two or three scripts on one grid, and
+/// have a row for each. The last four are the maps the party travels on, a
+/// picture with no grid: the overland before the story's end and after it,
+/// and the ones of the two lands beyond it, named for the land. Without a
+/// row: 20, whose one grid is the overland's eight small places
+/// (`pools_lair_grids`), and pages of story.
+constexpr std::array<zone_name, 49> pools_zone_names{
+    {{.disk = 1, .area = 16, .name = "PHLAN"},
+     {.disk = 1, .area = 18, .name = "LIMBO"},
+     {.disk = 1, .area = 19, .name = "ZHENTIL KEEP"},
+     {.disk = 1, .area = 21, .name = "HILL GIANT STEAD|ING"},
+     {.disk = 1, .area = 22, .name = "TAY|DOME'S KEEP"},
+     {.disk = 1, .area = 23, .name = "PHLAN"},
+     {.disk = 1, .area = 24, .name = "PHLAN"},
+     {.disk = 1, .area = 26, .name = "MUL|MASTER"},
+     {.disk = 1, .area = 32, .name = "FIRE GIANT CAVE"},
+     {.disk = 1, .area = 33, .name = "DRAGON AERIE"},
+     {.disk = 1, .area = 34, .name = "THORNE'S CAVE"},
+     {.disk = 1, .area = 35, .name = "DROW STRONG|HOLD"},
+     {.disk = 1, .area = 36, .name = "BEHOLDER CAVES"},
+     {.disk = 1, .area = 37, .name = "CAVE SYSTEM"},
+     {.disk = 1, .area = 38, .name = "BEHOLDER CAVES"},
+     {.disk = 1, .area = 39, .name = "DAVE'S CHAL|LENGE"},
+     {.disk = 1, .area = 40, .name = "DAVE'S CHAL|LENGE"},
+     {.disk = 1, .area = 41, .name = "DROW STRONG|HOLD"},
+     {.disk = 1, .area = 42, .name = "BEHOLDER CAVES"},
+     {.disk = 1, .area = 48, .name = "MAN|SHOON'S TOWER"},
+     {.disk = 1, .area = 49, .name = "MAN|SHOON'S TOWER"},
+     {.disk = 1, .area = 50, .name = "TEMPLE OF TYR"},
+     {.disk = 1, .area = 52, .name = "MOANDER"},
+     {.disk = 1, .area = 53, .name = "HEART OF MOANDER"},
+     {.disk = 1, .area = 54, .name = "TEMPLE OF TYR"},
+     {.disk = 1, .area = 55, .name = "HEART OF MOANDER"},
+     {.disk = 1, .area = 64, .name = "DARK PHLAN"},
+     {.disk = 1, .area = 65, .name = "GOTH|MENES' PALACE"},
+     {.disk = 1, .area = 66, .name = "MYTH DRANNOR"},
+     {.disk = 1, .area = 67, .name = "RED TOWER"},
+     {.disk = 1, .area = 68, .name = "DROW SLAVE PITS"},
+     {.disk = 1, .area = 69, .name = "KALIS|TES' TEMPLE"},
+     {.disk = 1, .area = 70, .name = "RED TOWER"},
+     {.disk = 1, .area = 71, .name = "DROW SLAVE PITS"},
+     {.disk = 1, .area = 72, .name = "KALIS|TES' TEMPLE"},
+     {.disk = 1, .area = 73, .name = "GOTH|MENES' PALACE"},
+     {.disk = 1, .area = 74, .name = "GOTH|MENES' PALACE"},
+     {.disk = 1, .area = 76, .name = "RED TOWER"},
+     {.disk = 1, .area = 77, .name = "RED TOWER"},
+     {.disk = 1, .area = 81, .name = "TESTING GROUNDS"},
+     {.disk = 1, .area = 82, .name = "KALIS|TES' PARLOR"},
+     {.disk = 1, .area = 83, .name = "KALIS|TES' DIMEN|SION"},
+     {.disk = 1, .area = 84, .name = "KALIS|TES' PARLOR"},
+     {.disk = 1, .area = 85, .name = "KALIS|TES' DIMEN|SION"},
+     {.disk = 1, .area = 86, .name = "TESTING GROUNDS"},
+     {.disk = 1, .area = 17, .name = "MOONSEA"},
+     {.disk = 1, .area = 25, .name = "MOONSEA"},
+     {.disk = 1, .area = 51, .name = "MOANDER"},
+     {.disk = 1, .area = 80, .name = "KALIS|TES' DIMEN|SION"}}};
+
+/// A script that carries on in another script's place: the same grid, the
+/// same squares, entered by walking on. Its map is the other's.
+///
+/// Pools of Darkness splits a place's script where it is too long for one
+/// block: Phlan's town hall is block 23 on the town's grid, and the town
+/// after its return is 24. Mulmaster and Zhentil Keep, two cities on one
+/// grid, are not such a pair. One script, 75, ends two places, the Red
+/// Tower and Gothmenes' palace, each on the grid the party is on when it
+/// starts: its rows are told apart by the geometry block.
+struct shared_place {
+  std::uint8_t disk;
+  std::uint8_t area;
+  std::uint8_t place;
+  /// The geometry block the row is for, zero for any.
+  std::uint8_t geo{};
+};
+
+constexpr std::array<shared_place, 20> pools_shared_places{
+    {{.disk = 1, .area = 23, .place = 16},
+     {.disk = 1, .area = 24, .place = 16},
+     {.disk = 1, .area = 38, .place = 36},
+     {.disk = 1, .area = 40, .place = 39},
+     {.disk = 1, .area = 41, .place = 35},
+     {.disk = 1, .area = 42, .place = 36},
+     {.disk = 1, .area = 49, .place = 48},
+     {.disk = 1, .area = 54, .place = 50},
+     {.disk = 1, .area = 55, .place = 53},
+     {.disk = 1, .area = 71, .place = 68},
+     {.disk = 1, .area = 72, .place = 69},
+     {.disk = 1, .area = 73, .place = 65},
+     {.disk = 1, .area = 74, .place = 65},
+     {.disk = 1, .area = 75, .place = 65, .geo = 65},
+     {.disk = 1, .area = 75, .place = 67, .geo = 67},
+     {.disk = 1, .area = 76, .place = 70},
+     {.disk = 1, .area = 77, .place = 67},
+     {.disk = 1, .area = 84, .place = 82},
+     {.disk = 1, .area = 85, .place = 83},
+     {.disk = 1, .area = 86, .place = 81}}};
+
+/// A script that is a menu under a picture, in the adventuring mode with
+/// the last place's grid still loaded and the party's square on it.
+///
+/// Pools of Darkness' script 27 is one: after the story's end most of the
+/// overland's towns are its menu.
+struct menu_place {
+  std::uint8_t disk;
+  std::uint8_t area;
+};
+
+constexpr std::array<menu_place, 1> pools_menu_places{
+    {{.disk = 1, .area = 27}}};
+
+/// The door graphics of a WALLDEF block that fills every slot (Pools of
+/// Darkness), one bit per wall face, bit 1 the first. No face of that
+/// program's maps is shut, so the rows are the ones whose head-on picture
+/// is a door leaf; a face that is a way through and not one of them is an
+/// opening. Bit 0 is no face: it says the block was measured, for the one
+/// that has no door in it.
+struct whole_set_doors {
+  std::uint16_t block;
+  std::uint16_t faces;
+};
+
+constexpr std::array<whole_set_doors, 6> pools_door_table{
+    {{.block = 1, .faces = 0x5999},    // 3, 4, 7, 8, 11, 12, 14
+     {.block = 2, .faces = 0x3A11},    // 4, 9, 11, 12, 13
+     {.block = 3, .faces = 0x0619},    // 3, 4, 9, 10
+     {.block = 4, .faces = 0x0189},    // 3, 7, 8
+     {.block = 5, .faces = 0xC831},    // 4, 5, 11, 14, 15
+     {.block = 6, .faces = 0x0001}}};  // none
+
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
 ///
@@ -329,8 +461,8 @@ struct lair_grid {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
-  /// An empty name is no lair: the central area has three.
-  std::array<lair, 4> lairs;
+  /// An empty name is no lair: no wilderness area has more than four.
+  std::array<lair, 8> lairs;
 };
 
 constexpr std::array<lair_grid, 3> lair_grids{
@@ -354,6 +486,23 @@ constexpr std::array<lair_grid, 3> lair_grids{
                  {.x = 6, .y = 15, .name = "GIANT LIZARD LAIR"},
                  {.x = 12, .y = 15, .name = "GNOLL LAIR"},
                  {.x = 11, .y = 0, .name = "KOBOLD LAIR"}}}}}};
+
+/// Pools of Darkness keeps the overland's small places on one grid too, all
+/// of them entered by script 20, each at a square of its own. Walked from
+/// those squares the grid is eight parts with nothing left over. The names
+/// say what the overland does as the party comes up to each.
+constexpr std::array<lair_grid, 1> pools_lair_grids{
+    {{.disk = 1,
+      .area = 20,
+      .geo = 20,
+      .lairs = {{{.x = 0, .y = 14, .name = "FARMYARD"},
+                 {.x = 0, .y = 9, .name = "VALLEY HUTS"},
+                 {.x = 3, .y = 7, .name = "SMALL KEEP"},
+                 {.x = 5, .y = 10, .name = "WAYHOUSE"},
+                 {.x = 10, .y = 0, .name = "FARM|HOUSE"},
+                 {.x = 6, .y = 15, .name = "STOCKADE"},
+                 {.x = 5, .y = 7, .name = "SMALL VILLAGE"},
+                 {.x = 15, .y = 11, .name = "CROSS|ROADS"}}}}}};
 
 /// Whether a face stops a party: one that exists and is solid. A way
 /// through and a door, shut or not, do not.
@@ -419,6 +568,11 @@ struct place_tables {
   std::span<const sub_map_name> sub_maps;
   std::span<const lair_grid> lairs;
   std::span<const level_name> levels;
+  /// Only on a program whose WALLDEF block fills every slot, named in the
+  /// first.
+  std::span<const whole_set_doors> whole_sets{};
+  std::span<const shared_place> shared{};
+  std::span<const menu_place> menus{};
 };
 
 namespace {
@@ -440,6 +594,14 @@ constexpr place_tables secret_of_the_silver_blades_tables{
     .sub_maps = {},
     .lairs = {},
     .levels = secret_level_names};
+constexpr place_tables pools_of_darkness_tables{.doors = {},
+                                                .zones = pools_zone_names,
+                                                .sub_maps = {},
+                                                .lairs = pools_lair_grids,
+                                                .levels = {},
+                                                .whole_sets = pools_door_table,
+                                                .shared = pools_shared_places,
+                                                .menus = pools_menu_places};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -478,6 +640,10 @@ const place_tables& curse_of_the_azure_bonds_places() noexcept {
 
 const place_tables& secret_of_the_silver_blades_places() noexcept {
   return secret_of_the_silver_blades_tables;
+}
+
+const place_tables& pools_of_darkness_places() noexcept {
+  return pools_of_darkness_tables;
 }
 
 unsigned cell_of(unsigned x, unsigned y) noexcept {
@@ -541,6 +707,12 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
         evidence.from_table =
             static_cast<std::uint16_t>(evidence.from_table | (1U << nibble));
       }
+    }
+  }
+  for (const whole_set_doors& known : places.whole_sets) {
+    if (known.block == blocks[0]) {
+      evidence.from_table =
+          static_cast<std::uint16_t>(evidence.from_table | known.faces);
     }
   }
   return evidence;
@@ -693,6 +865,24 @@ std::string_view zone_label(const place_tables& places, std::uint8_t disk,
     fallback[used++] = digits[--count];
   }
   return std::string_view{fallback.data(), used};
+}
+
+std::uint8_t place_area(const place_tables& places, std::uint8_t disk,
+                        std::uint8_t area, std::uint8_t geo) noexcept {
+  for (const shared_place& known : places.shared) {
+    if (known.disk == disk && known.area == area &&
+        (known.geo == 0 || known.geo == geo)) {
+      return known.place;
+    }
+  }
+  return area;
+}
+
+bool area_is_a_menu(const place_tables& places, std::uint8_t disk,
+                    std::uint8_t area) noexcept {
+  return std::ranges::any_of(places.menus, [=](const menu_place& known) {
+    return known.disk == disk && known.area == area;
+  });
 }
 
 bool area_keeps_levels(const place_tables& places, std::uint8_t disk,

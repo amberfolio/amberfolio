@@ -168,6 +168,16 @@ void drop_the_scan_code(machine& box, seam_context& ctx) {
   cpu.write_byte(ds, F.profile.data_key_pushback, 0);
 }
 
+// Pools of Darkness' editor reads an extended key's second half itself, at a
+// call of its own, and takes the arrows and the keys round them for the
+// keypad's digits: Left types a 4. The byte at the instruction after that
+// call is the scan code, and a zero there is a key the editor ignores.
+constexpr std::uint32_t pools_editor_after_second_read = 0x4F79;
+
+void drop_the_second_half(machine& box, seam_context& /*ctx*/) {
+  box.processor().regs().set(cpu::reg8::al, 0);
+}
+
 template <const edit_keys_facts& F>
 constexpr std::array<seam_point, 1> edit_keys_points_of() {
   return {{{.module = resident_image,
@@ -182,6 +192,11 @@ static_assert(edit_keys_point_table.size() == edit_keys_point_count);
 constexpr std::array<seam_point, 1> curse_edit_keys_point_table =
     edit_keys_points_of<curse_edit_keys>();
 
+constexpr std::array<seam_point, 1> pools_edit_keys_point_table{
+    {{.module = resident_image,
+      .offset = pools_editor_after_second_read,
+      .run = &drop_the_second_half}}};
+
 }  // namespace
 
 std::span<const seam_point> edit_keys_points() noexcept {
@@ -190,6 +205,10 @@ std::span<const seam_point> edit_keys_points() noexcept {
 
 std::span<const seam_point> curse_edit_keys_points() noexcept {
   return curse_edit_keys_point_table;
+}
+
+std::span<const seam_point> pools_edit_keys_points() noexcept {
+  return pools_edit_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

@@ -5,6 +5,8 @@
 #include <limits>
 #include <span>
 
+#include "amberfolio/machine/fingerprint.h"
+
 namespace amberfolio::machine {
 namespace {
 
@@ -34,6 +36,7 @@ machine::machine(memory_layout layout, diagnostics* log)
   // constructor, because that one runs while this object is still being
   // built and has no business reading it.
   services_.reset();
+  cpu_.map_plain_memory(memory_.plain());
 
   // INT 16h and the default Ctrl-Break hook, installed into the floor
   // `reset()` just laid the stubs down for. Wiring, like the timer
@@ -79,6 +82,7 @@ bool machine::attach(device& dev) {
 
   devices_[attached_] = &dev;
   ++attached_;
+  cpu_.map_plain_memory(memory_.plain());
   return true;
 }
 
@@ -141,6 +145,7 @@ void machine::reset() {
     dos_.close_files(*vfs_);
   }
   dos_.reset();
+  processes_.reset();
 
   stop_ = {};
   // Filled in place rather than assigned an empty one, for the reason
@@ -233,7 +238,7 @@ cpu::step_status machine::step() {
   // queue for it, and the engine hands them over as it finishes (seam.h,
   // "A key the player presses during a batch"). With every seam off there
   // is never a batch, and this is the drain it always was.
-  if (!seams_.calling()) {
+  if (!input_.empty() && !seams_.calling()) {
     keyboard_.drain(*this);
   }
 
@@ -297,8 +302,10 @@ cpu::step_status machine::step() {
   // the processor actually stood when it ran one: after the deadlines,
   // after the keyboard drain, and after any service handler the callout
   // above ran. One branch when the ring is off (trace.h).
-  trace_.record(
-      trace_step{.cs = cpu_.regs()[cpu::sreg::cs], .ip = cpu_.regs().ip});
+  if (trace_.enabled()) {
+    trace_.record(
+        trace_step{.cs = cpu_.regs()[cpu::sreg::cs], .ip = cpu_.regs().ip});
+  }
 
   const cpu::step_status status = cpu_.step();
   if (status != cpu::step_status::stopped) {
@@ -547,6 +554,8 @@ void machine::save_state(state_sink& out) const {
   }
   // Last, and only once a program has moved the DTA or searched (dos.h).
   dos_.save_search_state(out);
+  processes_.save_state(out);
+  dos_.save_run_state(out, vfs_);
 
   out.begin(state_section::wall);
   wall_.save_state(out);
@@ -583,6 +592,24 @@ void machine::note_file_read(const dos_path& file, std::uint32_t file_offset,
   // hand on the machine (seam.h, "The fidelity boundary, as a test").
   if (seams_.any_enabled()) {
     seams_.rearm(overlays_);
+  }
+}
+
+void machine::program_started(const dos_path& file,
+                              std::uint16_t load_segment) {
+  if (!seams_.have_program() || vfs_ == nullptr) {
+    return;
+  }
+  const vfs_result<sha256_digest> digest = fingerprint_file(*vfs_, file);
+  if (digest.ok() && digest.value == seams_.program()) {
+    seams_.image_placed(load_segment);
+  }
+}
+
+void machine::program_ended(std::uint16_t load_segment) {
+  if (seams_.image_resident() && seams_.image_segment() == load_segment) {
+    overlays_.clear();
+    seams_.image_gone();
   }
 }
 

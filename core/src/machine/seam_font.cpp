@@ -125,6 +125,11 @@ struct font_facts {
   /// Where the glyph's index is at that point: a byte this far above BP,
   /// the argument the blitter's EGA path was called with.
   std::uint16_t index_above_bp;
+  /// The instruction after a VGA path's fetch of a row out of the font, as
+  /// an offset from the image segment: AL holds the row, DS:SI is on it.
+  /// The path fetches it once a pixel. Zero on a program that draws no text
+  /// in mode 13h.
+  std::uint32_t row_loaded_offset{0};
 };
 
 /// Pool of Radiance, the baseline edition.
@@ -160,9 +165,19 @@ constexpr font_facts secret_font{.profile = secret_of_the_silver_blades,
                                  .row_copied_offset = 0x62B2,
                                  .index_above_bp = 4};
 
-constexpr auto font_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades});
+/// Pools of Darkness. The same 177 glyphs again. Its blitter copies the
+/// glyph as Curse's does, but the path that draws it in mode 13h goes back
+/// to the font for the row at every pixel.
+constexpr font_facts pools_font{.profile = pools_of_darkness,
+                                .buffer_glyphs = 177,
+                                .row_fetched_offsets = {},
+                                .row_copied_offset = 0,
+                                .index_above_bp = 0,
+                                .row_loaded_offset = 0x59D0};
+
+constexpr auto font_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+               &secret_of_the_silver_blades, &pools_of_darkness});
 
 /// Swap the row in DL for `Which`'s, if the glyph is one it replaces.
 template <const font_facts& F, text_face::face Which>
@@ -238,6 +253,40 @@ void swap_copied_row(machine& box, seam_context& ctx) {
   regs.set(cpu::reg8::ah, text_face::row(Which, index, row));
 }
 
+/// Swap the row in AL, just read from DS:SI in the font, for `Which`'s, if
+/// the glyph is one it replaces (Pools of Darkness' VGA path).
+template <const font_facts& F, text_face::face Which>
+void swap_loaded_row(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  cpu::registers& regs = cpu.regs();
+
+  const auto dgroup = static_cast<std::uint16_t>((ctx.image_base() / 16U) +
+                                                 F.profile.dgroup_paragraphs);
+  const std::uint16_t font_offset =
+      cpu.read_word(dgroup, F.profile.data_font_pointer);
+  const std::uint16_t font_segment = cpu.read_word(
+      dgroup, static_cast<std::uint16_t>(F.profile.data_font_pointer + 2));
+  const std::uint16_t si = regs[cpu::reg16::si];
+  if (font_segment == 0 || regs[cpu::sreg::ds] != font_segment ||
+      si < font_offset ||
+      std::uint32_t{si} - font_offset >=
+          F.buffer_glyphs * text_face::glyph_bytes) {
+    // Not the read these facts describe. Touch nothing.
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const std::uint32_t byte = std::uint32_t{si} - font_offset;
+  const auto index = static_cast<unsigned>(byte / text_face::glyph_bytes);
+  if (!text_face::replaces(index)) {
+    // A picture, or a text glyph that is not lettering: the program's.
+    return;
+  }
+  regs.set(
+      cpu::reg8::al,
+      text_face::row(Which, index,
+                     static_cast<unsigned>(byte % text_face::glyph_bytes)));
+}
+
 /// Both fetches, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 2> fetched_row_points{
@@ -265,23 +314,36 @@ constexpr std::array<seam_point, 1> copied_row_points{
       .run = Run,
       .inside_calls = true}}};
 
+/// The one read a VGA path makes, swapped by `Run`.
+template <const font_facts& F, seam_handler Run>
+constexpr std::array<seam_point, 1> loaded_row_points{
+    {{.module = resident_image,
+      .offset = F.row_loaded_offset,
+      .run = Run,
+      .inside_calls = true}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> sans_programs{
+constexpr std::array<seam_program_points, 3> sans_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::sans>>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = copied_row_points<
-          secret_font, &swap_copied_row<secret_font, text_face::face::sans>>}}};
-constexpr std::array<seam_program_points, 2> chisel_programs{
+          secret_font, &swap_copied_row<secret_font, text_face::face::sans>>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = loaded_row_points<
+          pools_font, &swap_loaded_row<pools_font, text_face::face::sans>>}}};
+constexpr std::array<seam_program_points, 3> chisel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::chisel>>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = copied_row_points<
-          secret_font,
-          &swap_copied_row<secret_font, text_face::face::chisel>>}}};
+          secret_font, &swap_copied_row<secret_font, text_face::face::chisel>>},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = loaded_row_points<
+          pools_font, &swap_loaded_row<pools_font, text_face::face::chisel>>}}};
 
 /// The group the faces share: at most one is on.
 constexpr std::string_view font_group = "font";

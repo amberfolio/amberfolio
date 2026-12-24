@@ -39,6 +39,16 @@ namespace amberfolio::sdl {
   return target;
 }
 
+void run_slice(machine::machine& box, machine::ticks frame_ticks,
+               std::uint64_t step_budget, machine::ticks tick_budget,
+               machine::ticks next_event) {
+  box.run(slice_end(box, frame_ticks, step_budget, tick_budget, next_event));
+  while (!box.stopped() && box.steps() < step_budget &&
+         box.time_after_steps(step_budget - box.steps()) <= box.time()) {
+    box.step();
+  }
+}
+
 void wait_for_frame(std::chrono::steady_clock::time_point pace_origin,
                     machine::ticks frame_ticks, double fast,
                     std::uint64_t frame_index) {

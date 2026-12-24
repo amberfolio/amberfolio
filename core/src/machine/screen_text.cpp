@@ -246,7 +246,7 @@ screen_text_trouble read_screen_text(const machine& box,
                                      text_grid& out) noexcept {
   out = {};
   const seam_engine& seams = box.seams();
-  if (!seams.have_program()) {
+  if (!seams.have_program() || !seams.image_resident()) {
     return screen_text_trouble::no_program;
   }
   const program_profile* found = font_profile(seams.program());

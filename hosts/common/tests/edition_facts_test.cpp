@@ -125,7 +125,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 6U);
+  ASSERT_EQ(table.size(), 7U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.
@@ -145,7 +145,7 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_NE(secret().fingerprint, store().fingerprint);
   EXPECT_NE(secret().fingerprint, curse().fingerprint);
   EXPECT_EQ(secret().fingerprint, secret_gog().fingerprint);
-  EXPECT_EQ(machine::known_editions().size(), 3U);
+  EXPECT_EQ(machine::known_editions().size(), 4U);
 }
 
 TEST(EditionFacts, SecretsSteamRowIsItsFortyFilesAndItsConfiguration) {

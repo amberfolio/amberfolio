@@ -2,9 +2,15 @@
 
 #include "amberfolio/machine/memory_map.h"
 
+#include <algorithm>
+#include <cstddef>
+
 namespace amberfolio::machine {
 
-memory_map::memory_map(memory_layout map) noexcept : layout_(map) {}
+memory_map::memory_map(memory_layout map) noexcept
+    : layout_(map),
+      plain_size_(map == memory_layout::flat ? cpu::address_space_size
+                                             : conventional_ram_size) {}
 
 bool memory_map::claim(memory_window window, device& dev) {
   if (window.last < window.first || claimed_ == max_windows) {
@@ -19,6 +25,7 @@ bool memory_map::claim(memory_window window, device& dev) {
   windows_[claimed_] = window;
   owners_[claimed_] = &dev;
   ++claimed_;
+  plain_size_ = std::min<std::size_t>(plain_size_, window.first);
   return true;
 }
 

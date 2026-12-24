@@ -66,7 +66,7 @@ constexpr std::uint16_t data_slot_records = 0x65B9;
 constexpr std::uint16_t data_slot_squares = 0x5F27;
 constexpr std::uint16_t data_actor = 0x5D92;
 constexpr std::uint16_t data_body_count = 0x6715;
-constexpr std::uint16_t data_bodies = 0x66D6;
+constexpr std::uint16_t data_bodies = 0x66DD;
 constexpr std::uint16_t data_combat_block = 0x6716;
 constexpr std::uint16_t data_ground_cost = 0x2744;
 constexpr std::uint16_t record_status = 0x10C;
@@ -1519,7 +1519,7 @@ constexpr std::uint16_t area_level = 0x2D2;
 
 constexpr std::uint16_t data_slot_records = 0x8571;
 constexpr std::uint16_t data_slot_squares = 0x7EDF;
-constexpr std::uint16_t data_bodies = 0x868E;
+constexpr std::uint16_t data_bodies = 0x8695;
 constexpr std::uint16_t data_body_count = 0x86CD;
 constexpr std::uint16_t data_combat_block = 0x86CE;
 constexpr std::uint16_t data_ground_cost = 0x1A9E;
@@ -2301,6 +2301,560 @@ TEST(SceneOnSecret, InManualOutOfSightTheBarPrintsNoRange) {
   EXPECT_EQ(s.aim.y, 10U);
   EXPECT_EQ(s.aim.range, -1);
   EXPECT_FALSE(s.aim.target);
+}
+
+// --- Pools of Darkness ------------------------------------------------------
+//
+// The fourth row, restated: an area record of bytes, no number for a disk,
+// an overland that is a picture walked in eight directions, and an aim bar
+// whose words are a table of the data segment.
+
+namespace pools {
+constexpr std::uint32_t dgroup_offset = 0x9E70;
+constexpr std::uint16_t data_game_mode = 0x880C;
+constexpr std::uint16_t data_in_transition = 0x7DE7;
+constexpr std::uint16_t data_area = 0xC580;
+constexpr std::uint16_t data_x = 0xA9F3;
+constexpr std::uint16_t data_y = 0xA9F4;
+constexpr std::uint16_t data_facing = 0xA9F5;
+constexpr std::uint16_t data_wall_set = 0xA9F4;
+constexpr std::uint16_t data_map = 0xA9EA;
+constexpr std::uint16_t data_record = 0x87F8;
+constexpr std::uint16_t area_geo = 0x12;
+constexpr std::uint16_t area_3d = 0x21;
+constexpr std::uint16_t area_overland = 0x23;
+constexpr std::uint16_t area_column = 0x24;
+constexpr std::uint16_t area_row = 0x25;
+
+constexpr std::uint16_t data_slot_records = 0xA583;
+constexpr std::uint16_t data_slot_squares = 0x9EF1;
+constexpr std::uint16_t data_first_body = 0xA6A7;
+constexpr std::uint16_t data_body_count = 0xA6DF;
+constexpr std::uint16_t data_combat_block = 0xA6E0;
+constexpr std::uint16_t data_ground_cost = 0x3EBA;
+constexpr std::uint16_t data_actor = 0x9CEE;
+constexpr std::uint16_t record_status = 0x1ED;
+constexpr std::uint16_t record_in_fight = 0x1EE;
+constexpr std::uint16_t record_side = 0x1EF;
+constexpr std::uint16_t record_computer = 0x1F0;
+constexpr std::uint16_t record_ac = 0x1F2;
+constexpr std::uint16_t record_hp = 0x1FC;
+constexpr std::uint16_t record_bytes = 0x1FE;
+
+// The aim bar's (seam_aim_watch.cpp): the word the overlay manager keeps
+// overlay 19's segment in, the points, and both frames from BP.
+constexpr std::uint32_t word_aim = 0xA20;
+constexpr std::uint16_t target_decided = 0x2C5B;
+constexpr std::uint16_t target_returned = 0x2C99;
+constexpr std::uint16_t manual_line_ends = 0x2F6F;
+constexpr std::uint16_t manual_decided = 0x311A;
+constexpr std::uint16_t manual_returned = 0x3169;
+constexpr int target_row = 0x06;
+constexpr int target_column = 0x08;
+constexpr int target_attack = 0x10;
+constexpr int target_record = 0x14;
+constexpr int target_range = -0x09;
+constexpr int manual_line_pointer = 0x12;
+constexpr int manual_attack = 0x1A;
+constexpr int manual_record = 0x1E;
+constexpr int manual_range = -0x10;
+constexpr std::uint16_t data_manual_column = 0xAEE5;
+constexpr std::uint16_t data_manual_row = 0xAEE6;
+constexpr std::uint16_t data_bar_words = 0xAB0E;
+constexpr std::uint16_t bar_words = 20;
+constexpr std::uint8_t word_target = 3;
+
+constexpr std::uint16_t aim_segment = 0x7000;
+constexpr std::uint16_t stack_segment = 0x5800;
+constexpr std::uint16_t frame_base = 0x0600;
+constexpr std::uint16_t caller_line = 0x0700;
+constexpr std::uint8_t frame_filler = 0xEE;
+}  // namespace pools
+
+struct pools_rig : rig {
+  pools_rig() {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(
+        "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+        digest));
+    box->seams().loaded(digest, image_segment);
+  }
+  [[nodiscard]] static std::uint32_t pools_base() {
+    return (std::uint32_t{image_segment} * 16U) + pools::dgroup_offset;
+  }
+  void pdata(std::uint16_t offset, std::uint8_t value) const {
+    ram()[pools_base() + offset] = value;
+  }
+  void pword(std::uint16_t offset, std::uint16_t value) const {
+    pdata(offset, static_cast<std::uint8_t>(value & 0xFFU));
+    pdata(static_cast<std::uint16_t>(offset + 1),
+          static_cast<std::uint8_t>(value >> 8U));
+  }
+  void pfar(std::uint16_t offset, std::uint32_t linear) const {
+    pword(offset, static_cast<std::uint16_t>(linear & 0x0FU));
+    pword(static_cast<std::uint16_t>(offset + 2),
+          static_cast<std::uint16_t>(linear >> 4U));
+  }
+  /// One byte of the area record, and no more: its neighbours are fields
+  /// of their own.
+  void area_byte(std::uint16_t field, std::uint8_t value) const {
+    ram()[(std::uint32_t{record_segment} * 16U) + field] = value;
+  }
+
+  /// The grid with the party at (x, y) facing `facing`, in area `area`
+  /// with geometry block `geo` loaded.
+  void grid(std::uint8_t x, std::uint8_t y, std::uint8_t facing,
+            std::uint8_t area, std::uint8_t geo) const {
+    pdata(pools::data_game_mode, 4);
+    pdata(pools::data_area, area);
+    pdata(pools::data_x, x);
+    pdata(pools::data_y, y);
+    pdata(pools::data_facing, facing);
+    pword(pools::data_record, 0);
+    pword(pools::data_record + 2, record_segment);
+    area_byte(pools::area_geo, geo);
+    area_byte(pools::area_geo + 1, 0xA5);
+    area_byte(pools::area_3d, 1);
+    pword(pools::data_map, 0);
+    pword(pools::data_map + 2, map_segment);
+    for (std::uint16_t slot = 1; slot <= 3; ++slot) {
+      pword(static_cast<std::uint16_t>(pools::data_wall_set + (slot * 4U)),
+            0xFFFF);
+    }
+  }
+
+  /// The overland, with the party's mark at (column, row).
+  void overland(std::uint8_t column, std::uint8_t row,
+                std::uint8_t facing) const {
+    grid(0, 4, facing, 17, 17);
+    pdata(pools::data_game_mode, 3);
+    area_byte(pools::area_3d, 0);
+    area_byte(pools::area_overland, 1);
+    area_byte(pools::area_column, column);
+    area_byte(pools::area_row, row);
+    area_byte(pools::area_row + 1, 0xA5);
+  }
+
+  /// A fight with no one in it yet: the window's top-left at (x, y) and
+  /// every square open ground that costs one.
+  void fight(std::uint8_t x, std::uint8_t y) const {
+    pdata(pools::data_game_mode, 5);
+    pdata(pools::data_area, 23);
+    pword(pools::data_combat_block, 0);
+    pword(pools::data_combat_block + 2, combat_block_segment);
+    const std::uint32_t block = std::uint32_t{combat_block_segment} * 16U;
+    ram()[block + 2] = x;
+    ram()[block + 3] = y;
+    for (unsigned i = 0; i < 50U * 25U; ++i) {
+      ram()[block + 7 + i] = ground_open;
+    }
+    pdata(static_cast<std::uint16_t>(pools::data_ground_cost +
+                                     (ground_open * 4U)),
+          1);
+    pdata(pools::data_slot_squares + 3, 0);
+  }
+
+  [[nodiscard]] static std::uint32_t fighter_record(unsigned slot) {
+    return (std::uint32_t{combat_records_segment} * 16U) +
+           (slot * pools::record_bytes);
+  }
+
+  /// One figure in the next slot, of `shape`, in the fight; its slot.
+  [[nodiscard]] unsigned fighter(std::string_view name, bool enemy,
+                                 std::uint8_t x, std::uint8_t y,
+                                 std::uint8_t shape = 1) const {
+    const unsigned slot =
+        static_cast<unsigned>(
+            ram()[pools_base() + pools::data_slot_squares + 3]) +
+        1U;
+    pdata(pools::data_slot_squares + 3, static_cast<std::uint8_t>(slot));
+    const std::uint32_t record = fighter_record(slot);
+    ram()[record] = static_cast<std::uint8_t>(name.size());
+    for (std::size_t i = 0; i < name.size(); ++i) {
+      ram()[record + 1 + i] = static_cast<std::uint8_t>(name[i]);
+    }
+    ram()[record + pools::record_in_fight] = 1;
+    ram()[record + pools::record_side] = enemy ? 1 : 0;
+    ram()[record + pools::record_computer] = enemy ? 1 : 0;
+    ram()[record + pools::record_ac] = 0x3C + 7;
+    ram()[record + pools::record_hp] = 98;
+    pfar(static_cast<std::uint16_t>(pools::data_slot_records + (slot * 4U)),
+         record);
+    const auto squares =
+        static_cast<std::uint16_t>(pools::data_slot_squares + (slot * 4U));
+    pdata(squares, x);
+    pdata(static_cast<std::uint16_t>(squares + 1), y);
+    pdata(static_cast<std::uint16_t>(squares + 2),
+          static_cast<std::uint8_t>(slot));
+    pdata(static_cast<std::uint16_t>(squares + 3), shape);
+    return slot;
+  }
+
+  void turn_of(unsigned slot) const {
+    pfar(pools::data_actor, fighter_record(slot));
+  }
+
+  /// `modern-controls` on, overlay 19 where the manager says it is, the
+  /// frame nothing but filler, no cursor on the grid and no word in the
+  /// bar. False where this build's controls have no points on the program:
+  /// the aim is theirs to watch, and there is nothing to read.
+  [[nodiscard]] bool watch_the_aim() const {
+    if (box->seams().enable("modern-controls") != seam_reason::none) {
+      return false;
+    }
+    const std::uint32_t word =
+        (std::uint32_t{image_segment} * 16U) + pools::word_aim;
+    ram()[word] = static_cast<std::uint8_t>(pools::aim_segment & 0xFFU);
+    ram()[word + 1] = static_cast<std::uint8_t>(pools::aim_segment >> 8U);
+    for (int offset = -0x40; offset < 0x28; ++offset) {
+      frame_byte(offset, pools::frame_filler);
+    }
+    pdata(pools::data_manual_column, pools::frame_filler);
+    pdata(pools::data_manual_row, pools::frame_filler);
+    for (std::uint16_t i = 0; i < pools::bar_words; ++i) {
+      bar_word(i, 0xFF);
+      // The word's letter, which is not its number.
+      pdata(static_cast<std::uint16_t>(pools::data_bar_words + (i * 2U) + 1U),
+            pools::word_target);
+    }
+    return true;
+  }
+  void bar_word(std::uint16_t at, std::uint8_t number) const {
+    pdata(static_cast<std::uint16_t>(pools::data_bar_words + (at * 2U)),
+          number);
+  }
+
+  void frame_byte(int offset, std::uint8_t value) const {
+    ram()[(std::uint32_t{pools::stack_segment} * 16U) +
+          static_cast<std::uint16_t>(pools::frame_base + offset)] = value;
+  }
+  void frame_word(int offset, std::uint16_t value) const {
+    frame_byte(offset, static_cast<std::uint8_t>(value & 0xFFU));
+    frame_byte(offset + 1, static_cast<std::uint8_t>(value >> 8U));
+  }
+  void frame_record(int offset, unsigned slot) const {
+    const std::uint32_t linear = slot == 0 ? 0 : fighter_record(slot);
+    frame_word(offset, static_cast<std::uint16_t>(linear & 0x0FU));
+    frame_word(offset + 2, static_cast<std::uint16_t>(linear >> 4U));
+  }
+  void line_byte(std::uint8_t value) const {
+    frame_word(pools::manual_line_pointer, pools::caller_line);
+    frame_word(pools::manual_line_pointer + 2, pools::stack_segment);
+    ram()[(std::uint32_t{pools::stack_segment} * 16U) + pools::caller_line] =
+        value;
+  }
+
+  /// Stand on `offset` in overlay 19 with BP on the frame and DS on the
+  /// program's data, and take one step; the instruction there is a NOP.
+  void arrive(std::uint16_t offset) const {
+    ram()[(std::uint32_t{pools::aim_segment} * 16U) + offset] = 0x90;
+    cpu::registers& regs = box->processor().regs();
+    regs[cpu::sreg::cs] = pools::aim_segment;
+    regs.ip = offset;
+    regs[cpu::sreg::ds] = static_cast<std::uint16_t>(pools_base() >> 4U);
+    regs[cpu::sreg::ss] = pools::stack_segment;
+    regs[cpu::reg16::bp] = pools::frame_base;
+    regs[cpu::reg16::sp] =
+        static_cast<std::uint16_t>(pools::frame_base - 0x300);
+    box->step();
+  }
+};
+
+TEST(SceneOnPools, SaysWhereThePartyIsOnTheProgramsOneDisk) {
+  const pools_rig r;
+  r.grid(11, 2, south, 16, 16);
+  r.face(11, 2, north, 1, 0);
+  r.face(11, 2, west, 2, 1);
+  r.face(11, 2, east, 3, 2);
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.screen, scene_screen::explore);
+  EXPECT_EQ(s.disk, 1U) << "it has no number for a disk";
+  EXPECT_EQ(s.area, 16U);
+  EXPECT_EQ(s.x, 11);
+  EXPECT_EQ(s.y, 2);
+  EXPECT_EQ(s.facing, south);
+  EXPECT_FALSE(s.numbered) << "no script gives the line another square";
+  EXPECT_NE(r.json().find(R"("around":{"ahead":"open")"), std::string::npos)
+      << r.json();
+}
+
+TEST(SceneOnPools, AScriptCarryingOnInAPlaceHasThatPlacesMapAndName) {
+  // Script 23 is the town hall, on the town's own grid; the automap keeps
+  // the two as one map, and the program's area is still what it says.
+  const pools_rig r;
+  ASSERT_EQ(r.box->seams().enable("automap"), seam_reason::none);
+  r.grid(11, 7, west, 23, 16);
+  automap_state& store = r.box->automap();
+  (void)store.reveal(store.record_for(1, 16, 16), 11, 7);
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.area, 23U);
+  EXPECT_NE(r.json().find(R"("zone":"PHLAN")"), std::string::npos) << r.json();
+  EXPECT_EQ(s.map_count, 1);
+}
+
+TEST(SceneOnPools, TheScriptThatEndsTwoPlacesIsNamedByItsGrid) {
+  // Script 75 runs on the Red Tower's grid and on the palace's.
+  const pools_rig r;
+  r.grid(13, 9, north, 75, 67);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"RED TOWER")"), std::string::npos)
+      << r.json();
+  r.grid(8, 8, north, 75, 65);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"GOTHMENES' PALACE")"), std::string::npos)
+      << r.json();
+}
+
+TEST(SceneOnPools, APlaceOfTheSharedGridIsNamedByItsWalls) {
+  // Script 20's grid is eight small places, told apart by which of their
+  // entrances the party can walk to.
+  const pools_rig r;
+  r.grid(5, 10, west, 20, 20);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"AREA 20")"), std::string::npos)
+      << "no walls, so all eight entrances: " << r.json();
+  for (unsigned lane = north; lane <= west; lane += 2) {
+    r.face(5, 10, lane, 1, 0);
+  }
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"WAYHOUSE")"), std::string::npos)
+      << r.json();
+}
+
+TEST(SceneOnPools, ATownThatIsAMenuIsNoScene) {
+  // Script 27: the grid in memory and the square are the last place's.
+  const pools_rig r;
+  r.grid(0, 4, north, 27, 18);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  EXPECT_EQ(r.last, scene_trouble::elsewhere);
+}
+
+TEST(SceneOnPools, AnAreasFieldIsOneByte) {
+  // The byte after the geometry's is another field: a word there would say
+  // a grid is up when none is.
+  const pools_rig r;
+  r.grid(11, 2, south, 16, 0);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  EXPECT_EQ(r.last, scene_trouble::elsewhere);
+}
+
+TEST(SceneOnPools, AScriptedMoveIsNoScene) {
+  const pools_rig r;
+  r.grid(11, 2, south, 16, 16);
+  r.pdata(pools::data_in_transition, 1);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+}
+
+TEST(SceneOnPools, TheOverlandIsASquareOfThePictureAndNoWindow) {
+  const pools_rig r;
+  r.overland(26, 6, west);
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.screen, scene_screen::travel);
+  EXPECT_EQ(s.disk, 1U);
+  EXPECT_EQ(s.area, 17U);
+  EXPECT_EQ(s.x, 26);
+  EXPECT_EQ(s.y, 6);
+  EXPECT_FALSE(s.window_known);
+  EXPECT_NE(r.json().find(R"("zone":"MOONSEA")"), std::string::npos)
+      << r.json();
+  EXPECT_NE(r.json().find(R"("x":26,"y":6,"facing":"west","window":null})"),
+            std::string::npos)
+      << r.json();
+}
+
+TEST(SceneOnPools, TheOverlandIsWalkedInEightDirections) {
+  const pools_rig r;
+  constexpr std::array<std::string_view, 8> names{
+      "north", "northeast", "east", "southeast",
+      "south", "southwest", "west", "northwest"};
+  for (std::uint8_t facing = 0; facing < 8; ++facing) {
+    r.overland(37, 14, facing);
+    EXPECT_EQ(r.read().facing, facing);
+    EXPECT_NE(r.json().find("\"facing\":\"" + std::string(names[facing]) + '"'),
+              std::string::npos)
+        << r.json();
+  }
+}
+
+TEST(SceneOnPools, ASquareOffThePictureIsNoScene) {
+  const pools_rig r;
+  r.overland(38, 14, north);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  r.overland(37, 15, north);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  r.overland(37, 14, 8);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+}
+
+TEST(SceneOnPools, APictureThatIsNoOverlandIsNoScene) {
+  // The travel mode with the overland's byte clear: a story's picture.
+  const pools_rig r;
+  r.overland(26, 6, west);
+  r.area_byte(pools::area_overland, 0);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+  EXPECT_EQ(r.last, scene_trouble::elsewhere);
+}
+
+TEST(SceneOnPools, AFightReads) {
+  const pools_rig r;
+  r.grid(1, 13, south, 23, 17);
+  r.fight(24, 9);
+  const unsigned dominic = r.fighter("DOMINIC", false, 26, 11);
+  std::ignore = r.fighter("ETTIN", true, 26, 13, 2);
+  r.turn_of(dominic);
+
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.screen, scene_screen::combat);
+  EXPECT_EQ(s.disk, 1U);
+  EXPECT_EQ(s.window_x, 24);
+  EXPECT_EQ(s.window_y, 9);
+  ASSERT_EQ(s.combatant_count, 2U);
+  const scene_combatant& who = s.combatants[0];
+  EXPECT_EQ(std::string_view(who.name.data(), who.name_length), "DOMINIC");
+  EXPECT_EQ(who.side, scene_side::party);
+  EXPECT_TRUE(who.player);
+  EXPECT_EQ(who.x, 26);
+  EXPECT_EQ(who.y, 11);
+  EXPECT_EQ(who.hp, 98);
+  EXPECT_EQ(who.ac, -7);
+  EXPECT_TRUE(s.waiting);
+  const scene_combatant& ettin = s.combatants[1];
+  EXPECT_EQ(ettin.side, scene_side::enemy);
+  EXPECT_EQ(ettin.width, 1U);
+  EXPECT_EQ(ettin.height, 2U);
+  EXPECT_EQ(s.nearest, 1);
+  EXPECT_EQ(s.ground[0].terrain, ground_open);
+  EXPECT_EQ(s.ground[0].cost, 1U);
+}
+
+TEST(SceneOnPools, AFallenMemberLiesWhereTheFirstBodyIs) {
+  const pools_rig r;
+  r.fight(23, 8);
+  const unsigned binky = r.fighter("BINKY", false, 27, 12);
+  r.turn_of(r.fighter("PAINE", false, 27, 11));
+  r.ram()[pools_rig::fighter_record(binky) + pools::record_in_fight] = 0;
+  r.ram()[pools_rig::fighter_record(binky) + pools::record_status] = 5;
+  r.pdata(
+      static_cast<std::uint16_t>(pools::data_slot_squares + (binky * 4U) + 3U),
+      0);
+  r.pdata(pools::data_body_count, 1);
+  r.pfar(pools::data_first_body, pools_rig::fighter_record(binky));
+  r.pdata(pools::data_first_body + 4, 27);
+  r.pdata(pools::data_first_body + 5, 12);
+
+  const scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  ASSERT_EQ(s.combatant_count, 2U);
+  const scene_combatant& down = s.combatants[0];
+  EXPECT_FALSE(down.standing);
+  EXPECT_EQ(down.status, scene_status::dying);
+  EXPECT_TRUE(down.placed);
+  EXPECT_EQ(down.x, 27);
+  EXPECT_EQ(down.y, 12);
+}
+
+/// The aim is `modern-controls`' to watch.
+constexpr const char* no_controls = "modern-controls has no points here yet";
+
+TEST(SceneOnPools, FromTargetToTargetTargetIsAWordOfTheBarsTable) {
+  const pools_rig r;
+  if (!r.watch_the_aim()) {
+    GTEST_SKIP() << no_controls;
+  }
+  r.fight(24, 9);
+  const unsigned dominic = r.fighter("DOMINIC", false, 26, 11);
+  const unsigned ettin = r.fighter("ETTIN", true, 26, 13, 2);
+  r.turn_of(dominic);
+  r.frame_word(pools::target_attack, 1);
+  r.frame_record(pools::target_record, ettin);
+  r.frame_word(pools::target_range, 2);
+  r.arrive(pools::target_decided);
+
+  scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  ASSERT_TRUE(s.aim_kept);
+  EXPECT_EQ(s.aim.mode, scene_aim_mode::target);
+  EXPECT_EQ(s.aim.x, 26U);
+  EXPECT_EQ(s.aim.y, 13U);
+  EXPECT_EQ(s.aim.under, 1);
+  EXPECT_EQ(s.aim.range, 2);
+  EXPECT_FALSE(s.aim.target) << "no word 3 in the table";
+
+  r.bar_word(pools::bar_words - 1, pools::word_target);
+  r.arrive(pools::target_decided);
+  EXPECT_TRUE(r.read().aim.target);
+
+  r.arrive(pools::target_returned);
+  EXPECT_EQ(r.read().aim.mode, scene_aim_mode::none);
+}
+
+TEST(SceneOnPools, AfterManualsExitTheTargetIsASquareAndNobody) {
+  const pools_rig r;
+  if (!r.watch_the_aim()) {
+    GTEST_SKIP() << no_controls;
+  }
+  r.fight(24, 9);
+  const unsigned dominic = r.fighter("DOMINIC", false, 26, 11);
+  std::ignore = r.fighter("ETTIN", true, 27, 13, 2);
+  r.turn_of(dominic);
+  r.frame_word(pools::target_row, 13);
+  r.frame_word(pools::target_column, 27);
+  r.frame_word(pools::target_attack, 1);
+  r.frame_record(pools::target_record, 0);
+  r.frame_word(pools::target_range, 2);
+  r.arrive(pools::target_decided);
+
+  const scene s = r.read();
+  EXPECT_EQ(s.aim.mode, scene_aim_mode::target);
+  EXPECT_EQ(s.aim.x, 27U);
+  EXPECT_EQ(s.aim.y, 13U);
+  EXPECT_EQ(s.aim.under, -1);
+  EXPECT_EQ(s.aim.range, 2);
+}
+
+TEST(SceneOnPools, InManualTheCursorIsReadOutOfTheDataSegment) {
+  const pools_rig r;
+  if (!r.watch_the_aim()) {
+    GTEST_SKIP() << no_controls;
+  }
+  r.fight(24, 9);
+  const unsigned dominic = r.fighter("DOMINIC", false, 26, 11);
+  const unsigned binky = r.fighter("BINKY", false, 27, 12);
+  r.turn_of(dominic);
+  r.frame_word(pools::manual_attack, 1);
+  r.pdata(pools::data_manual_column, 27);
+  r.pdata(pools::data_manual_row, 12);
+  r.frame_word(pools::manual_range, 1);
+  r.line_byte(1);
+  r.frame_record(pools::manual_record, 0);
+  r.arrive(pools::manual_line_ends);
+  // The panel's record is put in the frame after the halving.
+  r.frame_record(pools::manual_record, binky);
+  r.arrive(pools::manual_decided);
+
+  scene s = r.read();
+  ASSERT_EQ(r.last, scene_trouble::none) << r.json();
+  EXPECT_EQ(s.aim.mode, scene_aim_mode::manual);
+  EXPECT_EQ(s.aim.x, 27U);
+  EXPECT_EQ(s.aim.y, 12U);
+  EXPECT_EQ(s.aim.under, 1);
+  EXPECT_EQ(s.aim.range, 1);
+  EXPECT_TRUE(s.aim.target);
+
+  // Out of sight: the line's byte is clear at both points.
+  r.line_byte(0);
+  r.arrive(pools::manual_line_ends);
+  r.arrive(pools::manual_decided);
+  s = r.read();
+  EXPECT_EQ(s.aim.range, -1);
+  EXPECT_FALSE(s.aim.target);
+
+  r.arrive(pools::manual_returned);
+  EXPECT_EQ(r.read().aim.mode, scene_aim_mode::none);
 }
 
 }  // namespace

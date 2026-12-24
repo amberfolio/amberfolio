@@ -126,6 +126,29 @@ TEST(renderer_compose, palette_registers_translate_through_the_fact_table) {
   EXPECT_EQ(palette[5], ega_color_table[0x3F]);
 }
 
+TEST(renderer_palette, mode_13_shows_a_byte_a_pixel_through_the_dac) {
+  rig r;
+  r.box->write_port8(0x3C4, 0x02);
+  r.box->write_port8(0x3C5, 0x0F);
+  r.box->write_port8(0x3C4, 0x04);
+  r.box->write_port8(0x3C5, 0x0E);
+  r.box->write_port8(0x3CE, 0x05);
+  r.box->write_port8(0x3CF, 0x40);
+  r.box->write_port8(0x3C8, 0xC8);
+  r.box->write_port8(0x3C9, 0x3F);
+  r.box->write_port8(0x3C9, 0x00);
+  r.box->write_port8(0x3C9, 0x3F);
+  r.box->write_memory(0xA0000 + 321, 0xC8);
+
+  r.render.on_deadline(0);
+
+  const framebuffer& shown = r.box->display();
+  EXPECT_EQ(shown.colors(), palette_entries);
+  EXPECT_EQ(shown.pixels()[321], 0xC8);
+  EXPECT_EQ(shown.palette()[0xC8],
+            (rgb{.red = 0xFF, .green = 0x00, .blue = 0xFF}));
+}
+
 // --- Frame deadlines land at exact virtual times ---------------------------
 
 TEST(renderer_scheduling, the_first_frame_completes_at_exactly_one_period) {
@@ -174,7 +197,7 @@ TEST(renderer_scheduling, later_frames_never_drift_from_a_fixed_multiple) {
 
 [[nodiscard]] std::uint64_t framebuffer_hash(const framebuffer& fb) {
   std::uint64_t hash = fnv1a(fb.pixels());
-  for (const rgb& color : fb.palette()) {
+  for (const rgb& color : fb.palette().first(fb.colors())) {
     const std::array<std::uint8_t, 3> channels{color.red, color.green,
                                                color.blue};
     hash ^= fnv1a(channels);

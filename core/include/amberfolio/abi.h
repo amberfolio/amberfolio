@@ -462,8 +462,14 @@ uint32_t af_version(void);
 ///     its hand, and `af_machine_mouse_cursor_shown` says whether the
 ///     program's own cursor is on the frame. Minor: a host that never
 ///     plugs one in has the machine it had, to the byte of its state.
+///   * **3.7** — one added entry point, `af_machine_edition_speed`, the
+///     preset a program starts at when nobody has chosen one, and a wider
+///     answer from an old one: `af_palette_entries` is 256, for the programs
+///     that draw a byte a pixel. Minor: the index buffer and the palette
+///     are read as they were, and a program that has sixteen colours uses
+///     the first sixteen.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 6u
+#define AF_ABI_VERSION_MINOR 7u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -478,7 +484,8 @@ uint32_t af_version(void);
 double af_ticks_per_second(void);
 
 /// The framebuffer's dimensions, and how many palette entries there are.
-/// 320, 200 and 16 — mode 0Dh, the one video mode this machine has.
+/// 320, 200 and 256, which is what the wider of the two video modes has:
+/// mode 13h uses every entry and mode 0Dh the first sixteen.
 uint32_t af_frame_width(void);
 uint32_t af_frame_height(void);
 uint32_t af_palette_entries(void);
@@ -658,7 +665,7 @@ uint32_t af_machine_set_speed(af_machine* box, uint32_t preset);
 // --- Frame out --------------------------------------------------------
 
 /// The indexed framebuffer: `af_frame_width() * af_frame_height()` bytes,
-/// row-major, each a palette index 0-15. Core-owned, stable for the
+/// row-major, each a palette index. Core-owned, stable for the
 /// machine's life, never freed by the host.
 const uint8_t* af_machine_framebuffer(const af_machine* box);
 
@@ -1175,6 +1182,10 @@ uint32_t af_machine_vfs_fingerprint(af_machine* box, const char* name,
 /// the kind of quiet fiction PLAN.md §3 exists to prevent. A host with an
 /// image in hand calls `af_machine_vfs_put` and then this.
 ///
+/// The one edition that looks for a Sound Blaster has it fitted here, and a
+/// machine keeps it from then on: give another game a new instance of the
+/// module, not this one reset.
+///
 /// `AF_OK`, or `AF_INVALID` with the reason available from
 /// `af_machine_load_error()`.
 uint32_t af_machine_load_from_vfs(af_machine* box, const char* name,
@@ -1267,6 +1278,12 @@ uint32_t af_machine_save_directory_trouble(const af_machine* box, char* out,
 /// build knows (machine/edition.h — the honest "unrecognized" answer, in
 /// which case no seam is available), or when `out` is too small.
 uint32_t af_machine_edition(const af_machine* box, char* out, uint32_t max);
+
+/// The AF_SPEED_* preset to start the loaded program at when nobody has
+/// chosen one (machine/edition.h). The machine's own default when no
+/// program is loaded or its edition is not known. Nothing is set by
+/// asking: a host that wants it calls `af_machine_set_speed`. New in 3.7.
+uint32_t af_machine_edition_speed(const af_machine* box);
 
 /// The SHA-256 of the loaded program, as 64 lowercase hex characters,
 /// NUL-terminated; answers its length, or zero when no program is loaded

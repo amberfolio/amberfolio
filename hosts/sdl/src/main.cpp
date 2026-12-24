@@ -112,6 +112,7 @@
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/fingerprint.h"
+#include "amberfolio/machine/launch.h"
 #include "amberfolio/machine/launcher_view.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
@@ -242,20 +243,9 @@ int main(int argc, char** argv) try {
   // just answered one.
   host::code_wheel_store code_wheel;
   services.set_code_wheel_store(&code_wheel);
-  // The machine to be, before anything runs (machine/clock.h). Printed
-  // whenever it is not the default, for the reason a seam is: a run at a
-  // speed nobody expected is a different run, and a log that did not say
-  // so would be describing the wrong machine.
-  box.set_speed(opts.speed);
-  // And whether it has a mouse (machine/mouse.h, #683), before anything
-  // runs for the same reason: a program asks once, early.
+  // Whether the machine has a mouse (machine/mouse.h, #683), before
+  // anything runs: a program asks once, early.
   box.pointer().plug(opts.mouse);
-  if (opts.speed != machine::default_speed) {
-    std::fprintf(
-        stderr, "amberfolio: speed %s, about %llu steps a second\n",
-        sdl::speed_name(opts.speed),
-        static_cast<unsigned long long>(machine::steps_per_second(opts.speed)));
-  }
 
   if (opts.fast == 0.0) {
     std::fprintf(stderr, "amberfolio: fast-forward unpaced\n");
@@ -338,22 +328,28 @@ int main(int argc, char** argv) try {
   box.trace().enable(opts.trace);
   log.set_tracing(opts.trace);
 
-  const machine::loader_result<machine::loaded_program> loaded =
-      machine::load_program(box, files, where.value,
-                            std::span<const char>(opts.command_tail.data(),
-                                                  opts.command_tail.size()));
+  const machine::loader_result<machine::launched_program> loaded =
+      machine::launch_program(box, files, where.value,
+                              std::span<const char>(opts.command_tail.data(),
+                                                    opts.command_tail.size()));
   if (!loaded.ok()) {
     std::fprintf(stderr, "amberfolio: cannot load %s (loader error %u)\n",
                  opts.program.c_str(), static_cast<unsigned>(loaded.error));
     return EXIT_FAILURE;
   }
-  std::fprintf(stderr,
-               "amberfolio: load psp=%04X image=%04X entry=%04X:%04X"
-               " stack=%04X:%04X tail=%zu\n",
-               loaded.value.psp_segment, loaded.value.load_segment,
-               loaded.value.entry_cs, loaded.value.entry_ip,
-               loaded.value.entry_ss, loaded.value.entry_sp,
-               opts.command_tail.size());
+  if (loaded.value.by_batch()) {
+    std::fprintf(stderr, "amberfolio: started by %s, which gets to %s\n",
+                 sdl::spell_vfs_path(loaded.value.batch).c_str(),
+                 opts.program.c_str());
+  } else {
+    const machine::loaded_program& image = loaded.value.image;
+    std::fprintf(stderr,
+                 "amberfolio: load psp=%04X image=%04X entry=%04X:%04X"
+                 " stack=%04X:%04X tail=%zu\n",
+                 image.psp_segment, image.load_segment, image.entry_cs,
+                 image.entry_ip, image.entry_ss, image.entry_sp,
+                 opts.command_tail.size());
+  }
 
   // The seams the run was asked for, now that there is a program to key
   // them on. Enabled after the load and before the first step, and each
@@ -367,7 +363,6 @@ int main(int argc, char** argv) try {
   // either way, because "no seams for this file" is a finding and not a
   // silence.
   if (identity.ok()) {
-    box.seams().loaded(identity.value, loaded.value.load_segment);
     if (const machine::edition* known = box.seams().known_edition();
         known != nullptr) {
       std::fprintf(stderr, "amberfolio: edition %.*s\n",
@@ -379,6 +374,12 @@ int main(int argc, char** argv) try {
       sdl::report_unrecognized_edition(files);
     }
     sdl::report_save_layer_table(box, files, opts);
+  }
+  sdl::settle_speed(opts, box);
+  if (const machine::edition* known = box.seams().known_edition();
+      known != nullptr && known->sound_blaster) {
+    wired.fit_sound_blaster();
+    std::fprintf(stderr, "amberfolio: a Sound Blaster at 220h, IRQ 7, DMA 1\n");
   }
   // The documents the player presented, before the seams that may be
   // gated on them (#171). Before, and not after, so that a gated seam's
@@ -970,8 +971,8 @@ int main(int argc, char** argv) try {
     // about how long the last frame took on the wall gets to influence
     // how much machine time passes here. A budget may bring the boundary
     // closer; nothing may push it further out.
-    box.run(sdl::slice_end(box, frame_ticks, opts.step_budget, opts.tick_budget,
-                           replaying ? player.next_tick() : machine::never));
+    sdl::run_slice(box, frame_ticks, opts.step_budget, opts.tick_budget,
+                   replaying ? player.next_tick() : machine::never);
     sdl::drain_console(box);
     edges.drain(box);
     if (opts.trace) {

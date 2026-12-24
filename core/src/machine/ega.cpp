@@ -66,6 +66,9 @@ void ega::reset() {
 
   latches_.fill(0);
   halt_ = {};
+
+  dac_ = power_on_dac();
+  vga_awake_ = false;
 }
 
 void ega::save_state(state_sink& out) const {
@@ -100,6 +103,16 @@ void ega::save_state(state_sink& out) const {
   for (const auto& plane : planes_) {
     out.bytes(plane);
   }
+  if (!vga_awake_) {
+    return;  // An EGA's bytes, for as long as it is only an EGA.
+  }
+  for (const auto& color : dac_.colors) {
+    out.bytes(color);
+  }
+  out.u8(dac_.mask);
+  out.u8(dac_.index);
+  out.u8(dac_.channel);
+  out.u8(static_cast<std::uint8_t>(dac_.direction));
 }
 
 std::uint8_t ega::read_memory(std::uint32_t address) {
@@ -107,6 +120,11 @@ std::uint8_t ega::read_memory(std::uint32_t address) {
     return open_bus_value;
   }
   const auto offset = static_cast<std::uint16_t>(address - vram_window.first);
+  if (chained()) {
+    // The latches fill as in any read; the plane is the address's.
+    static_cast<void>(read_pixel(offset & 0xFFFCU));
+    return latches_[offset & 3U];
+  }
   return read_pixel(offset);
 }
 
@@ -115,7 +133,13 @@ void ega::write_memory(std::uint32_t address, std::uint8_t value) {
     return;
   }
   const auto offset = static_cast<std::uint16_t>(address - vram_window.first);
-  write_pixel(offset, value);
+  if (chained()) {
+    const auto plane = static_cast<std::uint8_t>(1U << (offset & 3U));
+    write_pixel(offset & 0xFFFCU, value,
+                static_cast<std::uint8_t>(map_mask() & plane));
+    return;
+  }
+  write_pixel(offset, value, map_mask());
 }
 
 std::uint8_t ega::read_port(std::uint16_t port) {
@@ -138,6 +162,11 @@ std::uint8_t ega::read_port(std::uint16_t port) {
       return attr_index_;
     case attribute_data_read_port:
       return read_attribute_data();
+    case dac_mask_port:
+    case dac_read_index_port:
+    case dac_write_index_port:
+    case dac_data_port:
+      return read_dac(port);
     case status_port:
       // The flip-flop reset ega.h's top comment describes, and the two
       // timing bits, computed from where the beam is at this instant of
@@ -172,6 +201,12 @@ void ega::write_port(std::uint16_t port, std::uint8_t value) {
     case attribute_port:
       write_attribute_port(value);
       return;
+    case dac_mask_port:
+    case dac_read_index_port:
+    case dac_write_index_port:
+    case dac_data_port:
+      write_dac(port, value);
+      return;
     default:
       // Covers 3C1h and 3DAh along with every other unclaimed value: 3C1h
       // is documented read-only on real hardware, and a write to the
@@ -194,7 +229,8 @@ void ega::write_port(std::uint16_t port, std::uint8_t value) {
 // it — the point being that reading this function top to bottom *is*
 // checking the order.
 
-void ega::write_pixel(std::uint16_t offset, std::uint8_t cpu_byte) {
+void ega::write_pixel(std::uint16_t offset, std::uint8_t cpu_byte,
+                      std::uint8_t map) {
   const unsigned write_mode = mode_ & 0x03u;
 
   // Write mode 1: the latch content goes straight to the planes the map
@@ -204,7 +240,7 @@ void ega::write_pixel(std::uint16_t offset, std::uint8_t cpu_byte) {
   // into the latches by a prior read at the source address.
   if (write_mode == 1) {
     for (unsigned plane = 0; plane < plane_count; ++plane) {
-      if (((map_mask() >> plane) & 1u) != 0) {
+      if (((map >> plane) & 1u) != 0) {
         planes_[plane][offset] = latches_[plane];
       }
     }
@@ -253,7 +289,7 @@ void ega::write_pixel(std::uint16_t offset, std::uint8_t cpu_byte) {
     // Map mask: the last stage, and it gates the whole plane rather than
     // a bit within it — a plane the map mask excludes is untouched by
     // this write regardless of what the first four stages computed.
-    if (((map_mask() >> plane) & 1u) != 0) {
+    if (((map >> plane) & 1u) != 0) {
       planes_[plane][offset] = result;
     }
   }
@@ -308,6 +344,7 @@ void ega::write_sequencer_data(std::uint8_t value) {
     return;
   }
   seq_regs_[seq_index_] = value;
+  vga_awake_ = vga_awake_ || chained();
 }
 
 std::uint8_t ega::read_sequencer_data() {
@@ -433,6 +470,77 @@ std::uint8_t ega::read_attribute_data() {
   }
   halt_now(halt_reason::attribute_index, attribute_data_read_port, attr_index_);
   return open_bus_value;
+}
+
+ega::dac_state ega::power_on_dac() noexcept {
+  // The colours the video BIOS leaves for the sixteen-colour modes: an
+  // EGA's sixty-four codes, as six-bit channels.
+  dac_state dac;
+  for (unsigned code = 0; code < ega_color_table.size(); ++code) {
+    const rgb color = ega_color_table[code];
+    dac.colors[code] = {static_cast<std::uint8_t>(color.red >> 2U),
+                        static_cast<std::uint8_t>(color.green >> 2U),
+                        static_cast<std::uint8_t>(color.blue >> 2U)};
+  }
+  return dac;
+}
+
+rgb ega::dac_color(std::uint8_t index) const noexcept {
+  const auto widen = [](std::uint8_t six) {
+    return static_cast<std::uint8_t>((six << 2U) | (six >> 4U));
+  };
+  const auto& color = dac_.colors[index & dac_.mask];
+  return {.red = widen(color[0]),
+          .green = widen(color[1]),
+          .blue = widen(color[2])};
+}
+
+rgb ega::palette_color(unsigned index) const noexcept {
+  const std::uint8_t code = palette_register(index);
+  return vga_awake_ ? dac_color(code) : ega_color_table[code];
+}
+
+void ega::write_dac(std::uint16_t port, std::uint8_t value) noexcept {
+  vga_awake_ = true;
+  switch (port) {
+    case dac_mask_port:
+      dac_.mask = value;
+      return;
+    case dac_read_index_port:
+    case dac_write_index_port:
+      dac_.index = value;
+      dac_.channel = 0;
+      dac_.direction = port == dac_read_index_port ? dac_direction::read
+                                                   : dac_direction::write;
+      return;
+    default:
+      dac_.colors[dac_.index][dac_.channel] = value & 0x3FU;
+      break;
+  }
+  if (++dac_.channel == 3) {
+    dac_.channel = 0;
+    ++dac_.index;
+  }
+}
+
+std::uint8_t ega::read_dac(std::uint16_t port) noexcept {
+  switch (port) {
+    case dac_mask_port:
+      return dac_.mask;
+    case dac_read_index_port:
+      return static_cast<std::uint8_t>(dac_.direction);
+    case dac_write_index_port:
+      return dac_.index;
+    default:
+      break;
+  }
+  const std::uint8_t value = dac_.colors[dac_.index][dac_.channel];
+  vga_awake_ = true;  // The index moves, and that is state.
+  if (++dac_.channel == 3) {
+    dac_.channel = 0;
+    ++dac_.index;
+  }
+  return value;
 }
 
 void ega::halt_now(halt_reason reason, std::uint16_t port,

@@ -154,14 +154,13 @@
 // today mount their copy so it sits at `C:\POOLRAD` and run `START` from
 // there, and a relative open at the root would find nothing.
 //
-// **Set by the host before the load, once, and never by the program.**
-// AH=47h reads it back (Curse of the Azure Bonds asks, #553); AH=3Bh,
-// which would change it, is not in this subset, and a program that called
-// it would stop like on any other unbacked function. So the directory is
-// how the machine was set up, exactly as the program it was told to load
-// is: `reset()` leaves it, `save_state()` does not write it, and a
-// recording names it in its preamble instead (`docs/replay.md`). The day
-// a program can change it, it becomes state and the state layout moves.
+// **Set by the host before the load.** That one is how the machine was
+// set up, exactly as the program it was told to load is: `reset()` goes
+// back to it, `save_state()` does not write it, and a recording names it
+// in its preamble instead (`docs/replay.md`). AH=47h reads the directory
+// back (Curse of the Azure Bonds asks, #553) and AH=3Bh changes it, which
+// is the running program's doing and so is state: hashed for as long as
+// it is not the host's (`save_run_state()`).
 //
 // Nothing else DOS keeps sees it. The loader builds no environment block
 // and fills no parent PSP (loader.h), so a program's own path is nowhere
@@ -310,8 +309,9 @@ class dos_services {
   void reset() noexcept;
 
   /// Close every open file on `fs`, the backend that opened it, and free
-  /// its slot here. A program's exit and a machine reset both end with
-  /// nothing open, as on a real machine; without this, every file open at
+  /// its slot here, in the tables of the programs waiting too. A
+  /// program's exit and a machine reset both end with nothing open, as on
+  /// a real machine; without this, every file open at
   /// either stays open on the backend for the life of the filesystem,
   /// and `memory_filesystem::max_open_handles` of them leave it unable to
   /// open anything at all (#514). Nothing is reported: no program asked.
@@ -328,6 +328,10 @@ class dos_services {
   /// Release `handle`. False if it was not open — the caller reports
   /// `vfs_error::invalid_handle`.
   bool close(std::uint16_t handle) noexcept;
+
+  /// Whether a program waiting on this one holds `file` too, so that
+  /// closing it here must leave it open on the backend.
+  [[nodiscard]] bool held_by_a_waiting_program(file_handle file) const noexcept;
 
   /// Record that a write went through `handle` — see `handle_state`'s
   /// `written`. Silently ignores a handle that names nothing open,
@@ -352,11 +356,13 @@ class dos_services {
   /// that names nothing, or a file, and nothing changed. The root is
   /// always a directory.
   ///
-  /// A host calls this once, before the program is loaded. It is not a
-  /// DOS function and a program cannot reach it (this file's top
-  /// comment).
+  /// A host calls this once, before the program is loaded, and it is
+  /// what `reset()` goes back to.
   vfs_error set_current_directory(const filesystem& fs,
                                   const dos_path& directory);
+
+  /// The same for a running program (AH=3Bh): until the next reset.
+  vfs_error change_directory(const filesystem& fs, const dos_path& directory);
 
   /// The handle table and the exit state (state.h). The position of each
   /// open file is the backend's and is asked of it by `machine`, which
@@ -414,6 +420,35 @@ class dos_services {
   // `machine::stop().exit_code` under `stop_reason::program_exited`
   // (#51 owns that seam; this issue calls into it).
 
+  // --- Runs with more than one program (process.h) ----------------------
+
+  /// How many programs may wait on one they started.
+  static constexpr std::size_t max_waiting_programs = 6;
+
+  /// A program is starting another: the new one has a table of its own,
+  /// with everything open in the old one open in it too, as DOS hands
+  /// handles down. What it closes stays open for its parent. The caller
+  /// has checked there is room.
+  void begin_program() noexcept;
+
+  /// The program running has ended: close what it holds and its parent
+  /// does not, and go back to the parent's table.
+  void end_program(filesystem& fs);
+
+  /// What a program that starts others, or changes directory, adds to the
+  /// state: nothing until one has, so a run of one program that stays
+  /// where it was put hashes as it always did.
+  void save_run_state(state_sink& out, filesystem* fs) const;
+
+  /// The second half of a key with no character, which the console input
+  /// calls hand over as two reads. Zero when there is none.
+  [[nodiscard]] std::uint8_t pending_scancode() const noexcept {
+    return pending_scancode_;
+  }
+  void set_pending_scancode(std::uint8_t code) noexcept {
+    pending_scancode_ = code;
+  }
+
   void record_exit(std::uint8_t code) noexcept {
     exit_code_ = code;
     exited_ = true;
@@ -429,11 +464,20 @@ class dos_services {
   /// `handle_state`, because that struct is serialized in full and this
   /// is not machine state. See `read_through()` above.
   std::array<bool, max_handles> read_through_{};
-  /// Not touched by `reset()` and not serialized: how the machine was set
-  /// up, not what a program did (this file's top comment).
+  /// The host's, which `reset()` keeps, and the one in force.
+  dos_path home_directory_{};
   dos_path current_directory_{};
   std::uint8_t exit_code_{};
   bool exited_{};
+
+  /// The tables of the programs waiting, the outermost first.
+  struct waiting_table {
+    std::array<handle_state, max_handles> handles{};
+    std::array<bool, max_handles> read_through{};
+  };
+  std::array<waiting_table, max_waiting_programs> waiting_{};
+  std::size_t waiting_count_{};
+  std::uint8_t pending_scancode_{};
 
   far_address dta_{default_dta};
   std::array<dos_path, max_search_directories> searched_{};

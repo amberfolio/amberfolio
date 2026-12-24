@@ -153,9 +153,8 @@ struct key_context {
 /// note of its own, an unrecognized one and none have the baseline's.
 [[nodiscard]] std::string_view key_card_legend(std::string_view program = {});
 
-/// The word the card names a program by: the stem of the configuration
-/// file it reads, in lower case: `pool`, `curse` and `blades`. A fact the edition
-/// table already has, and no two programs it knows read the same file
+/// The word the card names a program by, which is its edition's: `pool`,
+/// `curse`, `blades` and `pools`. No two programs have the same
 /// (`edition_test.cpp`). Empty for null, a program this build does not
 /// recognize.
 [[nodiscard]] std::string key_card_program(const machine::edition* program);

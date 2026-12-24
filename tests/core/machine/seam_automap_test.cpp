@@ -30,6 +30,7 @@
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/ega.h"
+#include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/seam.h"
@@ -2279,6 +2280,24 @@ TEST(AutomapHotkey, TheRosterCursorKeysAreThePanelsWhileItIsUp) {
   }
 }
 
+TEST(AutomapHotkey, UnderTheJournalsReaderNoKeyIsThePanels) {
+  // Home and End are roster steps at the bar and rows in the reader's list.
+  for (const std::uint16_t key : {key_home, key_end, key_page_down, key_tab}) {
+    const rig r;
+    r.enable();
+    r.adventuring(7, 5, lane_north);
+    r.type(key_tab);
+    r.poll(1);
+    ASSERT_TRUE(r.map_state().panel_open());
+
+    r.pc().journal().set_reader(journal_reader_mode::listing);
+    r.type(key);
+    r.poll(1);
+    EXPECT_EQ(r.keys_waiting(), 1u) << "keystroke " << key;
+    EXPECT_TRUE(r.map_state().panel_open()) << "and the map is still up";
+  }
+}
+
 TEST(AutomapHotkey, AMoveOrACommandIsNeverThePanels) {
   for (const std::uint16_t key : {key_up, key_left, key_right, key_down,
                                   key_keypad_eight, key_letter_s}) {
@@ -2575,14 +2594,16 @@ TEST(AutomapDefinition, ItIsACommandAndNotAPullAndItNamesEveryProgram) {
     EXPECT_EQ(point.module.file, resident_image.file);
   }
   // The baseline's points are the definition's own; Curse of the Azure
-  // Bonds' and Secret of the Silver Blades' are their program rows
-  // (seam_automap_curse_test.cpp, seam_automap_secret_test.cpp).
-  ASSERT_EQ(automap->fingerprints.size(), 3u);
+  // Bonds', Secret of the Silver Blades' and Pools of Darkness' are their
+  // program rows (seam_automap_curse_test.cpp, seam_automap_secret_test.cpp,
+  // seam_automap_pools_test.cpp).
+  ASSERT_EQ(automap->fingerprints.size(), 4u);
   EXPECT_EQ(automap->fingerprints.front(),
             known_editions().front().fingerprint);
-  ASSERT_EQ(automap->programs.size(), 2u);
+  ASSERT_EQ(automap->programs.size(), 3u);
   EXPECT_EQ(automap->programs[0].fingerprint, automap->fingerprints[1]);
   EXPECT_EQ(automap->programs[1].fingerprint, automap->fingerprints[2]);
+  EXPECT_EQ(automap->programs[2].fingerprint, automap->fingerprints[3]);
 }
 
 }  // namespace

@@ -73,7 +73,6 @@ file(READ "${config}" kept)
 foreach(expected
     "amberfolio-config 3"
     "program HELLO.EXE"
-    "speed xt"
     "save-sidecars off")
   if(NOT kept MATCHES "${expected}")
     message(FATAL_ERROR "the config has no '${expected}' line:\n${kept}")
@@ -85,6 +84,12 @@ endforeach()
 if(kept MATCHES "seam ")
   message(FATAL_ERROR
     "--remember wrote a seam line for a run that named no seam:\n${kept}")
+endif()
+# Nor a speed: written down, it would be the speed of the next program
+# too, whose edition may start at another.
+if(kept MATCHES "speed ")
+  message(FATAL_ERROR
+    "--remember wrote a speed line for a run that named no speed:\n${kept}")
 endif()
 
 # --- 3. The second launch needs no arguments --------------------------

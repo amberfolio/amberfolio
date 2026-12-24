@@ -23,7 +23,13 @@ Blades has no Encamp Fix (its camp has a Fix too), no explored overlay
 click, and a step waits only the pause between its two), no fanfare (its
 titles play a tune of their own), and needs neither fix: its Add list is
 the save directory's own files, and its sound driver hooks the timer
-once. The key card is each game's too.
+once. Pools of Darkness has no Encamp Fix, no fanfare and neither fix, for the
+same reasons, and no explored overlay, because its overland is one picture
+shown whole; it has quick steps, for a wait of its own.
+Its two letterings and its white selection block are for the 256 colours
+it is sold set up for: a copy you set up for an EGA shows its own lettering
+and highlights, and everything else is there.
+The key card is each game's too.
 
 ## Answer the code wheel once
 
@@ -45,6 +51,9 @@ or wherever `--code-wheel-store` says; in a browser, this browser's own
 storage. It holds the SHA-256 of the copy you answered for and nothing
 else. `--forget-code-wheel`, the *Ask me again* button, or deleting the
 file asks again.
+
+**On Pools of Darkness** the question is a word of the printed journal,
+and it is asked once in the same way.
 
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.
@@ -176,6 +185,12 @@ through is drawn as a door, and the panel shows sixteen of the game's
 squares at a time, the block of them you are in. Only the squares you
 stood on are drawn there, not the ones you could see.
 
+**In Pools of Darkness** it is the same panel, up in the game's move mode
+and at the party's bar, with the places named as the same walkthrough
+names them. It works in the places where the game refuses its own `AREA`
+view as well. On the overland Tab does nothing: the game shows that map
+whole.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -188,6 +203,9 @@ comes back when the map does.
 **How you turn it on.** `--seam explored`. There is no key. It shares the
 automap's store and its table, so squares walked with only the automap on
 are already clear.
+
+**Where.** Pool of Radiance only. Pools of Darkness shows its whole
+overland from the start, and the other two have none to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -213,10 +231,10 @@ moves the file); the file input on the page.
 
 **What it needs.** An OCR engine: Tesseract, run as a program on the
 desktop, loaded as the pinned `tesseract.js` from the page's own origin on
-the web, never from a CDN. A recognised edition: the table has six,
-each game's GOG and Steam journals (`docs/journal.md` §3 is how to add
+the web, never from a CDN. A recognised edition: the table has seven,
+three games' GOG and Steam journals and Pools of Darkness' Steam one (`docs/journal.md` §3 is how to add
 one); any other PDF is refused with its fingerprint. The
-three Steam journals are typeset as text and are read with no engine at
+four Steam journals are typeset as text and are read with no engine at
 all. Every
 build decodes the pages the pictures are on (`docs/journal.md` §11.4).
 
@@ -256,6 +274,9 @@ ENCAMP SEARCH LOOK`. The game's own overhead view, which `AREA` opened,
 is not reachable while the journal is on; the automap is the map. The
 rest is the same: the log, the pages, the pictures and the screen given
 back (`docs/seams.md` §10).
+
+**In Pools of Darkness** it is the same: `NOTES` in `AREA`'s place on the
+party's bar, and not on the overland's.
 
 ## Modern controls
 
@@ -310,6 +331,25 @@ own walking mode, arrows that type nothing in a name). The toggle also
 lets a host tell
 whether the game is reading a line of text and where the combat aim
 cursor is (`docs/hosts.md` §12 and §13).
+
+**In Pools of Darkness** the arrows, Enter and a walking mode are the
+game's own already, so the toggle adds what the other games have and it
+does not:
+
+- Home and End pick a party member again (at the party's bar, while
+  walking, at camp and its bars, in a shop, a temple and at the treasure)
+  and step every list. The game throws them away. On the overland they
+  still walk, and at a fight's two-row bar they do nothing.
+- At camp's save bar, where nothing picked a member, Up, Down, Home and
+  End do.
+- Esc answers No at a Yes/No question.
+- At the party menu's Pick Character the number row's 1 to 8 choose a
+  member, and the list shows each member's number.
+- The arrows, Home and End type nothing in a name; the game takes them
+  for the keypad and types its digits.
+- Every selection is a white block with a margin: a bar's lit word (on
+  either of a fight's two rows), a list's row, the current member in the
+  party list, and Modify's selected score, hit points and name.
 
 ### The list arrows
 
@@ -607,6 +647,11 @@ step's two clicks the way the game always had them.
 waits as it always did, and the time the game spends drawing the view is
 its own.
 
+**In Pools of Darkness** a turn makes no sound and a step makes one, which
+the next step waits for: a held key walks at the length of the sound,
+twelve frames a step at the 386 setting. With quick steps on it takes six.
+Each step is still heard; a new one cuts off the last one's quiet tail.
+
 ## The message pause
 
 **What it does.** Gives a message the game moves on from by itself time
@@ -619,6 +664,13 @@ next to no drawing, and a fight's lines go by twice a second. With the
 message pause on, each of those pauses lasts at least a second and a half
 and any key ends it: the key is used up ending the pause, so it does not
 also answer whatever comes next.
+
+**In Pools of Darkness** a line saying that a figure goes down stands as
+long as the rest (its sound plays to its end either way), and a script's
+own pause is lengthened for the first wait after a line it printed; the
+steps of a walk a script takes the party on keep their pace. The bar you
+last answered stays on the bottom line until the next one is drawn, as it
+does without the seam, so it stands there as long as the message.
 
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to
@@ -698,7 +750,8 @@ again.
 
 ## The debug cheats
 
-**What they do.** `cheat-invulnerable` (the party takes no damage),
+**What they do.** `cheat-invulnerable` (the party takes no damage; a
+level drained is not damage, and still goes),
 `cheat-kill-all` (every enemy takes 120 damage, when pulled),
 `cheat-wound-party` (the whole party drops to one hit point, when pulled
 at camp). Each writes through the path the program's own routines use.
@@ -706,7 +759,7 @@ at camp). Each writes through the path the program's own routines use.
 **How you turn them on.** `--seam cheat-…`; the last two are pulled
 (`--pull`, or the button beside the toggle) rather than left on.
 
-**Where.** All three games: they are the first seams a game gets,
+**Where.** All four games: they are the first seams a game gets,
 because driving its fights and camps is what they are for.
 
 **What they are.** Test tooling, not a player feature.

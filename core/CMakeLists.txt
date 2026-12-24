@@ -46,6 +46,7 @@ add_library(amberfolio-core STATIC
   src/machine/automap_faces.cpp
   src/machine/automap_overland.cpp
   src/machine/device.cpp
+  src/machine/dma.cpp
   src/machine/dos.cpp
   src/machine/document.cpp
   src/machine/edition.cpp
@@ -57,6 +58,7 @@ add_library(amberfolio-core STATIC
   src/machine/int10.cpp
   src/machine/journal.cpp
   src/machine/keyboard.cpp
+  src/machine/launch.cpp
   src/machine/loader.cpp
   src/machine/launcher_view.cpp
   src/machine/log.cpp
@@ -70,6 +72,7 @@ add_library(amberfolio-core STATIC
   src/machine/pit.cpp
   src/machine/platform.cpp
   src/machine/port_map.cpp
+  src/machine/process.cpp
   src/machine/program_profile.cpp
   src/machine/psg.cpp
   src/machine/renderer.cpp
@@ -106,6 +109,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_aim_watch.cpp
   src/machine/selection_margin.cpp
   src/machine/service_floor.cpp
+  src/machine/sound_blaster.cpp
   src/machine/speaker.cpp
   src/machine/tandy_sound.cpp
   src/machine/state.cpp

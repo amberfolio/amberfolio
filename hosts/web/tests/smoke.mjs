@@ -627,10 +627,11 @@ if (missing.length === 0) {
   // names one is shown for that one only.
   const programs = card.programs ?? [];
   check(
-    programs.length === 3 &&
+    programs.length === 4 &&
       programs[0].word === 'pool' &&
       programs[1].word === 'curse' &&
-      programs[2].word === 'blades',
+      programs[2].word === 'blades' &&
+      programs[3].word === 'pools',
     `the key card's programs are ${JSON.stringify(programs)}`,
   );
   check(
@@ -665,6 +666,7 @@ if (missing.length === 0) {
   const pool = shownFor('pool');
   const curse = shownFor('curse');
   const blades = shownFor('blades');
+  const pools = shownFor('pools');
   check(has(pool, 'wilderness') && !has(pool, 'journey'), "the baseline's card is not its own");
   check(
     has(curse, 'journey') && !has(curse, 'wilderness'),
@@ -693,8 +695,29 @@ if (missing.length === 0) {
     ),
     "Secret of the Silver Blades' card shows a seam's key it does not take",
   );
+  // Pools of Darkness: its own screens, the overland it walks among them,
+  // and modern-controls' keys everywhere but there and in a fight.
+  check(
+    has(pools, 'explore') && has(pools, 'overland') && has(pools, 'fields') &&
+      has(pools, 'journal') && !has(pools, 'wilderness') && !has(pools, 'journey'),
+    "Pools of Darkness' card is not its own",
+  );
+  check(
+    pools.every((context) =>
+      context.rows.every(
+        (row) =>
+          row.seam === '' ||
+          row.seam === 'message-pause' ||
+          row.seam === 'automap' ||
+          row.seam === 'journal' ||
+          (row.seam === 'modern-controls' &&
+            context.id !== 'overland' && context.id !== 'combat'),
+      ),
+    ),
+    "Pools of Darkness' card shows a seam's key it does not take",
+  );
   // Each program's note under the card: the baseline's for the first two
-  // and for an unknown program, its own for the third.
+  // and for an unknown program, its own for the other two.
   check(
     keyCardLegend(card, 'pool') === card.legend &&
       keyCardLegend(card, 'curse') === card.legend &&
@@ -702,13 +725,18 @@ if (missing.length === 0) {
       keyCardLegend(card, 'another') === card.legend &&
       typeof programs[2]?.legend === 'string' &&
       keyCardLegend(card, 'blades') === programs[2].legend &&
-      keyCardLegend(card, 'blades') !== card.legend,
+      keyCardLegend(card, 'blades') !== card.legend &&
+      typeof programs[3]?.legend === 'string' &&
+      keyCardLegend(card, 'pools') === programs[3].legend &&
+      keyCardLegend(card, 'pools') !== card.legend &&
+      keyCardLegend(card, 'pools') !== keyCardLegend(card, 'blades'),
     "a program's note under the key card is not its own",
   );
   for (const [word, shown] of [
     ['pool', pool],
     ['curse', curse],
     ['blades', blades],
+    ['pools', pools],
   ]) {
     // One context of an id for a program: the page keys its DOM on it.
     const ids = shown.map((context) => context.id);
@@ -759,8 +787,8 @@ if (missing.length === 0) {
   );
   console.log(
     `smoke: key card of ${card.contexts.length} contexts and ${rows} rows, ` +
-      `${pool.length} shown for ${programs[0]?.word}, ${curse.length} for ${programs[1]?.word} ` +
-      `and ${blades.length} for ${programs[2]?.word}`,
+      `${pool.length} shown for ${programs[0]?.word}, ${curse.length} for ${programs[1]?.word}, ` +
+      `${blades.length} for ${programs[2]?.word} and ${pools.length} for ${programs[3]?.word}`,
   );
 }
 
@@ -785,7 +813,7 @@ if (missing.length === 0) {
 
     check(module._af_frame_width() === 320, 'frame width is not 320');
     check(module._af_frame_height() === 200, 'frame height is not 200');
-    check(module._af_palette_entries() === 16, 'palette is not 16 entries');
+    check(module._af_palette_entries() === 256, 'palette is not 256 entries');
     check(
       module._af_ticks_per_second() === 1193182,
       'the tick rate is not the PIT input clock',

@@ -100,6 +100,13 @@ class memory_map {
 
   [[nodiscard]] region classify(std::uint32_t address) const noexcept;
 
+  /// The bytes from address 0 up to the first that is not RAM and nothing
+  /// else: `classify` calls every one of them `region::ram`. A claim makes
+  /// it shorter, never longer.
+  [[nodiscard]] std::span<std::uint8_t> plain() noexcept {
+    return std::span<std::uint8_t>{storage_}.first(plain_size_);
+  }
+
   /// The device that claimed `address`, or null if none did. Answers for
   /// exactly the addresses `classify` calls `region::device`.
   [[nodiscard]] device* owner(std::uint32_t address) const noexcept;
@@ -128,6 +135,7 @@ class memory_map {
   std::array<memory_window, max_windows> windows_{};
   std::array<device*, max_windows> owners_{};
   std::size_t claimed_{};
+  std::size_t plain_size_;
   std::array<std::uint8_t, cpu::address_space_size> storage_{};
 };
 

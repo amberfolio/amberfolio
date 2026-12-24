@@ -121,6 +121,7 @@ TEST(ConfigOf, WritesWhatTheRunSettledOn) {
   opts.volume = 0.5F;
   opts.muted = true;
   opts.speed = machine::speed_preset::turbo_xt;
+  opts.speed_chosen = true;
   opts.scale = 2;
   opts.save_sidecars = true;
 
@@ -149,6 +150,8 @@ TEST(ConfigOf, LeavesOutWhatNobodyNamed) {
   EXPECT_FALSE(config.program.has_value());
   EXPECT_FALSE(config.seams.has_value());
   EXPECT_FALSE(config.settings.has_value());
+  EXPECT_FALSE(config.speed.has_value())
+      << "a speed the edition chose is not the player's to remember";
 }
 
 TEST(SettledSettings, TheCommandLineWinsSeamBySeam) {
@@ -222,6 +225,29 @@ TEST_F(LaunchConfig, AFlagIsNeverOverruledEvenOneThatNamesTheDefault) {
   EXPECT_EQ(opts.speed, machine::speed_preset::pc_xt);
   EXPECT_THAT(opts.seams, ElementsAre("journal"));
   EXPECT_FALSE(opts.seams_from_config);
+}
+
+TEST_F(LaunchConfig, TheDefaultSpeedInAFileIsNobodysChoice) {
+  // Every config `--remember` wrote before the editions had speeds of
+  // their own says `speed xt`, whoever wrote it and whatever they thought.
+  const auto chosen = [this](std::string_view speed, bool given) {
+    options opts;
+    opts.headless = true;
+    opts.config_path = config_with(
+        "amberfolio-config 1\n"
+        "game-directory /games/pools\n"
+        "program GAME.EXE\n"
+        "speed " +
+        std::string(speed) + "\n");
+    opts.given.speed = given;
+    testing::internal::CaptureStderr();
+    EXPECT_TRUE(settle_config(opts));
+    static_cast<void>(testing::internal::GetCapturedStderr());
+    return opts.speed_chosen;
+  };
+  EXPECT_FALSE(chosen("xt", false));
+  EXPECT_TRUE(chosen("at", false));
+  EXPECT_TRUE(chosen("xt", true)) << "a flag that names it is a choice";
 }
 
 TEST_F(LaunchConfig, ANoConfigRunReadsNothing) {

@@ -223,6 +223,25 @@ TEST(Mouse, APixelIsTheScreenMaskAndedAndTheCursorMaskFlipped) {
   EXPECT_EQ(pixel(frame, 100, 51), ground);
 }
 
+TEST(Mouse, APixelOfAByteKeepsItsUpperBitsUnderTheCursor) {
+  // Mode 13h: a colour past fifteen shows through a cursor whole.
+  mouse hand;
+  hand.plug(true);
+  hand.show();
+  hand.point(100, 50);
+  mouse::masks shape{};
+  shape[0] = 0xC000;                   // the picture, the picture
+  shape[mouse::cursor_size] = 0x4000;  // left alone, flipped
+  hand.set_cursor(0, 0, shape);
+  auto frame = a_frame();
+  frame[(std::size_t{50} * frame_width) + 100] = 0xD3;
+  frame[(std::size_t{50} * frame_width) + 101] = 0xD3;
+  frame_cover under;
+  hand.compose(frame, under);
+  EXPECT_EQ(frame[(std::size_t{50} * frame_width) + 100], 0xD3);
+  EXPECT_EQ(frame[(std::size_t{50} * frame_width) + 101], 0xDC);
+}
+
 TEST(Mouse, TheHotSpotIsThePixelThePointerIsOn) {
   mouse hand = a_shown_mouse();
   hand.set_cursor(3, 2, four_kinds());

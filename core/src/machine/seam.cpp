@@ -374,6 +374,9 @@ bool seam_engine::applies(const seam_definition& seam) const noexcept {
 }
 
 bool seam_engine::module_resident(const seam_module& module) const noexcept {
+  if (!image_resident_) {
+    return false;
+  }
   if (module.is_resident_image()) {
     return true;
   }
@@ -407,7 +410,7 @@ seam_reason seam_engine::blocking_reason(
   if (!holds_document(seam.gate)) {
     return seam_reason::document_not_presented;
   }
-  if (!some_module_resident(seam)) {
+  if (!image_resident_ || !some_module_resident(seam)) {
     return seam_reason::module_not_resident;
   }
   return seam_reason::none;
@@ -543,12 +546,20 @@ seam_status seam_engine::status(std::string_view id) const noexcept {
   return index == max_seams ? seam_status{} : slot_status(index);
 }
 
+bool seam_engine::armed(std::string_view id) const noexcept {
+  const std::size_t index = listed_index_of(id);
+  // Most are off, and a seam that is off needs no more asking.
+  return index != max_seams && slots_[index].enabled &&
+         slot_status(index).armed;
+}
+
 void seam_engine::loaded(const sha256_digest& digest,
                          std::uint16_t image_segment) {
   clear();
   digest_ = digest;
   edition_ = find_edition(digest);
   image_segment_ = image_segment;
+  image_resident_ = true;
   have_program_ = true;
   // The fixes come on with the program they name, and nothing turns them
   // off but the next program.
@@ -558,6 +569,32 @@ void seam_engine::loaded(const sha256_digest& digest,
       static_cast<void>(enable_slot(i));
     }
   }
+}
+
+void seam_engine::expected(const sha256_digest& digest) {
+  loaded(digest, 0);
+  image_gone();
+}
+
+void seam_engine::image_placed(std::uint16_t image_segment) {
+  image_segment_ = image_segment;
+  image_resident_ = true;
+  arm_all(overlays_);
+}
+
+void seam_engine::image_gone() {
+  image_segment_ = 0;
+  image_resident_ = false;
+  // A call made into the program goes with it, and so does what a seam was
+  // holding for a point the program will not reach.
+  call_ = call_batch{};
+  for (std::size_t i = 0; i < registered_; ++i) {
+    slots_[i].held_for_points = false;
+    if (slots_[i].stopping) {
+      static_cast<void>(finish_disable(i));
+    }
+  }
+  arm_all(overlays_);
 }
 
 bool seam_engine::identify(filesystem& fs, const dos_path& path,
@@ -600,6 +637,7 @@ void seam_engine::clear() noexcept {
   armed_ = 0;
   rebuild_filter();
   have_program_ = false;
+  image_resident_ = false;
   edition_ = nullptr;
   // The host-service record goes with them (#169): it is bookkeeping
   // about what this configuration did, and a machine with no program has
@@ -869,7 +907,10 @@ void seam_engine::arm_all(const overlay_tracker* overlays) {
     // fail-closed here means the address never enters the table. The
     // loop below is skipped entirely, and the reason falls out of
     // `blocking_reason()` a few lines down like any other.
-    const bool gated_shut = !holds_document(s.seam->gate);
+    //
+    // And a program that is not in memory has no addresses at all
+    // (`image_gone()`).
+    const bool gated_shut = !holds_document(s.seam->gate) || !image_resident_;
 
     for (const seam_point& point : points_on(*s.seam, digest_)) {
       if (gated_shut) {

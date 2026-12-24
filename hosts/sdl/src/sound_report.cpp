@@ -54,4 +54,12 @@ std::string card_traffic_line(std::uint64_t writes, std::uint64_t dropped) {
          " dropped=" + std::to_string(dropped) + "\n";
 }
 
+std::string blaster_traffic_line(std::uint64_t samples, std::uint64_t dropped) {
+  if (samples == 0 && dropped == 0) {
+    return {};
+  }
+  return "amberfolio: sound blaster samples=" + std::to_string(samples) +
+         " dropped=" + std::to_string(dropped) + "\n";
+}
+
 }  // namespace amberfolio::sdl
