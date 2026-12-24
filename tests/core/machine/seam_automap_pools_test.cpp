@@ -419,6 +419,30 @@ TEST(SeamAutomapOnPools, OffTheOverlandTheSquareLeftIsNotTheNewMaps) {
   EXPECT_FALSE(automap_state::seen(*map, 3, 3));
 }
 
+TEST(SeamAutomapOnPools, TheImagesOwnSquareIsNotTheFirstMaps) {
+  // Loading a game puts the map up with the square the program's image has,
+  // and the opening script places the party some frames later.
+  const pools_rig r;
+  r.enable();
+  r.adventuring(0, 0);
+  r.put_up_the_bar(0x2000, 0x0100);
+  r.put_byte(pools_rig::dgroup(), data_party_x, 7);
+  r.put_byte(pools_rig::dgroup(), data_party_y, 13);
+  r.poll(4);
+  r.put_byte(record_segment, record_geometry_block, 17);
+  r.put_byte(pools_rig::dgroup(), data_area_id, 16);
+  r.poll(8);
+  EXPECT_EQ(r.map_state().find(1, 16, 17), nullptr);
+  r.put_byte(pools_rig::dgroup(), data_party_x, 15);
+  r.put_byte(pools_rig::dgroup(), data_party_y, 0);
+  r.poll(8);
+  const automap_record* map = r.map_state().find(1, 16, 17);
+  ASSERT_NE(map, nullptr);
+  EXPECT_TRUE(automap_state::seen(*map, 15, 0));
+  EXPECT_FALSE(automap_state::seen(*map, 7, 13));
+  EXPECT_EQ(map->marker_count, 0) << "a game's start is not an arrival";
+}
+
 TEST(SeamAutomapOnPools, UnderTheReaderNoKeyIsThePanels) {
   // Down is a roster step at the bar and a row in the reader's list.
   const pools_rig r;

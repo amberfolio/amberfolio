@@ -1040,10 +1040,12 @@ class automap_state {
 
   /// The party is on a screen with no map, and (`x`, `y`) is the square its
   /// last map left behind: before any map has been believed, the next
-  /// map's look at that square waits as one after a map change does.
-  void hold_square(std::uint8_t x, std::uint8_t y) noexcept {
+  /// map's look at that square waits as one after a map change does. Where
+  /// the party stops is an entrance if it is `arriving` from somewhere.
+  void hold_square(std::uint8_t x, std::uint8_t y,
+                   bool arriving = true) noexcept {
     if (!settled_) {
-      pending_entrance_ = true;
+      pending_entrance_ = arriving;
       holding_ = true;
       held_x_ = x;
       held_y_ = y;

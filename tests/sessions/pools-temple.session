@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The walk to the temple of Sune, and a cure asked for. No seam.
+# The walk to the temple of Sune, its list of cures stepped with End, Home
+# and Down, and a cure asked for. No seam, so End and Home do nothing.
 #
 # Recorded on the Steam copy with its shipped slots A and B (games/pools-pristine), at --speed 386
 # and --wall none.

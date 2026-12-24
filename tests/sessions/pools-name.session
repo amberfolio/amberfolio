@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # The training hall, and a character created: race, sex, class,
-# alignment, the reroll declined, and a name of three letters. No seam.
+# alignment, the reroll declined, and a name of three letters with Left and
+# Home among them, which the program takes for the keypad's digits. No seam.
 #
 # Recorded on the Steam copy with its shipped slots A and B (games/pools-pristine), at --speed 386
 # and --wall none.

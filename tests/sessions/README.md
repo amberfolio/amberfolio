@@ -281,23 +281,57 @@ entry 37 read to its picture, the log again by `Return` on the lit
 word, over `tests/visual/secret-reader-store.txt`). Each verifies on the desktop
 host through the sweep.
 
+### Pools of Darkness
+
+Thirty-three sessions, `pools-*`, on the Steam copy at `--speed 386` and
+`--wall none`, each `disk external`: those that fight on the copy with a
+slot D saved on the overland map (the `pools-moonsea` snapshot), the rest
+on the copy with its shipped slots A and B (`pools-pristine`).
+`docs/playable-pools.md` has the legs.
+
+Fourteen have no seam: `pools-boot` (a batch file, a resident driver and
+three programs, to the party menu), `pools-camp`, `pools-look`,
+`pools-council` (the scene that cites entry 25), `pools-temple`,
+`pools-name`, `pools-fight` (the overland map, and a fight to its end),
+`pools-spell` (spells memorized, the rest that keeps them, and a fireball
+thrown at the party in the next fight), `pools-aim`, `pools-pick` and
+`pools-modify`; and three pressing keys this program does nothing with,
+for a pair to answer: `pools-walk` (Tab, over steps six frames apart),
+`pools-keys` (Home, End and Escape) and `pools-notes-keys` (the reader's).
+
+The pairs: `pools-boot-quiet` `identical pools-boot` and
+`pools-camp-quiet` `identical pools-camp` (eight seams and six, none
+exercised); `pools-question` `identical pools-camp` (the start-up
+question watched) and `pools-question-answered` `contrast pools-camp` (not
+asked again, so the keys that answered it land on the town's first page);
+and a `contrast` each with the run it is named after for the map
+(`pools-walk-map`), quick steps (`pools-walk-quick`), the reader over
+`tests/visual/pools-reader-store.txt` (`pools-notes`), the faces
+(`pools-boot-font-sans`, `pools-boot-font-chisel`), the message pause
+(`pools-fight-pause`), the cheats (`pools-camp-wound`,
+`pools-fight-kill`, `pools-spell-cheat`) and `modern-controls`
+(`pools-keys-controls`, `pools-temple-controls`, `pools-name-controls`,
+`pools-pick-heroes`, `pools-modify-block`, `pools-aim-controls`), whose
+selection block draws the first selection on the screen, so that no
+`identical` pair can exist for it here.
+
 ## The matrix, by seam
 
 | Seam | On and exercised | On and never triggered |
 | --- | --- | --- |
-| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing |
+| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question` |
 | `encamp-fix` | `camp-fix` | `quiet-encamp` |
 | `roster-fix` (built in, always on) | `roster-add` | none can exist: there is no off. Every other session verifies with it on, `party` reaching it twice |
 | `timer-fix` (built in, always on) | `walk-quick`, at every sound after a skipped wait | none can exist: there is no off. Every session without quick steps verifies with it on: the driver's vector is the BIOS's at every install |
-| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap` |
-| `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar) |
+| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet` |
+| `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet` |
 | `explored` | `wild-trail` | `quiet-explored` |
-| the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats` |
-| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above) | on Secret none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
-| `quick-steps` | `walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click |
-| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause` |
+| the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet` |
+| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above | on Secret and Pools none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
+| `quick-steps` | `walk-quick`; on Pools `pools-walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click; on Pools `pools-camp-quiet` |
+| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet` |
 | `fanfare` | `quiet-fanfare` (a `contrast`); on Curse `curse-quiet-fanfare` (a `contrast`) | none can exist: every boot runs the titles, where it starts. Not in `quiet-all` or `curse-quiet-all` |
-| `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel` | none can exist; the pair is a `contrast` |
+| `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel`; on Pools `pools-boot-font-sans`, `pools-boot-font-chisel` | none can exist; the pair is a `contrast` |
 
 **`modern-controls` is in `quiet-all-on-sight` and not in `quiet-all`.**
 `quiet-all` is the claim that seams which draw nothing until used add

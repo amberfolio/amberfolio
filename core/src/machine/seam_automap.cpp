@@ -440,9 +440,11 @@ struct automap_facts {
   /// (`at_key_read()`).
   bool polls_before_its_read{};
 
-  /// Whether the overland is a screen of its own that keeps the stored
-  /// square of the last map: a game loaded there goes into its first map
-  /// with a square that is not that map's (`automap_state::hold_square`).
+  /// Whether the first map of a run comes up with a square that is not that
+  /// map's (`automap_state::hold_square`): the overland is a screen of its
+  /// own that keeps the last map's, and the program's own image has one that
+  /// stands from a game's loading until its opening script has placed the
+  /// party.
   bool overland_keeps_the_square{};
 
   /// The floor's colour while the program's ground byte is zero: brown,
@@ -2433,10 +2435,11 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   if (!adventuring(F, cpu, ds)) {
-    if (F.overland_keeps_the_square &&
-        cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel) {
-      state.hold_square(cpu.read_byte(ds, F.profile.data_party_x),
-                        cpu.read_byte(ds, F.profile.data_party_y));
+    if (F.overland_keeps_the_square) {
+      state.hold_square(
+          cpu.read_byte(ds, F.profile.data_party_x),
+          cpu.read_byte(ds, F.profile.data_party_y),
+          cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel);
     }
     return;
   }

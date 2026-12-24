@@ -1993,6 +1993,10 @@ and second poll are Secret's rules at these places:
   draws only what the party has walked, and is up there, as in Secret's
   ruins, where the program refuses `Area` too.
 - **On the overland Tab does nothing**: mode 3 shows all 38 by 15 squares.
+- **The first map's square**: a game's loading puts the area up with
+  `7,13`, the square the program's image has, some twenty frames before
+  the opening script places the party. The square held before any map is
+  up is not marked until the party is off it or its bar is up.
   A game loaded there goes into its first map on the square the last map
   left, so that square is waited out (`automap_state::hold_square`).
 - **Under the journal's reader no key is the panel's**
