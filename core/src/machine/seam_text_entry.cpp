@@ -100,6 +100,11 @@ constexpr text_entry_facts curse_text_entry{.editor_entry = 0x53F6,
 constexpr text_entry_facts secret_text_entry{.editor_entry = 0x5B48,
                                              .editor_return = 0x5D87};
 
+/// Pools of Darkness: `push bp` at image `0x4F01`, the one `retf 0Ah` at
+/// `0x51D7`.
+constexpr text_entry_facts pools_text_entry{.editor_entry = 0x4F01,
+                                            .editor_return = 0x51D7};
+
 void reading_begins(machine& /*box*/, seam_context& ctx) {
   ctx.set_scratch(text_entry_scratch, 1);
 }
@@ -128,6 +133,9 @@ constexpr std::array<seam_point, 2> curse_text_entry_point_table =
 constexpr std::array<seam_point, 2> secret_text_entry_point_table =
     text_entry_points_of<secret_text_entry>();
 
+constexpr std::array<seam_point, 2> pools_text_entry_point_table =
+    text_entry_points_of<pools_text_entry>();
+
 }  // namespace
 
 std::span<const seam_point> text_entry_points() noexcept {
@@ -140,6 +148,10 @@ std::span<const seam_point> curse_text_entry_points() noexcept {
 
 std::span<const seam_point> secret_text_entry_points() noexcept {
   return secret_text_entry_point_table;
+}
+
+std::span<const seam_point> pools_text_entry_points() noexcept {
+  return pools_text_entry_point_table;
 }
 
 text_entry text_entry_now(const machine& box) noexcept {
