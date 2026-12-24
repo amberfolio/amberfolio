@@ -121,6 +121,7 @@ TEST(ConfigOf, WritesWhatTheRunSettledOn) {
   opts.volume = 0.5F;
   opts.muted = true;
   opts.speed = machine::speed_preset::turbo_xt;
+  opts.speed_chosen = true;
   opts.scale = 2;
   opts.save_sidecars = true;
 
@@ -149,6 +150,8 @@ TEST(ConfigOf, LeavesOutWhatNobodyNamed) {
   EXPECT_FALSE(config.program.has_value());
   EXPECT_FALSE(config.seams.has_value());
   EXPECT_FALSE(config.settings.has_value());
+  EXPECT_FALSE(config.speed.has_value())
+      << "a speed the edition chose is not the player's to remember";
 }
 
 TEST(SettledSettings, TheCommandLineWinsSeamBySeam) {

@@ -390,7 +390,6 @@ void remember_panel_setting(const options& opts, std::string_view id,
         // cannot fail; checked anyway, because a cast that assumes is
         // exactly the shape of a bug nobody finds.
         static_cast<void>(speed_named(speed, opts.speed));
-        opts.speed_chosen = opts.given.speed || from_file.speed.has_value();
         sdl::prefer(opts.given.scale, from_file.scale, opts.scale);
         sdl::prefer(opts.given.save_sidecars, from_file.save_sidecars,
                     opts.save_sidecars);
@@ -399,6 +398,10 @@ void remember_panel_setting(const options& opts, std::string_view id,
       }
     }
   }
+
+  // Whether anybody named a speed, or the program's edition is to
+  // (`settle_speed()`), once its program is known.
+  opts.speed_chosen = opts.given.speed || from_file.speed.has_value();
 
   // The one question this host asks a person (#385). After the settling,
   // because a config that already answered it is the "once" in "asked
