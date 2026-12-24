@@ -675,5 +675,73 @@ TEST(SeamFontOnSecret, LeavesWhatIsNotLetteringAndDeclinesWhatIsNotTheRead) {
   EXPECT_EQ(r.box->seams().status("font-sans").fired, fired);
 }
 
+// --- The seam on Pools of Darkness ------------------------------------------
+//
+// The same font drawn in mode 13h: the path reads the row out of the font
+// itself, once a pixel, so the point stands on the instruction after the
+// read with the row in AL and DS:SI on it.
+
+constexpr copied_row_program pools{
+    .fingerprint =
+        "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+    .dgroup_offset = 0x9E70,
+    .data_font_pointer = 0x9D86,
+    .row_copied = 0x59D0};
+
+struct pools_rig : copied_row_rig {
+  pools_rig() : copied_row_rig(pools) {}
+
+  /// The read of glyph `glyph`'s row `row`, with DS `ds` and AL the
+  /// program's row; answers AL after one step.
+  [[nodiscard]] std::uint8_t load(unsigned glyph, unsigned row,
+                                  std::uint16_t ds = glyph_segment) const {
+    const std::uint32_t address =
+        cpu::physical_address(image_load_segment, 0) + pools.row_copied;
+    put_byte(address, 0xF4);
+    box->processor().reset();
+    cpu::registers& r = regs();
+    r[cpu::sreg::cs] = image_load_segment;
+    r.ip = static_cast<std::uint16_t>(pools.row_copied);
+    r[cpu::sreg::ds] = ds;
+    r[cpu::sreg::ss] = copied_stack_segment;
+    r[cpu::reg16::sp] = copied_frame;
+    r[cpu::reg16::si] =
+        static_cast<std::uint16_t>(glyph_offset + (glyph * 8U) + row);
+    r.set(cpu::reg8::al, program_row(glyph, row));
+    box->step();
+    return r.get(cpu::reg8::al);
+  }
+};
+
+TEST(SeamFontOnPools, SwapsEveryRowOfALetterInEachFace) {
+  const pools_rig sans;
+  EXPECT_EQ(sans.load(index_of('7'), 2), sans.program_row(index_of('7'), 2))
+      << "off";
+  sans.enable("font-sans");
+  const pools_rig chisel;
+  chisel.enable("font-chisel");
+  for (unsigned row = 0; row < 8; ++row) {
+    EXPECT_EQ(sans.load(index_of('7'), row),
+              text_face::row(face::sans, index_of('7'), row));
+    EXPECT_EQ(chisel.load(index_of('H'), row),
+              text_face::row(face::chisel, index_of('H'), row));
+  }
+  EXPECT_EQ(sans.points("font-sans").size(), 1U);
+}
+
+TEST(SeamFontOnPools, LeavesWhatIsNotLetteringAndDeclinesWhatIsNotTheRead) {
+  const pools_rig r;
+  r.enable("font-sans");
+  for (const unsigned index : kept_indices) {
+    EXPECT_EQ(r.load(index, 3), r.program_row(index, 3)) << index;
+  }
+  EXPECT_EQ(r.load(100, 3), 0x81);
+  EXPECT_EQ(r.box->seams().status("font-sans").declined, 0U);
+  const unsigned a = index_of('A');
+  EXPECT_EQ(r.load(a, 2, 0x4000), r.program_row(a, 2));
+  EXPECT_EQ(r.load(buffer_glyphs, 0), r.program_row(buffer_glyphs, 0));
+  EXPECT_NE(r.box->seams().status("font-sans").declined, 0U);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine
