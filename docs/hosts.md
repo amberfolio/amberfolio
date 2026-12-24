@@ -118,7 +118,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step, `xt` by default. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, `xt` for every other. Not a fast-forward. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). |
@@ -295,7 +295,8 @@ most once; every key is optional. The version is the first line's second
 token, so a file from a later build is refused rather than half-read;
 this build writes 3 and still reads 2 and 1: a 2 is a 3 with no `mouse`
 line (#683, written only when there is a mouse), and a 1 a 2 with no
-`setting`.
+`setting`. `speed` is written only when somebody chose one, so that a file
+that says nothing leaves each program at its edition's.
 `hosts/sdl/src/desktop_config.h` is the authority.
 
 **Precedence is flag > config > default**, stated once as `prefer()` in
@@ -1341,7 +1342,8 @@ visits is below; onboarding beyond this is M6's (#265).
   any `keyup` (`HeldKeys` in `host.mjs`, checked by `smoke.mjs`).
 - The speed preset is a control, not a build option (#107, #108), with the
   same four names as `--speed`, and the one a person chose is on it again
-  at the next visit (#626, `storedSpeed()`); the volume slider and mute
+  at the next visit (#626, `storedSpeed()`). Until somebody chooses, a boot
+  puts it on the edition's own (`editionSpeed()`), which is not remembered; the volume slider and mute
   box are the page's (#148), applied inside the worklet (§4).
 - The mouse is a checkbox beside them (#683, §14), read when a run
   starts and not after. Ticked, the canvas is the pad: pointer events
@@ -1563,7 +1565,7 @@ beside the module, so it imports `./host.mjs` with no path.
 | `--code-wheel-store PATH` | where answered copies are remembered, in the desktop host's format. Read before the first step, written when somebody answers. |
 | `--journal-store PATH` | the journal text the reader is answered out of, in the desktop host's format. |
 | `--replay PATH` | be the run a recording describes (`af_machine_verify_recording`), and check it. The recording decides seams and speed, so `--seam` and `--setting` are refused beside it; a document or journal store it needs is still this side's. |
-| `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host. |
+| `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host, with the same answer when it is not given. |
 | `--trace` | the trace ring and the service-call and file channels. |
 | `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), and `PREFIX.scene.json`, `scene()`'s (§13). |
 | `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json` and `.scene.json` every N frames. |

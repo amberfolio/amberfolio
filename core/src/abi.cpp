@@ -1374,6 +1374,14 @@ uint32_t af_machine_edition(const af_machine* handle, char* out, uint32_t max) {
                   out, max);
 }
 
+uint32_t af_machine_edition_speed(const af_machine* handle) {
+  const machine* box = box_of(handle);
+  const amberfolio::machine::edition* known =
+      box == nullptr ? nullptr : box->seams().known_edition();
+  return static_cast<uint32_t>(
+      known == nullptr ? amberfolio::machine::default_speed : known->speed);
+}
+
 uint32_t af_machine_program_fingerprint(const af_machine* handle, char* out,
                                         uint32_t max) {
   const machine* box = box_of(handle);
