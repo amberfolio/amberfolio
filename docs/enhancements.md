@@ -26,7 +26,7 @@ the save directory's own files, and its sound driver hooks the timer
 once. Pools of Darkness has no Encamp Fix, no fanfare and neither fix, for the
 same reasons, and no explored overlay, because its overland is one picture
 shown whole; it has quick steps, for a wait of its own.
-Its two letterings and its yellow selection block are for the 256 colours
+Its two letterings and its white selection block are for the 256 colours
 it is sold set up for: a copy you set up for an EGA shows its own lettering
 and highlights, and everything else is there.
 The key card is each game's too.
