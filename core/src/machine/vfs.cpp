@@ -322,4 +322,48 @@ vfs_result<std::uint32_t> read_file(filesystem& fs, const dos_path& path,
   return {.value = total, .error = vfs_error::none};
 }
 
+vfs_error rename_file(filesystem& fs, const dos_path& from,
+                      const dos_path& to) {
+  const vfs_result<file_stat> there = fs.stat(from);
+  if (!there.ok()) {
+    return vfs_error::file_not_found;
+  }
+  if (there.value.is_directory || fs.exists(to)) {
+    return vfs_error::access_denied;
+  }
+  const vfs_result<file_handle> in = fs.open(from, open_mode::read_only);
+  if (!in.ok()) {
+    return in.error;
+  }
+  const vfs_result<file_handle> out = fs.create(to);
+  if (!out.ok()) {
+    static_cast<void>(fs.close(in.value));
+    return out.error;
+  }
+  vfs_error failure = vfs_error::none;
+  std::array<std::uint8_t, 512> chunk{};
+  while (failure == vfs_error::none) {
+    const vfs_result<std::size_t> got = fs.read(in.value, chunk);
+    if (!got.ok()) {
+      failure = got.error;
+      break;
+    }
+    if (got.value == 0) {
+      break;
+    }
+    const vfs_result<std::size_t> put = fs.write(
+        out.value, std::span<const std::uint8_t>(chunk).first(got.value));
+    if (!put.ok()) {
+      failure = put.error;
+    } else if (put.value != got.value) {
+      failure = vfs_error::access_denied;
+    }
+  }
+  static_cast<void>(fs.close(in.value));
+  static_cast<void>(fs.close(out.value));
+  return fs.unlink(failure == vfs_error::none ? from : to) == vfs_error::none
+             ? failure
+             : vfs_error::access_denied;
+}
+
 }  // namespace amberfolio::machine

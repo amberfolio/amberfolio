@@ -345,6 +345,12 @@ inline constexpr std::uint16_t segment = 0x0040;
 /// which is what the real machine's self test does.
 inline constexpr std::uint16_t size = 0x0100;
 
+/// 40:10 — the equipment word INT 11h answers. Written only for a run a
+/// batch file starts (process.h): the initial video mode is eighty
+/// columns in colour, bits 4 and 5.
+inline constexpr std::uint16_t equipment = 0x0010;
+inline constexpr std::uint16_t equipment_word = 0x0020;
+
 /// 40:13 — conventional memory in KiB, the number INT 12h reports. A
 /// fact of the memory map (memory_map.h), so it is written from it.
 inline constexpr std::uint16_t memory_size_kb = 0x0013;
@@ -381,6 +387,12 @@ inline constexpr std::uint16_t cursor_position = 0x0050;
 /// 40:62 — the active display page. Always 0 here; AH=05h refuses any
 /// other (int10.h).
 inline constexpr std::uint16_t video_active_page = 0x0062;
+
+/// 40:63 — the CRT controller's index port, 3D4h on a colour display. A
+/// VGA program finds the status port from it. Written by a mode set of
+/// 13h, and for a run a batch file starts.
+inline constexpr std::uint16_t crt_controller_port = 0x0063;
+inline constexpr std::uint16_t color_crt_controller = 0x03D4;
 
 /// 40:84 — rows on screen minus one. An EGA-and-later field; 24 for the
 /// 25-row screen both modes this machine knows about have.

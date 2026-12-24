@@ -8,17 +8,21 @@
 
 #include "amberfolio/machine/dos.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/interrupts.h"
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
+#include "amberfolio/machine/keyboard.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/process.h"
 #include "amberfolio/machine/service_floor.h"
 #include "amberfolio/machine/state.h"
 #include "amberfolio/machine/vfs.h"
@@ -43,6 +47,20 @@ void dos_services::reset() noexcept {
   dta_ = default_dta;
   searched_ = {};
   searched_count_ = 0;
+
+  owners_ = {};
+  owner_ = 0;
+  pending_scancode_ = 0;
+}
+
+void dos_services::close_files_of(filesystem& fs, std::uint16_t owner) {
+  for (std::uint16_t i = 0; i < max_handles; ++i) {
+    if (handles_[i].in_use && handles_[i].kind == handle_kind::file &&
+        owners_[i] == owner) {
+      fs.close(handles_[i].backing);
+      close(i);
+    }
+  }
 }
 
 void dos_services::close_files(filesystem& fs) {
@@ -63,6 +81,7 @@ std::uint16_t dos_services::open_file(file_handle file,
                      .backing = file,
                      .path = path};
       read_through_[i] = false;
+      owners_[i] = owner_;
       return i;
     }
   }
@@ -165,6 +184,9 @@ const dos_path* dos_services::searched_directory(
 }
 
 void dos_services::save_search_state(state_sink& out) const {
+  if (pending_scancode_ != 0) {
+    out.u8(pending_scancode_);
+  }
   if (dta_ == default_dta && searched_count_ == 0) {
     return;  // Power-on: the bytes a run that never searched always wrote.
   }
@@ -283,10 +305,10 @@ struct raw_name {
   }
 };
 
-[[nodiscard]] raw_name read_raw_name(service_floor& floor) {
+[[nodiscard]] raw_name read_raw_name(service_floor& floor,
+                                     std::uint16_t segment,
+                                     std::uint16_t offset) {
   cpu::processor& cpu = floor.box().processor();
-  const std::uint16_t segment = cpu.regs()[sreg::ds];
-  const std::uint16_t offset = cpu.regs()[reg16::dx];
 
   raw_name raw;
   while (raw.length < max_raw_path) {
@@ -299,6 +321,11 @@ struct raw_name {
     ++raw.length;
   }
   return raw;
+}
+
+[[nodiscard]] raw_name read_raw_name(service_floor& floor) {
+  const cpu::registers& regs = floor.box().processor().regs();
+  return read_raw_name(floor, regs[sreg::ds], regs[reg16::dx]);
 }
 
 [[nodiscard]] vfs_result<dos_path> read_path(service_floor& floor,
@@ -1296,7 +1323,468 @@ void find_next_fn(service_floor& floor) {
 
 // --- Exit: AH=4Ch, INT 20h -----------------------------------------------
 
+// --- Console input -------------------------------------------------------
+//
+// The keystroke ring INT 16h reads (keyboard.h), a character at a time:
+// a key with no character is a zero and then its scancode.
+
+/// The next character, without waiting for one.
+struct typed {
+  bool any{};
+  std::uint8_t character{};
+};
+
+[[nodiscard]] typed take_character(service_floor& floor) {
+  dos_services& dos = floor.box().dos();
+  if (const std::uint8_t second = dos.pending_scancode(); second != 0) {
+    dos.set_pending_scancode(0);
+    return {.any = true, .character = second};
+  }
+  std::uint16_t key = 0;
+  if (!take_keystroke(floor.box().processor(), key)) {
+    return {};
+  }
+  if ((key & 0xFFU) == 0) {
+    dos.set_pending_scancode(static_cast<std::uint8_t>(key >> 8U));
+  }
+  return {.any = true, .character = static_cast<std::uint8_t>(key)};
+}
+
+/// AH=06h: a character out, or with DL=FFh one in if there is one.
+void direct_console_fn(service_floor& floor) {
+  cpu::registers& regs = floor.box().processor().regs();
+  const std::uint8_t dl = regs.get(reg8::dl);
+  if (dl != 0xFF) {
+    floor.box().console().put(dl);
+    regs.set(reg8::al, dl);
+    return;
+  }
+  const typed key = take_character(floor);
+  regs.set(reg8::al, key.character);
+  floor.set_caller_flags(
+      cpu::flag::with(floor.caller_flags(), cpu::flag::zf, !key.any));
+}
+
+/// AH=07h and 08h: the next character, waited for as INT 16h waits
+/// (keyboard.cpp's `keyboard_read()`): halted at this stub, and asked
+/// again at the next interrupt.
+void wait_character_fn(service_floor& floor) {
+  cpu::processor& cpu = floor.box().processor();
+  const typed key = take_character(floor);
+  if (!key.any) {
+    cpu.regs().set_flag(cpu::flag::if_, true);
+    cpu.halt();
+    return;
+  }
+  cpu.resume();
+  cpu.regs().set(reg8::al, key.character);
+}
+
+/// AH=0Bh: FFh when a character is waiting.
+void input_status_fn(service_floor& floor) {
+  const bool waiting = floor.box().dos().pending_scancode() != 0 ||
+                       keystroke_waiting(floor.box().processor());
+  floor.box().processor().regs().set(reg8::al, waiting ? 0xFF : 0x00);
+}
+
+// --- Asking DOS about itself -----------------------------------------------
+
+/// AH=30h: 5.00, the version the storefronts' own copies run under.
+constexpr std::uint16_t dos_version = 0x0005;
+
+void version_fn(service_floor& floor) {
+  cpu::registers& regs = floor.box().processor().regs();
+  regs[reg16::ax] = dos_version;
+  regs[reg16::bx] = 0xFF00;
+  regs[reg16::cx] = 0;
+}
+
+/// AH=0Eh. One drive, whatever is asked for; the answer is how many
+/// letters DOS keeps, five unless a CONFIG.SYS says more.
+constexpr std::uint8_t drive_letters = 5;
+
+void select_drive_fn(service_floor& floor) {
+  floor.box().processor().regs().set(reg8::al, drive_letters);
+}
+
+/// AH=2Fh.
+void get_dta_fn(service_floor& floor) {
+  const dos_services::far_address at = floor.box().dos().dta();
+  cpu::registers& regs = floor.box().processor().regs();
+  regs[sreg::es] = at.segment;
+  regs[reg16::bx] = at.offset;
+}
+
+/// AH=54h: writes are not read back to be checked.
+void get_verify_fn(service_floor& floor) {
+  floor.box().processor().regs().set(reg8::al, 0);
+}
+
+/// AH=3Bh.
+void change_directory_fn(service_floor& floor) {
+  filesystem* fs = require_vfs(floor);
+  if (fs == nullptr) {
+    return;
+  }
+  const vfs_result<dos_path> path = read_path(floor, file_action::find);
+  if (!path.ok()) {
+    fail(floor, path.error);
+    return;
+  }
+  const vfs_error err =
+      floor.box().dos().set_current_directory(*fs, path.value);
+  if (err != vfs_error::none) {
+    fail(floor, err);
+    return;
+  }
+  succeed(floor);
+}
+
+/// AH=43h. This filesystem keeps no attributes: a directory is one and a
+/// file has none, which is what a search says too. Setting any that would
+/// show is a request it cannot honour.
+void file_attributes_fn(service_floor& floor) {
+  filesystem* fs = require_vfs(floor);
+  if (fs == nullptr) {
+    return;
+  }
+  const vfs_result<dos_path> path = read_path(floor, file_action::find);
+  if (!path.ok()) {
+    fail(floor, path.error);
+    return;
+  }
+  const vfs_result<file_stat> found = fs->stat(path.value);
+  if (!found.ok()) {
+    fail(floor, vfs_error::file_not_found);
+    return;
+  }
+  cpu::registers& regs = floor.box().processor().regs();
+  constexpr std::uint16_t attribute_archive = 0x20;
+  switch (regs.get(reg8::al)) {
+    case 0x00:
+      regs[reg16::cx] = found.value.is_directory ? attribute_directory : 0;
+      succeed(floor);
+      return;
+    case 0x01:
+      if ((regs[reg16::cx] & ~attribute_archive) == 0) {
+        succeed(floor);
+        return;
+      }
+      break;
+    default:
+      break;
+  }
+  floor.box().stop_unsupported_request(
+      cpu::physical_address(floor.caller_cs(), floor.caller_ip()));
+}
+
+/// AH=56h: DS:DX is the old name and ES:DI the new one.
+void rename_fn(service_floor& floor) {
+  filesystem* fs = require_vfs(floor);
+  if (fs == nullptr) {
+    return;
+  }
+  const vfs_result<dos_path> from = read_path(floor, file_action::unlink);
+  if (!from.ok()) {
+    fail(floor, from.error);
+    return;
+  }
+  const cpu::registers& regs = floor.box().processor().regs();
+  const raw_name raw = read_raw_name(floor, regs[sreg::es], regs[reg16::di]);
+  const vfs_result<dos_path> to =
+      canonicalize(floor.box().dos().current_directory(), raw.view());
+  if (!to.ok()) {
+    fail(floor, to.error);
+    return;
+  }
+  const vfs_error err = rename_file(*fs, from.value, to.value);
+  floor.report_file(file_action::unlink, from.value, 0, err);
+  floor.report_file(file_action::create, to.value, 0, err);
+  if (err != vfs_error::none) {
+    fail(floor, err);
+    return;
+  }
+  succeed(floor);
+}
+
+/// AH=29h: a name out of a command line, into a file control block.
+/// DS:SI is the text and comes back past the name; ES:DI is the block.
+void parse_name_fn(service_floor& floor) {
+  cpu::processor& cpu = floor.box().processor();
+  cpu::registers& regs = cpu.regs();
+  const std::uint8_t options = regs.get(reg8::al);
+  const std::uint16_t segment = regs[sreg::ds];
+  std::uint16_t at = regs[reg16::si];
+  const auto peek = [&](std::uint16_t ahead = 0) {
+    return static_cast<char>(
+        cpu.read_byte(segment, static_cast<std::uint16_t>(at + ahead)));
+  };
+  const auto is_blank = [](char c) { return c == ' ' || c == '\t'; };
+  const auto is_separator = [](char c) {
+    constexpr std::string_view separators{":.;,=+"};
+    return separators.find(c) != std::string_view::npos;
+  };
+  const auto ends_name = [&](char c) {
+    constexpr std::string_view enders{"/\"[]<>|"};
+    return static_cast<unsigned char>(c) <= ' ' || is_separator(c) ||
+           enders.find(c) != std::string_view::npos;
+  };
+
+  while (is_blank(peek())) {
+    ++at;
+  }
+  if ((options & 0x01U) != 0 && is_separator(peek())) {
+    ++at;
+    while (is_blank(peek())) {
+      ++at;
+    }
+  }
+
+  const std::uint16_t block_segment = regs[sreg::es];
+  const std::uint16_t block = regs[reg16::di];
+  std::uint8_t answer = 0;
+  const auto put = [&](std::uint16_t field, std::uint8_t value) {
+    cpu.write_byte(block_segment, static_cast<std::uint16_t>(block + field),
+                   value);
+  };
+  const auto upper = [](char c) {
+    return c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+  };
+
+  if (peek(1) == ':' && !ends_name(peek())) {
+    const char letter = upper(peek());
+    const auto drive = static_cast<std::uint8_t>(letter - 'A' + 1);
+    put(0, drive);
+    if (drive != only_drive + 1) {
+      answer = 0xFF;
+    }
+    at = static_cast<std::uint16_t>(at + 2);
+  } else if ((options & 0x02U) == 0) {
+    put(0, 0);
+  }
+
+  // Eight characters of name, then three of extension; `*` is question
+  // marks to the end of its field.
+  const auto field = [&](std::uint16_t from, std::uint16_t width,
+                         std::uint8_t keep) {
+    std::uint16_t filled = 0;
+    char fill = ' ';
+    const bool present = !ends_name(peek());
+    while (!ends_name(peek())) {
+      const char c = upper(peek());
+      ++at;
+      if (c == '*') {
+        fill = '?';
+        answer = answer == 0 ? 1 : answer;
+      } else if (filled < width && fill != '?') {
+        if (c == '?') {
+          answer = answer == 0 ? 1 : answer;
+        }
+        put(static_cast<std::uint16_t>(from + filled++),
+            static_cast<std::uint8_t>(c));
+      }
+    }
+    if (!present && (options & keep) != 0) {
+      return;
+    }
+    for (; filled < width; ++filled) {
+      put(static_cast<std::uint16_t>(from + filled),
+          static_cast<std::uint8_t>(fill));
+    }
+  };
+  field(1, 8, 0x04);
+  if (peek() == '.') {
+    ++at;
+    field(9, 3, 0x08);
+  } else if ((options & 0x08U) == 0) {
+    for (std::uint16_t i = 9; i < 12; ++i) {
+      put(i, ' ');
+    }
+  }
+
+  regs[reg16::si] = at;
+  regs.set(reg8::al, answer);
+}
+
+// --- Memory and processes (process.h) -----------------------------------
+//
+// Only in a run a batch file started. A run of one program has no memory
+// blocks and no parent, and a program that asks for them there is asking
+// for something this machine has not built.
+
+[[nodiscard]] process_table* require_processes(service_floor& floor) {
+  process_table& processes = floor.box().processes();
+  if (!processes.active()) {
+    floor.box().stop_unimplemented_function(
+        cpu::physical_address(floor.caller_cs(), floor.caller_ip()));
+    return nullptr;
+  }
+  return &processes;
+}
+
+/// AH=48h.
+void allocate_fn(service_floor& floor) {
+  const process_table* processes = require_processes(floor);
+  if (processes == nullptr) {
+    return;
+  }
+  cpu::registers& regs = floor.box().processor().regs();
+  const memory_grant got = process_table::allocate(
+      floor.box(), processes->current(), regs[reg16::bx]);
+  if (!got.ok()) {
+    regs[reg16::bx] = got.largest;
+    fail(floor, got.error);
+    return;
+  }
+  succeed_with(floor, got.segment);
+}
+
+/// AH=49h.
+void release_fn(service_floor& floor) {
+  if (require_processes(floor) == nullptr) {
+    return;
+  }
+  const std::uint16_t error = process_table::release(
+      floor.box(), floor.box().processor().regs()[sreg::es]);
+  if (error != 0) {
+    fail(floor, error);
+    return;
+  }
+  succeed(floor);
+}
+
+/// AH=4Ah.
+void resize_fn(service_floor& floor) {
+  if (require_processes(floor) == nullptr) {
+    return;
+  }
+  cpu::registers& regs = floor.box().processor().regs();
+  const memory_grant got =
+      process_table::resize(floor.box(), regs[sreg::es], regs[reg16::bx]);
+  if (!got.ok()) {
+    regs[reg16::bx] = got.largest;
+    fail(floor, got.error);
+    return;
+  }
+  succeed_with(floor, got.segment);
+}
+
+/// AX=4B00h: load and run, DS:DX the name and ES:BX the block that says
+/// with what. The other subfunctions load without running.
+void exec_fn(service_floor& floor) {
+  process_table* processes = require_processes(floor);
+  if (processes == nullptr) {
+    return;
+  }
+  cpu::processor& cpu = floor.box().processor();
+  if (cpu.regs().get(reg8::al) != 0x00) {
+    floor.box().stop_unsupported_request(
+        cpu::physical_address(floor.caller_cs(), floor.caller_ip()));
+    return;
+  }
+  if (require_vfs(floor) == nullptr) {
+    return;
+  }
+  const vfs_result<dos_path> path = read_path(floor, file_action::exec);
+  if (!path.ok()) {
+    fail(floor, path.error);
+    return;
+  }
+
+  const std::uint16_t segment = cpu.regs()[sreg::es];
+  const std::uint16_t block = cpu.regs()[reg16::bx];
+  const auto word = [&](std::uint16_t field) {
+    return cpu.read_word(segment, static_cast<std::uint16_t>(block + field));
+  };
+
+  std::array<char, psp::command_tail_max_length> tail{};
+  const std::uint16_t tail_at = word(2);
+  const std::uint16_t tail_segment = word(4);
+  const std::size_t tail_length =
+      std::min<std::size_t>(cpu.read_byte(tail_segment, tail_at), tail.size());
+  for (std::size_t i = 0; i < tail_length; ++i) {
+    tail[i] = static_cast<char>(cpu.read_byte(
+        tail_segment, static_cast<std::uint16_t>(tail_at + 1 + i)));
+  }
+
+  constexpr std::size_t fcb_length = 16;
+  std::array<std::array<std::uint8_t, fcb_length>, 2> fcbs{};
+  for (std::size_t n = 0; n < fcbs.size(); ++n) {
+    const std::uint16_t at = word(static_cast<std::uint16_t>(6 + n * 4));
+    const std::uint16_t from = word(static_cast<std::uint16_t>(8 + n * 4));
+    for (std::size_t i = 0; i < fcb_length; ++i) {
+      fcbs[n][i] = cpu.read_byte(from, static_cast<std::uint16_t>(at + i));
+    }
+  }
+
+  const std::uint16_t error = processes->exec(
+      floor.box(), {.program = path.value,
+                    .tail = std::span<const char>(tail).first(tail_length),
+                    .environment = word(0),
+                    .first_fcb = fcbs[0],
+                    .second_fcb = fcbs[1]});
+  if (error != 0) {
+    floor.report_file(file_action::exec, path.value, 0,
+                      vfs_error::file_not_found);
+    fail(floor, error);
+  }
+  // On success the registers are the new program's, and its stack is not
+  // one to write a carry flag into.
+}
+
+/// AH=4Dh.
+void exit_status_fn(service_floor& floor) {
+  process_table* processes = require_processes(floor);
+  if (processes == nullptr) {
+    return;
+  }
+  succeed_with(floor, processes->take_exit_status());
+}
+
+/// AH=51h and 62h.
+void current_process_fn(service_floor& floor) {
+  const process_table* processes = require_processes(floor);
+  if (processes == nullptr) {
+    return;
+  }
+  floor.box().processor().regs()[reg16::bx] = processes->current();
+}
+
+/// AH=31h and INT 27h: end, and leave `paragraphs` behind.
+void stay_resident(service_floor& floor, std::uint8_t code,
+                   std::uint16_t paragraphs) {
+  process_table* processes = require_processes(floor);
+  if (processes == nullptr) {
+    return;
+  }
+  processes->exit(floor.box(), code, exit_kind::resident, paragraphs);
+}
+
+void int27_resident(service_floor& floor, std::uint8_t /*vector*/) {
+  const std::uint32_t bytes = floor.box().processor().regs()[reg16::dx];
+  stay_resident(floor, 0,
+                static_cast<std::uint16_t>((bytes + paragraph_size - 1U) /
+                                           paragraph_size));
+}
+
+/// INT 2Fh, the multiplex: nobody else is resident, so nobody answers and
+/// the registers come back as they went in.
+void int2f_multiplex(service_floor& floor, std::uint8_t vector) {
+  floor.box().notice_absent_driver(
+      vector, floor.box().processor().regs().get(reg8::al));
+}
+
+/// INT 11h: the equipment word the BIOS keeps at 40:10.
+void int11_equipment(service_floor& floor, std::uint8_t /*vector*/) {
+  cpu::processor& cpu = floor.box().processor();
+  cpu.regs()[reg16::ax] = cpu.read_word(bda::segment, bda::equipment);
+}
+
 void terminate(service_floor& floor, std::uint8_t code) {
+  if (process_table& processes = floor.box().processes(); processes.active()) {
+    processes.exit(floor.box(), code, exit_kind::normal);
+    return;
+  }
   // DOS closes what an ending program left open (dos.h, `close_files()`).
   if (filesystem* fs = floor.box().vfs(); fs != nullptr) {
     floor.box().dos().close_files(*fs);
@@ -1313,8 +1801,21 @@ void int21_dispatch(service_floor& floor, std::uint8_t /*vector*/) {
     case 0x02:
       console_char_out(floor);
       return;
+    case 0x06:
+      direct_console_fn(floor);
+      return;
+    case 0x07:
+    case 0x08:
+      wait_character_fn(floor);
+      return;
     case 0x09:
       print_string(floor);
+      return;
+    case 0x0B:
+      input_status_fn(floor);
+      return;
+    case 0x0E:
+      select_drive_fn(floor);
       return;
     case 0x19:
       current_drive_fn(floor);
@@ -1325,11 +1826,24 @@ void int21_dispatch(service_floor& floor, std::uint8_t /*vector*/) {
     case 0x25:
       set_vector_fn(floor);
       return;
+    case 0x29:
+      parse_name_fn(floor);
+      return;
     case 0x2A:
       get_date_fn(floor);
       return;
     case 0x2C:
       get_time_fn(floor);
+      return;
+    case 0x2F:
+      get_dta_fn(floor);
+      return;
+    case 0x30:
+      version_fn(floor);
+      return;
+    case 0x31:
+      stay_resident(floor, floor.box().processor().regs().get(reg8::al),
+                    floor.box().processor().regs()[reg16::dx]);
       return;
     case 0x35:
       get_vector_fn(floor);
@@ -1339,6 +1853,9 @@ void int21_dispatch(service_floor& floor, std::uint8_t /*vector*/) {
       return;
     case 0x39:
       mkdir_fn(floor);
+      return;
+    case 0x3B:
+      change_directory_fn(floor);
       return;
     case 0x3C:
       create_fn(floor);
@@ -1361,20 +1878,48 @@ void int21_dispatch(service_floor& floor, std::uint8_t /*vector*/) {
     case 0x42:
       seek_fn(floor);
       return;
+    case 0x43:
+      file_attributes_fn(floor);
+      return;
     case 0x44:
       ioctl_fn(floor);
       return;
     case 0x47:
       get_current_directory_fn(floor);
       return;
+    case 0x48:
+      allocate_fn(floor);
+      return;
+    case 0x49:
+      release_fn(floor);
+      return;
+    case 0x4A:
+      resize_fn(floor);
+      return;
+    case 0x4B:
+      exec_fn(floor);
+      return;
     case 0x4C:
       terminate(floor, floor.box().processor().regs().get(reg8::al));
+      return;
+    case 0x4D:
+      exit_status_fn(floor);
       return;
     case 0x4E:
       find_first_fn(floor);
       return;
     case 0x4F:
       find_next_fn(floor);
+      return;
+    case 0x51:
+    case 0x62:
+      current_process_fn(floor);
+      return;
+    case 0x54:
+      get_verify_fn(floor);
+      return;
+    case 0x56:
+      rename_fn(floor);
       return;
     default:
       // Every other AH — 2Bh/2Dh (date/time setters) included, deferred
@@ -1397,6 +1942,9 @@ void int20_terminate(service_floor& floor, std::uint8_t /*vector*/) {
 void install_dos_services(service_floor& floor) {
   floor.provide(0x20, &int20_terminate);
   floor.provide(0x21, &int21_dispatch);
+  floor.provide(0x11, &int11_equipment);
+  floor.provide(0x27, &int27_resident);
+  floor.provide(0x2F, &int2f_multiplex);
   // The vector named here is 0x21, not 0x23: this continuation belongs to
   // the INT 21h call it finishes closing out, the same way the timer's
   // continuation is filed under the timer vector rather than under 1Ch,

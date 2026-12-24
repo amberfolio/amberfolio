@@ -70,15 +70,16 @@ inline constexpr std::uint8_t terminate_vector = 0x20;
   return loader_error::none;
 }
 
-/// Patch one relocation entry's word by `image_load_segment` — this
+/// Patch one relocation entry's word by the load segment — this
 /// loader's whole reason to exist, and see this file's header comment
 /// for why the two physical addresses below are computed the way they
 /// are and not as `addr` and `addr + 1`.
 [[nodiscard]] loader_error apply_relocation(machine& box,
+                                            std::uint16_t load_segment,
                                             std::uint16_t entry_segment,
                                             std::uint16_t entry_offset) {
   const auto target_segment =
-      static_cast<std::uint16_t>(image_load_segment + entry_segment);
+      static_cast<std::uint16_t>(load_segment + entry_segment);
 
   const std::uint32_t low_addr =
       cpu::physical_address(target_segment, entry_offset);
@@ -91,7 +92,8 @@ inline constexpr std::uint8_t terminate_vector = 0x20;
 
   // The memory the program was granted, not the narrower loaded-image
   // range — this file's top comment on why.
-  const std::uint32_t granted_base = cpu::physical_address(psp_load_segment, 0);
+  const std::uint32_t granted_base = cpu::physical_address(
+      static_cast<std::uint16_t>(load_segment - psp_paragraphs), 0);
   const auto within_granted_memory = [&](std::uint32_t addr) noexcept {
     return addr >= granted_base && addr < conventional_ram_size;
   };
@@ -103,7 +105,7 @@ inline constexpr std::uint8_t terminate_vector = 0x20;
   const auto word =
       static_cast<std::uint16_t>(static_cast<unsigned>(ram[low_addr]) |
                                  (static_cast<unsigned>(ram[high_addr]) << 8u));
-  const auto relocated = static_cast<std::uint16_t>(word + image_load_segment);
+  const auto relocated = static_cast<std::uint16_t>(word + load_segment);
   ram[low_addr] = static_cast<std::uint8_t>(relocated);
   ram[high_addr] = static_cast<std::uint8_t>(relocated >> 8u);
   return loader_error::none;
@@ -193,15 +195,8 @@ loader_result<std::uint32_t> mz_header::image_length() const noexcept {
   return {.value = length};
 }
 
-loader_result<loaded_program> load_program(machine& box, filesystem& fs,
-                                           const dos_path& path,
-                                           std::span<const char> command_tail) {
-  if (command_tail.size() > psp::command_tail_max_length) {
-    return {.error = loader_error::command_tail_too_long};
-  }
-
-  // Every length below is checked against this one fact before it is
-  // used for anything — loader.h's top comment on why.
+loader_result<program_shape> read_program_shape(filesystem& fs,
+                                                const dos_path& path) {
   const auto stat = fs.stat(path);
   if (!stat.ok() || stat.value.is_directory) {
     return {.error = loader_error::file_error};
@@ -215,31 +210,26 @@ loader_result<loaded_program> load_program(machine& box, filesystem& fs,
   if (!opened.ok()) {
     return {.error = loader_error::file_error};
   }
-  const file_handle handle = opened.value;
-
   std::array<std::uint8_t, mz::encoded_size> header_bytes{};
-  if (const loader_error err = read_exact(fs, handle, header_bytes);
-      err != loader_error::none) {
-    fs.close(handle);
-    return {.error = err};
+  const loader_error read = read_exact(fs, opened.value, header_bytes);
+  fs.close(opened.value);
+  if (read != loader_error::none) {
+    return {.error = read};
   }
 
   const loader_result<mz_header> decoded = mz_header::decode(header_bytes);
   if (!decoded.ok()) {
-    fs.close(handle);
     return {.error = decoded.error};
   }
   const mz_header& header = decoded.value;
 
   const loader_result<std::uint32_t> image_len = header.image_length();
   if (!image_len.ok() || image_len.value > file_size) {
-    fs.close(handle);
     return {.error = loader_error::bad_image_length};
   }
 
   const std::uint32_t header_size = header.header_size();
   if (header_size < mz::encoded_size || header_size > image_len.value) {
-    fs.close(handle);
     return {.error = loader_error::bad_header_size};
   }
 
@@ -248,25 +238,97 @@ loader_result<loaded_program> load_program(machine& box, filesystem& fs,
       static_cast<std::uint32_t>(header.relocation_count) *
           mz::relocation_entry_size;
   if (reloc_table_end > header_size) {
-    fs.close(handle);
     return {.error = loader_error::bad_relocation_table};
   }
+  return {.value = {.header = header,
+                    .module_size = image_len.value - header_size}};
+}
 
-  const std::uint32_t load_module_size = image_len.value - header_size;
-  const std::uint32_t image_base = cpu::physical_address(image_load_segment, 0);
-  if (load_module_size > conventional_ram_size ||
-      image_base + load_module_size > conventional_ram_size) {
-    fs.close(handle);
-    return {.error = loader_error::image_too_large};
+loader_error place_program(machine& box, filesystem& fs, const dos_path& path,
+                           const program_shape& shape,
+                           std::uint16_t load_segment) {
+  const mz_header& header = shape.header;
+  const std::uint32_t image_base = cpu::physical_address(load_segment, 0);
+  if (shape.module_size > conventional_ram_size ||
+      image_base + shape.module_size > conventional_ram_size) {
+    return loader_error::image_too_large;
   }
 
-  // MINALLOC: what is left of conventional memory above the image must
-  // cover the program's own stated minimum. MAXALLOC is never consulted
-  // — loader.h's top comment on why.
-  const std::uint32_t available_paragraphs =
-      (conventional_ram_size - image_base - load_module_size) / paragraph_size;
-  if (available_paragraphs < header.min_alloc) {
+  const auto opened = fs.open(path, open_mode::read_only);
+  if (!opened.ok()) {
+    return loader_error::file_error;
+  }
+  const file_handle handle = opened.value;
+
+  // The load module, straight into RAM: the machine writing memory, not
+  // the program (memory_map.h's back door).
+  {
+    const auto sought =
+        fs.seek(handle, seek_origin::begin,
+                static_cast<std::int32_t>(header.header_size()));
+    if (!sought.ok()) {
+      fs.close(handle);
+      return loader_error::file_error;
+    }
+    const std::span<std::uint8_t> dest =
+        box.memory().ram().subspan(image_base, shape.module_size);
+    if (const loader_error err = read_exact(fs, handle, dest);
+        err != loader_error::none) {
+      fs.close(handle);
+      return err;
+    }
+  }
+
+  // Relocations: this loader's whole reason to exist.
+  const auto sought =
+      fs.seek(handle, seek_origin::begin,
+              static_cast<std::int32_t>(header.relocation_table_offset));
+  if (!sought.ok()) {
     fs.close(handle);
+    return loader_error::file_error;
+  }
+  for (std::uint16_t i = 0; i < header.relocation_count; ++i) {
+    std::array<std::uint8_t, mz::relocation_entry_size> entry{};
+    if (const loader_error err = read_exact(fs, handle, entry);
+        err != loader_error::none) {
+      fs.close(handle);
+      return err;
+    }
+    const loader_error applied =
+        apply_relocation(box, load_segment,
+                         /*entry_segment=*/read_u16_le(entry, 2),
+                         /*entry_offset=*/read_u16_le(entry, 0));
+    if (applied != loader_error::none) {
+      fs.close(handle);
+      return applied;
+    }
+  }
+  fs.close(handle);
+  return loader_error::none;
+}
+
+loader_result<loaded_program> load_program(machine& box, filesystem& fs,
+                                           const dos_path& path,
+                                           std::span<const char> command_tail) {
+  if (command_tail.size() > psp::command_tail_max_length) {
+    return {.error = loader_error::command_tail_too_long};
+  }
+
+  const loader_result<program_shape> shape = read_program_shape(fs, path);
+  if (!shape.ok()) {
+    return {.error = shape.error};
+  }
+  const mz_header& header = shape.value.header;
+
+  const std::uint32_t image_base = cpu::physical_address(image_load_segment, 0);
+  if (shape.value.module_size > conventional_ram_size ||
+      image_base + shape.value.module_size > conventional_ram_size) {
+    return {.error = loader_error::image_too_large};
+  }
+  const std::uint32_t available_paragraphs =
+      (conventional_ram_size - image_base - shape.value.module_size) /
+      paragraph_size;
+  if (available_paragraphs < header.min_alloc) {
     return {.error = loader_error::insufficient_memory};
   }
 
@@ -284,57 +346,14 @@ loader_result<loaded_program> load_program(machine& box, filesystem& fs,
 
   if (cpu::physical_address(entry_cs, entry_ip) >= conventional_ram_size ||
       cpu::physical_address(entry_ss, 0) >= conventional_ram_size) {
-    fs.close(handle);
     return {.error = loader_error::bad_entry_point};
   }
 
-  // The load module, straight into RAM: the machine writing memory, not
-  // the program (memory_map.h's back door).
-  {
-    const auto sought = fs.seek(handle, seek_origin::begin,
-                                static_cast<std::int32_t>(header_size));
-    if (!sought.ok()) {
-      fs.close(handle);
-      return {.error = loader_error::file_error};
-    }
-    const std::span<std::uint8_t> dest =
-        box.memory().ram().subspan(image_base, load_module_size);
-    if (const loader_error err = read_exact(fs, handle, dest);
-        err != loader_error::none) {
-      fs.close(handle);
-      return {.error = err};
-    }
+  if (const loader_error err =
+          place_program(box, fs, path, shape.value, image_load_segment);
+      err != loader_error::none) {
+    return {.error = err};
   }
-
-  // Relocations: this loader's whole reason to exist.
-  {
-    const auto sought =
-        fs.seek(handle, seek_origin::begin,
-                static_cast<std::int32_t>(header.relocation_table_offset));
-    if (!sought.ok()) {
-      fs.close(handle);
-      return {.error = loader_error::file_error};
-    }
-
-    for (std::uint16_t i = 0; i < header.relocation_count; ++i) {
-      std::array<std::uint8_t, mz::relocation_entry_size> entry{};
-      if (const loader_error err = read_exact(fs, handle, entry);
-          err != loader_error::none) {
-        fs.close(handle);
-        return {.error = err};
-      }
-
-      const loader_error applied =
-          apply_relocation(box, /*entry_segment=*/read_u16_le(entry, 2),
-                           /*entry_offset=*/read_u16_le(entry, 0));
-      if (applied != loader_error::none) {
-        fs.close(handle);
-        return {.error = applied};
-      }
-    }
-  }
-
-  fs.close(handle);
 
   write_psp(box, command_tail);
 

@@ -112,6 +112,7 @@
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/fingerprint.h"
+#include "amberfolio/machine/launch.h"
 #include "amberfolio/machine/launcher_view.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
@@ -338,22 +339,28 @@ int main(int argc, char** argv) try {
   box.trace().enable(opts.trace);
   log.set_tracing(opts.trace);
 
-  const machine::loader_result<machine::loaded_program> loaded =
-      machine::load_program(box, files, where.value,
-                            std::span<const char>(opts.command_tail.data(),
-                                                  opts.command_tail.size()));
+  const machine::loader_result<machine::launched_program> loaded =
+      machine::launch_program(box, files, where.value,
+                              std::span<const char>(opts.command_tail.data(),
+                                                    opts.command_tail.size()));
   if (!loaded.ok()) {
     std::fprintf(stderr, "amberfolio: cannot load %s (loader error %u)\n",
                  opts.program.c_str(), static_cast<unsigned>(loaded.error));
     return EXIT_FAILURE;
   }
-  std::fprintf(stderr,
-               "amberfolio: load psp=%04X image=%04X entry=%04X:%04X"
-               " stack=%04X:%04X tail=%zu\n",
-               loaded.value.psp_segment, loaded.value.load_segment,
-               loaded.value.entry_cs, loaded.value.entry_ip,
-               loaded.value.entry_ss, loaded.value.entry_sp,
-               opts.command_tail.size());
+  if (loaded.value.by_batch()) {
+    std::fprintf(stderr, "amberfolio: started by %s, which gets to %s\n",
+                 sdl::spell_vfs_path(loaded.value.batch).c_str(),
+                 opts.program.c_str());
+  } else {
+    const machine::loaded_program& image = loaded.value.image;
+    std::fprintf(stderr,
+                 "amberfolio: load psp=%04X image=%04X entry=%04X:%04X"
+                 " stack=%04X:%04X tail=%zu\n",
+                 image.psp_segment, image.load_segment, image.entry_cs,
+                 image.entry_ip, image.entry_ss, image.entry_sp,
+                 opts.command_tail.size());
+  }
 
   // The seams the run was asked for, now that there is a program to key
   // them on. Enabled after the load and before the first step, and each
@@ -367,7 +374,6 @@ int main(int argc, char** argv) try {
   // either way, because "no seams for this file" is a finding and not a
   // silence.
   if (identity.ok()) {
-    box.seams().loaded(identity.value, loaded.value.load_segment);
     if (const machine::edition* known = box.seams().known_edition();
         known != nullptr) {
       std::fprintf(stderr, "amberfolio: edition %.*s\n",

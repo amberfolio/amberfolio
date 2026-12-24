@@ -83,6 +83,11 @@ struct edition {
   std::string_view fingerprint;
   std::string_view name;
   launcher_configuration configuration;
+
+  /// The batch file the copy is started with, when it is started with one:
+  /// it gets to the program by way of others (launch.h). Empty for a
+  /// program that is started by itself.
+  std::string_view launcher{};
 };
 
 /// Every edition this build knows: the baseline (PLAN.md §10, answered

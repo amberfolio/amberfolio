@@ -57,6 +57,7 @@ add_library(amberfolio-core STATIC
   src/machine/int10.cpp
   src/machine/journal.cpp
   src/machine/keyboard.cpp
+  src/machine/launch.cpp
   src/machine/loader.cpp
   src/machine/launcher_view.cpp
   src/machine/log.cpp
@@ -70,6 +71,7 @@ add_library(amberfolio-core STATIC
   src/machine/pit.cpp
   src/machine/platform.cpp
   src/machine/port_map.cpp
+  src/machine/process.cpp
   src/machine/program_profile.cpp
   src/machine/psg.cpp
   src/machine/renderer.cpp

@@ -5,6 +5,8 @@
 #include <limits>
 #include <span>
 
+#include "amberfolio/machine/fingerprint.h"
+
 namespace amberfolio::machine {
 namespace {
 
@@ -141,6 +143,7 @@ void machine::reset() {
     dos_.close_files(*vfs_);
   }
   dos_.reset();
+  processes_.reset();
 
   stop_ = {};
   // Filled in place rather than assigned an empty one, for the reason
@@ -547,6 +550,7 @@ void machine::save_state(state_sink& out) const {
   }
   // Last, and only once a program has moved the DTA or searched (dos.h).
   dos_.save_search_state(out);
+  processes_.save_state(out);
 
   out.begin(state_section::wall);
   wall_.save_state(out);
@@ -583,6 +587,24 @@ void machine::note_file_read(const dos_path& file, std::uint32_t file_offset,
   // hand on the machine (seam.h, "The fidelity boundary, as a test").
   if (seams_.any_enabled()) {
     seams_.rearm(overlays_);
+  }
+}
+
+void machine::program_started(const dos_path& file,
+                              std::uint16_t load_segment) {
+  if (!seams_.have_program() || vfs_ == nullptr) {
+    return;
+  }
+  const vfs_result<sha256_digest> digest = fingerprint_file(*vfs_, file);
+  if (digest.ok() && digest.value == seams_.program()) {
+    seams_.image_placed(load_segment);
+  }
+}
+
+void machine::program_ended(std::uint16_t load_segment) {
+  if (seams_.image_resident() && seams_.image_segment() == load_segment) {
+    overlays_.clear();
+    seams_.image_gone();
   }
 }
 

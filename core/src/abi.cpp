@@ -30,6 +30,7 @@
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/fingerprint.h"
 #include "amberfolio/machine/int10.h"
+#include "amberfolio/machine/launch.h"
 #include "amberfolio/machine/launcher_view.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/log.h"
@@ -1314,7 +1315,7 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
     return AF_INVALID;
   }
 
-  const auto loaded = amberfolio::machine::load_program(
+  const auto loaded = amberfolio::machine::launch_program(
       *box, *fs, where,
       std::span<const char>(command_tail == nullptr ? "" : command_tail,
                             tail_length));
@@ -1323,15 +1324,9 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
     return AF_INVALID;
   }
 
-  // The identity of what was just loaded, handed to the seam engine: the
-  // file's SHA-256 and the segment the loader placed it at (machine/seam.h).
-  // Here rather than left to the page, because a host that loaded a
-  // program and forgot to say which is a host whose seams are all
-  // unavailable for a reason nothing explains. A file that loaded cannot
-  // fail to be read again a moment later; the answer is dropped because
-  // the load has already succeeded and is the thing this call reports.
-  static_cast<void>(
-      box->seams().identify(*fs, where, loaded.value.load_segment));
+  // The program is known to the seam engine by now (machine/launch.h):
+  // a host that loaded one and forgot to say which would be a host whose
+  // seams are all unavailable for a reason nothing explains.
   return AF_OK;
 }
 

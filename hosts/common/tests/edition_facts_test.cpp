@@ -145,7 +145,7 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_NE(secret().fingerprint, store().fingerprint);
   EXPECT_NE(secret().fingerprint, curse().fingerprint);
   EXPECT_EQ(secret().fingerprint, secret_gog().fingerprint);
-  EXPECT_EQ(machine::known_editions().size(), 3U);
+  EXPECT_EQ(machine::known_editions().size(), 4U);
 }
 
 TEST(EditionFacts, SecretsSteamRowIsItsFortyFilesAndItsConfiguration) {

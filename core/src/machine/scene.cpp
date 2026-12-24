@@ -1472,7 +1472,7 @@ scene_trouble read_scene_in(const program_profile& program,
 scene_trouble read_scene(const machine& box, scene& out) noexcept {
   out = {};
   const seam_engine& seams = box.seams();
-  if (!seams.have_program()) {
+  if (!seams.have_program() || !seams.image_resident()) {
     return scene_trouble::no_program;
   }
   const scene_facts* facts = scene_facts_for(seams.program());

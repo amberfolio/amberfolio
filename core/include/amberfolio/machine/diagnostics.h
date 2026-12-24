@@ -278,6 +278,9 @@ enum class file_action : std::uint8_t {
   /// answer a search that matched nothing got: a roster that comes up
   /// empty shows here as the directory it looked in.
   find,
+  /// AX=4B00h, or a batch file's line: a program started. The handle is
+  /// the segment its prefix was placed at (process.h).
+  exec,
 };
 
 /// One naming call into the DOS layer, recorded once the answer is known.

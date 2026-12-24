@@ -246,6 +246,8 @@ const char* file_action_name(file_action what) noexcept {
       return "close";
     case file_action::find:
       return "find";
+    case file_action::exec:
+      return "exec";
   }
   return "unknown";
 }

@@ -228,6 +228,16 @@ void default_ctrl_break_handler(service_floor& /*floor*/,
 
 }  // namespace
 
+bool keystroke_waiting(cpu::processor& cpu) { return !kb_buffer_empty(cpu); }
+
+bool take_keystroke(cpu::processor& cpu, std::uint16_t& keystroke) {
+  if (kb_buffer_empty(cpu)) {
+    return false;
+  }
+  keystroke = kb_buffer_pop(cpu);
+  return true;
+}
+
 void keyboard_service::install(service_floor& floor) {
   floor.provide(xt_keyboard::int16_vector, &keyboard_dispatch);
   floor.provide(xt_keyboard::ctrl_break_vector, &default_ctrl_break_handler);

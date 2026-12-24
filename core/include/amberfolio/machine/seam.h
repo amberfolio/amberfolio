@@ -1420,6 +1420,21 @@ class seam_engine {
   /// every armed address meaningless.
   void loaded(const sha256_digest& digest, std::uint16_t image_segment);
 
+  /// The same for a program that is not in memory yet: one a batch file
+  /// will get to (process.h). Its seams can be chosen and say so, and none
+  /// of them has a point until the program is placed.
+  void expected(const sha256_digest& digest);
+
+  /// The program has been placed at `image_segment`, or has ended and
+  /// taken its image with it. What is enabled stays enabled: this is the
+  /// same program, come or gone, as an overlay comes and goes.
+  void image_placed(std::uint16_t image_segment);
+  void image_gone();
+  [[nodiscard]] bool image_resident() const noexcept { return image_resident_; }
+  [[nodiscard]] std::uint16_t image_segment() const noexcept {
+    return image_segment_;
+  }
+
   /// `loaded()`, with the digest taken from `path` on `fs` — the
   /// fingerprint a host would otherwise compute itself. False, and the
   /// engine left knowing no program, if the file could not be read.
@@ -2037,6 +2052,7 @@ class seam_engine {
   sha256_digest digest_{};
   const edition* edition_{nullptr};
   std::uint16_t image_segment_{};
+  bool image_resident_{false};
   bool have_program_{false};
 
   diagnostics* log_;

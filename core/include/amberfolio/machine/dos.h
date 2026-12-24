@@ -414,6 +414,23 @@ class dos_services {
   // `machine::stop().exit_code` under `stop_reason::program_exited`
   // (#51 owns that seam; this issue calls into it).
 
+  // --- Runs with more than one program (process.h) ----------------------
+
+  /// Whose files are opened from here on: the PSP of the program running.
+  void set_file_owner(std::uint16_t psp) noexcept { owner_ = psp; }
+
+  /// Close every file `owner` opened, on the disk as well.
+  void close_files_of(filesystem& fs, std::uint16_t owner);
+
+  /// The second half of a key with no character, which the console input
+  /// calls hand over as two reads. Zero when there is none.
+  [[nodiscard]] std::uint8_t pending_scancode() const noexcept {
+    return pending_scancode_;
+  }
+  void set_pending_scancode(std::uint8_t code) noexcept {
+    pending_scancode_ = code;
+  }
+
   void record_exit(std::uint8_t code) noexcept {
     exit_code_ = code;
     exited_ = true;
@@ -434,6 +451,11 @@ class dos_services {
   dos_path current_directory_{};
   std::uint8_t exit_code_{};
   bool exited_{};
+
+  /// Kept beside the handles, as `read_through_` is.
+  std::array<std::uint16_t, max_handles> owners_{};
+  std::uint16_t owner_{};
+  std::uint8_t pending_scancode_{};
 
   far_address dta_{default_dta};
   std::array<dos_path, max_search_directories> searched_{};

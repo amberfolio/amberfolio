@@ -54,7 +54,7 @@ namespace {
 /// `BLADES.CFG` nineteen with the save directory on the fourth, after a
 /// line the other two do not have (the alternate input: a joystick, a
 /// mouse or neither). All three say the sound device on the second.
-constexpr std::array<edition, 3> table{{
+constexpr std::array<edition, 4> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
@@ -76,6 +76,17 @@ constexpr std::array<edition, 3> table{{
                        .sound_line = 2,
                        .save_line = 4,
                        .sounds = "ATPS"}},
+    // Its first line is a digit and names the resident driver beside it,
+    // SND.COM, which the two have to agree on: so it is started as it is
+    // configured, and no line of it is this machine's to choose.
+    {.fingerprint =
+         "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+     .name = "Pools of Darkness (GAME.EXE)",
+     .configuration = {.file = "POOL4.CFG",
+                       .sound_line = 0,
+                       .save_line = 4,
+                       .sounds = "123456"},
+     .launcher = "START.BAT"},
 }};
 
 }  // namespace

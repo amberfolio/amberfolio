@@ -152,6 +152,10 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace amberfolio::cpu {
+class processor;
+}  // namespace amberfolio::cpu
+
 namespace amberfolio::machine {
 
 class machine;
@@ -389,6 +393,13 @@ inline constexpr std::uint8_t cursor_pad_offset = 0x20;
 }
 
 }  // namespace xt_keyboard
+
+/// Whether the BIOS's keystroke ring (40:1E) holds one, and the next one
+/// taken off it: the same ring INT 16h answers from, for the DOS calls
+/// that read the console (dos.cpp).
+[[nodiscard]] bool keystroke_waiting(cpu::processor& cpu);
+[[nodiscard]] bool take_keystroke(cpu::processor& cpu,
+                                  std::uint16_t& keystroke);
 
 /// The BIOS keyboard service: installs INT 16h and the default Ctrl-Break
 /// hook, and turns host key events into BDA state every scheduling step.

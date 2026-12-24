@@ -87,14 +87,18 @@ TEST(EditionTable, KnowsSecretOfTheSilverBladesByItsFingerprint) {
 
 TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   // The speaker, the Tandy chip and silence for the first two, and an
-  // AdLib card as well for the third (#616). Tandy is among every
-  // program's, which is what every copy is started as.
+  // AdLib card as well for the third (#616). Tandy is among those of
+  // every program this machine chooses for, which is what it chooses. The
+  // fourth's setup numbers its devices and names a driver beside the
+  // program for each, so it starts on what its own file says.
   const std::span<const edition> table = known_editions();
-  ASSERT_EQ(table.size(), 3U);
+  ASSERT_EQ(table.size(), 4U);
   EXPECT_EQ(table[0].configuration.sounds, "PTS");
   EXPECT_EQ(table[1].configuration.sounds, "PTS");
   EXPECT_EQ(table[2].configuration.sounds, "ATPS");
-  for (const edition& known : table) {
+  EXPECT_EQ(table[3].configuration.sounds, "123456");
+  EXPECT_EQ(table[3].configuration.sound_line, 0U);
+  for (const edition& known : table.first(3)) {
     EXPECT_NE(known.configuration.sounds.find('T'), std::string_view::npos)
         << known.name;
   }
@@ -111,7 +115,8 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
   for (std::size_t i = 0; i < table.size(); ++i) {
     const launcher_configuration& mine = table[i].configuration;
     EXPECT_FALSE(mine.file.empty()) << table[i].name;
-    EXPECT_GT(mine.sound_line, 0U) << table[i].name;
+    EXPECT_EQ(mine.sound_line == 0, !table[i].launcher.empty())
+        << table[i].name;
     EXPECT_GT(mine.save_line, 0U) << table[i].name;
     EXPECT_NE(mine.sound_line, mine.save_line) << table[i].name;
     EXPECT_EQ(find_configuration(mine.file), &mine) << table[i].name;

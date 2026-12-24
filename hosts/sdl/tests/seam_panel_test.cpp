@@ -422,7 +422,7 @@ TEST(SeamPanel, AProgramWithAFewSeamsListsThoseAndNoOther) {
   // so far (#608, #609), so those are its panel and every other row is
   // another program's.
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 3U);
+  ASSERT_EQ(programs.size(), 4U);
   machine::seam_engine secret;
   load(secret, programs[2]);
   ASSERT_NE(secret.known_edition(), nullptr);
