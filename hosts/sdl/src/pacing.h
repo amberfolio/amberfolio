@@ -38,6 +38,14 @@ namespace amberfolio::sdl {
                                        machine::ticks tick_budget,
                                        machine::ticks next_event);
 
+/// Run one slice, to `slice_end()`, and then whatever of a step budget is
+/// left inside the tick it ended on. A machine that takes several steps to
+/// a tick (`--speed 386`) can owe a few with no tick left to run to, and a
+/// loop that only ran to ticks would go round for ever owing them.
+void run_slice(machine::machine& box, machine::ticks frame_ticks,
+               std::uint64_t step_budget, machine::ticks tick_budget,
+               machine::ticks next_event);
+
 /// Sleep whatever wall time is left before the run's schedule says frame
 /// `frame_index` should end, and never a negative one. `pace_origin` is the
 /// one fixed instant the whole run is scheduled against; `fast` is

@@ -971,8 +971,8 @@ int main(int argc, char** argv) try {
     // about how long the last frame took on the wall gets to influence
     // how much machine time passes here. A budget may bring the boundary
     // closer; nothing may push it further out.
-    box.run(sdl::slice_end(box, frame_ticks, opts.step_budget, opts.tick_budget,
-                           replaying ? player.next_tick() : machine::never));
+    sdl::run_slice(box, frame_ticks, opts.step_budget, opts.tick_budget,
+                   replaying ? player.next_tick() : machine::never);
     sdl::drain_console(box);
     edges.drain(box);
     if (opts.trace) {
