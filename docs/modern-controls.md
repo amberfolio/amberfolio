@@ -24,7 +24,7 @@ to pull.
 | menu cursor | `seam_menu_cursor.cpp` | a cursor on the main menu | 2 |
 | hero keys | `seam_hero_keys.cpp` | at the main menu, the number row's 1 to 8 select a member and the party list shows each number | 5 |
 | edit keys | `seam_edit_keys.cpp` | an extended key types nothing at a text prompt | 1 |
-| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on Curse of the Azure Bonds and Secret of the Silver Blades), a key letter a white one, with a margin all round | 11 |
+| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the other three programs), a key letter a white one, with a margin all round | 11 |
 | move mode | `seam_move_mode.cpp` | on the party's own bar walking is a mode: `Move` starts it, `Exit` ends it, and in between Left and Right step the bar; `Area` is gone | 5 (3 on Curse) |
 | text entry | `seam_text_entry.cpp` | nothing on the screen: a host can ask whether the program is reading a line of text | 2 |
 | aim watch | `seam_aim_watch.cpp` | nothing on the screen: a host's scene says where the combat aim cursor is, who is under it and the range | 5 |
@@ -51,7 +51,8 @@ summed over the pieces.
   ninety-six).
 - **Three programs, several modules.** Every piece keys on the baseline
   edition (`docs/seams.md` §5), nine of them on Curse of the Azure Bonds
-  too and four on Secret of the Silver Blades, with points of their own
+  too, four on Secret of the Silver Blades and seven on Pools of Darkness,
+  with points of their own
   (below), so the definition names all three. The modules are the
   pieces': overlay 25 for five of them, overlay 16 for the menu cursor's loop
   call, overlay 19 for Modify's score, overlay 14 for the move mode's party
@@ -522,8 +523,8 @@ roster drawer is the first two games' routine, and the party menu's list
   `SeamModernControlsOnSecret.*`, `SceneOnSecret.*` (the aim watch's
   frames read through the scene).
 
-**The selection block** is Curse of the Azure Bonds' mechanism with this
-program's facts (`secret_select_yellow`). The program draws its own
+**The selection block** on Secret of the Silver Blades is Curse of the
+Azure Bonds' mechanism with this program's facts (`secret_select_yellow`). The program draws its own
 highlight the way Curse's does, a bar's lit word and a list's row as
 black ink on white paper, so a selection here is a white block too (the
 profile's `selection_colour`); what it tells by colour alone is the
@@ -591,6 +592,56 @@ status colour) and Modify's highlighted field (light magenta).
   covered roster's block is left on the panel. Through the camp leg every
   decline of the bar points was the treasure notice's (read with a
   temporary print, removed).
+
+**On Pools of Darkness** the seam has seven pieces, thirty points in the
+definition's `programs`, in this order: list arrows (1), bar keys (1),
+hero keys (6), edit keys (1), selection block (14), text entry (2), aim
+watch (5). The program is Secret's kin: its lists and party bars take Up
+and Down, its bars Left, Right and Return, its party walks in a mode of
+its own that Return, `E` and Escape end, and its overland is walked in
+eight directions. What it does not do is what the pieces add. It has no
+main menu cursor to draw and no move mode to make.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the menu-bar routine's read call | overlay 28 `0x137D`; whether the bar has two rows, a byte at `BP-0x186` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x2053`; the party's bar, 13 `0x0269`; camp, its Magic and Alter bars and the order screen, 14 `0x292E`, `0x1152`, `0x176E`, `0x14B3`; the temple, 6 `0x0B97`; the treasure's two, 7 `0x0FCF`, `0x11BA`; the shop, 8 `0x0812`; the script prompts, 9 `0x0FB1`; the two member pickers, 20 `0x35C2` and 25 `0x3561` |
+| walking; the save slot bar | overlay 13 `0x03D0`; overlay 15 `0x2A87` |
+| the Yes/No prompt's return | overlay 28 `0x2292` |
+| the party | head data-segment `0x9CF2`, selected member `0x9CEE`, the member selected before `0x9CEA`, a record's next at `+0x1E3` |
+| the roster drawer's points: the row cleared; the name paths meet; the heading copied | overlay 25 `0x0883`; `0x08C2`; `0x084A` |
+| the one-row routine's: before the name; the name paths meet | overlay 25 `0x0A1D`; `0x0A52` |
+| the line editor's second read, for an extended key's scan code | the instruction after it, image `0x4F79`, the byte in AL |
+| the bar leaf's glyph calls: the group's, a letter's, the rest's | overlay 28 `0x0349`, `0x03A3`, `0x03E0`; its position at `BP-3`, the caller's bar at `BP-0x288` and group table at `BP-0x17B` |
+| the bars' colours | bytes at data-segment `0xAB36` (plain) and `0xAB38` (lit): the routine takes none |
+| the list's row; the roster's selected member, in the drawer and the one-row routine | overlay 28 `0x19C0`; overlay 25 `0x08A6`, `0x0A36` |
+| the hit points' colour and string call; the score's colour and its three string calls; the name field's | overlay 25 `0x0BDA`, `0x0C12`; overlay 20 `0x0AFC`, `0x0B61`, `0x0C2F`, `0x0C91`; overlay 16 `0x25AC` |
+| the blitter's mode 13h path, its frame up; the next cell; the fill's end; the clear's; the picture drawer's | image `0x59C2` (ink `BP+0x0A`, paper `BP+8`); `0x4AEA`; `0x56EC`; `0x17CA`; `0x2D27` |
+| the adapter it draws for | the byte at data-segment `0x8834`, 2 for the VGA |
+
+- **Home and End** become Up and Down at the callers above, unless the bar
+  has two rows, a fight's, where Up and Down change row. Where the program
+  shows the party and steps it on no key (walking, and the save slot bar
+  from camp), the piece selects the member itself, wrapping as the
+  program's cursor does. On the overland they walk and are left alone.
+- **Escape is No** at the Yes/No prompt and at a script's bar with only
+  those two answers. A fight's speed bar ignores Escape and is left so.
+- **The hero keys** are Secret's. The armour class is not moved: with
+  three-digit hit points there is one column between the two.
+- **The edit keys.** The editor reads an extended key's second half and
+  takes the arrows and their neighbours for the keypad's digits (off, Left
+  types a `4`); a zero in its place is a key it ignores.
+- **The selection block** in a screen of a byte a pixel: the blitter
+  stores each pixel in its ink or its paper, so a block is the two changed
+  over once a cell, and the margins are bytes. Set up for another adapter
+  the piece does nothing. A bar may take two rows, an `@` ending the first.
+- **Driven** on the Steam copy, off and on: the party menu, its picker
+  (`4`, End, and `8` with six members refused), Modify, a name, camp, the
+  save bar, the order screen, a sheet, an items list, walking, the
+  overland's bar and walk, a fight's bar, aim bar and speed bar, and the
+  seam switched off with each kind of selection up. Reached by no driven
+  run: the temple's, the shop's and the treasure's bars. Unit:
+  `SeamModernControlsOnPools.*`.
 
 ## The list arrows (#423, #435, #447, #469)
 
@@ -1689,17 +1740,18 @@ outside the block's cells.
 | Modify's two draws | the first argument at `BP+6` is non-zero for a highlighted draw; the colour is a local, at `BP-0x2B` for a score (overlay 19) and `BP-1` for hit points. Modify is the only caller that passes it |
 
 **The selection's colour, per program** (the profile's `selection_colour`).
-On Curse of the Azure Bonds and Secret of the Silver Blades the block is
+On Curse of the Azure Bonds, Secret of the Silver Blades and Pools of
+Darkness the block is
 the program's own highlight colour, white, and not the baseline's yellow
 (#555, #609): each draws its bars' and lists' highlights as white blocks
 already, so a lit word there is drawn as the program draws it, with the
 margin round it. Secret of the Silver Blades has no main menu cursor (the
 party menu is a list of the program's own).
 
-| where | Pool of Radiance | Curse of the Azure Bonds and Secret of the Silver Blades |
+| where | Pool of Radiance | Curse of the Azure Bonds, Secret of the Silver Blades and Pools of Darkness |
 | --- | --- | --- |
 | a bar's lit word | yellow, the key letter white | white, key and rest (the bar's bright is the selection's colour, so the key is white too) |
-| a one-command notice | yellow from its first letter | white from its first letter; on Secret a list's lone `SELECT` is unlit, and the treasure's notice, which has no command letter, is the program's block with no margin |
+| a one-command notice | yellow from its first letter | white from its first letter; on Secret and Pools a list's lone `SELECT` is unlit, and the treasure's notice, which has no command letter, is the program's block with no margin |
 | a pick-list's row | yellow | white, on the ink, where the program put it on the paper |
 | the roster's selected member | white made yellow | white, left as the program draws it, and made a block |
 | Modify's selected score and hit points | light magenta made yellow | light magenta made white |
@@ -1709,7 +1761,7 @@ party menu is a list of the program's own).
 | the margin | painted in yellow, over black | painted in white, over black |
 | what a store takes for a selection's colour | yellow, from the calls named above | white, from the same calls |
 
-On Curse and on Secret the hero keys' numbers, white on black, sit two columns left of
+On the other three the hero keys' numbers, white on black, sit two columns left of
 a selected member's white block: the number is a white glyph on black
 and the name a white block with the letters black, so the two read as a
 key and a selection, as the yellow did, by shape rather than colour.

@@ -220,5 +220,115 @@ TEST(SeamQuickSteps, IsUnavailableOnAnyOtherBinary) {
   EXPECT_NE(box->seams().enable(seam_id), seam_reason::none);
 }
 
+// --- On Pools of Darkness ----------------------------------------------------
+//
+// The wait there is a poll of the resident sound driver, at the top of the
+// next sound. The point is the jump back to the poll; what the test reads
+// is the driver call the step is sent to, and the stack it returns by.
+
+namespace pools {
+constexpr std::string_view fingerprint =
+    "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69";
+constexpr std::uint16_t poll_again = 0x6CBB;
+constexpr std::uint16_t poll_over = 0x6CBD;
+constexpr std::uint16_t driver_call = 0x6D8B;
+constexpr std::uint16_t data_segment =
+    static_cast<std::uint16_t>(image_load_segment + 0x9E7);
+constexpr std::uint16_t data_step_sound = 0x3DFE;
+constexpr std::uint16_t adventure_word = 0x690;
+constexpr std::uint16_t adventure_segment = 0x2600;
+constexpr std::uint16_t step_return = 0x00B0;
+constexpr std::uint16_t routine_bp = 0x0420;
+constexpr std::uint16_t door_bp = 0x0440;
+}  // namespace pools
+
+struct pools_rig {
+  pools_rig() : box(std::make_unique<machine>(memory_layout::pc)) {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(pools::fingerprint, digest));
+    box->seams().loaded(digest, image_load_segment);
+    put_word(image_load_segment, pools::adventure_word,
+             pools::adventure_segment);
+    put_word(pools::data_segment, pools::data_step_sound, footstep);
+    // INT 66h, which nothing here steps into.
+    put_word(image_load_segment, pools::driver_call, 0x66CD);
+  }
+
+  void put_word(std::uint16_t segment, std::uint16_t offset,
+                std::uint16_t value) const {
+    const std::uint32_t at = cpu::physical_address(segment, offset);
+    box->memory().ram()[at] = static_cast<std::uint8_t>(value);
+    box->memory().ram()[at + 1] = static_cast<std::uint8_t>(value >> 8U);
+  }
+
+  [[nodiscard]] std::uint16_t word(std::uint16_t offset) const {
+    return box->processor().read_word(stack_segment, offset);
+  }
+
+  /// Stand on the jump with `request` in the routine's frame, asked for by
+  /// a call that returns to `segment:offset`; whether the driver was sent
+  /// its stop.
+  [[nodiscard]] bool stops(std::uint16_t request, std::uint16_t segment,
+                           std::uint16_t offset) const {
+    box->memory()
+        .ram()[cpu::physical_address(image_load_segment, pools::poll_again)] =
+        0xF4;
+    // The driver's vector: a HLT, reached by the redirected step.
+    put_word(0, 0x66 * 4, 0);
+    put_word(0, (0x66 * 4) + 2, 0x3000);
+    box->memory().ram()[cpu::physical_address(0x3000, 0)] = 0xF4;
+    put_word(stack_segment, pools::routine_bp, pools::door_bp);
+    put_word(stack_segment, pools::routine_bp + 6, request);
+    put_word(stack_segment, pools::door_bp + 2, offset);
+    put_word(stack_segment, pools::door_bp + 4, segment);
+    box->processor().reset();
+    cpu::registers& r = box->processor().regs();
+    r[cpu::sreg::cs] = image_load_segment;
+    r.ip = pools::poll_again;
+    r[cpu::sreg::ds] = pools::data_segment;
+    r[cpu::sreg::ss] = stack_segment;
+    r[cpu::reg16::sp] = frame;
+    r[cpu::reg16::bp] = pools::routine_bp;
+    r[cpu::reg16::ax] = 1;
+    box->step();
+    return box->processor().regs()[cpu::reg16::ax] == 0x068F;
+  }
+
+  std::unique_ptr<machine> box;
+};
+
+TEST(SeamQuickStepsOnPools, AStepHasTheDriverStopTheLastStepsSound) {
+  const pools_rig r;
+  EXPECT_FALSE(r.stops(footstep, pools::adventure_segment, pools::step_return));
+  ASSERT_EQ(r.box->seams().enable(seam_id), seam_reason::none);
+  ASSERT_TRUE(r.stops(footstep, pools::adventure_segment, pools::step_return));
+  // Under the interrupt's three words, the poll routine's own frame: BP,
+  // and a far return to the instruction after the loop.
+  EXPECT_EQ(r.word(frame - 6), pools::routine_bp);
+  EXPECT_EQ(r.word(frame - 4), pools::poll_over);
+  EXPECT_EQ(r.word(frame - 2), image_load_segment);
+  EXPECT_EQ(r.box->processor().regs()[cpu::reg16::sp], frame - 12);
+}
+
+TEST(SeamQuickStepsOnPools, EveryOtherSoundWaitsForTheLastToEnd) {
+  const pools_rig r;
+  ASSERT_EQ(r.box->seams().enable(seam_id), seam_reason::none);
+  EXPECT_FALSE(
+      r.stops(footstep + 1, pools::adventure_segment, pools::step_return));
+  EXPECT_FALSE(
+      r.stops(footstep, pools::adventure_segment, pools::step_return + 2));
+  EXPECT_FALSE(r.stops(footstep, 0x2700, pools::step_return))
+      << "a figure's step in a fight, from another module";
+  EXPECT_EQ(r.box->seams().status(seam_id).declined, 0U);
+}
+
+TEST(SeamQuickStepsOnPools, DeclinesWhereTheDriverCallIsNot) {
+  const pools_rig r;
+  ASSERT_EQ(r.box->seams().enable(seam_id), seam_reason::none);
+  r.put_word(image_load_segment, pools::driver_call, 0x21CD);
+  EXPECT_FALSE(r.stops(footstep, pools::adventure_segment, pools::step_return));
+  EXPECT_EQ(r.box->seams().status(seam_id).declined, 1U);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

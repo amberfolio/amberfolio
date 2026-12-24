@@ -1065,6 +1065,147 @@ TEST(SeamMessagePauseSecret, AKeyReadIsTimeTheLineHad) {
   EXPECT_EQ(r.menu_waits(30), 0U);
 }
 
+// --- On Pools of Darkness ----------------------------------------------------
+//
+// Secret's pause and animation step at this program's addresses. Its script
+// opcode waits through `Delay` itself, at a `push ax` of its own, and a
+// death's pause is a message's.
+
+namespace pools {
+constexpr std::uint16_t script_delay_push = 0x1774;
+constexpr std::uint16_t script_return = 0x177A;
+constexpr std::uint16_t animation_return = 0x1EBE;
+constexpr std::uint16_t death_in_a_fight = 0x11B1;
+constexpr std::uint16_t state_approach = 0x36;
+/// The pause at the game speed the shipped saves hold, and the script
+/// opcode's own wait.
+constexpr std::uint16_t speed_four = 400;
+constexpr std::uint16_t script_delay = 600;
+constexpr held_facts facts{
+    .fingerprint =
+        "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+    .push_point = 0x551C,
+    .pause_return = 0x5522,
+    .countdown = 0x76C9,
+    .delay_entry = 0x76AC,
+    .data_segment = static_cast<std::uint16_t>(image_load_segment + 0x9E7),
+    .script_word = 0x410,
+    .death_word = 0x1360,
+    .data_state_block = 0x87F8,
+    .print_clear = 0x0A94,
+    .encounter_print = 0x0EE1,
+    .data_print_line = 0xB16E};
+}  // namespace pools
+
+struct pools_rig : held_rig {
+  pools_rig() : held_rig(pools::facts) {}
+
+  /// The script opcode's `push ax`: AX after one step.
+  [[nodiscard]] std::uint16_t script_waits(std::uint16_t ax) const {
+    box->memory().ram()[cpu::physical_address(script_segment,
+                                              pools::script_delay_push)] = 0xF4;
+    box->processor().reset();
+    cpu::registers& r = box->processor().regs();
+    r[cpu::sreg::cs] = script_segment;
+    r.ip = pools::script_delay_push;
+    r[cpu::sreg::ds] = p.data_segment;
+    r[cpu::sreg::ss] = stack_segment;
+    r[cpu::reg16::sp] = frame;
+    r[cpu::reg16::bp] = frame;
+    r[cpu::reg16::ax] = ax;
+    box->step();
+    return box->processor().regs()[cpu::reg16::ax];
+  }
+
+  /// A millisecond of the script opcode's own `Delay`, whose far return is
+  /// the interpreter's.
+  [[nodiscard]] std::uint16_t script_tick(std::uint16_t dx) const {
+    box->memory()
+        .ram()[cpu::physical_address(image_load_segment, p.countdown)] = 0xF4;
+    put_word(stack_segment, frame, pools::script_return);
+    put_word(stack_segment, static_cast<std::uint16_t>(frame + 2),
+             script_segment);
+    box->processor().reset();
+    cpu::registers& r = box->processor().regs();
+    r[cpu::sreg::cs] = image_load_segment;
+    r.ip = p.countdown;
+    r[cpu::sreg::ds] = p.data_segment;
+    r[cpu::sreg::ss] = stack_segment;
+    r[cpu::reg16::sp] = frame;
+    r[cpu::reg16::bp] = static_cast<std::uint16_t>(frame + 6);
+    r[cpu::reg16::dx] = dx;
+    box->step();
+    return box->processor().regs()[cpu::reg16::dx];
+  }
+};
+
+TEST(SeamMessagePauseOnPools, HasSevenPointsAndIsOffByDefault) {
+  const pools_rig r;
+  EXPECT_EQ(r.hold(pools::speed_four), pools::speed_four);
+  EXPECT_EQ(r.script_waits(pools::script_delay), pools::script_delay);
+  const seam_definition* s = r.box->seams().find(seam_id);
+  ASSERT_NE(s, nullptr);
+  sha256_digest digest;
+  ASSERT_TRUE(parse_digest(pools::facts.fingerprint, digest));
+  EXPECT_EQ(points_on(*s, digest).size(), 7U);
+}
+
+TEST(SeamMessagePauseOnPools, HoldsThePauseUntilItsMomentOrAKey) {
+  const pools_rig r;
+  r.arm();
+  EXPECT_EQ(r.hold(pools::speed_four), 1500U);
+  EXPECT_EQ(r.tick_down(1), 2U) << "a short millisecond: one more";
+  r.type(0x1C0D);
+  EXPECT_EQ(r.tick_down(900), 1U);
+  EXPECT_EQ(r.keys_waiting(), 0U);
+}
+
+TEST(SeamMessagePauseOnPools, ADeathsPauseIsAMessagesAndAnAnimationsIsNot) {
+  const pools_rig r;
+  r.arm();
+  EXPECT_EQ(r.hold(pools::speed_four, death_segment, pools::death_in_a_fight),
+            1500U)
+      << "the line saying who goes down has no other pause";
+  EXPECT_EQ(r.hold(pools::speed_four, script_segment, pools::animation_return),
+            pools::speed_four);
+}
+
+TEST(SeamMessagePauseOnPools, TheScriptsWaitIsRaisedOnceForAPrintedLine) {
+  const pools_rig r;
+  r.arm();
+  EXPECT_EQ(r.script_waits(pools::script_delay), pools::script_delay)
+      << "a step of a walk, with nothing said";
+  r.script_prints("A LINE");
+  EXPECT_EQ(r.script_waits(pools::script_delay), 1500U);
+  EXPECT_EQ(r.script_tick(1), 2U) << "held to its moment";
+  r.elapse(1500);
+  EXPECT_EQ(r.script_tick(1), 1U);
+  EXPECT_EQ(r.script_waits(pools::script_delay), pools::script_delay)
+      << "the next is a step again";
+}
+
+TEST(SeamMessagePauseOnPools, AnApproachsBeatIsLeftToItsByteCount) {
+  const pools_rig r;
+  r.arm();
+  const auto count =
+      static_cast<std::uint16_t>(block_offset + pools::state_approach);
+  r.script_prints("A LINE");
+  r.put_word(block_segment, count, 0x0002);
+  EXPECT_EQ(r.script_waits(pools::script_delay), pools::script_delay);
+  r.script_prints("A LINE");
+  r.put_word(block_segment, count, 0x0200);
+  EXPECT_EQ(r.script_waits(pools::script_delay), 1500U)
+      << "the byte after the count is not the count";
+}
+
+TEST(SeamMessagePauseOnPools, WaitsBeforeTheMenuThatWipesAPrintedLine) {
+  const pools_rig r;
+  r.arm();
+  r.script_prints("A LINE THE MENU WOULD WIPE");
+  EXPECT_EQ(r.menu_waits(30), 50U);
+  EXPECT_EQ(r.menu_waits(30), 0U);
+}
+
 // --- The setting, through the engine (#531) --------------------------------
 
 TEST(SeamSetting, StartsAtTheDefinitionsInitial) {

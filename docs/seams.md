@@ -2363,7 +2363,7 @@ every list, bar and prompt, a cursor on the main menu, the walking mode
 on the party's bar and a selection block instead of a colour. Its fact
 tables, on Pool of Radiance, on Curse of the Azure Bonds and, for the hero
 keys, the selection block and the two pieces that only observe, on Secret
-of the Silver Blades, are
+of the Silver Blades, and on Pools of Darkness, are
 [`docs/modern-controls.md`](modern-controls.md), a document of its own
 because it is as long as the rest of this section together.
 
@@ -2457,6 +2457,37 @@ of which 1.79 frames are the `Delay` (Secret's runtime millisecond is
 0.6 of one, *The message pause* below), and the profile is the same
 frame for frame under each of the four sound lines, silent included.
 There is nothing for the seam to remove, and nothing is ported.
+
+**On Pools of Darkness it is another wait, and there is one.** A turn
+makes no sound. A step asks once for the footstep, a digitised sample of
+1,772 bytes at 9,000 Hz, 197 ms, whose thud is over in its first 45 ms.
+Nothing waits after it: the *next* sound's routine first spins on the
+resident sample driver until the last has ended, so a held key walks at
+the sample's length.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the footstep's request | the word at data-segment `0x3DFE` (`0x0A`) |
+| a step's call; what follows it | adventure overlay (13, word `0x640`) `0x00AB`, returning to `0x00B0`; the runtime's `Delay(50)` |
+| the wait: its poll; the jump back; the end | image `0x6CB3`, `INT 66h` with AX `0x0689`; `0x6CBB`; `0x6CBD` |
+| the poll routine's `INT 66h`, before a `pop bp; retf` | image `0x6D8B` |
+| the driver's stop | AX `0x068F` |
+
+The one point is `0x6CBB`, the jump back, reached only while a sound is
+going. When the request in the frame is the footstep and the far return
+of the routine's caller is `0x00B0` in the adventure overlay's segment,
+the handler pushes the poll routine's frame with the end of the loop to
+return to, sets AX to the stop, and goes to the program's own `INT 66h`:
+the driver stops the last step's tail and this step's sound starts. Any
+other sound, the footstep call in a fight (overlay 19 `0x093D`) included,
+waits as it did.
+
+**Measured** at the 386 governor on the default Sound Blaster, Up held
+down a street: a step every 12 frames with the seam off, every 5 with the
+sound taken out, every 6 with the seam on (it acted at 10 steps
+of 10), each step's thud in the sound whole. A turn is 3 or 4 frames
+either way. The overland has no footstep and nothing to remove. Unit:
+`SeamQuickStepsOnPools.*`.
 
 ### The message pause (#531)
 
@@ -2703,6 +2734,42 @@ them end a pause instead of answering what they answered there, and the
 fight is still being fought at the run's end. Tests:
 `SeamMessagePauseSecret.*` in
 `tests/core/machine/seam_message_pause_test.cpp`.
+
+**On Pools of Darkness** the pause, the short millisecond and the
+animation step are Secret's at this program's addresses
+(`pools_message_pause`), and three things differ.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| data segment (paragraphs from the image) | `0x9E7` |
+| the pause: `push ax`, far return of its `Delay` | `0x551C`, `0x5522` |
+| `Delay`: entry, `dec dx`; paragraph:offset | `0x76AC`, `0x76C9`; `0x741:0x029C` |
+| `ReadKey` | `0x771D` |
+| interpreter overlay | overlay 2 |
+| print opcode's calls (append, clear); its line | `0x0A68`, `0x0A94`; data-segment `0xB16E` |
+| the script opcode's own wait: `push ax`, far return of its `Delay` | `0x1774`, `0x177A` |
+| the vertical menu's call (clear flag at `[SP+4]`) | `0x0EE1` |
+| game-state block's far pointer; approach count | data-segment `0x87F8`; a byte at `+0x36` |
+| a script's animation step, its far return | `0x1EBE` |
+
+- **The script opcode waits by itself**, 600 of the runtime's
+  milliseconds whatever the game speed, so it has a point of its own.
+  Scripts use it for two things: to hold a line they printed, and to pace
+  a walk they take the party on. So only the first wait after a printed
+  line nobody has had a wait or a key for is lengthened. Driven: the
+  guided tour that opens the game walks frame for frame as with the seam
+  off.
+- **There is no encounter menu.** What wipes a printed line for a line of
+  its own is the scripts' vertical menu, and it is given that wait.
+- **A death's pause is lengthened with the rest.** It is the only one the
+  line saying a figure goes down has (overlay 33 `0x11B1`), and its sound
+  is a sample that plays to its end whatever the pause.
+
+**Driven** in the fight of the slot D save at the 386 governor: a line
+stands 15 frames with the seam off and 90 with it on, a death's 20 and
+96, and a key ends one in 2. Reached by no driven run, and held by the
+unit suite alone: a script's wait after a line, the vertical menu's wipe
+and an approach's beats. Unit: `SeamMessagePauseOnPools.*`.
 
 ### The fanfare (#538)
 
@@ -2982,6 +3049,16 @@ point in the definitions' `programs`:
 blitter instruction for instruction, and the same 177 glyphs. Driven on
 the Steam copy from the boot through the opening to a member's sheet at
 camp: the point fires 48,136 times in either face and declines none.
+
+**Pools of Darkness** draws in mode 13h. Its blitter copies the glyph as
+Curse's does, and the path that draws it goes back to the font (the far
+pointer at data-segment `0x9D86`, the same 177 glyphs) for the row at
+every pixel. So the one point is image `0x59D0`, after that read: AL holds
+the row and DS:SI is on it, and the guard is Pool of Radiance's, DS the
+pointer's segment and SI inside the buffer. Driven with either face from
+the party menu to a fight: party menu, camp, sheet, items and a fight's
+panel and bar all lettered in the face, and screen text reading them.
+Unit: `SeamFontOnPools.*`.
 
 - **The other adapters' paths** (CGA and Tandy, chosen by the program's
   video-mode byte at data-segment `0x5000`) read the same copy and are

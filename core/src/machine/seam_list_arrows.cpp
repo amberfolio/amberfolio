@@ -523,6 +523,137 @@ void step_the_party(machine& box, seam_context& ctx) {
 
 /// A program's points: the list's, the picker's and the read's, and the
 /// editor's name field where it has one.
+// --- Pools of Darkness: Home and End ---------------------------------------
+//
+// The other way round from the first two games. Every list and party bar of
+// this program takes Up and Down itself and throws Home and End away, the
+// keys that pick a party member and step a list everywhere else. So Home and
+// End become Up and Down there; and where the program throws those away too,
+// or walks with them, but shows the party (walking, the save slot bar from
+// camp), the piece selects the member itself, by this program's own cursor
+// rule: it wraps at both ends.
+
+constexpr const program_profile& pools = pools_of_darkness;
+
+constexpr std::array<caller, 11> pools_stepping_callers{{
+    {.load_segment_at = pools.menu_overlay.load_segment_at,
+     .return_offset = pools.pick_list_bar_return},  // every list
+    {.load_segment_at = pools.adventure_overlay.load_segment_at,
+     .return_offset = pools.view_bar_return},  // the party's bar
+    {.load_segment_at = pools.camp_overlay.load_segment_at,
+     .return_offset = 0x292E},  // the camp bar
+    {.load_segment_at = pools.camp_overlay.load_segment_at,
+     .return_offset = 0x1152},  // camp's Magic bar
+    {.load_segment_at = pools.camp_overlay.load_segment_at,
+     .return_offset = 0x176E},  // camp's Alter bar
+    {.load_segment_at = pools.camp_overlay.load_segment_at,
+     .return_offset = 0x14B3},  // the party-order screen
+    {.load_segment_at = pools.temple_load_segment_at,
+     .return_offset = 0x0B97},  // the temple's bar
+    {.load_segment_at = pools.post_combat_load_segment_at,
+     .return_offset = 0x0FCF},  // the post-combat Take bar
+    {.load_segment_at = pools.post_combat_load_segment_at,
+     .return_offset = 0x11BA},  // the post-combat treasure bar
+    {.load_segment_at = pools.shop_load_segment_at,
+     .return_offset = 0x0812},  // the shop's bar
+    {.load_segment_at = pools.script_runner_load_segment_at,
+     .return_offset = 0x0FB1},  // the script prompts
+}};
+
+/// The two party-member pickers: the party menu's, and the one that asks
+/// whom a spell or an item is for.
+constexpr std::array<caller, 2> pools_pickers{{
+    {.load_segment_at = pools.view_overlay.load_segment_at,
+     .return_offset = 0x35C2},
+    {.load_segment_at = pools.summary_overlay.load_segment_at,
+     .return_offset = 0x3561},
+}};
+
+constexpr std::array<caller, 1> pools_walking{
+    {{.load_segment_at = pools.adventure_overlay.load_segment_at,
+      .return_offset = pools.move_bar_return}}};
+constexpr std::array<caller, 1> pools_save_slots{
+    {{.load_segment_at = pools.slots_overlay.load_segment_at,
+      .return_offset = 0x2A87}}};
+
+/// Below BP in the menu-bar routine's frame: whether its bar has two rows,
+/// which Up and Down then move between.
+constexpr std::uint16_t pools_two_rows_below_bp = 0x186;
+
+void pools_select_the_member(machine& box, seam_context& ctx, bool back,
+                             std::uint16_t key_at) {
+  cpu::processor& cpu = box.processor();
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  const party_select::party members = party_select::read_party(pools, cpu, ds);
+  const unsigned current = party_select::member_index(
+      members, party_select::read_pointer(cpu, ds, pools.data_current_member));
+  if (!members.readable || current >= members.size) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const unsigned target =
+      (current + (back ? members.size - 1U : 1U)) % members.size;
+  if (target == current) {
+    return;  // a party of one: the program throws the key away.
+  }
+  if (!party_select::select_and_redraw(pools, box, ctx, ds,
+                                       members.member[target], key_at)) {
+    ctx.decline(seam_reason::point_not_recognized);
+  }
+}
+
+void pools_home_and_end(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  const std::array<std::uint16_t, 8> wanted{ring_home,  ring_end,  ring_pad_7,
+                                            ring_pad_1, ring_up,   ring_down,
+                                            ring_pad_8, ring_pad_2};
+  const std::optional<menu_bar::pending_key> pending =
+      menu_bar::key_about_to_be_read(box, pools, wanted);
+  if (!pending) {
+    return;
+  }
+  const std::uint16_t key = pending->key;
+  const bool home_or_end = key == ring_home || key == ring_end ||
+                           key == ring_pad_7 || key == ring_pad_1;
+  const bool stepping =
+      home_or_end && (menu_bar::called_from(cpu, ctx, pools_stepping_callers) ||
+                      menu_bar::called_from(cpu, ctx, pools_pickers));
+  const bool walking =
+      home_or_end && menu_bar::called_from(cpu, ctx, pools_walking);
+  const bool saving = menu_bar::called_from(cpu, ctx, pools_save_slots);
+  if (!stepping && !walking && !saving) {
+    return;
+  }
+  cpu::registers& regs = cpu.regs();
+  const std::uint16_t ds = regs[cpu::sreg::ds];
+  if (!party_select::is_the_data_segment(pools, ctx, ds)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  if (party_select::map_over_the_roster(box)) {
+    return;
+  }
+  if (stepping) {
+    if (cpu.read_byte(regs[cpu::sreg::ss], static_cast<std::uint16_t>(
+                                               regs[cpu::reg16::bp] -
+                                               pools_two_rows_below_bp)) == 0) {
+      for (const rewrite& r : rewrites) {
+        if (r.to == key) {
+          cpu.write_word(bda::segment, pending->at, r.from);
+          return;
+        }
+      }
+    }
+    return;
+  }
+  if (saving && cpu.read_byte(ds, pools.data_game_mode) != pools.mode_camp) {
+    return;  // from the party menu, whose own roster is another layout.
+  }
+  const bool back = key == ring_home || key == ring_pad_7 || key == ring_up ||
+                    key == ring_pad_8;
+  pools_select_the_member(box, ctx, back, pending->at);
+}
+
 template <const list_arrows_facts& F>
 constexpr auto list_arrows_points_of() {
   constexpr std::size_t name_points = F.name_field_after_read != 0 ? 1 : 0;
@@ -553,6 +684,13 @@ constexpr auto curse_list_arrows_point_table =
 static_assert(curse_list_arrows_point_table.size() ==
               curse_list_arrows_point_count);
 
+constexpr std::array<seam_point, 1> pools_list_arrows_point_table{
+    {{.module = pools.menu_overlay,
+      .offset = pools.menu_key_read_call,
+      .run = &pools_home_and_end}}};
+static_assert(pools_list_arrows_point_table.size() ==
+              pools_list_arrows_point_count);
+
 }  // namespace
 
 std::span<const seam_point> list_arrows_points() noexcept {
@@ -561,6 +699,10 @@ std::span<const seam_point> list_arrows_points() noexcept {
 
 std::span<const seam_point> curse_list_arrows_points() noexcept {
   return curse_list_arrows_point_table;
+}
+
+std::span<const seam_point> pools_list_arrows_points() noexcept {
+  return pools_list_arrows_point_table;
 }
 
 }  // namespace amberfolio::machine

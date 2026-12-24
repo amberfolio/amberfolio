@@ -127,7 +127,24 @@ secret_select_yellow_points() noexcept;
 [[nodiscard]] std::span<const seam_point> secret_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> secret_aim_watch_points() noexcept;
 
-/// Pools of Darkness': the two pieces that only observe.
+/// Pools of Darkness': Home and End at its lists and party bars, Escape at a
+/// Yes/No question, the hero keys at the party menu's member picker as on
+/// Secret, the line editor, and the selection block, whose points are
+/// Secret's with one a cell for the row write's and the second fill's; and
+/// the two pieces that only observe.
+inline constexpr std::size_t pools_list_arrows_point_count = 1;
+inline constexpr std::size_t pools_hero_keys_point_count = 6;
+inline constexpr std::size_t pools_select_yellow_point_count = 14;
+inline constexpr std::size_t pools_modern_controls_point_count =
+    pools_list_arrows_point_count + bar_keys_point_count +
+    pools_hero_keys_point_count + edit_keys_point_count +
+    pools_select_yellow_point_count + text_entry_point_count +
+    aim_watch_point_count;
+[[nodiscard]] std::span<const seam_point> pools_list_arrows_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_bar_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_hero_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_edit_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_select_yellow_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_aim_watch_points() noexcept;
 
