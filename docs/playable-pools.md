@@ -50,8 +50,8 @@ and B. Snapshot the directory and restore it between runs.
 | the adventuring bar | `MOVE AREA CAST VIEW ENCAMP SEARCH LOOK` | the letters. `M` is the move mode, whose bar is `EXIT`: `Up` steps, `Left` and `Right` turn, `Down` turns round, `E` or `Return` ends it |
 | the overland map | a party on a map of the Moonsea, over `MOVE ENCAMP` | in the move mode the arrows walk; the bar comes back when something is met |
 | the camp bar | `SAVE VIEW MAGIC REST ALTER FIX EXIT`; in a town, where a camp is not safe, without `REST` and `FIX` | the letters. The program has its own `FIX` |
-| an encounter | `ATTACK FLEE` | the letters. There is no parley |
-| a fight | two lines: `MOVE AIM USE GUARD QUICK` over `DELAY VIEW SPEED END`, with `TURN` for a cleric or a paladin | `Q` gives that member to the computer for the fight, so a party of six takes six |
+| an encounter | `ATTACK FLEE TALK WAIT` when something is seen in the distance, `ATTACK FLEE` when it is met | the letters |
+| a fight | two lines: `MOVE AIM USE GUARD QUICK` over `DELAY VIEW SPEED END`, with `TURN` for a cleric or a paladin, `CAST` for a member with a spell in memory and `BANDAGE` when a member is dying | `Q` gives that member to the computer for the fight, so a party of six takes six |
 | the end of a fight | `CONTINUE BATTLE? YES NO`, when no enemy stands | `N` takes the win |
 | the treasure | `ITEMS : TAKE EXIT` and the like | `E` leaves; with treasure left the program asks |
 
@@ -181,7 +181,23 @@ member to the computer, and `CONTINUE BATTLE?` is up by frame 10,400.
 **What is met follows the wall clock**, so another `--wall` is another
 encounter, on another square.
 
-## Leg 6: places in the two towns
+## Leg 6: spells
+
+At camp, `Down` steps the current member; `M` is the magic bar, `CAST
+MEMORIZE SCRIBE DISPLAY REST EXIT`. `M` again opens the member's grimoire
+a level at a time, `N` the next: `M` at the bar takes the highlighted
+spell, and the bottom line counts what each level has left. `E`, then `K`
+at `SPELLS OK?`, and the rest's time is already the time they take: three
+of the third level and four of the first are `00:09:15`, and `R` twice
+rests it. **The members of the shipped slots have nothing memorized**, so
+nobody's bar in a fight has `CAST` until this has been done.
+
+In the fight `C` lists what is in memory; `Return` takes the
+highlighted row and goes to `AIM: NEXT PREV MANUAL TARGET CENTER
+EXIT`, and `N` then `T` casts it at the nearest enemy. A fireball here
+burns whoever stands in it, the party included.
+
+## Leg 7: places in the two towns
 
 From leg 3's walk, all by the program's own move mode; each asks a
 question at the door that `Y` answers.
