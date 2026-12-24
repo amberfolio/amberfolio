@@ -86,7 +86,9 @@ enum class scene_screen : std::uint8_t {
   none,
   /// The interior screen: the 3D view, a sixteen-by-sixteen grid.
   explore,
-  /// The overland travel view: a 5x5 window on a 16-by-36 area.
+  /// The overland travel view: a 5x5 window on a 16-by-36 area. On Pools
+  /// of Darkness, a picture of 38 by 15 squares, walked in eight
+  /// directions, with no window (`window_known`).
   travel,
   /// A fight: a 7x7 window on a 50-by-25 tactical grid.
   combat,
@@ -132,7 +134,15 @@ inline constexpr std::uint8_t scene_east = 2;
 inline constexpr std::uint8_t scene_south = 4;
 inline constexpr std::uint8_t scene_west = 6;
 
-/// "north", "east", "south" or "west"; "unknown" for anything else.
+/// The four between them: only on an overland that is walked in eight
+/// directions (Pools of Darkness).
+inline constexpr std::uint8_t scene_north_east = 1;
+inline constexpr std::uint8_t scene_south_east = 3;
+inline constexpr std::uint8_t scene_south_west = 5;
+inline constexpr std::uint8_t scene_north_west = 7;
+
+/// "north", "northeast", "east" and so round to "northwest"; "unknown" for
+/// anything else.
 [[nodiscard]] const char* scene_facing_name(std::uint8_t facing) noexcept;
 
 /// One square of the interior grid: x grows east and y south, both 0..15,
@@ -321,7 +331,8 @@ struct scene {
 
   /// Where the party stands and which way it faces (a `scene_*` facing),
   /// as the status line prints them. On the interior screen a square of
-  /// the grid; on the overland a column 0..15 and a row 0..35 of the area.
+  /// the grid; on the overland a column 0..15 and a row 0..35 of the area
+  /// (0..37 and 0..14 where the overland is one picture).
   std::uint8_t x{};
   std::uint8_t y{};
   std::uint8_t facing{};
@@ -368,6 +379,9 @@ struct scene {
 
   // --- travel ----------------------------------------------------------
 
+  /// Whether there is a window: false where the overland is one picture
+  /// and the area's script alone says which squares can be stepped onto.
+  bool window_known{false};
   /// The window's top-left cell in the area's own columns and rows, where
   /// the program puts it. Against an edge of the area's band the window
   /// shows the neighbouring band, so a column can be below 0 or above 15.
