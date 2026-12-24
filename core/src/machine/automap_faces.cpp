@@ -295,8 +295,8 @@ constexpr std::array<level_name, 11> secret_level_names{
 /// have a row for each. The last four are the maps the party travels on, a
 /// picture with no grid: the overland before the story's end and after it,
 /// and the ones of the two lands beyond it, named for the land. Without a
-/// row: 20, whose one grid is the six small places of the overland (the
-/// farmhouse, the crossroads, the small keep), and pages of story.
+/// row: 20, whose one grid is the overland's eight small places
+/// (`pools_lair_grids`), and pages of story.
 constexpr std::array<zone_name, 49> pools_zone_names{
     {{.disk = 1, .area = 16, .name = "PHLAN"},
      {.disk = 1, .area = 18, .name = "LIMBO"},
@@ -461,8 +461,8 @@ struct lair_grid {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
-  /// An empty name is no lair: the central area has three.
-  std::array<lair, 4> lairs;
+  /// An empty name is no lair: no wilderness area has more than four.
+  std::array<lair, 8> lairs;
 };
 
 constexpr std::array<lair_grid, 3> lair_grids{
@@ -486,6 +486,23 @@ constexpr std::array<lair_grid, 3> lair_grids{
                  {.x = 6, .y = 15, .name = "GIANT LIZARD LAIR"},
                  {.x = 12, .y = 15, .name = "GNOLL LAIR"},
                  {.x = 11, .y = 0, .name = "KOBOLD LAIR"}}}}}};
+
+/// Pools of Darkness keeps the overland's small places on one grid too, all
+/// of them entered by script 20, each at a square of its own. Walked from
+/// those squares the grid is eight parts with nothing left over. The names
+/// say what the overland does as the party comes up to each.
+constexpr std::array<lair_grid, 1> pools_lair_grids{
+    {{.disk = 1,
+      .area = 20,
+      .geo = 20,
+      .lairs = {{{.x = 0, .y = 14, .name = "FARMYARD"},
+                 {.x = 0, .y = 9, .name = "VALLEY HUTS"},
+                 {.x = 3, .y = 7, .name = "SMALL KEEP"},
+                 {.x = 5, .y = 10, .name = "WAYHOUSE"},
+                 {.x = 10, .y = 0, .name = "FARM|HOUSE"},
+                 {.x = 6, .y = 15, .name = "STOCKADE"},
+                 {.x = 5, .y = 7, .name = "SMALL VILLAGE"},
+                 {.x = 15, .y = 11, .name = "CROSS|ROADS"}}}}}};
 
 /// Whether a face stops a party: one that exists and is solid. A way
 /// through and a door, shut or not, do not.
@@ -580,7 +597,7 @@ constexpr place_tables secret_of_the_silver_blades_tables{
 constexpr place_tables pools_of_darkness_tables{.doors = {},
                                                 .zones = pools_zone_names,
                                                 .sub_maps = {},
-                                                .lairs = {},
+                                                .lairs = pools_lair_grids,
                                                 .levels = {},
                                                 .whole_sets = pools_door_table,
                                                 .shared = pools_shared_places,

@@ -2607,6 +2607,22 @@ TEST(SceneOnPools, TheScriptThatEndsTwoPlacesIsNamedByItsGrid) {
       << r.json();
 }
 
+TEST(SceneOnPools, APlaceOfTheSharedGridIsNamedByItsWalls) {
+  // Script 20's grid is eight small places, told apart by which of their
+  // entrances the party can walk to.
+  const pools_rig r;
+  r.grid(5, 10, west, 20, 20);
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"AREA 20")"), std::string::npos)
+      << "no walls, so all eight entrances: " << r.json();
+  for (unsigned lane = north; lane <= west; lane += 2) {
+    r.face(5, 10, lane, 1, 0);
+  }
+  (void)r.read();
+  EXPECT_NE(r.json().find(R"("zone":"WAYHOUSE")"), std::string::npos)
+      << r.json();
+}
+
 TEST(SceneOnPools, ATownThatIsAMenuIsNoScene) {
   // Script 27: the grid in memory and the square are the last place's.
   const pools_rig r;

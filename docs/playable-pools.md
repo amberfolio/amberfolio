@@ -8,9 +8,8 @@ Nothing in this repository can run any of it (PLAN.md §6).
 
 Legs 0 to 7 are keystrokes, from the opening through New Phlan and the
 ruins of the old town to the overland map and a fight on it. Legs 8 to 11
-are the squares of the rest of the story, to its end. Not driven: Myth
-Drannor, the Drow Slave Pits, Dave's Challenge, the Temple of Tyr, the
-cave system (script 37) and most of script 20's small places.
+are the squares of the rest of the story, to its end, and leg 13 the
+places off its road. Not driven: the Drow Slave Pits, Dave's Challenge.
 
 ---
 
@@ -314,6 +313,17 @@ The closing animation plays, and the game goes on in Phlan.
 | a bow | a fight on the overland, the bow and its arrows made ready | `A`, `N` to an enemy, `T` |
 | raising the dead | Limbo's `8,4` | the member, `HEAL`, then the row |
 
+## Leg 13: places off the story's road
+
+From the overland, by its own question at the square.
+
+| place | script | overland | squares |
+|---|---|---|---|
+| Myth Drannor | 66 | `0,13` | in at `15,4`; `13,6`, `10,7`, `8,4`, `4,6`, `14,1`, `15,9`. The menu there (`DETECT MAGIC`, `APPROACH`, `CHARGE`, `LEAVE`) takes `A` |
+| the Temple of Tyr | 50 | `20,5` | in at `3,7`; `P` at `3,5` leads to a fight at `11,1`; `9,4`, `15,2` |
+| the cave system | 37 | `27,2` | in at `0,8`; `2,5`, where a seventh joins; every room but the far east's, which wants what the others hold |
+| the small places | 20 | `9,3`, `3,9`, `1,2`, `23,12`, `20,2`, `14,2`, `30,12`, `12,3` | the farmyard, the huts, the keep, the wayhouse, the farmhouse, the stockade, the village, the crossroads |
+
 ## The mouse on this program
 
 The program has a mouse of its own and calls the same seven functions of
@@ -350,5 +360,4 @@ recording.
 The `.txt` beside a still is the screen's text (`docs/hosts.md` §10). The
 `.scene.json` (§13) reads the two towns, the overland (`travel`) and
 every fight; it is `null` at the menus, in camp, in a shop or temple and
-at a treasure, and in a town that is a menu (script 27). Script 20's small
-places have no name of their own and read `AREA 20`.
+at a treasure, and in a town that is a menu (script 27).

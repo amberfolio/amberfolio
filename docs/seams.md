@@ -1989,8 +1989,15 @@ and second poll are Secret's rules at these places:
   cities, and stay two maps.
 - **Names** are the area names of the same site's walkthrough of this game
   (`https://www.gamebanshee.com/poolsofdarkness/walkthrough.php`), matched
-  by what each script does and where the overland's script leads. Script
-  20's grid holds several small places and is `AREA 20`.
+  by what each script does and where the overland's script leads.
+- **The overland's small places** share one grid, block 20 under script 20.
+  The script enters it at one of eight squares (its tables at `0x9DDF`,
+  `0x9DE7`), and the walls between make each a place alone, so they are
+  told apart as Pool of Radiance's lairs are (`find_lair()`): `FARMYARD`
+  `0,14`, `VALLEY HUTS` `0,9`, `SMALL KEEP` `3,7`, `WAYHOUSE` `5,10`,
+  `FARMHOUSE` `10,0`, `STOCKADE` `6,15`, `SMALL VILLAGE` `5,7`,
+  `CROSSROADS` `15,11`. The panel shows the squares of the one the party is
+  in. All eight were entered on the Steam copy.
 - **The script's own refusal is not the panel's.** The area record's
   `+0x19` refuses `Area` on about a third of the interior maps; the panel
   draws only what the party has walked, and is up there, as in Secret's
