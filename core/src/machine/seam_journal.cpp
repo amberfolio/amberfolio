@@ -304,7 +304,6 @@
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/document.h"
-#include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
@@ -314,6 +313,7 @@
 #include "amberfolio/machine/service_floor.h"
 #include "seam_builtin.h"
 #include "seam_key_read.h"
+#include "seam_pixels.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -321,6 +321,13 @@ namespace {
 // ---------------------------------------------------------------------------
 // The facts
 // ---------------------------------------------------------------------------
+
+/// A space, the keystroke that makes the menu-bar routine return without
+/// choosing anything on the first three programs: the routine answers a
+/// space by ending, and the loop above it answers a letter it does not
+/// recognise by going round again.
+constexpr std::uint8_t key_space_scan = 0x39;
+constexpr std::uint8_t key_space_ascii = 0x20;
 
 /// One program's facts, the ones this seam alone acts on; the ones other
 /// files act on too are its `profile` (program_profile.h). Every handler
@@ -407,7 +414,40 @@ struct journal_facts {
   /// leaves the read about to wait inside the BIOS, so the read is handed
   /// the ignorable key at once (`seam_key_read.h`). Zero elsewhere.
   std::uint16_t read_poll_return;
+
+  /// How the program's screen keeps a pixel, for a picture (`blit_art()`).
+  seam_pixels::screen_format screen{seam_pixels::screen_format::planes};
+
+  /// **A script command that is a citation** (Pools of Darkness): its call
+  /// that prints the sentence, in the interpreter's module, and how far
+  /// below the command's `BP` the entry number it was given is. The number
+  /// is the entry, so nothing is read off the text, and the message box is
+  /// not a point there. Zero on a program that cites in its narration.
+  std::uint16_t citation_call{};
+  std::uint16_t citation_number{};
+
+  /// On a program whose bar routine answers a letter with a **word's
+  /// number** (Pools of Darkness): the table it looks the letter up in,
+  /// `menu_answer_entries` pairs of a number and a letter that the loop
+  /// fills before every call; the byte that is non-zero when the answer is
+  /// a key and not a word, in the data segment rather than the loop's
+  /// frame; and the number `Notes` is given, one the loop has no command
+  /// for. Zero where the routine answers with the letter.
+  std::uint16_t data_menu_answers{};
+  std::uint16_t data_menu_out_flag{};
+  std::uint8_t notes_answer{};
+
+  /// The key that makes the menu-bar routine return without choosing
+  /// anything, for the give-back (`give_the_screen_back()`).
+  std::uint8_t bar_return_scan{key_space_scan};
+  std::uint8_t bar_return_ascii{key_space_ascii};
 };
+
+/// The largest entry number a citation command is given, a byte's.
+constexpr std::uint16_t largest_entry = 0xFF;
+
+/// The pairs in `journal_facts::data_menu_answers`.
+constexpr unsigned menu_answer_entries = 20;
 
 /// Pool of Radiance, the baseline edition. Five of the resident points are
 /// the profile's, and the automap's points too, so those have been reached
@@ -530,9 +570,55 @@ constexpr journal_facts secret_journal{.profile = secret_of_the_silver_blades,
 constexpr std::uint16_t secret_roster_drawn_return = 0x0984;
 constexpr std::uint16_t secret_roster_row_return = 0x0B17;
 
-constexpr auto journal_binaries =
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades});
+/// Pools of Darkness. **A citation is a script command of its own**
+/// (opcode `0x1F`, `citation_call`): it is given the entry's number, prints
+/// a sentence it builds from it, and waits for a key. No script cites an
+/// entry in its narration, so the message box is no point.
+///
+/// **`Notes` takes `Area`'s place** as on Secret of the Silver Blades, on
+/// a bar of the same seven words. The routine keeps the visible bar in a
+/// string of its own that is not bounded at forty, the screen's width, and
+/// answers a letter with a word's number out of a table in the data
+/// segment, so `Area`'s entry there becomes `Notes`' as well
+/// (`data_menu_answers`): the loop's own numbers are 0 to 6. The table is
+/// filled again before every call, so nothing is owed for it.
+///
+/// **A space does not end this bar**: Escape does, and the loop answers it
+/// by drawing the current member's row, the status line and the bar again.
+constexpr journal_facts pools_journal{
+    .profile = pools_of_darkness,
+    .message_box_entry = 0,
+    .box_frame_string_offset = 0,
+    .box_frame_string_segment = 0,
+    .box_frame_clear = 0,
+    .box_clear_is_byte = false,
+    .frame_out_flag = 0,
+    .outer_frame_entry = 0x14F4,
+    .string_takes_background = true,
+    .outer_frame_takes_word = true,
+    .menu_groups_parsed = 0x1099,
+    .menu_group_table = 0x17B,
+    .bar_word_replaced = 'A',
+    .data_overhead_view = 0xA9F2,
+    .read_poll_return = 0x6897,
+    .screen = seam_pixels::screen_format::byte_a_pixel,
+    .citation_call = 0x247B,
+    .citation_number = 0x103,
+    .data_menu_answers = 0xAB0E,
+    .data_menu_out_flag = 0xAAE6,
+    .notes_answer = 7,
+    .bar_return_scan = 0x01,
+    .bar_return_ascii = 0x1B};
+
+/// Pools' overlay 25 (the profile's `summary_overlay`): the roster
+/// drawer's return and its one-row redraw's, the automap's two points
+/// there.
+constexpr std::uint16_t pools_roster_drawn_return = 0x0984;
+constexpr std::uint16_t pools_roster_row_return = 0x0B1C;
+
+constexpr auto journal_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+               &secret_of_the_silver_blades, &pools_of_darkness});
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -1516,7 +1602,7 @@ struct refusal {
 constexpr refusal art_refusal{.first = "THE PICTURE", .second = "IS NOT HERE"};
 
 // ---------------------------------------------------------------------------
-// Putting it on the planes
+// Putting it on the screen
 // ---------------------------------------------------------------------------
 //
 // `docs/seams.md` §3's eighth primitive, port surgery, exactly as
@@ -1530,26 +1616,6 @@ constexpr refusal art_refusal{.first = "THE PICTURE", .second = "IS NOT HERE"};
 //
 // **One caller** (#346): the picture on a page. Everything else this seam
 // shows is drawn by the program.
-
-constexpr std::uint8_t gc_enable_set_reset_index = 1;
-constexpr std::uint8_t gc_data_rotate_index = 3;
-constexpr std::uint8_t gc_write_mode_index = 5;
-constexpr std::uint8_t gc_bit_mask_index = 8;
-constexpr std::uint8_t sequencer_map_mask_index = 2;
-constexpr std::uint8_t all_planes = 0x0F;
-constexpr std::uint8_t all_bits = 0xFF;
-
-/// Bytes per scanline of one plane in the 320-pixel graphics mode the
-/// program runs in, and the segment of the window it lands in.
-constexpr std::uint16_t plane_bytes_per_row = 40;
-constexpr std::uint16_t video_window_segment = 0xA000;
-
-void write_register(machine& box, std::uint16_t index_port,
-                    std::uint16_t data_port, std::uint8_t index,
-                    std::uint8_t value) {
-  box.write_port8(index_port, index);
-  box.write_port8(data_port, value);
-}
 
 /// A picture onto the planes, whole, in the box the program has just
 /// drawn (#328).
@@ -1574,55 +1640,25 @@ void write_register(machine& box, std::uint16_t index_port,
 /// when the batch does, so a picture drawn beside the frame in one pass
 /// would be painted over by the frame it was drawn beside. It is #303's
 /// ordering, one screen up.
-void blit_art(machine& box, const journal_state& state) {
-  cpu::processor& cpu = box.processor();
-
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_enable_set_reset_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_data_rotate_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_write_mode_index, 0);
-  write_register(box, ega::graphics_index_port, ega::graphics_data_port,
-                 gc_bit_mask_index, all_bits);
-
+void blit_art(const journal_facts& f, machine& box,
+              const journal_state& state) {
   const auto width = static_cast<int>(state.art_width());
   const auto height = static_cast<int>(state.art_height());
   const int left =
       art_screen_x + ((static_cast<int>(journal_art_width) - width) / 2);
   const int top =
       art_screen_y + ((static_cast<int>(journal_art_height) - height) / 2);
-  const int first_byte = left / 8;
-  const int last_byte = (left + width - 1) / 8;
-
-  for (std::uint8_t plane = 0; plane < ega::plane_count; ++plane) {
-    write_register(box, ega::sequencer_index_port, ega::sequencer_data_port,
-                   sequencer_map_mask_index,
-                   static_cast<std::uint8_t>(1U << plane));
-    for (int row = 0; row < height; ++row) {
-      const auto line =
-          static_cast<std::uint16_t>((top + row) * plane_bytes_per_row);
-      for (int column = first_byte; column <= last_byte; ++column) {
-        std::uint8_t bits = 0;
-        for (int bit = 0; bit < 8; ++bit) {
-          const int x = ((column * 8) + bit) - left;
-          const std::uint8_t colour =
-              x >= 0 && x < width
-                  ? art_ramp[state.art_level_at(static_cast<unsigned>(x),
-                                                static_cast<unsigned>(row))]
-                  : colour_black;
-          if (((colour >> plane) & 1U) != 0) {
-            bits = static_cast<std::uint8_t>(bits | (0x80U >> bit));
-          }
-        }
-        cpu.write_byte(video_window_segment,
-                       at(line, static_cast<std::uint16_t>(column)), bits);
-      }
-    }
-  }
-
-  write_register(box, ega::sequencer_index_port, ega::sequencer_data_port,
-                 sequencer_map_mask_index, all_planes);
+  const seam_pixels::block where{
+      .first_column = static_cast<std::uint16_t>(left / 8),
+      .last_column = static_cast<std::uint16_t>((left + width - 1) / 8),
+      .top = static_cast<std::uint16_t>(top),
+      .rows = static_cast<std::uint16_t>(height)};
+  seam_pixels::put(box, f.screen, where, [&](unsigned column, unsigned row) {
+    const int x = static_cast<int>(column) - left;
+    return x >= 0 && x < width
+               ? art_ramp[state.art_level_at(static_cast<unsigned>(x), row)]
+               : colour_black;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1633,12 +1669,6 @@ void blit_art(machine& box, const journal_state& state) {
 /// pad's arrows at the scan codes the same keys send with NumLock off.
 /// Both spellings, because a player has both keys and the program reads
 /// whichever the BIOS gave it.
-/// The keystroke that makes the menu-bar routine return without choosing
-/// anything: the routine answers a space by ending, and the loop above it
-/// answers a letter it does not recognise by going round again.
-constexpr std::uint8_t key_space_scan = 0x39;
-constexpr std::uint8_t key_space_ascii = 0x20;
-
 constexpr std::uint8_t key_step_back_char = '8';
 constexpr std::uint8_t key_step_forward_char = '2';
 constexpr std::uint8_t key_step_back_scan = 0x48;
@@ -2431,7 +2461,7 @@ struct page_footer_bar {
     // lines instead, the way a refusal is.
     const unsigned nth = page - pages.text;
     if (art_is_here(state, nth)) {
-      blit_art(box, state);
+      blit_art(f, box, state);
       return true;
     }
     unsigned line_nth = 0;
@@ -2511,8 +2541,10 @@ void give_the_screen_back(const journal_facts& f, machine& box,
   //
   // A space, because the routine answers a space by returning and the
   // adventuring loop answers a letter it does not know by going round
-  // again - so the whole visible effect is the bar being drawn.
-  static_cast<void>(ctx.inject_keystroke(key_space_scan, key_space_ascii));
+  // again - so the whole visible effect is the bar being drawn. Escape on
+  // a program whose routine keeps a space to itself (`bar_return_scan`).
+  static_cast<void>(
+      ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
 }
 
 /// The log has changed; a host may want to write it down.
@@ -3207,6 +3239,30 @@ void at_message_box(machine& box, seam_context& ctx) {
   // entry nobody opens costs one `journal_seen` callout and no more.
 }
 
+/// A script's citation command is about to print its sentence
+/// (`citation_call`): the entry it names goes on the log, and nothing else
+/// happens, as at a citation in the narration (`at_message_box`).
+template <const journal_facts& F>
+void at_citation_command(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  if (data_segment(F, cpu, ctx) == 0) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const cpu::registers& regs = cpu.regs();
+  const std::uint16_t number = cpu.read_word(
+      regs[cpu::sreg::ss],
+      static_cast<std::uint16_t>(regs[cpu::reg16::bp] - F.citation_number));
+  if (number == 0 || number > largest_entry) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const wall_time when = box.wall().at(box.time());
+  box.journal().note_seen({.kind = journal_kind::entry, .number = number},
+                          when.month, when.day, when.hour, when.minute);
+  tell_the_host_the_log_moved(box, ctx);
+}
+
 /// A box region is about to be cleared. If it meets the panel's cells,
 /// something else is taking the screen there.
 void at_clear_region(machine& box, seam_context& ctx) {
@@ -3393,6 +3449,43 @@ void switched_off(machine& box, seam_context& ctx) {
   ctx.set_scratch(word_spliced_bar, 0);
 }
 
+/// On a program whose bar answers with a word's number, make the replaced
+/// command's entry in its table `Notes`' (`data_menu_answers`). False, and
+/// nothing written, when the table has no such entry; true at once where
+/// the routine answers with the letter.
+[[nodiscard]] bool answer_for_notes(const journal_facts& f, cpu::processor& cpu,
+                                    std::uint16_t ds) {
+  if (f.data_menu_answers == 0) {
+    return true;
+  }
+  for (unsigned nth = 0; nth < menu_answer_entries; ++nth) {
+    const auto entry =
+        at(f.data_menu_answers, static_cast<std::uint16_t>(2U * nth));
+    if (cpu.read_byte(ds, at(entry, 1)) == f.bar_word_replaced) {
+      cpu.write_byte(ds, entry, f.notes_answer);
+      cpu.write_byte(ds, at(entry, 1), notes_key_ascii);
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Whether the bar routine's answer, at its return, is `Notes`: the letter,
+/// with the loop's out-parameter saying a word was chosen, or the word's
+/// number, with the program's flag saying so (`data_menu_out_flag`).
+[[nodiscard]] bool answered_notes(const journal_facts& f, cpu::processor& cpu,
+                                  std::uint16_t ds) {
+  const cpu::registers& regs = cpu.regs();
+  if (f.data_menu_answers != 0) {
+    return cpu.read_byte(ds, f.data_menu_out_flag) == 0 &&
+           regs.get(cpu::reg8::al) == f.notes_answer;
+  }
+  const std::uint8_t out_flag = cpu.read_byte(
+      regs[cpu::sreg::ss],
+      static_cast<std::uint16_t>(regs[cpu::reg16::bp] - f.frame_out_flag));
+  return out_flag == 0 && regs.get(cpu::reg8::al) == notes_key_ascii;
+}
+
 /// The menu-bar routine has cut its own copy of the bar it was handed into
 /// groups (`menu_groups_parsed`, #609): on the party's bar, write `Notes`
 /// over the word of the group whose command letter is `bar_word_replaced`,
@@ -3471,8 +3564,11 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
   }
   const unsigned word = notes_item_length - 1U;  // without its separator
   const unsigned was = nth == 0 ? 0U : (last - first) + 1U;
-  if (nth == 0 || was > word ||
-      length + (word - was) > f.profile.menu_bar_capacity) {
+  // The routine's string may be longer than the screen is wide.
+  const unsigned room =
+      std::min(f.profile.menu_bar_capacity, menu_bar_capacity);
+  if (nth == 0 || was > word || length + (word - was) > room ||
+      !answer_for_notes(f, cpu, ds)) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
@@ -3518,14 +3614,7 @@ void at_copy_bar_after(machine& box, seam_context& ctx) {
   ctx.set_scratch(word_copy_spliced, 0);
   cpu::processor& cpu = box.processor();
   const std::uint16_t ds = data_segment(f, cpu, ctx);
-  if (ds == 0 || !was_spliced) {
-    return;
-  }
-  const cpu::registers& regs = cpu.regs();
-  const std::uint8_t out_flag = cpu.read_byte(
-      regs[cpu::sreg::ss],
-      static_cast<std::uint16_t>(regs[cpu::reg16::bp] - f.frame_out_flag));
-  if (out_flag != 0 || regs.get(cpu::reg8::al) != notes_key_ascii) {
+  if (ds == 0 || !was_spliced || !answered_notes(f, cpu, ds)) {
     return;
   }
   if (state.reader() != journal_reader_mode::closed) {
@@ -3656,13 +3745,46 @@ constexpr std::array<seam_point, 9> secret_journal_points{
       .offset = secret_of_the_silver_blades.view_bar_return,
       .run = &at_copy_bar_after<secret_journal>}}};
 
+/// On Pools of Darkness, Secret's nine with the script's citation command
+/// where the message box was.
+constexpr std::array<seam_point, 9> pools_journal_points{
+    {{.module = resident_image,
+      .offset = pools_of_darkness.key_pending_entry,
+      .run = &at_key_pending<pools_journal>},
+     {.module = resident_image,
+      .offset = pools_of_darkness.key_read_entry,
+      .run = &at_key_read<pools_journal>},
+     {.module = pools_of_darkness.interpreter_overlay,
+      .offset = pools_journal.citation_call,
+      .run = &at_citation_command<pools_journal>},
+     {.module = resident_image,
+      .offset = pools_of_darkness.clear_region_entry,
+      .run = &at_clear_region},
+     {.module = resident_image,
+      .offset = pools_of_darkness.clear_screen_entry,
+      .run = &at_clear_screen},
+     {.module = pools_of_darkness.summary_overlay,
+      .offset = pools_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = pools_of_darkness.summary_overlay,
+      .offset = pools_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = pools_of_darkness.menu_overlay,
+      .offset = pools_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<pools_journal>},
+     {.module = pools_of_darkness.adventure_overlay,
+      .offset = pools_of_darkness.view_bar_return,
+      .run = &at_copy_bar_after<pools_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> journal_programs{
+constexpr std::array<seam_program_points, 3> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
-      .points = secret_journal_points}}};
+      .points = secret_journal_points},
+     {.fingerprint = pools_of_darkness.fingerprint,
+      .points = pools_journal_points}}};
 
 /// **Ungated**, and that is a decision rather than an omission.
 ///

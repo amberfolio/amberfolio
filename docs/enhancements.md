@@ -180,6 +180,12 @@ through is drawn as a door, and the panel shows sixteen of the game's
 squares at a time, the block of them you are in. Only the squares you
 stood on are drawn there, not the ones you could see.
 
+**In Pools of Darkness** it is the same panel, up in the game's move mode
+and at the party's bar, with the places named as the same walkthrough
+names them. It works in the places where the game refuses its own `AREA`
+view as well. On the overland Tab does nothing: the game shows that map
+whole.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -192,6 +198,9 @@ comes back when the map does.
 **How you turn it on.** `--seam explored`. There is no key. It shares the
 automap's store and its table, so squares walked with only the automap on
 are already clear.
+
+**Where.** Pool of Radiance only. Pools of Darkness shows its whole
+overland from the start, and the other two have none to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -217,10 +226,10 @@ moves the file); the file input on the page.
 
 **What it needs.** An OCR engine: Tesseract, run as a program on the
 desktop, loaded as the pinned `tesseract.js` from the page's own origin on
-the web, never from a CDN. A recognised edition: the table has six,
-each game's GOG and Steam journals (`docs/journal.md` §3 is how to add
+the web, never from a CDN. A recognised edition: the table has seven,
+three games' GOG and Steam journals and Pools of Darkness' Steam one (`docs/journal.md` §3 is how to add
 one); any other PDF is refused with its fingerprint. The
-three Steam journals are typeset as text and are read with no engine at
+four Steam journals are typeset as text and are read with no engine at
 all. Every
 build decodes the pages the pictures are on (`docs/journal.md` §11.4).
 
@@ -260,6 +269,9 @@ ENCAMP SEARCH LOOK`. The game's own overhead view, which `AREA` opened,
 is not reachable while the journal is on; the automap is the map. The
 rest is the same: the log, the pages, the pictures and the screen given
 back (`docs/seams.md` §10).
+
+**In Pools of Darkness** it is the same: `NOTES` in `AREA`'s place on the
+party's bar, and not on the overland's.
 
 ## Modern controls
 

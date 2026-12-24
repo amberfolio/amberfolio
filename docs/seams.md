@@ -1945,6 +1945,66 @@ three things of this program's own besides the facts above:
   panel on their first page. Tests: `SeamAutomapOnSecret.*`
   (`tests/core/machine/seam_automap_secret_test.cpp`).
 
+**On Pools of Darkness** the panel is Secret's, on a screen of a byte a
+pixel (`pools_automap`). Its label, party's bars, move mode, roster steps
+and second poll are Secret's rules at these places:
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the keyboard | image `0x770B`, `0x771D`; pushback `0xFB87` |
+| the region clears; the full-screen clear | `0x1637`, `0x56F7`; `0x5417` |
+| the roster drawer | overlay 25, its stub entry `0x00EC:0x002F`; its return `+0x0984`, the one-row redraw's `+0x0B1C` |
+| the bar | overlay 28 `+0x1009`, the routine and not its thunk (`0x10B4`): the overlay's own lists and its yes-or-no question call it near, returning to `+0x2053` and `+0x2292`, and a script's question is one of those |
+| the party's bars | the calls returning to overlay 13 `+0x0269` and, in the move mode (`0xC591`), `+0x03D0` |
+| an area is up | mode 4, area id `0xC580` and the area record's **byte** `+0x12`, the geometry block, non-zero. The program has no disk number: 1 |
+| shape tiles; first slot, columns, rows | `0xA9E6`; `0x0D64`, `0x0D6E`, `0x0D78`, Secret's values |
+| tiles | one bank, `0x9DA8`: the tile's bytes (64) at `+0x12`, tiles from `+0x1B`, a byte a pixel, colour 13 seen through |
+| the 256 colours | `0xD21E`, three bytes each; 32 to 143 are the wall set's own, six bits a component |
+| frame, ground colour | `0xA9EE`, `0xA9F1`; the ground byte stays zero, so the floor is dark grey |
+
+- **A byte a pixel** (`seam_pixels.h`): the one routine this panel and the
+  journal's pictures draw with takes the program's screen format from its
+  fact row. On planes it makes the port and memory writes it always has;
+  here it writes bytes at `A000` and no register. The panel's sixteen
+  colours are the usual sixteen on this program too, and it uses no other,
+  since the ranges above change with the scene. A wall's own colour is
+  shown as the nearest of the sixteen, read from the program's table and
+  not the DAC, whose range is blank while a portrait is up.
+- **Doors**: no face of any grid here is shut, so there is no evidence of
+  that kind. A WALLDEF block fills all fifteen faces, and its number is
+  the first slot's word (`0xA9F8`); each block's door leaves were read off
+  the head-on picture of every face, one bit a face from bit 1: block 1
+  `0x5999`, 2 `0x3A11`, 3 `0x0619`, 4 `0x0189`, 5 `0xC831`, 6 none (bit 0
+  says measured).
+- **A script that goes on in another's place** shares its map
+  (`place_area()`): the town hall is script 23 on the town's grid and the
+  town after it 24, both kept as 16; so are 38 and 42 with 36, 40 with 39,
+  41 with 35, 49 with 48, 54 with 50, 55 with 53, 71 with 68, 72 with 69,
+  73 and 74 with 65, 76 with 70, 77 with 67, 84 with 82, 85 with 83 and 86
+  with 81. Zhentil Keep (19) and Mulmaster (26) load one grid and are two
+  cities, and stay two maps.
+- **Names** are the area names of the same site's walkthrough of this game
+  (`https://www.gamebanshee.com/poolsofdarkness/walkthrough.php`), matched
+  by what each script does and where the overland's script leads. Script
+  20's grid holds several small places and is `AREA 20`.
+- **The script's own refusal is not the panel's.** The area record's
+  `+0x19` refuses `Area` on about a third of the interior maps; the panel
+  draws only what the party has walked, and is up there, as in Secret's
+  ruins, where the program refuses `Area` too.
+- **On the overland Tab does nothing**: mode 3 shows all 38 by 15 squares.
+  A game loaded there goes into its first map on the square the last map
+  left, so that square is waited out (`automap_state::hold_square`).
+- **Under the journal's reader no key is the panel's**
+  (`reader_has_the_keys`): Up and Down are the reader's rows.
+- **Driven** on the Steam copy: Phlan from the opening, walked in the move
+  mode, into the town hall and the council and back on one map; a script's
+  yes or no takes the panel off and its answer brings it back; Tab, and
+  the seam switched off, give the roster back; from a save on the overland,
+  a fight, then Taydome's Keep, its fight, and the map from its gate.
+  `--save-sidecars`: a save to slot C wrote `AFMAPC.DAT` and `AFSEENC.DAT`,
+  and a new run that loaded C had the map and the log. Tests:
+  `SeamAutomapOnPools.*`.
+
 ### The journal reader (#175, #221, #222, #232, #305, #328, #346)
 
 PLAN.md §5 item 2's in-game half; ingestion is #174 and
@@ -2282,6 +2342,36 @@ maintainer: the bar reads `MOVE NOTES CAST VIEW ENCAMP SEARCH LOOK`.
   `tests/visual/secret-reader-store.txt`; 85 of 131, from the same
   tick). Tests: `JournalOnSecret.*`, `JournalReaderOnSecret.*`.
 
+**On Pools of Darkness** it is Secret's reader (`pools_journal`): `Notes`
+in `Area`'s place, the pages, and the pictures in the same four tones, a
+byte a pixel.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| a citation | a script command of its own, `0x1F`: at overlay 2 `+0x247B`, its call of the message box, the entry's number is the word at `BP-0x103`. No text is matched |
+| the outer frame; the string drawer | image `0x14F4`, one word; `0x4B44`, with a background |
+| the composer | stub entry `0x00EC:0x00DE` |
+| the bar's copy, cut into groups | overlay 28 `+0x1099`; the bar at `BP-0x288`, its table at `BP-0x17B` |
+| the party's bar's return | overlay 13 `+0x0269` |
+| the answer | `AL` is the word's number and `0xAAE6` zero; the pairs of number and letter are at `0xAB0E`, filled again before every call |
+| the overhead view | `0xA9F2` |
+| the reader's second poll | returns to image `0x6897` |
+
+- **`Notes` answers 7.** The routine looks the letter up in the pairs, so
+  the seam makes `Area`'s pair `7` and `N`; the loop's numbers are 0 to 6,
+  so it matches none and goes round.
+- **The give-back's key is Escape**, not a space: a space does not end
+  this bar, and at Escape the loop draws the member's row, the status line
+  and the bar again.
+- **The overland's bar** (`MOVE ENCAMP`) has no `Notes`: the log is read
+  on any map.
+- **Driven** over the Steam document's own store: entry 25 cited by the
+  council and read from the log; `--cite-all-journal`'s five screens of
+  log, and all six pictures (entries 5, 23, 36, 45, 64, 98), each read on
+  the screen; the reader over the map and the map back after it; the seam
+  switched on with the overhead view up, `Area` kept until it is down.
+  Tests: `JournalOnPools.*`, `JournalReaderOnPools.*`.
+
 ### The explored overlay (#179, M5-E5a to M5-E5g)
 
 PLAN.md §5 item 5 (`seam_explored.cpp`), the one enhancement with no
@@ -2338,7 +2428,9 @@ the old claim (`ExploredFidelity.TheArrivalIsNoLongerTheScreenItWouldHaveBeen`,
 squares named), `exp-steady.leg` (no flicker across the icon's
 animation).
 
-**Not on the later two games: neither has an overland that is walked.**
+**Not on Pools of Darkness**, whose overland is one picture the game shows
+whole, with the party's mark on it: there is no window to fog. **Nor on
+the two games between: neither has an overland that is walked.**
 Curse of the Azure Bonds' is a journey menu (its profile). Secret of the
 Silver Blades has no view kind and no travel view at all: the program
 sets game mode 3 in two places, both in the interpreter (overlay 4
