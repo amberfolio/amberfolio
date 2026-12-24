@@ -17,7 +17,8 @@ length.
   scheduler, the service floor and the processor, and **is the
   `cpu::bus`**. A memory cycle arrives at `machine::read_memory`, the
   memory map classifies the address, and it goes to RAM, a device, or
-  nowhere. `step()` is one scheduling step; `run(until)` steps until
+  nowhere. The processor skips the asking for the RAM below the first
+  window (`memory_map::plain()`), which is nearly every access there is. `step()` is one scheduling step; `run(until)` steps until
   virtual time reaches a tick.
 - **`memory_map.h`, `port_map.h`**: an address is `ram`, `rom`,
   `device` or `open_bus`; a port is a device or nothing. Unclaimed space
