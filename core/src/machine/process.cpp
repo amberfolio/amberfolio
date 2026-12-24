@@ -685,6 +685,10 @@ loader_error process_table::start_batch(machine& box, const dos_path& batch,
                shell_environment_, {});
   current_ = shell_;
 
+  // What the BIOS of the machine this runs on left behind (service_floor.h).
+  poke(box, bda::segment, bda::equipment, bda::equipment_word);
+  poke(box, bda::segment, bda::crt_controller_port, bda::color_crt_controller);
+
   box.processor().reset();
   // A stack for the interpreter: its own prefix's command tail, which
   // nothing it starts can reach. No program returns through it.

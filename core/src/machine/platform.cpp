@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <numbers>
 
 #include "amberfolio/machine/state.h"
 
@@ -562,6 +563,9 @@ void audio_timeline::skip_to(ticks at, std::uint64_t head,
   skip_chip_to(at, chip_head);
   skip_fm_to(at, fm_head);
   skip_pcm_to(at, pcm_head);
+  // Long enough has passed for the filter to have reached the level.
+  pcm_first_pole_ = pcm_scale * static_cast<float>(pcm_level_);
+  pcm_second_pole_ = pcm_first_pole_;
   // `<` rather than `!=`, for the reason `integrate` gives.
   while (taken_ < head) {
     const audio_edge& next = edges_[taken_ % edge_capacity];
@@ -581,6 +585,8 @@ void audio_timeline::restart_playback(std::uint64_t head,
                                       std::uint64_t pcm_head) noexcept {
   pcm_taken_ = pcm_head;
   pcm_level_ = 0;
+  pcm_first_pole_ = 0.0F;
+  pcm_second_pole_ = 0.0F;
   chip_taken_ = chip_head;
   chip_at_ = 0;
   synth_.reset();
@@ -633,6 +639,9 @@ std::size_t audio_timeline::render(std::span<float> out,
   if (remainder_scale_ != sample_rate) {
     cursor_remainder_ = 0;
     remainder_scale_ = sample_rate;
+    const float turn = 2.0F * std::numbers::pi_v<float> * pcm_corner_hz /
+                       static_cast<float>(sample_rate);
+    pcm_step_ = turn / (1.0F + turn);
   }
 
   std::size_t generated = 0;
@@ -653,7 +662,7 @@ std::size_t audio_timeline::render(std::span<float> out,
       underran = true;
       sample = (level_ ? speaker_amplitude : 0.0F) + synth_.level() +
                fm_scale * static_cast<float>(fm_synth_.output()) +
-               pcm_scale * static_cast<float>(pcm_level_);
+               pcm_second_pole_;
       continue;
     }
 
@@ -662,13 +671,17 @@ std::size_t audio_timeline::render(std::span<float> out,
     const double fm = integrate_fm(cursor_, next, fm_head);
     const std::int64_t pcm = integrate_pcm(cursor_, next, pcm_head);
     const auto span = static_cast<std::uint64_t>(next - cursor_);
+    const float converted =
+        pcm_scale * static_cast<float>(static_cast<double>(pcm) /
+                                       static_cast<double>(span));
+    pcm_first_pole_ += pcm_step_ * (converted - pcm_first_pole_);
+    pcm_second_pole_ += pcm_step_ * (pcm_first_pole_ - pcm_second_pole_);
     sample = speaker_amplitude * static_cast<float>(high) /
                  static_cast<float>(span) +
              static_cast<float>(
                  chip / static_cast<double>(span * psg_clocks_per_tick)) +
              fm_scale * static_cast<float>(fm / static_cast<double>(span)) +
-             pcm_scale * static_cast<float>(static_cast<double>(pcm) /
-                                            static_cast<double>(span));
+             pcm_second_pole_;
     cursor_ = next;
     cursor_remainder_ = remainder;
     ++generated;

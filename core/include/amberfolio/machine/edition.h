@@ -49,6 +49,7 @@
 #include <span>
 #include <string_view>
 
+#include "amberfolio/machine/clock.h"
 #include "amberfolio/sha256.h"
 
 namespace amberfolio::machine {
@@ -98,6 +99,11 @@ struct edition {
   /// one (sound_blaster.h). The first three were written before there was
   /// one, and run on a machine without it.
   bool sound_blaster{false};
+
+  /// The speed a host starts it at when nobody has chosen one. The first
+  /// three were written for an XT; a program of 1991 that draws 256
+  /// colours was not, and crawls on one.
+  speed_preset speed{default_speed};
 };
 
 /// Every edition this build knows: the baseline (PLAN.md §10, answered

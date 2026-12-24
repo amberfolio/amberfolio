@@ -1078,6 +1078,7 @@ TEST(AbiSaveLayer, HasNoTableForAProgramItDoesNotRecognize) {
   ASSERT_EQ(af_machine_edition(box.get(), text.data(),
                                static_cast<std::uint32_t>(text.size())),
             0u);
+  EXPECT_EQ(af_machine_edition_speed(box.get()), AF_SPEED_PC_XT);
   EXPECT_EQ(af_machine_save_layer_count(box.get()), 0u);
   EXPECT_EQ(af_machine_save_layer_members(box.get()), 0u);
   EXPECT_EQ(af_machine_save_layer_required_at(box.get(), 0), 0);

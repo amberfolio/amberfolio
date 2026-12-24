@@ -118,7 +118,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step, `xt` by default. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, `xt` for every other. Not a fast-forward. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). |
@@ -295,7 +295,8 @@ most once; every key is optional. The version is the first line's second
 token, so a file from a later build is refused rather than half-read;
 this build writes 3 and still reads 2 and 1: a 2 is a 3 with no `mouse`
 line (#683, written only when there is a mouse), and a 1 a 2 with no
-`setting`.
+`setting`. `speed` is written only when somebody chose one, so that a file
+that says nothing leaves each program at its edition's.
 `hosts/sdl/src/desktop_config.h` is the authority.
 
 **Precedence is flag > config > default**, stated once as `prefer()` in
@@ -922,9 +923,10 @@ mode, another channel, a page past the first megabyte, and ports 08h,
 byte k is read from memory at `floor(k * period)`, and the interrupt is
 one sample after the last. Samples are published at their ticks onto a
 fourth ring in `audio_timeline` (`publish_pcm`), and `render()` takes the
-mean of the level over each output sample, as it does the speaker's. Full
-travel is `pcm_amplitude`, 0.5, the same as the FM chip's nine channels
-together. The level is held between bytes and after a block. The audio
+mean of the level over each output sample, as it does the speaker's, and
+puts it through a two-pole low-pass at `pcm_corner_hz`, where the card has
+its own. Full travel is `pcm_amplitude`, 0.35: a tune uses a few of the FM
+chip's nine channels and an effect the whole of its travel. The level is held between bytes and after a block. The audio
 state has the count and the digest of every sample, and only once there
 has been one.
 
@@ -1340,7 +1342,8 @@ visits is below; onboarding beyond this is M6's (#265).
   any `keyup` (`HeldKeys` in `host.mjs`, checked by `smoke.mjs`).
 - The speed preset is a control, not a build option (#107, #108), with the
   same four names as `--speed`, and the one a person chose is on it again
-  at the next visit (#626, `storedSpeed()`); the volume slider and mute
+  at the next visit (#626, `storedSpeed()`). Until somebody chooses, a boot
+  puts it on the edition's own (`editionSpeed()`), which is not remembered; the volume slider and mute
   box are the page's (#148), applied inside the worklet (§4).
 - The mouse is a checkbox beside them (#683, §14), read when a run
   starts and not after. Ticked, the canvas is the pad: pointer events
@@ -1562,7 +1565,7 @@ beside the module, so it imports `./host.mjs` with no path.
 | `--code-wheel-store PATH` | where answered copies are remembered, in the desktop host's format. Read before the first step, written when somebody answers. |
 | `--journal-store PATH` | the journal text the reader is answered out of, in the desktop host's format. |
 | `--replay PATH` | be the run a recording describes (`af_machine_verify_recording`), and check it. The recording decides seams and speed, so `--seam` and `--setting` are refused beside it; a document or journal store it needs is still this side's. |
-| `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host. |
+| `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host, with the same answer when it is not given. |
 | `--trace` | the trace ring and the service-call and file channels. |
 | `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), and `PREFIX.scene.json`, `scene()`'s (§13). |
 | `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json` and `.scene.json` every N frames. |
@@ -2676,7 +2679,7 @@ thing out from the screen.
 - **Where it comes from.** The `text-entry` piece of `modern-controls`
   notes the editor's first instruction and its one return
   (`core/src/machine/seam_text_entry.cpp`, `machine/text_entry.h`), on
-  each of the three programs (`docs/modern-controls.md`).
+  each program (`docs/modern-controls.md`).
   Reading runs from the entry until the line is accepted with Return or
   abandoned with Esc. A caller that asks again, after a number that was not
   one, enters again.
@@ -2739,6 +2742,13 @@ The overland (game mode 3, view kinds 2 to 4):
  "window":{"x":0,"y":27,"rows":[[{"terrain":2,"move":"open"}, ...5], ...5]}}
 ```
 
+The overland walked on a picture (Pools of Darkness' game mode 3):
+
+```json
+{"screen":"travel","disk":1,"area":17,"zone":"AREA 17",
+ "x":25,"y":5,"facing":"northwest","window":null}
+```
+
 The overland as a journey (Curse of the Azure Bonds' game mode 3, #586):
 
 ```json
@@ -2765,7 +2775,10 @@ A fight (game mode 5, the tactical grid):
 - **Coordinates.** x grows east and y south. A square of the grid is 0 to
   15 each way; an overland position is a column 0 to 15 and a row 0 to
   35 of the area. They are the numbers the program's status line prints,
-  and `facing` is the letter it prints.
+  and `facing` is the letter it prints. On Pools of Darkness' overland, a
+  picture that prints no numbers, they are the square its mark is on, 0
+  to 37 and 0 to 14, and `facing` is one of eight: `northeast`,
+  `southeast`, `southwest` and `northwest` beside the four.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which
@@ -2809,7 +2822,9 @@ A fight (game mode 5, the tactical grid):
   for a cell, the byte its move step tests, and two cells with the same
   number are the same terrain. `move` is what that step does with it:
   `open`, `blocked` (never), or `river` (only for a party that can cross
-  one).
+  one). **`null` where the overland is a picture** (Pools of Darkness):
+  that program asks no table whether a square can be walked, only the
+  area's script once the party is on it.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
   overland is a picture of the region with the party's mark on it, and
   the party goes from place to place off a list: there is no grid to
@@ -3090,6 +3105,45 @@ A fight (game mode 5, the tactical grid):
     transition flag set (its sites are Curse's, instruction for
     instruction; a still never falls inside one), a spell's aim, and a
     target outside the window. Unit: `SceneOnSecret.*`.
+- **On Pools of Darkness** the grid, the overland walked on its picture,
+  and a fight, with that program's facts (`pools_scene`, and its
+  profile):
+
+  | fact | Pools of Darkness |
+  | --- | --- |
+  | party x, y, facing; wall sets | `0xA9F3`..`0xA9F5`; `0xA9F4` |
+  | the loaded map; the area record | `0xA9EA`; `0x87F8`, whose fields are **bytes**: the geometry block at `+0x12`, the 3D byte at `+0x21` |
+  | the overland: up, column, row | the area record's `+0x23` (1), `+0x24`, `+0x25` |
+  | disk; area; in transition | none, so `disk` is always 1; `0xC580`; `0x7DE7` |
+  | slot records; squares; first body; body count; the fight's block | `0xA583`; `0x9EF1`; `0xA6A7`; `0xA6DF`; `0xA6E0` |
+  | ground costs; the acting figure | `0x3EBA`; `0x9CEE` |
+  | record: length, computer, AC | `0x1FE`, `0x1F0`, `0x1F2` |
+  | the aim bar's frames: target, its square, range; manual range, record | `+0x14`, `+8` and `+6`, the word at `-9`; `-0x10`, `+0x1E` (overlay 19) |
+  | the manual cursor's column and row | not in the frame: DGROUP `0xAEE5`, `0xAEE6` |
+  | the bar's words, where Target is number 3 | twenty pairs from DGROUP `0xAB0E`, `0xFF` for none |
+
+  - **`zone` is `AREA <n>`** and a door is what the loaded map says.
+  - **A later wave of a fight** waits off the grid with a status past the
+    sheet's scale, and is not listed.
+  - **Driven**, each read beside its still. New Phlan's streets, the
+    square and facing the line prints; for a moment after the party
+    crosses between two maps of a town the line still prints the square
+    it left. The overland: the mark's square at the arrival (`26,6`), and
+    after steps west, north, south, east and northwest; a step onto the
+    water, which the script puts right with a line about a boat, reads
+    the square the party is left on. The arena's fight, window `24,9`:
+    six of the party and eight ettins, one square wide and two high; two
+    of the party standing and three bodies on the squares they are drawn
+    on; a fight on the overland. The party menu, the camp, a shop, a
+    temple, the treasure and the start-up question read `null`.
+  - **The aim, driven** on Dominic's and Binky's turns: Next to an ettin
+    at range 1 with Target and at range 2 without; Manual's cursor over
+    Binky, over Paine and over an empty square at range 2; Exit is the
+    square with nobody under it, and a second Exit `"aim":null`; a
+    spell's aim prints no range.
+  - **Not seen in a run**: a step northeast, southeast or southwest, the
+    transition flag set, and manual's cursor out of sight. Unit:
+    `SceneOnPools.*`.
 
 ## 14. The mouse (#683)
 

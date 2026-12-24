@@ -104,6 +104,14 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   }
 }
 
+TEST(EditionTable, EveryProgramStartsOnTheMachineItWasWrittenFor) {
+  for (const edition& known : known_editions()) {
+    EXPECT_EQ(known.speed, known.word == "pools" ? speed_preset::pc_386
+                                                 : speed_preset::pc_xt)
+        << known.name;
+  }
+}
+
 TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
   // The baseline's layout, unchanged: sound on line 2, saves on line 4.
   EXPECT_EQ(baseline().configuration.file, "POOL.CFG");

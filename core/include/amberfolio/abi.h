@@ -1269,6 +1269,12 @@ uint32_t af_machine_save_directory_trouble(const af_machine* box, char* out,
 /// which case no seam is available), or when `out` is too small.
 uint32_t af_machine_edition(const af_machine* box, char* out, uint32_t max);
 
+/// The AF_SPEED_* preset to start the loaded program at when nobody has
+/// chosen one (machine/edition.h). The machine's own default when no
+/// program is loaded or its edition is not known. Nothing is set by
+/// asking: a host that wants it calls `af_machine_set_speed`. New in 3.7.
+uint32_t af_machine_edition_speed(const af_machine* box);
+
 /// The SHA-256 of the loaded program, as 64 lowercase hex characters,
 /// NUL-terminated; answers its length, or zero when no program is loaded
 /// or `out` is smaller than 65 bytes. The same digest

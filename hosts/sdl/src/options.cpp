@@ -15,6 +15,8 @@
 #include <vector>
 
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/edition.h"
+#include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/screen_keyboard.h"
 #include "press_spec.h"
 #include "wall_spec.h"
@@ -75,6 +77,20 @@ void print_usage() {
       return "386 (33 MHz 386DX)";
   }
   return "unknown";
+}
+
+void settle_speed(options& opts, machine::machine& box) {
+  if (const machine::edition* known = box.seams().known_edition();
+      known != nullptr && !opts.speed_chosen) {
+    opts.speed = known->speed;
+  }
+  box.set_speed(opts.speed);
+  if (opts.speed != machine::default_speed) {
+    std::fprintf(
+        stderr, "amberfolio: speed %s, about %llu steps a second\n",
+        speed_name(opts.speed),
+        static_cast<unsigned long long>(machine::steps_per_second(opts.speed)));
+  }
 }
 
 [[nodiscard]] const char* speed_word(machine::speed_preset preset) noexcept {
@@ -429,6 +445,7 @@ void print_usage() {
         return opts;
       }
       opts.given.speed = true;
+      opts.speed_chosen = true;
     } else if (arg == "--scale" && i + 1 < argc) {
       // strtol rather than atoi, which cannot tell "0" from "not a
       // number" - a distinction worth having when the answer decides

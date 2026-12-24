@@ -519,10 +519,17 @@ struct audio_edge {
 };
 
 /// What a Sound Blaster's output at one end of its travel writes into the
-/// sample buffer: a byte of 0 is minus this, and 80h is exactly 0.0. The
-/// FM chip's nine channels together have the same (`opl2_amplitude`), so
-/// effects and music are heard as from one card.
-inline constexpr float pcm_amplitude = 0.5F;
+/// sample buffer: a byte of 0 is minus this, and 80h is exactly 0.0. Below
+/// the FM chip's nine channels together (`opl2_amplitude`), because a tune
+/// seldom has more than a few of them sounding and an effect often travels
+/// the whole way: at the same figure a footstep is far louder than the
+/// music.
+inline constexpr float pcm_amplitude = 0.35F;
+
+/// The corner of the low-pass behind the converter, two poles of it. The
+/// card has one, and without it every sample's edge is heard as hiss over
+/// the effect. The figure is chosen here, not measured from a card.
+inline constexpr float pcm_corner_hz = 3800.0F;
 
 /// The virtual-time seam between the machine thread and the audio thread:
 /// a lock-free SPSC ring of output edges plus the horizon they are
@@ -1005,6 +1012,10 @@ class audio_timeline {
   /// And the Sound Blaster's level, less its rest.
   std::uint64_t pcm_taken_{};
   int pcm_level_{};
+  /// The low-pass's two poles, and how far each goes in one output sample.
+  float pcm_first_pole_{};
+  float pcm_second_pole_{};
+  float pcm_step_{};
 };
 
 // --- Input in ---------------------------------------------------------

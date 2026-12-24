@@ -480,6 +480,11 @@ const place_tables& secret_of_the_silver_blades_places() noexcept {
   return secret_of_the_silver_blades_tables;
 }
 
+const place_tables& pools_of_darkness_places() noexcept {
+  static constexpr place_tables none{};
+  return none;
+}
+
 unsigned cell_of(unsigned x, unsigned y) noexcept {
   return ((y & 0x0FU) * automap_map_side) + (x & 0x0FU);
 }

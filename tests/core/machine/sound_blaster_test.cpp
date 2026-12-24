@@ -398,7 +398,8 @@ TEST(SoundBlaster, IsHeardOnlyWithTheSpeakerOn) {
 
     ASSERT_EQ(r.audio().render(out, 48000), out.size());
     // A byte of FFh is 127 of the 128 steps above rest.
-    EXPECT_EQ(out.back(), on ? pcm_amplitude * 127.0F / 128.0F : 0.0F);
+    EXPECT_NEAR(out.back(), on ? pcm_amplitude * 127.0F / 128.0F : 0.0F,
+                0.0001F);
   }
 }
 

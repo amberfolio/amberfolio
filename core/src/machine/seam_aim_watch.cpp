@@ -116,7 +116,10 @@ namespace {
 /// point and its wait's return. Then the frames, from BP: target to target's
 /// attack flag and bar string; manual's attack flag and line byte, which is
 /// in the frame itself, or in a byte of its caller's that the frame holds a
-/// far pointer to (`manual_line_is_far`).
+/// far pointer to (`manual_line_is_far`). A program whose bar is not built
+/// in the frame has no bar string there (`target_bar` zero) and lists the
+/// bar's words in a table of its data segment instead: `data_bar_words`, and
+/// Target's number in it.
 struct aim_watch_facts {
   const program_profile& profile;
   std::uint32_t target_decided;
@@ -129,7 +132,14 @@ struct aim_watch_facts {
   int manual_attack;
   int manual_line;
   bool manual_line_is_far{};
+  std::uint16_t data_bar_words{};
+  std::uint8_t target_word{};
 };
+
+/// The table of a bar's words: twenty pairs, a word's number and its
+/// letter, 0xFF for none.
+constexpr std::uint16_t bar_word_count = 20;
+constexpr std::uint16_t bar_word_stride = 2;
 
 /// Pool of Radiance: overlay 13.
 constexpr aim_watch_facts pool_of_radiance_aim_watch{
@@ -199,6 +209,35 @@ constexpr aim_watch_facts secret_aim_watch{
     .manual_line = 0x12,
     .manual_line_is_far = true};
 
+/// Pools of Darkness: overlay 19, Secret of the Silver Blades' two routines
+/// with their locals moved and a new way to a bar.
+///
+///   * **From target to target**, the routine at `0x2ABB`, with that
+///     program's arguments where it has them. The range is the word at
+///     `[BP-9]`, halved before the reach is tested. The bar's words are the
+///     table at DGROUP `0xAB0E`, and Target is word 3 of its bar: it is in
+///     the table only where the target may be aimed at. The branches meet at
+///     `0x2C5B` and the bar call returns at `0x2C99`.
+///   * **Manual**, the routine at `0x2DE8`: the cursor two bytes of the data
+///     segment (`scene.cpp`), the line's byte its caller's through the far
+///     pointer at `[BP+0x12]`, the range word at `[BP-0x10]`, halved from
+///     `0x2F6F` where both branches meet, the record at `[BP+0x1E]`. The
+///     branches meet again at `0x311A`, before the table is filled from the
+///     line's byte, and the bar call returns at `0x3169`.
+constexpr aim_watch_facts pools_aim_watch{.profile = pools_of_darkness,
+                                          .target_decided = 0x2C5B,
+                                          .target_returned = 0x2C99,
+                                          .manual_line_ends = 0x2F6F,
+                                          .manual_decided = 0x311A,
+                                          .manual_returned = 0x3169,
+                                          .target_attack = 0x10,
+                                          .target_bar = 0,
+                                          .manual_attack = 0x1A,
+                                          .manual_line = 0x12,
+                                          .manual_line_is_far = true,
+                                          .data_bar_words = 0xAB0E,
+                                          .target_word = 3};
+
 struct frame {
   std::uint16_t segment;
   std::uint16_t bp;
@@ -229,6 +268,24 @@ template <const aim_watch_facts& F>
                                    word_at(box, at, F.manual_line));
 }
 
+/// Whether the bar about to go up from target to target has Target in it.
+template <const aim_watch_facts& F>
+[[nodiscard]] bool target_in_bar(machine& box, frame at) {
+  if (F.data_bar_words == 0) {
+    return byte_at(box, at, F.target_bar) != 0;
+  }
+  cpu::processor& cpu = box.processor();
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  for (std::uint16_t i = 0; i < bar_word_count; ++i) {
+    if (cpu.read_byte(ds, static_cast<std::uint16_t>(F.data_bar_words +
+                                                     (i * bar_word_stride))) ==
+        F.target_word) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void note(seam_context& ctx, scene_aim_mode mode, frame at,
           std::uint16_t flags) {
   ctx.set_scratch(aim_segment_scratch, at.segment);
@@ -241,7 +298,7 @@ template <const aim_watch_facts& F>
 void target_bar_up(machine& box, seam_context& ctx) {
   const frame at = frame_now(box);
   std::uint16_t flags = 0;
-  if (byte_at(box, at, F.target_bar) != 0) {
+  if (target_in_bar<F>(box, at)) {
     flags |= aim_offered;
   }
   if (byte_at(box, at, F.target_attack) != 0) {
@@ -305,6 +362,9 @@ constexpr std::array<seam_point, 5> curse_aim_watch_point_table =
 constexpr std::array<seam_point, 5> secret_aim_watch_point_table =
     aim_watch_points_of<secret_aim_watch>();
 
+constexpr std::array<seam_point, 5> pools_aim_watch_point_table =
+    aim_watch_points_of<pools_aim_watch>();
+
 }  // namespace
 
 std::span<const seam_point> aim_watch_points() noexcept {
@@ -317,6 +377,10 @@ std::span<const seam_point> curse_aim_watch_points() noexcept {
 
 std::span<const seam_point> secret_aim_watch_points() noexcept {
   return secret_aim_watch_point_table;
+}
+
+std::span<const seam_point> pools_aim_watch_points() noexcept {
+  return pools_aim_watch_point_table;
 }
 
 bool aim_watch_now(const machine& box, scene_aim_frame& out) noexcept {

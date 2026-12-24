@@ -92,9 +92,10 @@ namespace {
 
 /// The programs this seam's facts are about (program_profile.h): the
 /// baseline edition, every piece; Curse of the Azure Bonds, the pieces
-/// ported to it (#555); and Secret of the Silver Blades, the hero keys, the
-/// selection block and the two that observe (#609). The seam is available on these and on no
-/// other binary.
+/// ported to it (#555); Secret of the Silver Blades, the hero keys, the
+/// selection block and the two that observe (#609); and Pools of Darkness,
+/// those and what its own keys leave to do. The seam is available on these
+/// and on no other binary.
 constexpr auto modern_controls_binaries = fingerprints_of(
     std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
                &secret_of_the_silver_blades, &pools_of_darkness});
@@ -157,6 +158,7 @@ struct secret_point_table {
   }
 };
 
+/// Pools of Darkness', in the same order.
 struct pools_point_table {
   std::array<seam_point, pools_modern_controls_point_count> point{};
 
@@ -165,7 +167,8 @@ struct pools_point_table {
     for (const std::span<const seam_point> piece :
          {pools_list_arrows_points(), pools_bar_keys_points(),
           pools_hero_keys_points(), pools_edit_keys_points(),
-          pools_select_yellow_points()}) {
+          pools_select_yellow_points(), pools_text_entry_points(),
+          pools_aim_watch_points()}) {
       for (const seam_point& each : piece) {
         point[next++] = each;
       }

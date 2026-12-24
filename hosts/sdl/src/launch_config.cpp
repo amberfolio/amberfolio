@@ -235,7 +235,11 @@ void put_setting(std::vector<seam_setting_choice>& into,
   }
   out.volume_percent = volume_percent(opts.volume);
   out.muted = opts.muted;
-  out.speed = speed_word(opts.speed);
+  // Only when somebody chose one: a file that says nothing leaves each
+  // program at its own edition's.
+  if (opts.speed_chosen) {
+    out.speed = speed_word(opts.speed);
+  }
   out.scale = opts.scale;
   out.save_sidecars = opts.save_sidecars;
   // Only when there is one: a file that says nothing plugs none in, and
@@ -386,6 +390,7 @@ void remember_panel_setting(const options& opts, std::string_view id,
         // cannot fail; checked anyway, because a cast that assumes is
         // exactly the shape of a bug nobody finds.
         static_cast<void>(speed_named(speed, opts.speed));
+        opts.speed_chosen = opts.given.speed || from_file.speed.has_value();
         sdl::prefer(opts.given.scale, from_file.scale, opts.scale);
         sdl::prefer(opts.given.save_sidecars, from_file.save_sidecars,
                     opts.save_sidecars);
