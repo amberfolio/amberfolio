@@ -1213,7 +1213,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.6): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.7): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1255,7 +1255,10 @@ which is what a page keys a kept store by so that each game has its own
 (`docs/journal.md` §6). 3.6 adds the mouse (#683, §14):
 `af_machine_set_mouse` and `af_machine_mouse`, `af_machine_post_pointer`
 and `af_machine_post_mouse_button`, and `af_machine_mouse_cursor_shown`.
-A page that never plugs one in has the machine it had.
+A page that never plugs one in has the machine it had. 3.7 adds
+`af_machine_edition_speed`, the speed the loaded program's edition starts
+at (§5), and the palette is 256 entries long, for a program that draws a
+byte a pixel.
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and

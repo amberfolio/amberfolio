@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// Programs that start programs (docs/machine.md §6).
+// Programs that start programs (docs/machine.md §8).
 //
 // The first three games are one program each, and loader.h gives that
 // program the whole machine. Pools of Darkness is a batch file: it runs a

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// process.h has what this is for; docs/machine.md §6 has the memory a run
+// process.h has what this is for; docs/machine.md §8 has the memory a run
 // started from a batch file looks like.
 
 #include "amberfolio/machine/process.h"

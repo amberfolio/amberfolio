@@ -289,3 +289,48 @@ bash scripts/check-tidy.sh build/windows-msvc
 
 Always rebuild before `ctest`: a stale binary reports "100% tests passed"
 from a build that failed.
+
+## 8. A run of several programs
+
+The first three games are one program each, and `load_program()` gives
+that program the whole machine. Pools of Darkness is a batch file: it runs
+a configuration program, leaves a sound driver resident, and hands over to
+a control program that runs an animation player and the game in turn.
+`machine/process.h` is the part of DOS that takes.
+
+**An edition says which it is** (`edition::launcher`, `data/editions.json`).
+`launch_program()` (`launch.h`) is what a host calls: with no launcher it is
+`load_program()`; with one it starts the batch file, and the program the
+host named is the one the edition, its seams and its fingerprint are about.
+That program is not in memory at the start, and leaves and comes back while
+the machine runs, so the seam engine is told when its image is placed and
+when it goes, and a seam is `module_not_resident` in between.
+
+**Only a run a batch file started has any of this.** In any other,
+`process_table::active()` is false, each service below is the
+`unimplemented_service` stop it always was, and the state has not a byte
+more in it.
+
+| service | what it does |
+| --- | --- |
+| `INT 21h AH=48h`, `49h`, `4Ah` | memory blocks: allocate, free, resize. DOS's own control blocks, in the machine's RAM from `resident_floor_segment` up |
+| `INT 21h AX=4B00h` | load a program and run it, as a child of the caller. The other subfunctions are `unsupported_request` |
+| `INT 21h AH=31h`, `INT 27h` | end and stay resident |
+| `INT 21h AH=4Ch`, `INT 20h` | end: the program's memory and open files go, `INT 22h` to `24h` are put back, and its parent carries on from its call |
+| `INT 21h AH=4Dh` | how the last child ended, once |
+| `INT 21h AH=51h`, `62h` | the segment prefix of the program running |
+| `INT 11h` | the equipment word at `40:10`, which only such a run writes |
+| `INT 2Fh` | nothing else is resident: every register comes back as it went, with a notice (§5) |
+
+**The batch file** is read a line at a time, opened again for each, as
+COMMAND.COM does. It knows `@`, `REM`, `ECHO`, `IF [NOT] EXIST`, the words
+`%1` to `%9`, and a program's name with or without its extension; a name
+that is no file prints DOS's message and the next line runs. Any other
+form of `IF` ends the run. The end of the file ends the run too, with the
+last program's exit code.
+
+**The mode those programs draw in** is `13h`, 320 by 200 with a byte a
+pixel. The board is a VGA that spends its life being an EGA
+(`machine/ega.h`): chain-4 addressing and the 256-entry DAC are asleep
+until a program sets that mode or touches the DAC, and until then neither
+is in the state. A seam that draws asks the board which of the two it is.
