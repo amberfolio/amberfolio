@@ -118,6 +118,10 @@ constexpr std::uint64_t elapsed_centiseconds(ticks delta) noexcept {
 /// (`opl2_amplitude`).
 constexpr float fm_scale = opl2_amplitude / 32768.0F;
 
+/// The Sound Blaster's rest, and what one step away from it adds.
+constexpr int pcm_middle = 0x80;
+constexpr float pcm_scale = pcm_amplitude / 128.0F;
+
 /// How much of a skipped stretch the AdLib chip is still run across
 /// (`audio_timeline::skip_fm_to`): half a second.
 constexpr ticks fm_settle_ticks = pit_input_hz / 2;
@@ -299,6 +303,35 @@ bool audio_timeline::publish_fm(ticks at, std::uint8_t reg,
   return true;
 }
 
+bool audio_timeline::publish_pcm(ticks at, std::uint8_t level) noexcept {
+  if (pcm_published_ != 0 && at < last_pcm_at_) {
+    return false;
+  }
+  last_pcm_at_ = at;
+
+  // The record first, whatever the ring will say, for the reason
+  // `publish()` gives (#444).
+  std::uint64_t hash = pcm_digest_;
+  for (unsigned i = 0; i < 8; ++i) {
+    hash ^= static_cast<std::uint8_t>(at >> (8U * i));
+    hash *= 1099511628211ULL;
+  }
+  hash ^= level;
+  hash *= 1099511628211ULL;
+  pcm_digest_ = hash;
+  ++pcm_published_;
+
+  const std::uint64_t head = pcm_head_.load(std::memory_order_relaxed);
+  const std::uint64_t tail = pcm_tail_.load(std::memory_order_acquire);
+  if (head - tail >= pcm_capacity) {
+    pcm_dropped_.fetch_add(1, std::memory_order_relaxed);
+    return false;
+  }
+  pcm_levels_[head % pcm_capacity] = {.at = at, .level = level};
+  pcm_head_.store(head + 1, std::memory_order_release);
+  return true;
+}
+
 std::size_t audio_timeline::read_edge_log(std::span<audio_edge> out) noexcept {
   std::size_t taken = 0;
   while (taken < out.size() && log_count_ > 0) {
@@ -321,6 +354,12 @@ void audio_timeline::save_state(state_sink& out) const {
   out.u64(chip_digest_);
   out.u64(std::min(fm_published_, pinned_fm_writes));
   out.u64(fm_digest_);
+  // Only for a machine whose Sound Blaster has said something, so that
+  // one without the card hashes as it did before there was one.
+  if (pcm_published_ != 0) {
+    out.u64(pcm_published_);
+    out.u64(pcm_digest_);
+  }
 }
 
 void audio_timeline::advance(ticks now) noexcept {
@@ -352,6 +391,9 @@ void audio_timeline::restart() noexcept {
   last_fm_at_ = 0;
   fm_published_ = 0;
   fm_digest_ = 1469598103934665603ULL;
+  last_pcm_at_ = 0;
+  pcm_published_ = 0;
+  pcm_digest_ = 1469598103934665603ULL;
 
   // The log's contents, but not the setting that fills it: what it holds
   // is in-flight traffic from the run that just ended (the same rule
@@ -474,11 +516,42 @@ void audio_timeline::skip_fm_to(ticks at, std::uint64_t fm_head) noexcept {
   fm_at_ = at;
 }
 
+std::int64_t audio_timeline::integrate_pcm(ticks from, ticks to,
+                                           std::uint64_t pcm_head) noexcept {
+  std::int64_t total = 0;
+  ticks at = from;
+  // `<` rather than `!=`, for the reason `integrate` gives.
+  while (pcm_taken_ < pcm_head) {
+    const pcm_level& next = pcm_levels_[pcm_taken_ % pcm_capacity];
+    if (next.at >= to) {
+      break;
+    }
+    const ticks when = next.at > at ? next.at : at;
+    total += pcm_level_ * static_cast<std::int64_t>(when - at);
+    at = when;
+    pcm_level_ = int{next.level} - pcm_middle;
+    ++pcm_taken_;
+  }
+  return total + pcm_level_ * static_cast<std::int64_t>(to - at);
+}
+
+void audio_timeline::skip_pcm_to(ticks at, std::uint64_t pcm_head) noexcept {
+  while (pcm_taken_ < pcm_head) {
+    const pcm_level& next = pcm_levels_[pcm_taken_ % pcm_capacity];
+    if (next.at > at) {
+      break;
+    }
+    pcm_level_ = int{next.level} - pcm_middle;
+    ++pcm_taken_;
+  }
+}
+
 void audio_timeline::skip_to(ticks at, std::uint64_t head,
-                             std::uint64_t chip_head,
-                             std::uint64_t fm_head) noexcept {
+                             std::uint64_t chip_head, std::uint64_t fm_head,
+                             std::uint64_t pcm_head) noexcept {
   skip_chip_to(at, chip_head);
   skip_fm_to(at, fm_head);
+  skip_pcm_to(at, pcm_head);
   // `<` rather than `!=`, for the reason `integrate` gives.
   while (taken_ < head) {
     const audio_edge& next = edges_[taken_ % edge_capacity];
@@ -494,7 +567,10 @@ void audio_timeline::skip_to(ticks at, std::uint64_t head,
 
 void audio_timeline::restart_playback(std::uint64_t head,
                                       std::uint64_t chip_head,
-                                      std::uint64_t fm_head) noexcept {
+                                      std::uint64_t fm_head,
+                                      std::uint64_t pcm_head) noexcept {
+  pcm_taken_ = pcm_head;
+  pcm_level_ = 0;
   chip_taken_ = chip_head;
   chip_at_ = 0;
   synth_.reset();
@@ -522,14 +598,15 @@ std::size_t audio_timeline::render(std::span<float> out,
   const std::uint64_t head = head_.load(std::memory_order_acquire);
   const std::uint64_t chip_head = chip_head_.load(std::memory_order_acquire);
   const std::uint64_t fm_head = fm_head_.load(std::memory_order_acquire);
+  const std::uint64_t pcm_head = pcm_head_.load(std::memory_order_acquire);
 
   if (epoch != seen_epoch_) {
     seen_epoch_ = epoch;
-    restart_playback(head, chip_head, fm_head);
+    restart_playback(head, chip_head, fm_head, pcm_head);
   }
 
   if (limit > cursor_ && limit - cursor_ > max_lag) {
-    skip_to(limit - resync_lag, head, chip_head, fm_head);
+    skip_to(limit - resync_lag, head, chip_head, fm_head, pcm_head);
     resyncs_.fetch_add(1, std::memory_order_relaxed);
   }
 
@@ -565,19 +642,23 @@ std::size_t audio_timeline::render(std::span<float> out,
       // exactly this tick and nothing is lost.
       underran = true;
       sample = (level_ ? speaker_amplitude : 0.0F) + synth_.level() +
-               fm_scale * static_cast<float>(fm_synth_.output());
+               fm_scale * static_cast<float>(fm_synth_.output()) +
+               pcm_scale * static_cast<float>(pcm_level_);
       continue;
     }
 
     const std::uint64_t high = integrate(cursor_, next, head);
     const double chip = integrate_chip(cursor_, next, chip_head);
     const double fm = integrate_fm(cursor_, next, fm_head);
+    const std::int64_t pcm = integrate_pcm(cursor_, next, pcm_head);
     const auto span = static_cast<std::uint64_t>(next - cursor_);
     sample = speaker_amplitude * static_cast<float>(high) /
                  static_cast<float>(span) +
              static_cast<float>(
                  chip / static_cast<double>(span * psg_clocks_per_tick)) +
-             fm_scale * static_cast<float>(fm / static_cast<double>(span));
+             fm_scale * static_cast<float>(fm / static_cast<double>(span)) +
+             pcm_scale * static_cast<float>(static_cast<double>(pcm) /
+                                            static_cast<double>(span));
     cursor_ = next;
     cursor_remainder_ = remainder;
     ++generated;
@@ -593,6 +674,7 @@ std::size_t audio_timeline::render(std::span<float> out,
   tail_.store(taken_, std::memory_order_release);
   chip_tail_.store(chip_taken_, std::memory_order_release);
   fm_tail_.store(fm_taken_, std::memory_order_release);
+  pcm_tail_.store(pcm_taken_, std::memory_order_release);
   return generated;
 }
 

@@ -21,7 +21,9 @@ wired_machine::wired_machine(machine::diagnostics* log)
       video(std::make_unique<machine::ega>(*box)),
       render(*box, *video),
       chip(*box),
-      card(*box) {
+      card(*box),
+      dma(*box),
+      blaster(*box, irq, dma) {
   box->attach(irq);
   box->attach(timer);
   box->attach(spk);
@@ -39,6 +41,16 @@ wired_machine::wired_machine(machine::diagnostics* log)
 
   box->reset();
   render.reset();
+}
+
+void wired_machine::fit_sound_blaster() {
+  if (blaster_fitted) {
+    return;
+  }
+  blaster_fitted = true;
+  box->attach(dma);
+  box->attach(blaster);
+  box->schedule(blaster);
 }
 
 void stderr_diagnostics::report(const machine::notice& what) { write(what); }

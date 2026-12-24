@@ -39,4 +39,8 @@ namespace amberfolio::sdl {
 [[nodiscard]] std::string card_traffic_line(std::uint64_t writes,
                                             std::uint64_t dropped);
 
+/// And for the Sound Blaster: the samples it played.
+[[nodiscard]] std::string blaster_traffic_line(std::uint64_t samples,
+                                               std::uint64_t dropped);
+
 }  // namespace amberfolio::sdl

@@ -493,11 +493,9 @@ inline constexpr std::uint8_t timer_control = 0x36;
 /// machine that knows there is no slave.
 inline constexpr std::uint8_t cascade_on_irq2 = 0x04;
 
-/// OCW1, the interrupt mask: every line masked but IRQ0. This machine
-/// has exactly one wired line — channel 0's output edge (pic.h) — so
-/// unmasking any other bit would be opening a line to nothing. When
-/// #90's keyboard arrives with IRQ1, this is the constant that changes,
-/// and the boot log that demanded it is the reason it may.
+/// OCW1, the interrupt mask: every line masked but IRQ0, channel 0's
+/// output edge (pic.h). The keyboard has no line here, and a driver
+/// that wants a card's opens it itself, as it does on a real machine.
 inline constexpr std::uint8_t interrupt_mask = 0xFE;
 
 /// The sequencer register the display clear writes through, and the value
