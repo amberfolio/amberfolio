@@ -46,6 +46,9 @@ storage. It holds the SHA-256 of the copy you answered for and nothing
 else. `--forget-code-wheel`, the *Ask me again* button, or deleting the
 file asks again.
 
+**On Pools of Darkness** the question is a word of the printed journal,
+and it is asked once in the same way.
+
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.
 

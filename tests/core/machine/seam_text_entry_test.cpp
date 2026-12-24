@@ -168,5 +168,29 @@ TEST(SeamTextEntry, WritesNothingOfTheMachines) {
   }
 }
 
+// --- Pools of Darkness ------------------------------------------------------
+
+TEST(SeamTextEntryOnPools, ReadsFromItsEditorsEntryUntilItsReturn) {
+  constexpr std::uint16_t pools_entry = 0x4F01;
+  constexpr std::uint16_t pools_return = 0x51D7;
+  const rig r;
+  sha256_digest digest;
+  ASSERT_TRUE(parse_digest(
+      "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
+      digest));
+  r.box->seams().loaded(digest, image_load_segment);
+  EXPECT_EQ(r.now(), text_entry::unknown);
+  if (r.box->seams().enable(seam_id) != seam_reason::none) {
+    GTEST_SKIP() << "modern-controls has no points here yet";
+  }
+  EXPECT_EQ(r.now(), text_entry::not_reading);
+  r.arrive(editor_entry);
+  EXPECT_EQ(r.now(), text_entry::not_reading) << "another program's editor";
+  r.arrive(pools_entry);
+  EXPECT_EQ(r.now(), text_entry::reading);
+  r.arrive(pools_return);
+  EXPECT_EQ(r.now(), text_entry::not_reading);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

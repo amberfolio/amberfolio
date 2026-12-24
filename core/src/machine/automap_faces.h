@@ -165,6 +165,10 @@ struct place_tables;
 /// on a map with none shut, every way through. No sub-maps and no lairs.
 [[nodiscard]] const place_tables& secret_of_the_silver_blades_places() noexcept;
 
+/// Pools of Darkness': empty, so a map is `AREA <n>` and a door is what the
+/// map itself says.
+[[nodiscard]] const place_tables& pools_of_darkness_places() noexcept;
+
 /// Which wall faces of this map are doors: its own shut faces, and the
 /// table's answer for the wall sets loaded with it.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,
