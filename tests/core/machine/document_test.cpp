@@ -103,8 +103,9 @@ TEST(DocumentTable, KnowsOneDocumentOfEachKindPerReleaseItHasSeen) {
   // release's and the Steam release's, a code wheel and a journal each;
   // Curse of the Azure Bonds' two journals, the Steam release's
   // (#555) and the GOG release's (#585); and Secret of the Silver Blades'
-  // two, the Steam release's (#609) and the GOG release's (#633). No
-  // wheel is beside those four, because nothing has been gated on a wheel
+  // two, the Steam release's (#609) and the GOG release's (#633); and
+  // Pools of Darkness' one, the Steam release's. No wheel is beside those
+  // five, because nothing has been gated on a wheel
   // since #290. The count is what catches a row added without a thought
   // about which kind it is.
   std::size_t wheels = 0;
@@ -116,7 +117,7 @@ TEST(DocumentTable, KnowsOneDocumentOfEachKindPerReleaseItHasSeen) {
         << known.name << " is in the table as no document at all";
   }
   EXPECT_EQ(wheels, 2U);
-  EXPECT_EQ(journals, 6U);
+  EXPECT_EQ(journals, 7U);
 }
 
 TEST(DocumentKindName, IsTheWordsAPersonReads) {

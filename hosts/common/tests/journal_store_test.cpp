@@ -753,6 +753,14 @@ TEST(JournalStoreName, EachProgramKeepsItsJournalInAFileOfItsOwn) {
   }
 }
 
+TEST(JournalStoreName, PoolsOfDarknessIsNamedForTheGameAndNotItsFile) {
+  // Its configuration is POOL4.CFG, one character from Pool of Radiance's.
+  machine::edition pools{};
+  pools.configuration.file = "POOL4.CFG";
+  EXPECT_EQ(journal_store_word(pools), "pools");
+  EXPECT_EQ(journal_store_filename_for(pools), "journal-pools.txt");
+}
+
 TEST(JournalCiteAll, TheProbeEditionIsCitedEntryOneFirstAndAllUnread) {
   journal_store store = probe_store();
   ASSERT_EQ(store.size(), journal_probe_entries);
