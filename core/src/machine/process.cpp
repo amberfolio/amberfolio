@@ -277,8 +277,8 @@ constexpr std::uint16_t max_environment = 0x7FFF;
 
 [[nodiscard]] bool same_word(std::span<const char> a,
                              std::string_view b) noexcept {
-  return std::equal(a.begin(), a.end(), b.begin(), b.end(),
-                    [](char x, char y) { return upper(x) == upper(y); });
+  return std::ranges::equal(
+      a, b, [](char x, char y) { return upper(x) == upper(y); });
 }
 
 [[nodiscard]] bool blank(char c) noexcept { return c == ' ' || c == '\t'; }
