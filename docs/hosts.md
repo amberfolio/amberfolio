@@ -2312,12 +2312,12 @@ desktop's rebuilds the rows from the engine anyway.
 
 ### The documents this build recognises
 
-Eight (`machine/document.cpp`). Pool of Radiance has four, two releases'
+Nine (`machine/document.cpp`). Pool of Radiance has four, two releases'
 worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
 Azure Bonds has two journals, on both of its rows for the same reason,
-and so has Secret of the Silver Blades:
+and so has Secret of the Silver Blades. Pools of Darkness has one:
 
 | document | kind | sha256 |
 | --- | --- | --- |
@@ -2329,6 +2329,7 @@ and so has Secret of the Silver Blades:
 | Curse of the Azure Bonds, the GOG release's Adventurer's Journal (PDF) | journal | `7c918ead…d8529bb` |
 | Secret of the Silver Blades, the Steam release's Adventurer's Journal (PDF) | journal | `153190ec…d9e66c3` |
 | Secret of the Silver Blades, the GOG release's Adventurer's Journal (PDF) | journal | `f26c9062…a9a48a74` |
+| Pools of Darkness, the Steam release's Adventurer's Journal (PDF) | journal | `3e628656…7ba70e` |
 
 A code wheel is a fact that gates nothing (#290). Every journal is
 read, by one of two routes (`docs/journal.md` §3): each GOG release's

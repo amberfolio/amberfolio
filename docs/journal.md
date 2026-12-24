@@ -49,8 +49,8 @@ amberfolio <dir> <program.exe> --journal J.pdf --journal-ocr none
   text (§3a) needs no engine: the host says `journal text read from the
   document itself - no OCR engine needed` and looks for none.
 - The store goes to the file of the game the edition is the journal of,
-  `journal-pool.txt`, `journal-curse.txt` or `journal-blades.txt`, under
-  the per-user data directory (SDL's `SDL_GetPrefPath`);
+  `journal-pool.txt`, `journal-curse.txt`, `journal-blades.txt` or
+  `journal-pools.txt`, under the per-user data directory (SDL's `SDL_GetPrefPath`);
   `--journal-store` says otherwise (§6).
 - An ingestion that goes wrong is one printed sentence; the run continues.
 - In a browser: the dev page's **read your own journal** file input. Both
@@ -64,7 +64,7 @@ amberfolio <dir> <program.exe> --seam journal
 
 ## 3. Adding an edition
 
-Six editions are in the table:
+Seven editions are in the table:
 
 | edition | fingerprint | its words are | pieces | pictures |
 | --- | --- | --- | --- | --- |
@@ -74,6 +74,7 @@ Six editions are in the table:
 | Curse of the Azure Bonds, the GOG release's (#585) | `7c918ead…d8529bb` | scans, `/DCTDecode` (§4a), read by an engine | 121 items in 255 pieces | 9 on the same 9 entries |
 | Secret of the Silver Blades, the Steam release's (#609) | `153190ec…d9e66c3` | text, read out of the document (§3a) | 72 items in 86 pieces | 19 on 19 entries |
 | Secret of the Silver Blades, the GOG release's (#633) | `f26c9062…a9a48a74` | scans, `/DCTDecode` (§4a), read by an engine | 72 items in 220 pieces | 19 on the same 19 entries |
+| Pools of Darkness, the Steam release's | `3e628656…7ba70e` | text, read out of the document (§3a) | 99 items in 117 pieces | 6 on 6 entries |
 
 Curse's journal has two numbered sections, fifty-nine entries and
 sixty-two tavern tales. Its two editions have the same 121 items by the
@@ -87,6 +88,11 @@ have the same seventy-two entries and the same nineteen pictures on the
 same nineteen entries, which the suite checks row for row: the Steam
 release's typesets the booklet as text, and the GOG release's is the
 printed booklet scanned.
+
+Pools of Darkness' journal has one numbered section too, in a booklet of
+thirty-three pages that is the game's rules as well, with the entries on
+eleven of them. Its headings run from 1 to 100 and **the document has no
+entry 13**, so there are ninety-nine; the suite holds the gap.
 
 Pool of Radiance's two have the same ninety-nine items by the same
 numbers — 58 entries, 23 tales, 18 proclamations — which the suite
@@ -111,10 +117,12 @@ An edition is data in two places:
    `/DecodeParms /Predictor`, whether it is `/Decode [1 0]`, the
    rectangle of that image which is that piece, and whether that piece
    opens a paragraph (step 7 below). Pictures are a second span, `art`
-   (§11.1). One edition's rows, Secret of the Silver Blades' GOG
-   journal's, are in `journal_facts_secret_gog.cpp` beside it, because
-   with them `journal_facts.cpp` would be over the content guard's
-   256 KiB cap; the table names them through that unit's header.
+   (§11.1). Two editions' rows, Secret of the Silver Blades' GOG
+   journal's and Pools of Darkness' Steam journal's, are in
+   `journal_facts_secret_gog.cpp` and `journal_facts_pools_steam.cpp`
+   beside it, because with them `journal_facts.cpp` would be over the
+   content guard's 256 KiB cap; the table names them through those
+   units' headers.
 
 CI checks the two against each other, and every row's shape: region
 inside its image, no two rows for one *(section, number)*, pieces in
@@ -430,6 +438,29 @@ folios. Three of its words are hyphenated by hand at a line's end with
 the line's own space after the hyphen, in entries 39, 53 and 55, and
 read with both, as they are set.
 
+**Pools of Darkness' edition** has its entries on pages 15 to 25, on the
+same four column margins as Secret's, and asks nothing new of the route:
+one face under a simple font and a composite one, no ornament, and
+paragraphs set apart, 12.1 points between the baselines inside one and
+14.0 or more where one opens (`paragraph_gap` is 13).
+
+- **Which boundaries are paragraph breaks is in the codes.** This
+  document keeps the space a line was broken at: a line of the body that
+  carries its paragraph on ends in a space or a hyphen, and the last line
+  of a paragraph in neither, with no exception on the eleven pages. Of
+  the sixteen boundaries at the head of a column eleven are breaks and
+  five carry on. Secret's rule, whether the next word would have fitted,
+  does not serve here: the lines are broken by hand in places, and at one
+  boundary (entry 32's) the word fits and the paragraph carries on.
+- **Entry 38 is set around entry 36's map** at three margins, 234.07,
+  280.84 and the column's own, so it is three boxes, each with its own
+  left edge and none a break.
+- One word, in entry 57, is hyphenated by hand at a line's end and keeps
+  its hyphen.
+
+Its matter outside the grid is the section's title above entry 1 and the
+folios.
+
 **What it read**, by hand, over the real document on both hosts:
 `entries=99 extracted=99 recognized=99`, `pictures=14/14`, and the same
 store fingerprint from the desktop host and the wasm module. The longest
@@ -723,7 +754,8 @@ picture entry 4 0 193 160 10404
 **Where it lives** is a host's business (PLAN.md §4). The desktop keeps
 one file for each program, named by the stem of the configuration file
 the program reads (`journal_store_filename_for()`): `journal-pool.txt`,
-`journal-curse.txt` and `journal-blades.txt`, beside the config. A run
+`journal-curse.txt` and `journal-blades.txt`, beside the config. Pools
+of Darkness reads `POOL4.CFG` and its file is `journal-pools.txt`. A run
 reads the running program's and writes it back; an ingestion writes the
 file of the game its edition is the journal of, whichever program was
 started, and then reads the running program's again. `journal.txt`, the one file every
@@ -895,6 +927,15 @@ nothing fetched from the engine's directory, and the same store
 fingerprint. In the game, over that store, `Notes` on the party's bar opens
 the log and entry 37, its two pages of text and then its picture
 (`docs/seams.md` §10).
+
+**By hand, Pools of Darkness' Steam edition**, through the desktop host:
+`entries=99 extracted=99 recognized=99`, `pictures=6/6`, store
+`sha256=213335ff4817f4396f667d40f8a2b9d4fec9a91af33ac5ebcc42cc418267ad62`;
+every item begins with its own heading and the longest is under two
+kilobytes. Every item's letters are the ones an independent PDF library
+reads on its page, the eleven pages were looked over with the boxes drawn
+on them, and the six pictures were decoded out of the store. Not run: the
+wasm module, and the reader in the game.
 
 **By hand, Curse's GOG edition** (#585), through the desktop host and
 on the built page in a browser (Chromium, headless, the page's own
@@ -1194,6 +1235,12 @@ labels in the image, on entries 1, 32, 35, 36, 38, 41, 45, 49, 52, 66,
 beside them, on entries 4, 15, 22, 25, 37, 55 and 63. Not in the table:
 the rule drawn across the head of every page, and the pictures on the
 booklet's other pages, which belong to no numbered item.
+
+Pools of Darkness' Steam edition has six, each an image of its own and
+its rectangle the part the page's clip shows: five maps with their keys
+and labels in the image, on entries 5, 23, 36, 45 and 98, and a drawing on
+entry 64. Not in the table: the band drawn across the head of every page,
+and the pictures on the booklet's other pages.
 
 Secret of the Silver Blades' GOG edition (#633) has the same nineteen,
 on the same entries, each the bounding box of its ink in a box searched

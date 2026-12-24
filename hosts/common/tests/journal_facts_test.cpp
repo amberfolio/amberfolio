@@ -37,16 +37,17 @@
 namespace amberfolio::host {
 namespace {
 
-TEST(JournalTable, HasTheSixEditionsSomebodySatDownWith) {
+TEST(JournalTable, HasTheSevenEditionsSomebodySatDownWith) {
   // It was empty until M5-E3b (#214), and the header said why at length:
   // these are facts about a document somebody has to sit down with. The
   // archive edition is first and the tests about scans below read it as
   // `front()`; the Steam edition, typeset as text, is second (#398);
   // Curse of the Azure Bonds' Steam edition, typeset as text, is third
   // (#555); its GOG edition, scans again, is fourth (#585); Secret of the
-  // Silver Blades' Steam edition, typeset as text, is fifth (#609); and
-  // its GOG edition, scans, is sixth (#633).
-  ASSERT_EQ(known_journals().size(), 6U)
+  // Silver Blades' Steam edition, typeset as text, is fifth (#609);
+  // its GOG edition, scans, is sixth (#633); and Pools of Darkness' Steam
+  // edition, typeset as text, is seventh.
+  ASSERT_EQ(known_journals().size(), 7U)
       << "an edition came or went; the rules below are what a row has to"
          " satisfy, and #214, #398, #555, #585, #609 and #633 are where"
          " these came from";
@@ -56,6 +57,7 @@ TEST(JournalTable, HasTheSixEditionsSomebodySatDownWith) {
   EXPECT_FALSE(known_journals()[3].reads_own_text());
   EXPECT_TRUE(known_journals()[4].reads_own_text());
   EXPECT_FALSE(known_journals()[5].reads_own_text());
+  EXPECT_TRUE(known_journals()[6].reads_own_text());
   EXPECT_EQ(known_journals().front().entries.size(), 99U)
       << "the archive release's journal has fifty-eight entries,"
          " twenty-three tales and eighteen proclamations";
@@ -689,6 +691,65 @@ TEST(JournalTable, NoTwoBoxesOfSecretsEditionOverlap) {
       EXPECT_TRUE(apart) << "entries " << all[i].entry << " and "
                          << all[j].entry << " share a part of page "
                          << all[i].piece.page;
+    }
+  }
+}
+
+TEST(JournalTable, PoolsEditionHasItsNinetyNineEntriesAndNoThirteenth) {
+  // One numbered section, 1 to 100, and the document prints no entry 13.
+  const journal_edition& pools = known_journals()[6];
+  EXPECT_EQ(pools.program,
+            "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69");
+  EXPECT_EQ(pools.paragraph_gap, 13U);
+  EXPECT_EQ(pools.pages.size(), 11U);
+  ASSERT_EQ(pools.entries.size(), 99U);
+  std::uint16_t expected = 1;
+  std::size_t pieces = 0;
+  std::size_t in_pieces = 0;
+  std::size_t breaks = 0;
+  std::vector<std::uint16_t> pictured;
+  for (const journal_entry_fact& fact : pools.entries) {
+    EXPECT_EQ(fact.kind, journal_kind::entry) << "it has no other section";
+    EXPECT_EQ(fact.number, expected) << "the entries are not in order";
+    expected = fact.number == 12U ? std::uint16_t{14}
+                                  : static_cast<std::uint16_t>(expected + 1U);
+    pieces += fact.text.size();
+    in_pieces += fact.text.size() > 1U ? 1U : 0U;
+    for (const journal_text_fragment& piece : fact.text) {
+      breaks += piece.begins_paragraph ? 1U : 0U;
+    }
+    if (!fact.art.empty()) {
+      EXPECT_EQ(fact.art.size(), 1U);
+      pictured.push_back(fact.number);
+    }
+  }
+  EXPECT_EQ(expected, 101U);
+  // The counts docs/journal.md gives.
+  EXPECT_EQ(pieces, 117U);
+  EXPECT_EQ(in_pieces, 17U);
+  EXPECT_EQ(breaks, 11U);
+  EXPECT_EQ(pictured, (std::vector<std::uint16_t>{5, 23, 36, 45, 64, 98}));
+}
+
+TEST(JournalTable, PoolsEditionsBoxesReadInOrderAndNoTwoOverlap) {
+  const auto band = [](std::int32_t left) {
+    return left < 205 ? 0 : left < 400 ? 1 : left < 595 ? 2 : 3;
+  };
+  // Every piece in table order: down a column, the next column, the next
+  // sheet, and never above the foot of the piece before it. An entry never
+  // steps over another here, so the whole table is one such walk.
+  const journal_text_fragment* before = nullptr;
+  for (const journal_entry_fact& fact : known_journals()[6].entries) {
+    for (const journal_text_fragment& piece : fact.text) {
+      if (before != nullptr) {
+        const bool same_sheet = piece.page == before->page;
+        const int moved = band(piece.box.left) - band(before->box.left);
+        EXPECT_TRUE(
+            piece.page > before->page || (same_sheet && moved > 0) ||
+            (same_sheet && moved == 0 && piece.box.top <= before->box.bottom))
+            << "entry " << fact.number;
+      }
+      before = &piece;
     }
   }
 }
