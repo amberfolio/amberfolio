@@ -794,9 +794,12 @@ export async function drive(opts) {
   );
   if (opts.saveLayer) reportSaveLayerTable(machine);
 
-  if (opts.speed !== null) {
-    machine.setSpeed(SPEED_PRESETS[opts.speed]);
-    say(`amberfolio: speed ${opts.speed}`);
+  // The one asked for, or the one the program's edition starts at; a
+  // recording's own is applied below, with the rest of it.
+  const speed = opts.speed ?? machine.editionSpeed();
+  if (opts.speed !== null || speed !== 'xt') {
+    machine.setSpeed(SPEED_PRESETS[speed]);
+    say(`amberfolio: speed ${speed}`);
   }
   if (opts.mouse) {
     machine.setMouse(true);

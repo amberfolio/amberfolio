@@ -127,6 +127,10 @@ secret_select_yellow_points() noexcept;
 [[nodiscard]] std::span<const seam_point> secret_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> secret_aim_watch_points() noexcept;
 
+/// Pools of Darkness': the two pieces that only observe.
+[[nodiscard]] std::span<const seam_point> pools_text_entry_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_aim_watch_points() noexcept;
+
 /// The seam's own word `text-entry` notes the line editor in: one while the
 /// program is inside it. `move-mode` holds words 0 to 4.
 inline constexpr unsigned text_entry_scratch = 5;

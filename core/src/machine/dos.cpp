@@ -1774,8 +1774,12 @@ void int2f_multiplex(service_floor& floor, std::uint8_t vector) {
       vector, floor.box().processor().regs().get(reg8::al));
 }
 
-/// INT 11h: the equipment word the BIOS keeps at 40:10.
+/// INT 11h: the equipment word the BIOS keeps at 40:10, which is written
+/// only for a run a batch file starts.
 void int11_equipment(service_floor& floor, std::uint8_t /*vector*/) {
+  if (require_processes(floor) == nullptr) {
+    return;
+  }
   cpu::processor& cpu = floor.box().processor();
   cpu.regs()[reg16::ax] = cpu.read_word(bda::segment, bda::equipment);
 }

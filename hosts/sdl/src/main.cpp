@@ -243,20 +243,9 @@ int main(int argc, char** argv) try {
   // just answered one.
   host::code_wheel_store code_wheel;
   services.set_code_wheel_store(&code_wheel);
-  // The machine to be, before anything runs (machine/clock.h). Printed
-  // whenever it is not the default, for the reason a seam is: a run at a
-  // speed nobody expected is a different run, and a log that did not say
-  // so would be describing the wrong machine.
-  box.set_speed(opts.speed);
-  // And whether it has a mouse (machine/mouse.h, #683), before anything
-  // runs for the same reason: a program asks once, early.
+  // Whether the machine has a mouse (machine/mouse.h, #683), before
+  // anything runs: a program asks once, early.
   box.pointer().plug(opts.mouse);
-  if (opts.speed != machine::default_speed) {
-    std::fprintf(
-        stderr, "amberfolio: speed %s, about %llu steps a second\n",
-        sdl::speed_name(opts.speed),
-        static_cast<unsigned long long>(machine::steps_per_second(opts.speed)));
-  }
 
   if (opts.fast == 0.0) {
     std::fprintf(stderr, "amberfolio: fast-forward unpaced\n");
@@ -386,6 +375,7 @@ int main(int argc, char** argv) try {
     }
     sdl::report_save_layer_table(box, files, opts);
   }
+  sdl::settle_speed(opts, box);
   if (const machine::edition* known = box.seams().known_edition();
       known != nullptr && known->sound_blaster) {
     wired.fit_sound_blaster();

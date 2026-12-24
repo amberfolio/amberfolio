@@ -84,6 +84,7 @@ export const EXPECTED_EXPORTS = [
   '_af_machine_save_directory',
   '_af_machine_save_directory_trouble',
   '_af_machine_edition',
+  '_af_machine_edition_speed',
   '_af_machine_program_fingerprint',
   '_af_machine_seam_count',
   '_af_machine_seam_id',

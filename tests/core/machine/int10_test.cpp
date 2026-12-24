@@ -127,6 +127,62 @@ TEST(int10_mode_set, al_0dh_programs_the_documented_register_state) {
   EXPECT_EQ(r.video->overscan_register(), 0x00);
 }
 
+TEST(int10_mode_set, mode_13_is_a_byte_a_pixel_and_256_colours) {
+  rig r;
+  r.call_int10();
+  r.regs()[cpu::reg16::ax] = 0x0013;
+  r.run();
+
+  EXPECT_FALSE(r.pc().stopped());
+  EXPECT_TRUE(r.pc().video_mode_set());
+  EXPECT_TRUE(r.video->shows_256_colors());
+  // The sixteen of a text screen, the greys, then the wheel: its first
+  // step is blue, and red comes a third of the way round.
+  EXPECT_EQ(r.video->dac_color(0x04),
+            (rgb{.red = 0xAA, .green = 0, .blue = 0}));
+  EXPECT_EQ(r.video->dac_color(0x1F),
+            (rgb{.red = 0xFF, .green = 0xFF, .blue = 0xFF}));
+  EXPECT_EQ(r.video->dac_color(0x20),
+            (rgb{.red = 0, .green = 0, .blue = 0xFF}));
+  EXPECT_EQ(r.video->dac_color(0x28),
+            (rgb{.red = 0xFF, .green = 0, .blue = 0}));
+  EXPECT_EQ(r.video->dac_color(0x30),
+            (rgb{.red = 0, .green = 0xFF, .blue = 0}));
+  EXPECT_EQ(r.video->dac_color(0xFF), (rgb{.red = 0, .green = 0, .blue = 0}));
+}
+
+TEST(int10_dac, a_block_of_colours_goes_in_and_comes_back) {
+  rig r;
+  r.call_int10();
+  cpu::registers& regs = r.regs();
+  const std::array<std::uint8_t, 6> colors{1, 2, 3, 0x3F, 0x3E, 0x3D};
+  for (std::size_t i = 0; i < colors.size(); ++i) {
+    r.pc().memory().ram()[cpu::physical_address(code_segment, 0x200) + i] =
+        colors[i];
+  }
+  regs[cpu::reg16::ax] = 0x1012;
+  regs[cpu::reg16::bx] = 0x10;
+  regs[cpu::reg16::cx] = 2;
+  regs[cpu::reg16::dx] = 0x200;
+  regs[cpu::sreg::es] = code_segment;
+  r.run();
+  EXPECT_EQ(r.video->dac_color(0x11),
+            (rgb{.red = 0xFF, .green = 0xFB, .blue = 0xF7}));
+
+  r.call_int10();
+  regs[cpu::reg16::ax] = 0x1017;
+  regs[cpu::reg16::bx] = 0x10;
+  regs[cpu::reg16::cx] = 2;
+  regs[cpu::reg16::dx] = 0x300;
+  regs[cpu::sreg::es] = code_segment;
+  r.run();
+  for (std::size_t i = 0; i < colors.size(); ++i) {
+    EXPECT_EQ(
+        r.pc().memory().ram()[cpu::physical_address(code_segment, 0x300) + i],
+        colors[i]);
+  }
+}
+
 TEST(int10_mode_set, any_other_mode_is_a_loud_log_and_a_clean_stop) {
   rig r;
   r.call_int10();

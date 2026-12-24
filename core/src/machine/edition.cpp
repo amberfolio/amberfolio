@@ -89,7 +89,8 @@ constexpr std::array<edition, 4> table{{
                        .sounds = "123456"},
      .word = "pools",
      .launcher = "START.BAT",
-     .sound_blaster = true},
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386},
 }};
 
 }  // namespace

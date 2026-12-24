@@ -39,7 +39,7 @@ style every seam in the tree follows.
 | `about` | one line for a listing |
 | `fingerprints` | the SHA-256s of the program images the addresses below are facts about |
 | `points` | interception points: a module, an offset in it, a handler |
-| `programs` | the points on a program whose points are not `points`, one entry per such program (schema 9); `points_on()` picks by the running program. The debug cheats use it for Curse of the Azure Bonds and Secret of the Silver Blades |
+| `programs` | the points on a program whose points are not `points`, one entry per such program (schema 9); `points_on()` picks by the running program. The debug cheats use it for Curse of the Azure Bonds, Secret of the Silver Blades and Pools of Darkness |
 | `trigger` | whether this seam is **pulled** rather than left on (§3a) |
 | `gate` | a document the player must present before it arms (§5); unused by every shipped seam |
 | `group` | seams that are **alternatives** share one: enabling one disables the others (§6); the text faces |
@@ -1170,6 +1170,32 @@ in the definition's `programs`:
   nothing. Tests:
   `SeamCodeWheelOnCurse.*` in `tests/core/machine/seam_test.cpp`.
 
+**On Pools of Darkness** the question is a word of the printed journal,
+by page and heading, asked once after the party menu, on the program's
+line editor. The same rule and the same store: a right answer is latched
+for the copy, and an answered copy is not asked again.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| the protection routine | overlay 5 (file offset 13583, 797 bytes, load-segment word `0x04A0`), stub `0x49:0x0025` |
+| the watch | overlay 5 `+0x0300`, the instruction after the call of the string compare: ZF is what it found |
+| the call stepped over | the boot's one, image `0x01FD` |
+| where the boot goes on | image `0x0236` |
+
+- **The skip goes past a test as well as the call.** After the call the
+  boot tests AL and four bytes the routine sets, DGROUP `0xC5BB` to
+  `0xC5BE`, and leaves for DOS where they are not as it left them.
+  Nothing else in the program reads the four, so the skip goes to the
+  instruction after the test and still writes nothing.
+- **The store copy accepts any answer**: the branch after the compare is
+  two NOPs. The watch reads the compare, so a wrong answer the program
+  lets through is not an answer.
+- **Driven** on the Steam copy in the web build: a wrong word goes on to
+  the game and latches nothing; the right word latches; answered, the
+  boot goes from Begin Adventuring to the first square with `fired=1`,
+  no question drawn, the four bytes 0, and the screen the answered run's
+  pixel for pixel. Tests: `SeamCodeWheelOnPools.*`.
+
 ### The Encamp (F)ix (#172, #186, #189, #194, #298, #303, #304)
 
 PLAN.md §5 item 4, the one enhancement that automates play: the game's
@@ -1392,6 +1418,8 @@ or `*.guy` for the other answer, and the runtime's search (INT 21h `4Eh`
 and `4Fh`, image `0xBEEF` and `0xBF0C`) makes the list, so every name on
 it is a file there at that moment. Taking one opens each of its files,
 the `.WHO` and the `.SFX` beside it, only after a search has found it.
+Pools of Darkness makes its list the same way, by a search for `*.who`
+or `*.pc`.
 **Driven** over a
 character made as leg 5 makes one (`TO.WHO`, `TO.SFX`) on a scratch copy
 of the disk: with both files `SECRET` lists `TO` and `Return` adds it;
@@ -2864,6 +2892,15 @@ being clear. **Driven** over leg 4, from the boot through the fight to
 its treasure: nine hooks and eight unhooks, alternating, and every hook
 found the BIOS's vector (`F000:0108`) in the table. Nothing is ported.
 
+**Nor on Pools of Darkness.** Its digitised sounds go to the card's
+driver and hook no timer. Its music driver hooks INT 1Ch for as long as a
+tune plays, and is not started over itself: the start, image `0x6BAF`, is
+called only with the music's state byte (DGROUP `0x92C0`) 0 and sets it
+to 2, and the stop, `0x6C66`, acts only on a 2 and clears it. **Driven**:
+the vector is the driver's on the overland, where a tune plays, the
+BIOS's again in the fight that follows, and INT 8's is the BIOS's in
+both.
+
 ### The text faces
 
 `seam_font.cpp`, and the faces themselves in `machine/text_face.h`. Not a
@@ -3062,6 +3099,33 @@ and asks the **continue battle** question. `cheat-invulnerable` on
 through the same fight fires 28 times and no member loses a hit point,
 where three do without it. `cheat-wound-party` pulled at camp leaves all
 six on one, which the roster shows the next time the program draws it.
+
+**On Pools of Darkness** it is the same code a fourth time.
+
+| fact | Pools of Darkness |
+| --- | --- |
+| data segment (paragraphs from the image) | `0x9E7` |
+| game mode byte; camp, combat | `0x880C`; 2, 5 |
+| roster head | `0x9CF2` |
+| side counts, a byte each | `0xA7CE` |
+| record: next, scratch, status, held, side, hit points | `0x1E3`, `0x1E7`, `0x1ED`, `0x1EE`, `0x1EF`, `0x1FC` |
+| damage point | its overlay's stub entry, image `0x0F6C`; the routine is overlay 25 `+0x2851` |
+| end check | overlay 10 (load-segment word `0x0600`) `+0x0FDC` |
+
+- **A later wave is not in the fight yet**: monsters waiting to come on
+  have status 9 and the held byte clear, and are not in the side count.
+  A pull leaves them alone.
+- **Six kinds of monster have more than 120 hit points** (122 to 162), so
+  one pull leaves them standing and a second downs them.
+- **Driven** on the Steam copy, slot A. In the arena's fight with eight
+  ettins the counts at `0xA7CE` go from `0608` to `0600` at the pull, the
+  round's end asks the **continue battle** question, and No goes to the
+  treasure; the same in a wandering fight on the overland, `060C` to
+  `0600`. The arena's fight on QUICK to its last ettin: with
+  `cheat-invulnerable` off three members are hurt, and on, blow for blow
+  the same fight, it fires 36 times and nobody is.
+  `cheat-wound-party` pulled at camp leaves all six on one. Tests:
+  `SeamCheatsOnPools.*`.
 
 **Host services**: none. **State**: none but the latch. **Keys**: none.
 

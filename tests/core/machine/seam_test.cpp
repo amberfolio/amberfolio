@@ -2370,6 +2370,137 @@ TEST(SeamCodeWheelOnCurse, PoolOfRadiancesStubIsDeclinedHere) {
   EXPECT_NE(r.regs()[cpu::reg16::ax], 0x3333);
   EXPECT_EQ(r.pc().seams().status("code-wheel").declined, 1U);
 }
+
+// --- The start-up question on Pools of Darkness ------------------------------
+//
+// The same contract on a program that asks a word of its printed journal:
+// the watch reads what the program's own compare found, and the skip goes
+// past the boot's test of the answer as well as the call.
+
+namespace pools_question {
+constexpr std::string_view fingerprint =
+    "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69";
+constexpr std::uint16_t protection_load_word = 0x04A0;
+/// The instruction after the compare's call, in overlay 5.
+constexpr std::uint16_t compared = 0x0300;
+/// The boot's call, and where the boot goes on once it is satisfied.
+constexpr std::uint16_t call = 0x01FD;
+constexpr std::uint16_t satisfied = 0x0236;
+constexpr std::uint16_t stub = 0x0049;
+constexpr std::uint16_t protection_segment = 0x5000;
+}  // namespace pools_question
+
+struct pools_question_rig : curse_wheel_rig {
+  explicit pools_question_rig(bool answered = false) {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(pools_question::fingerprint, digest));
+    pc().seams().loaded(digest, image_load_segment);
+    pc().seams().set_code_wheel_answered(answered);
+  }
+
+  /// The compare just back, with ZF as it left it; the branch after it is
+  /// the store copy's, two NOPs.
+  void compared(bool equal) const {
+    put_word(image_load_segment, pools_question::protection_load_word,
+             pools_question::protection_segment);
+    code_at(pools_question::protection_segment, pools_question::compared,
+            {0x90, 0x90, 0xF4});
+    regs().set_flag(cpu::flag::zf, equal);
+  }
+
+  /// The boot's call, a `MOV AX, 3333h ; HLT` right after it and a
+  /// `MOV AX, 4444h ; HLT` where the boot goes on once it is satisfied.
+  void boot(std::uint16_t paragraph) const {
+    code_at(image_load_segment, pools_question::satisfied,
+            {0xB8, 0x44, 0x44, 0xF4});
+    far_call_at(image_load_segment, pools_question::call, paragraph);
+  }
+};
+
+TEST(SeamCodeWheelOnPools, IsAvailableWithPointsOfItsOwn) {
+  const pools_question_rig r;
+  sha256_digest digest;
+  ASSERT_TRUE(parse_digest(pools_question::fingerprint, digest));
+  const std::span<const seam_point> mine = points_on(code_wheel(), digest);
+  ASSERT_EQ(mine.size(), 2U);
+  EXPECT_EQ(mine[0].offset, pools_question::compared);
+  EXPECT_EQ(mine[0].module.load_segment_at,
+            pools_question::protection_load_word);
+  EXPECT_TRUE(mine[1].module.is_resident_image());
+  EXPECT_EQ(mine[1].offset, pools_question::call);
+  EXPECT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+}
+
+TEST(SeamCodeWheelOnPools, TheRightWordIsLatchedAndTheHostIsToldOnce) {
+  const pools_question_rig r;
+  counting_host host;
+  r.pc().seams().set_host(&host);
+  ASSERT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+  r.compared(true);
+  r.pc().step();
+  EXPECT_TRUE(r.pc().seams().code_wheel_answered());
+  ASSERT_EQ(host.served.size(), 1U);
+  EXPECT_EQ(host.served.front().first, seam_host_service::code_wheel_answered);
+  r.compared(true);
+  r.pc().step();
+  EXPECT_EQ(host.served.size(), 1U);
+}
+
+TEST(SeamCodeWheelOnPools, AWrongWordTheProgramLetsThroughLatchesNothing) {
+  const pools_question_rig r;
+  counting_host host;
+  r.pc().seams().set_host(&host);
+  ASSERT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+  r.compared(false);
+  r.pc().step();
+  EXPECT_FALSE(r.pc().seams().code_wheel_answered());
+  EXPECT_TRUE(host.served.empty());
+}
+
+TEST(SeamCodeWheelOnPools, WatchingCannotMoveTheMachine) {
+  const pools_question_rig off;
+  off.compared(true);
+  off.pc().step();
+  const cpu::registers off_regs = off.regs();
+  const state_hashes off_hash = hash_state(off.pc());
+
+  const pools_question_rig on;
+  ASSERT_EQ(on.pc().seams().enable("code-wheel"), seam_reason::none);
+  on.compared(true);
+  on.pc().step();
+  EXPECT_EQ(off_regs, on.regs());
+  EXPECT_EQ(off_hash.whole, hash_state(on.pc()).whole);
+}
+
+TEST(SeamCodeWheelOnPools, TheAnsweredBootSkipsTheCallAndTheTestOfIt) {
+  const pools_question_rig r(true);
+  ASSERT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+  r.boot(pools_question::stub);
+  r.pc().step();
+  EXPECT_EQ(r.regs()[cpu::reg16::ax], 0x4444);
+  EXPECT_EQ(r.regs()[cpu::reg16::sp], 0x0400);
+  EXPECT_EQ(r.pc().seams().status("code-wheel").fired, 1U);
+}
+
+TEST(SeamCodeWheelOnPools, TheUnansweredBootAsksAsItAlwaysDid) {
+  const pools_question_rig r;
+  ASSERT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+  r.boot(pools_question::stub);
+  r.pc().step();
+  EXPECT_EQ(
+      r.regs()[cpu::sreg::cs],
+      static_cast<std::uint16_t>(image_load_segment + pools_question::stub));
+  EXPECT_EQ(r.regs().ip, 0x0025);
+}
+
+TEST(SeamCodeWheelOnPools, AnotherStubIsDeclined) {
+  const pools_question_rig r(true);
+  ASSERT_EQ(r.pc().seams().enable("code-wheel"), seam_reason::none);
+  r.boot(curse_wheel::stub_paragraph);
+  r.pc().step();
+  EXPECT_NE(r.regs()[cpu::reg16::ax], 0x4444);
+  EXPECT_EQ(r.pc().seams().status("code-wheel").declined, 1U);
+}
 }  // namespace
 }  // namespace amberfolio::machine
 

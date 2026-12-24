@@ -419,9 +419,13 @@ export function runDevPage() {
   // applies whatever the control reads when it makes one; a browser with
   // no record leaves the control where the page put it, the machine's
   // own default (`storedSpeed()`).
+  let speedChosen = false;
   const speedReady = keptReady.then(async () => {
     const speed = storedSpeed(await readSetting(SPEED_SETTING));
-    if (speed !== null && speedSelect) speedSelect.value = speed;
+    if (speed !== null && speedSelect) {
+      speedSelect.value = speed;
+      speedChosen = true;
+    }
   });
 
   // The edition table (#207), fetched once, when a copy first arrives:
@@ -928,6 +932,7 @@ export function runDevPage() {
   // mistaken for one somebody chose.
   if (speedSelect) {
     speedSelect.addEventListener('change', () => {
+      speedChosen = true;
       applySpeed();
       const chosen = storedSpeed(speedSelect.value);
       if (chosen !== null) void rememberSetting(SPEED_SETTING, chosen);
@@ -1717,6 +1722,12 @@ export function runDevPage() {
       if (editionEl) editionEl.textContent = `edition: ${edition ?? 'unrecognized'}`;
       if (edition === null) {
         await reportUnrecognizedEdition(box, appendConsole);
+      }
+      // The speed this program is started at when nobody has chosen one,
+      // which is the edition's to say and is not remembered as a choice.
+      if (speedSelect && !speedChosen && speedSelect.value !== box.editionSpeed()) {
+        speedSelect.value = box.editionSpeed();
+        applySpeed();
       }
       // This program's own journal into the module (#584). A store is one
       // game's: the game cites by section and number and each game numbers

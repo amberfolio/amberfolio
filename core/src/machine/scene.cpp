@@ -214,6 +214,14 @@ struct scene_facts {
   /// its adventuring mode while such a script runs has no square to say.
   bool geometry_says_a_grid_is_up{};
 
+  /// The overland walked square by square on a picture, on a program whose
+  /// overland is one: the area record's field that is 1 while it is up, and
+  /// how many squares it is each way (the square is the profile's
+  /// `area_overland_column` and `area_overland_row`). Zero elsewhere.
+  std::uint16_t area_overland_up{};
+  std::uint8_t overland_columns{};
+  std::uint8_t overland_rows{};
+
   [[nodiscard]] constexpr std::uint16_t data_slot_count() const noexcept {
     return static_cast<std::uint16_t>(data_slot_squares + square_shape);
   }
@@ -361,12 +369,54 @@ constexpr scene_facts secret_scene{
     .target_row = 0x06,
     .geometry_says_a_grid_is_up = true};
 
+/// Pools of Darkness. The tactical grid's tables are Secret of the Silver
+/// Blades' in the same order, and the record is 510 bytes with the same
+/// fields; the first body is the second seven bytes of its table, which the
+/// program counts from one. The aim is overlay 19's (`seam_aim_watch.cpp`).
+///
+/// **The area record's fields are bytes** (`area_field`), and the program
+/// has no number for a disk: every file is of disk 1 (`disk_now`).
+///
+/// **The overland is walked** square by square, 38 by 15, on a picture that
+/// fills the screen, in eight directions. The step (overlay 13 `+0x0153`)
+/// asks no table whether a square can be stepped onto: the area's script
+/// is run on the square and puts the party back, so this read has the
+/// square and the facing and no window to give.
+constexpr scene_facts pools_scene{
+    .profile = pools_of_darkness,
+    .places = &map_format::pools_of_darkness_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0xA583,
+    .data_slot_squares = 0x9EF1,
+    .data_bodies = 0xA6A7,
+    .data_body_count = 0xA6DF,
+    .data_combat_block = 0xA6E0,
+    .data_ground_cost = 0x3EBA,
+    .record_bytes = 0x1FE,
+    .record_computer = 0x1F0,
+    .record_ac = 0x1F2,
+    .target_record = 0x14,
+    .target_range = -0x09,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x10,
+    .manual_record = 0x1E,
+    .data_manual_column = 0xAEE5,
+    .data_manual_row = 0xAEE6,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x23,
+    .overland_columns = 38,
+    .overland_rows = 15};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
-       {&pool_of_radiance_scene, &curse_scene, &secret_scene}) {
+       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
@@ -431,6 +481,22 @@ class memory {
   std::span<const std::uint8_t> ram_;
   std::uint32_t data_;
 };
+
+/// A field of the area record at `record`, as wide as the program keeps it.
+[[nodiscard]] std::uint16_t area_field(const program_profile& profile,
+                                       const memory& ram, std::uint32_t record,
+                                       std::uint16_t field) noexcept {
+  return profile.area_fields_are_bytes ? ram.at(record + field)
+                                       : ram.word_at(record + field);
+}
+
+/// The disk the area's files come from: 1 on a program that has one disk
+/// and no number for it.
+[[nodiscard]] std::uint8_t disk_now(const program_profile& profile,
+                                    const memory& ram) noexcept {
+  return profile.data_disk_number == 0 ? std::uint8_t{1}
+                                       : ram.data(profile.data_disk_number);
+}
 
 /// The loaded map, out of the program's buffer at `map_at`.
 [[nodiscard]] map_format::grid read_grid(const memory& ram,
@@ -514,7 +580,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
     return false;
   }
   if (f.geometry_says_a_grid_is_up &&
-      ram.word_at(record + profile.area_geometry_block) == 0) {
+      area_field(profile, ram, record, profile.area_geometry_block) == 0) {
     // A script with no grid of its own: pages of story over the mode.
     return false;
   }
@@ -525,7 +591,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   }
 
   out.screen = scene_screen::explore;
-  out.disk = ram.data(profile.data_disk_number);
+  out.disk = disk_now(profile, ram);
   out.area = ram.data(profile.data_area_id);
   out.stored_x =
       static_cast<std::uint8_t>(ram.data(profile.data_party_x) & 0x0FU);
@@ -536,14 +602,18 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   out.y = out.stored_y;
   out.facing = facing;
   if (profile.area_shown_column != 0 &&
-      ram.word_at(record + profile.area_shown_column) != shown_none) {
+      area_field(profile, ram, record, profile.area_shown_column) !=
+          shown_none) {
     // The status line prints a square the area's script gave it, and the
     // facing byte turned as the script turns its grid (`secret_scene`):
     // twice the turns while the 3D word is set, as the line's routine adds
     // them. A turn that lands between two lanes names no facing.
-    const unsigned turn = ram.word_at(record + profile.area_shown_turn);
+    const unsigned turn =
+        area_field(profile, ram, record, profile.area_shown_turn);
     const unsigned lanes_turned =
-        ram.word_at(record + profile.area_shown_in_3d) != 0 ? 2U * turn : turn;
+        area_field(profile, ram, record, profile.area_shown_in_3d) != 0
+            ? 2U * turn
+            : turn;
     if ((lanes_turned & 1U) != 0) {
       return false;
     }
@@ -641,14 +711,16 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   }
   const std::uint32_t record =
       ram.follow(profile.data_area_record, record_reach(profile));
-  if (record == 0 || ram.word_at(record + profile.area_shown_in_3d) != 0) {
+  if (record == 0 ||
+      area_field(profile, ram, record, profile.area_shown_in_3d) != 0) {
     // With that word set the program draws these areas in the interior
     // view, with the view kind still saying wilderness.
     return false;
   }
   const std::uint16_t column =
-      ram.word_at(record + profile.area_overland_column);
-  const std::uint16_t row = ram.word_at(record + profile.area_overland_row);
+      area_field(profile, ram, record, profile.area_overland_column);
+  const std::uint16_t row =
+      area_field(profile, ram, record, profile.area_overland_row);
   const int bias = ram.data(profile.data_view_column_bias + kind);
   const std::uint8_t facing = ram.data(profile.data_party_facing);
   if (column >= automap_overland_columns || row >= automap_overland_rows ||
@@ -659,7 +731,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   }
 
   out.screen = scene_screen::travel;
-  out.disk = ram.data(profile.data_disk_number);
+  out.disk = disk_now(profile, ram);
   out.area = ram.data(profile.data_area_id);
   out.x = static_cast<std::uint8_t>(column);
   out.y = static_cast<std::uint8_t>(row);
@@ -668,6 +740,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 
   const explored_window origin = explored_window_top_left(
       bias, static_cast<int>(column), static_cast<int>(row));
+  out.window_known = true;
   out.window_x = origin.col - bias;
   out.window_y = origin.row;
   for (unsigned i = 0; i < scene_window_side; ++i) {
@@ -681,6 +754,43 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
                                                  .move = move_onto(terrain)};
     }
   }
+  return true;
+}
+
+/// The overland walked on a picture: the square the party's mark is on and
+/// the way it last went. A program with no such overland answers nothing,
+/// and so does a picture that is not one.
+[[nodiscard]] bool read_overland(const scene_facts& f, const memory& ram,
+                                 scene& out) {
+  const program_profile& profile = f.profile;
+  if (f.area_overland_up == 0) {
+    return false;
+  }
+  const std::uint32_t record =
+      ram.follow(profile.data_area_record,
+                 std::max({f.area_overland_up, profile.area_overland_column,
+                           profile.area_overland_row}) +
+                     2U);
+  if (record == 0 ||
+      area_field(profile, ram, record, f.area_overland_up) != 1) {
+    return false;
+  }
+  const std::uint16_t column =
+      area_field(profile, ram, record, profile.area_overland_column);
+  const std::uint16_t row =
+      area_field(profile, ram, record, profile.area_overland_row);
+  const std::uint8_t facing = ram.data(profile.data_party_facing);
+  if (column >= f.overland_columns || row >= f.overland_rows ||
+      facing > scene_north_west) {
+    return false;
+  }
+  out.screen = scene_screen::travel;
+  out.disk = disk_now(profile, ram);
+  out.area = ram.data(profile.data_area_id);
+  out.x = static_cast<std::uint8_t>(column);
+  out.y = static_cast<std::uint8_t>(row);
+  out.facing = facing;
+  name_zone(f, out, 0, {});
   return true;
 }
 
@@ -699,9 +809,10 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
     return false;
   }
   out.screen = scene_screen::journey;
-  out.disk = ram.data(profile.data_disk_number);
+  out.disk = disk_now(profile, ram);
   out.area = ram.data(profile.data_area_id);
-  const std::uint16_t number = ram.word_at(record + f.area_journey_place);
+  const std::uint16_t number =
+      area_field(profile, ram, record, f.area_journey_place);
   if (number < f.journey_places.size()) {
     const std::string_view name = f.journey_places[number];
     std::size_t used = 0;
@@ -925,7 +1036,7 @@ void read_aim(const scene_facts& f, const memory& ram,
   }
 
   out.screen = scene_screen::combat;
-  out.disk = ram.data(profile.data_disk_number);
+  out.disk = disk_now(profile, ram);
   out.area = ram.data(profile.data_area_id);
   const std::uint32_t area_record = ram.follow(
       profile.data_area_record,
@@ -1188,6 +1299,10 @@ void write_cells(json_out& json, std::span<const scene_cell> cells,
 void write_travel(json_out& json, const scene& from) {
   json.put(',');
   json.key("window");
+  if (!from.window_known) {
+    json.put("null");
+    return;
+  }
   json.put('{');
   json.key("x");
   json.number(from.window_x);
@@ -1370,6 +1485,14 @@ const char* scene_facing_name(std::uint8_t facing) noexcept {
       return "south";
     case scene_west:
       return "west";
+    case scene_north_east:
+      return "northeast";
+    case scene_south_east:
+      return "southeast";
+    case scene_south_west:
+      return "southwest";
+    case scene_north_west:
+      return "northwest";
     default:
       return "unknown";
   }
@@ -1458,7 +1581,9 @@ scene_trouble read_scene_in(const program_profile& program,
   if (mode == profile.mode_adventure) {
     found = read_explore(f, memory_now, kept, out);
   } else if (mode == profile.mode_travel) {
-    found = read_travel(f, memory_now, out) || read_journey(f, memory_now, out);
+    found = read_travel(f, memory_now, out) ||
+            read_overland(f, memory_now, out) ||
+            read_journey(f, memory_now, out);
   } else if (mode == profile.mode_combat) {
     found = read_combat(f, memory_now, aim, out);
   }
