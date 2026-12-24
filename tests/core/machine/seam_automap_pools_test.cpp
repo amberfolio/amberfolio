@@ -103,17 +103,25 @@ constexpr std::uint16_t key_down = 0x5000;
   return static_cast<std::uint16_t>(offset + by);
 }
 
+/// What the game's setup chose: how it is sold, or the older card.
+enum class adapter : std::uint8_t { vga, ega };
+
 struct pools_rig {
-  pools_rig() : box(std::make_unique<machine>(memory_layout::pc)) {
+  explicit pools_rig(adapter card = adapter::vga)
+      : box(std::make_unique<machine>(memory_layout::pc)) {
     video = std::make_unique<ega>(*box);
     box->attach(*video);
-    // The 256-colour mode's screen: a byte an address, every plane written.
     box->write_port8(ega::sequencer_index_port, 2);
     box->write_port8(ega::sequencer_data_port, 0x0F);
-    box->write_port8(ega::sequencer_index_port, 4);
-    box->write_port8(ega::sequencer_data_port, 0x0E);
-    box->write_port8(ega::graphics_index_port, 5);
-    box->write_port8(ega::graphics_data_port, 0x40);
+    if (card == adapter::vga) {
+      // The 256-colour mode's screen: a byte an address, every plane
+      // written.
+      box->write_port8(ega::sequencer_index_port, 4);
+      box->write_port8(ega::sequencer_data_port, 0x0E);
+      box->write_port8(ega::graphics_index_port, 5);
+      box->write_port8(ega::graphics_data_port, 0x40);
+    }
+    put_byte(bda::segment, bda::video_mode, card == adapter::vga ? 0x13 : 0x0D);
     box->seams().loaded(pools_digest(), image_load_segment);
     put_word(image_load_segment, word_adventure, adventure_segment);
     put_word(image_load_segment, word_summary, summary_segment);
@@ -245,6 +253,31 @@ struct pools_rig {
     return video->chained_byte(static_cast<std::uint16_t>(
         ((automap_panel_y + y) * 320U) + automap_panel_x + x));
   }
+  /// The same pixel on a screen of planes.
+  [[nodiscard]] std::uint8_t shown_on_planes(unsigned x, unsigned y) const {
+    const unsigned across = automap_panel_x + x;
+    const auto offset = static_cast<std::uint16_t>(
+        ((automap_panel_y + y) * 40U) + (across / 8U));
+    unsigned colour = 0;
+    for (unsigned plane = 0; plane < ega::plane_count; ++plane) {
+      const unsigned bits = video->plane_byte(plane, offset);
+      colour |= ((bits >> (7U - (across % 8U))) & 1U) << plane;
+    }
+    return static_cast<std::uint8_t>(colour);
+  }
+
+  /// One shape, head on, every tile of it tile 2.
+  void a_wall_of_tile_two() const {
+    const std::uint16_t ds = dgroup();
+    put_byte(ds, data_shape_columns + 6, 7);
+    put_byte(ds, data_shape_rows + 6, 8);
+    put_byte(ds, data_shape_first_slot + 6, 0x26);
+    put_far(data_shape_tiles, shape_segment);
+    for (std::uint16_t i = 0; i < 15 * 0x9C; ++i) {
+      put_byte(shape_segment, i, 2);
+    }
+    put_far(data_tiles, tile_segment);
+  }
 
   std::unique_ptr<machine> box;
   std::unique_ptr<ega> video;
@@ -299,16 +332,9 @@ TEST(SeamAutomapOnPools, ThePanelIsWrittenAByteAPixel) {
 TEST(SeamAutomapOnPools, AWallTakesTheNearestColourOfItsTiles) {
   const pools_rig r;
   const std::uint16_t ds = pools_rig::dgroup();
-  // One shape, head on, every tile of it tile 2; the tile is colour 40, a
-  // light red of the wall set's own, with the see-through colour in it.
-  r.put_byte(ds, data_shape_columns + 6, 7);
-  r.put_byte(ds, data_shape_rows + 6, 8);
-  r.put_byte(ds, data_shape_first_slot + 6, 0x26);
-  r.put_far(data_shape_tiles, shape_segment);
-  for (std::uint16_t i = 0; i < 15 * 0x9C; ++i) {
-    r.put_byte(shape_segment, i, 2);
-  }
-  r.put_far(data_tiles, tile_segment);
+  // The tile is colour 40, a light red of the wall set's own, with the
+  // see-through colour in it.
+  r.a_wall_of_tile_two();
   r.put_word(tile_segment, 0x12, 64);
   for (std::uint16_t i = 0; i < 64; ++i) {
     r.put_byte(tile_segment, up(0x1B + (2 * 64), i), i < 40 ? 13 : 40);
@@ -323,6 +349,27 @@ TEST(SeamAutomapOnPools, AWallTakesTheNearestColourOfItsTiles) {
   r.open_the_panel();
   EXPECT_EQ(r.pixel((3 * automap_cell_pixels) + 3, 3 * automap_cell_pixels),
             12U);
+}
+
+TEST(SeamAutomapOnPools, SetUpForAnEgaThePanelIsWrittenToThePlanes) {
+  const pools_rig r(adapter::ega);
+  // The tile's eight rows are a byte a plane: colour 12.
+  r.a_wall_of_tile_two();
+  r.put_word(tile_segment, 0x12, 32);
+  for (std::uint16_t i = 0; i < 32; ++i) {
+    r.put_byte(tile_segment, up(0x1B + (2 * 32), i), i % 4 >= 2 ? 0xFF : 0);
+  }
+  r.north_face(5, false);
+  r.enable();
+  r.adventuring();
+  r.open_the_panel();
+  EXPECT_EQ(r.pixel((3 * automap_cell_pixels) + 3, 3 * automap_cell_pixels),
+            12U);
+  for (unsigned y = 0; y < automap_panel_height; ++y) {
+    for (unsigned x = 0; x < automap_panel_width; ++x) {
+      ASSERT_EQ(r.shown_on_planes(x, y), r.pixel(x, y)) << x << "," << y;
+    }
+  }
 }
 
 TEST(SeamAutomapOnPools, AWallSetsBlockSaysWhichFacesAreDoors) {

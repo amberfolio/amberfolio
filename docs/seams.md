@@ -1964,13 +1964,15 @@ and second poll are Secret's rules at these places:
 | frame, ground colour | `0xA9EE`, `0xA9F1`; the ground byte stays zero, so the floor is dark grey |
 
 - **A byte a pixel** (`seam_pixels.h`): the one routine this panel and the
-  journal's pictures draw with takes the program's screen format from its
-  fact row. On planes it makes the port and memory writes it always has;
+  journal's pictures draw with takes the screen's format from the mode the
+  BIOS last set. On planes it makes the port and memory writes it always has;
   here it writes bytes at `A000` and no register. The panel's sixteen
   colours are the usual sixteen on this program too, and it uses no other,
   since the ranges above change with the scene. A wall's own colour is
   shown as the nearest of the sixteen, read from the program's table and
-  not the DAC, whose range is blank while a portrait is up.
+  not the DAC, whose range is blank while a portrait is up. **Set up for an
+  EGA** the program runs mode `0Dh`: the panel goes to the planes, and a
+  tile of the same bank is 32 bytes, eight rows of a byte a plane.
 - **Doors**: no face of any grid here is shut, so there is no evidence of
   that kind. A WALLDEF block fills all fifteen faces, and its number is
   the first slot's word (`0xA9F8`); each block's door leaves were read off

@@ -239,11 +239,11 @@ Read `platform.h`'s design essay first.
   and a machine left there resolves every name as before. The storefront
   copies need it: their launchers mount the copy at `C:\POOLRAD` and run
   `START` from there, and the program opens its own files by bare name.
-  AH=47h reads it back; AH=3Bh is not in the subset and nothing this
-  build runs calls it, so the program cannot move it: it is how the
-  machine was set up, like the program it loaded. `reset()` keeps it, the state hash
-  does not carry it, and a recording names it in its preamble
-  (`docs/replay.md`). Nothing else sees it but AH=47h — the loader builds no
+  It is how the machine was set up, like the program it loaded: `reset()`
+  goes back to it, the state hash does not carry it, and a recording names
+  it in its preamble (`docs/replay.md`). AH=47h reads the current one back,
+  and AH=3Bh moves the program to another, which is state while it lasts.
+  Nothing else sees it — the loader builds no
   environment block and no parent PSP, so the program's own path is
   nowhere in memory.
 
@@ -314,8 +314,8 @@ more in it.
 
 | service | what it does |
 | --- | --- |
-| `INT 21h AH=48h`, `49h`, `4Ah` | memory blocks: allocate, free, resize. DOS's own control blocks, in the machine's RAM from `resident_floor_segment` up |
-| `INT 21h AX=4B00h` | load a program and run it, as a child of the caller. The other subfunctions are `unsupported_request` |
+| `INT 21h AH=48h`, `49h`, `4Ah` | memory blocks: allocate, free, resize. DOS's own control blocks, in the machine's RAM from `resident_floor_segment` up. A chain a program has spoiled is DOS's error 7 |
+| `INT 21h AX=4B00h` | load a program and run it, as a child of the caller, with a table of handles of its own that starts as the caller's: what a child closes stays open for its parent. The other subfunctions are `unsupported_request` |
 | `INT 21h AH=31h`, `INT 27h` | end and stay resident |
 | `INT 21h AH=4Ch`, `INT 20h` | end: the program's memory and open files go, `INT 22h` to `24h` are put back, and its parent carries on from its call |
 | `INT 21h AH=4Dh` | how the last child ended, once |

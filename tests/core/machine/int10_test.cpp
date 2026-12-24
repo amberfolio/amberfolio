@@ -151,6 +151,26 @@ TEST(int10_mode_set, mode_13_is_a_byte_a_pixel_and_256_colours) {
   EXPECT_EQ(r.video->dac_color(0xFF), (rgb{.red = 0, .green = 0, .blue = 0}));
 }
 
+TEST(int10_mode_set, a_mode_of_sixteen_after_mode_13_has_its_own_colours) {
+  rig r;
+  std::array<rgb, 64> at_power_on{};
+  for (unsigned i = 0; i < at_power_on.size(); ++i) {
+    at_power_on[i] = r.video->dac_color(static_cast<std::uint8_t>(i));
+  }
+  for (const std::uint16_t mode :
+       {std::uint16_t{0x0013}, std::uint16_t{0x000D}}) {
+    r.call_int10();
+    r.regs()[cpu::reg16::ax] = mode;
+    r.run();
+  }
+  EXPECT_FALSE(r.pc().stopped());
+  EXPECT_FALSE(r.video->shows_256_colors());
+  for (unsigned i = 0; i < at_power_on.size(); ++i) {
+    EXPECT_EQ(r.video->dac_color(static_cast<std::uint8_t>(i)), at_power_on[i])
+        << i;
+  }
+}
+
 TEST(int10_dac, a_block_of_colours_goes_in_and_comes_back) {
   rig r;
   r.call_int10();

@@ -244,6 +244,19 @@ void write_dac(machine& box, std::uint8_t index, rgb six_bit) {
   box.write_port8(ega::dac_data_port, six_bit.blue);
 }
 
+/// The colours it leaves in a mode of sixteen: an EGA's sixty-four codes,
+/// which is what the DAC holds at power-on (ega.h).
+void load_sixteen_color_dac(machine& box) {
+  box.write_port8(ega::dac_mask_port, 0xFF);
+  for (unsigned i = 0; i < ega::dac_entries; ++i) {
+    const rgb color = i < ega_color_table.size() ? ega_color_table[i] : rgb{};
+    write_dac(box, static_cast<std::uint8_t>(i),
+              {.red = static_cast<std::uint8_t>(color.red >> 2U),
+               .green = static_cast<std::uint8_t>(color.green >> 2U),
+               .blue = static_cast<std::uint8_t>(color.blue >> 2U)});
+  }
+}
+
 /// The 256 colours the VGA BIOS leaves in mode 13h: the sixteen of a text
 /// screen, sixteen greys, and nine turns of a twenty-four step colour wheel
 /// at three brightnesses and three saturations. The last eight are black.
@@ -425,7 +438,16 @@ void set_mode(machine& box) {
   cpu::registers& regs = box.processor().regs();
   const std::uint8_t mode = regs.get(cpu::reg8::al);
 
-  if ((mode & ~mode_keeps_picture) == mode_13h) {
+  // A mode set loads the DAC. Every one does on a VGA; here only one that
+  // leaves the mode with 256 colours has anything to put back, and an EGA
+  // program's machine goes on having no DAC at all (ega.h).
+  const bool to_13 = (mode & ~mode_keeps_picture) == mode_13h;
+  if (!to_13 && (mode == mode_0dh || mode == mode_03h) &&
+      bda_byte(box, bda::video_mode) == mode_13h) {
+    load_sixteen_color_dac(box);
+  }
+
+  if (to_13) {
     set_mode_13(box, (mode & mode_keeps_picture) == 0);
     record_mode(box, mode_13h, mode_0d_columns, mode_0d_points);
     set_bda_word(box, bda::crt_controller_port, bda::color_crt_controller);

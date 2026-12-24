@@ -1182,6 +1182,10 @@ uint32_t af_machine_vfs_fingerprint(af_machine* box, const char* name,
 /// the kind of quiet fiction PLAN.md §3 exists to prevent. A host with an
 /// image in hand calls `af_machine_vfs_put` and then this.
 ///
+/// The one edition that looks for a Sound Blaster has it fitted here, and a
+/// machine keeps it from then on: give another game a new instance of the
+/// module, not this one reset.
+///
 /// `AF_OK`, or `AF_INVALID` with the reason available from
 /// `af_machine_load_error()`.
 uint32_t af_machine_load_from_vfs(af_machine* box, const char* name,

@@ -415,9 +415,6 @@ struct journal_facts {
   /// the ignorable key at once (`seam_key_read.h`). Zero elsewhere.
   std::uint16_t read_poll_return;
 
-  /// How the program's screen keeps a pixel, for a picture (`blit_art()`).
-  seam_pixels::screen_format screen{seam_pixels::screen_format::planes};
-
   /// **A script command that is a citation** (Pools of Darkness): its call
   /// that prints the sentence, in the interpreter's module, and how far
   /// below the command's `BP` the entry number it was given is. The number
@@ -585,30 +582,28 @@ constexpr std::uint16_t secret_roster_row_return = 0x0B17;
 ///
 /// **A space does not end this bar**: Escape does, and the loop answers it
 /// by drawing the current member's row, the status line and the bar again.
-constexpr journal_facts pools_journal{
-    .profile = pools_of_darkness,
-    .message_box_entry = 0,
-    .box_frame_string_offset = 0,
-    .box_frame_string_segment = 0,
-    .box_frame_clear = 0,
-    .box_clear_is_byte = false,
-    .frame_out_flag = 0,
-    .outer_frame_entry = 0x14F4,
-    .string_takes_background = true,
-    .outer_frame_takes_word = true,
-    .menu_groups_parsed = 0x1099,
-    .menu_group_table = 0x17B,
-    .bar_word_replaced = 'A',
-    .data_overhead_view = 0xA9F2,
-    .read_poll_return = 0x6897,
-    .screen = seam_pixels::screen_format::byte_a_pixel,
-    .citation_call = 0x247B,
-    .citation_number = 0x103,
-    .data_menu_answers = 0xAB0E,
-    .data_menu_out_flag = 0xAAE6,
-    .notes_answer = 7,
-    .bar_return_scan = 0x01,
-    .bar_return_ascii = 0x1B};
+constexpr journal_facts pools_journal{.profile = pools_of_darkness,
+                                      .message_box_entry = 0,
+                                      .box_frame_string_offset = 0,
+                                      .box_frame_string_segment = 0,
+                                      .box_frame_clear = 0,
+                                      .box_clear_is_byte = false,
+                                      .frame_out_flag = 0,
+                                      .outer_frame_entry = 0x14F4,
+                                      .string_takes_background = true,
+                                      .outer_frame_takes_word = true,
+                                      .menu_groups_parsed = 0x1099,
+                                      .menu_group_table = 0x17B,
+                                      .bar_word_replaced = 'A',
+                                      .data_overhead_view = 0xA9F2,
+                                      .read_poll_return = 0x6897,
+                                      .citation_call = 0x247B,
+                                      .citation_number = 0x103,
+                                      .data_menu_answers = 0xAB0E,
+                                      .data_menu_out_flag = 0xAAE6,
+                                      .notes_answer = 7,
+                                      .bar_return_scan = 0x01,
+                                      .bar_return_ascii = 0x1B};
 
 /// Pools' overlay 25 (the profile's `summary_overlay`): the roster
 /// drawer's return and its one-row redraw's, the automap's two points
@@ -1640,8 +1635,7 @@ constexpr refusal art_refusal{.first = "THE PICTURE", .second = "IS NOT HERE"};
 /// when the batch does, so a picture drawn beside the frame in one pass
 /// would be painted over by the frame it was drawn beside. It is #303's
 /// ordering, one screen up.
-void blit_art(const journal_facts& f, machine& box,
-              const journal_state& state) {
+void blit_art(machine& box, const journal_state& state) {
   const auto width = static_cast<int>(state.art_width());
   const auto height = static_cast<int>(state.art_height());
   const int left =
@@ -1653,7 +1647,7 @@ void blit_art(const journal_facts& f, machine& box,
       .last_column = static_cast<std::uint16_t>((left + width - 1) / 8),
       .top = static_cast<std::uint16_t>(top),
       .rows = static_cast<std::uint16_t>(height)};
-  seam_pixels::put(box, f.screen, where, [&](unsigned column, unsigned row) {
+  seam_pixels::put(box, where, [&](unsigned column, unsigned row) {
     const int x = static_cast<int>(column) - left;
     return x >= 0 && x < width
                ? art_ramp[state.art_level_at(static_cast<unsigned>(x), row)]
@@ -2461,7 +2455,7 @@ struct page_footer_bar {
     // lines instead, the way a refusal is.
     const unsigned nth = page - pages.text;
     if (art_is_here(state, nth)) {
-      blit_art(f, box, state);
+      blit_art(box, state);
       return true;
     }
     unsigned line_nth = 0;

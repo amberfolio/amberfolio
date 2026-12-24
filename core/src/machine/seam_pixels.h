@@ -12,8 +12,8 @@
 // no register is written: chain-4 has the map mask, and the graphics
 // controller's mode register holds the shift that makes the picture.
 //
-// Which kind it is, is the program's row of facts, because a seam sees the
-// adapter only as ports and memory, and neither says.
+// Which kind it is, is the mode the BIOS last set (`screen_of()`): Pools of
+// Darkness can be set up for an EGA, and then runs mode 0Dh as the others do.
 
 #pragma once
 
@@ -22,6 +22,7 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/service_floor.h"
 
 namespace amberfolio::machine::seam_pixels {
 
@@ -57,6 +58,16 @@ struct block {
   std::uint16_t rows;
 };
 
+/// The screen the program is showing, off the BIOS's own record of its
+/// mode. Only mode 13h is a byte a pixel.
+[[nodiscard]] inline screen_format screen_of(machine& box) {
+  constexpr std::uint8_t mode_256_colours = 0x13;
+  return box.processor().read_byte(bda::segment, bda::video_mode) ==
+                 mode_256_colours
+             ? screen_format::byte_a_pixel
+             : screen_format::planes;
+}
+
 inline void write_register(machine& box, std::uint16_t index_port,
                            std::uint16_t data_port, std::uint8_t index,
                            std::uint8_t value) {
@@ -71,11 +82,10 @@ inline void write_register(machine& box, std::uint16_t index_port,
 /// than assumed, since they cannot be read back, and left as the program's
 /// own drawing primitives leave them.
 template <typename ColourAt>
-void put(machine& box, screen_format format, const block& where,
-         ColourAt colour_at) {
+void put(machine& box, const block& where, ColourAt colour_at) {
   cpu::processor& cpu = box.processor();
 
-  if (format == screen_format::byte_a_pixel) {
+  if (screen_of(box) == screen_format::byte_a_pixel) {
     for (std::uint16_t row = 0; row < where.rows; ++row) {
       const auto line =
           static_cast<std::uint16_t>((where.top + row) * pixels_per_row);

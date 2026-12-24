@@ -296,7 +296,8 @@ token, so a file from a later build is refused rather than half-read;
 this build writes 3 and still reads 2 and 1: a 2 is a 3 with no `mouse`
 line (#683, written only when there is a mouse), and a 1 a 2 with no
 `setting`. `speed` is written only when somebody chose one, so that a file
-that says nothing leaves each program at its edition's.
+that says nothing leaves each program at its edition's; and `speed xt`, which
+earlier builds always wrote, says nothing. `--speed xt` is how to have it.
 `hosts/sdl/src/desktop_config.h` is the authority.
 
 **Precedence is flag > config > default**, stated once as `prefer()` in

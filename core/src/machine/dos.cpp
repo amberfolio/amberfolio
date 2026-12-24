@@ -48,28 +48,51 @@ void dos_services::reset() noexcept {
   searched_ = {};
   searched_count_ = 0;
 
-  owners_ = {};
-  owner_ = 0;
+  waiting_count_ = 0;
+  current_directory_ = home_directory_;
   pending_scancode_ = 0;
 }
 
-void dos_services::close_files_of(filesystem& fs, std::uint16_t owner) {
-  for (std::uint16_t i = 0; i < max_handles; ++i) {
-    if (handles_[i].in_use && handles_[i].kind == handle_kind::file &&
-        owners_[i] == owner) {
-      fs.close(handles_[i].backing);
-      close(i);
-    }
-  }
-}
-
 void dos_services::close_files(filesystem& fs) {
+  while (waiting_count_ != 0) {
+    end_program(fs);
+  }
   for (std::uint16_t i = 0; i < max_handles; ++i) {
     if (handles_[i].in_use && handles_[i].kind == handle_kind::file) {
       fs.close(handles_[i].backing);
       close(i);
     }
   }
+}
+
+void dos_services::begin_program() noexcept {
+  waiting_table& parent = waiting_[waiting_count_++];
+  parent.handles = handles_;
+  parent.read_through = read_through_;
+}
+
+void dos_services::end_program(filesystem& fs) {
+  for (std::uint16_t i = 0; i < max_handles; ++i) {
+    if (handles_[i].in_use && handles_[i].kind == handle_kind::file &&
+        !held_by_a_waiting_program(handles_[i].backing)) {
+      fs.close(handles_[i].backing);
+    }
+  }
+  const waiting_table& parent = waiting_[--waiting_count_];
+  handles_ = parent.handles;
+  read_through_ = parent.read_through;
+}
+
+bool dos_services::held_by_a_waiting_program(file_handle file) const noexcept {
+  for (std::size_t i = 0; i < waiting_count_; ++i) {
+    for (const handle_state& slot : waiting_[i].handles) {
+      if (slot.in_use && slot.kind == handle_kind::file &&
+          slot.backing.slot == file.slot) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 std::uint16_t dos_services::open_file(file_handle file,
@@ -81,7 +104,6 @@ std::uint16_t dos_services::open_file(file_handle file,
                      .backing = file,
                      .path = path};
       read_through_[i] = false;
-      owners_[i] = owner_;
       return i;
     }
   }
@@ -108,8 +130,19 @@ void dos_services::note_read(std::uint16_t handle) noexcept {
 }
 
 void dos_services::note_written(std::uint16_t handle) noexcept {
-  if (handle < max_handles && handles_[handle].in_use) {
-    handles_[handle].written = true;
+  if (handle >= max_handles || !handles_[handle].in_use) {
+    return;
+  }
+  handles_[handle].written = true;
+  // One open file, whoever else holds it: the bit is the file's.
+  for (std::size_t i = 0; i < waiting_count_; ++i) {
+    for (handle_state& slot : waiting_[i].handles) {
+      if (slot.in_use && slot.kind == handle_kind::file &&
+          slot.backing.slot == handles_[handle].backing.slot &&
+          handles_[handle].kind == handle_kind::file) {
+        slot.written = true;
+      }
+    }
   }
 }
 
@@ -123,6 +156,15 @@ const dos_services::handle_state* dos_services::find(
 
 vfs_error dos_services::set_current_directory(const filesystem& fs,
                                               const dos_path& directory) {
+  const vfs_error err = change_directory(fs, directory);
+  if (err == vfs_error::none) {
+    home_directory_ = directory;
+  }
+  return err;
+}
+
+vfs_error dos_services::change_directory(const filesystem& fs,
+                                         const dos_path& directory) {
   if (!directory.is_root()) {
     const vfs_result<file_stat> found = fs.stat(directory);
     if (!found.ok() || !found.value.is_directory) {
@@ -147,18 +189,36 @@ void save_path(state_sink& out, const dos_path& path) {
   }
 }
 
+void save_handle(state_sink& out, const dos_services::handle_state& slot) {
+  out.flag(slot.in_use);
+  out.u8(static_cast<std::uint8_t>(slot.kind));
+  out.u32(slot.backing.slot);
+  out.flag(slot.written);
+  // The path, component by component: a file's identity to the
+  // program is its name, and a handle reopened on a different file is
+  // a different state.
+  save_path(out, slot.path);
+}
+
+/// Whether handle `h` is as DOS starts a program with it: the five standard
+/// ones open and nothing else.
+[[nodiscard]] bool as_started(std::uint16_t h,
+                              const dos_services::handle_state& slot) {
+  constexpr std::uint16_t standard_handles = 5;
+  if (h >= standard_handles) {
+    return !slot.in_use;
+  }
+  const bool output = h == 1 || h == 2;
+  return slot.in_use &&
+         slot.kind == (output ? dos_services::handle_kind::console
+                              : dos_services::handle_kind::null_sink);
+}
+
 }  // namespace
 
 void dos_services::save_state(state_sink& out) const {
   for (const handle_state& slot : handles_) {
-    out.flag(slot.in_use);
-    out.u8(static_cast<std::uint8_t>(slot.kind));
-    out.u32(slot.backing.slot);
-    out.flag(slot.written);
-    // The path, component by component: a file's identity to the
-    // program is its name, and a handle reopened on a different file is
-    // a different state.
-    save_path(out, slot.path);
+    save_handle(out, slot);
   }
   out.u8(exit_code_);
   out.flag(exited_);
@@ -176,6 +236,34 @@ std::uint16_t dos_services::search_directory(
   }
   searched_[searched_count_] = directory;
   return static_cast<std::uint16_t>(searched_count_++);
+}
+
+void dos_services::save_run_state(state_sink& out, filesystem* fs) const {
+  // Each kind of thing is led by a byte of its own, so that no two states
+  // write the same bytes.
+  constexpr std::uint8_t a_directory = 1;
+  constexpr std::uint8_t a_waiting_handle = 2;
+  if (!(current_directory_ == home_directory_)) {
+    out.u8(a_directory);
+    save_path(out, current_directory_);
+  }
+  for (std::size_t i = 0; i < waiting_count_; ++i) {
+    for (std::uint16_t h = 0; h < max_handles; ++h) {
+      const handle_state& slot = waiting_[i].handles[h];
+      if (as_started(h, slot)) {
+        continue;
+      }
+      out.u8(a_waiting_handle);
+      out.u8(static_cast<std::uint8_t>(i));
+      out.u8(static_cast<std::uint8_t>(h));
+      save_handle(out, slot);
+      if (slot.in_use && slot.kind == handle_kind::file && fs != nullptr) {
+        const vfs_result<std::uint32_t> at =
+            fs->seek(slot.backing, seek_origin::current, 0);
+        out.u32(at.ok() ? at.value : 0xFFFFFFFFU);
+      }
+    }
+  }
 }
 
 const dos_path* dos_services::searched_directory(
@@ -280,9 +368,7 @@ void succeed_with(service_floor& floor, std::uint16_t ax) {
 }
 
 /// Read an ASCIZ pathname from DS:DX and canonicalize it against the
-/// current directory the host set before the load (dos.h's top comment,
-/// #397). The program cannot change it — AH=3Bh is not in this subset —
-/// so this and AH=47h are the only places it is read.
+/// current directory (dos.h's top comment, #397).
 ///
 /// `what` is the naming call this is being read for, and it is here
 /// because a name that does not canonicalize at all — a drive letter that
@@ -642,7 +728,9 @@ void close_fn(service_floor& floor) {
     // create()/open() got a real `file_handle` from `vfs()` earlier, so
     // it cannot have gone null since — the check is defensive, not a
     // path this machine can actually reach.
-    if (filesystem* fs = floor.box().vfs(); fs != nullptr) {
+    if (filesystem* fs = floor.box().vfs();
+        fs != nullptr &&
+        !floor.box().dos().held_by_a_waiting_program(backing)) {
       fs->close(backing);
     }
   }
@@ -1431,8 +1519,7 @@ void change_directory_fn(service_floor& floor) {
     fail(floor, path.error);
     return;
   }
-  const vfs_error err =
-      floor.box().dos().set_current_directory(*fs, path.value);
+  const vfs_error err = floor.box().dos().change_directory(*fs, path.value);
   if (err != vfs_error::none) {
     fail(floor, err);
     return;
@@ -1514,8 +1601,15 @@ void parse_name_fn(service_floor& floor) {
   cpu::registers& regs = cpu.regs();
   const std::uint8_t options = regs.get(reg8::al);
   const std::uint16_t segment = regs[sreg::ds];
-  std::uint16_t at = regs[reg16::si];
+  const std::uint16_t start = regs[reg16::si];
+  std::uint16_t at = start;
+  // Text that goes on for a whole segment has no end to find, and is
+  // taken to end there.
+  constexpr std::uint16_t longest = 0xFFF0;
   const auto peek = [&](std::uint16_t ahead = 0) {
+    if (static_cast<std::uint16_t>(at - start) >= longest) {
+      return '\0';
+    }
     return static_cast<char>(
         cpu.read_byte(segment, static_cast<std::uint16_t>(at + ahead)));
   };

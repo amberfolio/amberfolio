@@ -454,7 +454,7 @@ struct automap_facts {
   /// dark grey, the colour of its streets' cobbles.
   std::uint8_t floor_when_unset{6};
 
-  /// How the program's screen keeps a pixel, and its wall tiles with it.
+  /// How the program's wall tiles keep a pixel, on its shipped setup.
   seam_pixels::screen_format screen{seam_pixels::screen_format::planes};
 
   /// On a program whose tiles are a byte a pixel (Pools of Darkness): its
@@ -760,6 +760,8 @@ constexpr unsigned tile_planes = 4;
 constexpr std::uint16_t byte_tile_bytes = 0x12;
 constexpr std::uint16_t byte_tile_first = 0x1B;
 constexpr std::uint16_t tile_pixels = 64;
+/// What that word says on a copy set up for an EGA.
+constexpr std::uint16_t plane_tile_bytes = 32;
 
 /// The colour such a tile is seen through at, and where the wall sets' own
 /// colours are in the 256.
@@ -929,6 +931,26 @@ struct far_pointer {
   return generation;
 }
 
+/// Add eight pixels to a histogram of the sixteen colours: four bytes, one
+/// a plane.
+void histogram_planes(cpu::processor& cpu, std::uint16_t segment,
+                      std::uint16_t offset,
+                      std::array<std::uint32_t, 16>& counts) {
+  std::array<std::uint8_t, tile_planes> planes{};
+  for (unsigned plane = 0; plane < tile_planes; ++plane) {
+    planes[plane] =
+        cpu.read_byte(segment, at(offset, static_cast<std::uint16_t>(plane)));
+  }
+  for (unsigned bit = 0; bit < 8; ++bit) {
+    const unsigned shift = 7U - bit;
+    unsigned colour = 0;
+    for (unsigned plane = 0; plane < tile_planes; ++plane) {
+      colour |= ((planes[plane] >> shift) & 1U) << plane;
+    }
+    ++counts[colour];
+  }
+}
+
 /// Add every pixel of one tile to a histogram of palette indices.
 void histogram_tile(const automap_facts& f, cpu::processor& cpu,
                     std::uint16_t ds, std::uint16_t code,
@@ -985,21 +1007,10 @@ void histogram_tile(const automap_facts& f, cpu::processor& cpu,
       static_cast<std::uint16_t>(frame * frame_bytes));
   for (std::uint16_t row = 0; row < height; ++row) {
     for (std::uint16_t column = 0; column < width; ++column) {
-      std::array<std::uint8_t, tile_planes> planes{};
-      const auto pixels = static_cast<std::uint16_t>(
-          base + (((row * width) + column) * tile_planes));
-      for (unsigned plane = 0; plane < tile_planes; ++plane) {
-        planes[plane] = cpu.read_byte(
-            tiles.segment, at(pixels, static_cast<std::uint16_t>(plane)));
-      }
-      for (unsigned bit = 0; bit < 8; ++bit) {
-        const unsigned shift = 7U - bit;
-        unsigned colour = 0;
-        for (unsigned plane = 0; plane < tile_planes; ++plane) {
-          colour |= ((planes[plane] >> shift) & 1U) << plane;
-        }
-        ++counts[colour];
-      }
+      histogram_planes(cpu, tiles.segment,
+                       static_cast<std::uint16_t>(
+                           base + (((row * width) + column) * tile_planes)),
+                       counts);
     }
   }
 }
@@ -1043,6 +1054,18 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
   }
   const std::uint16_t bytes =
       cpu.read_word(tiles.segment, at(tiles.offset, byte_tile_bytes));
+  if (bytes == plane_tile_bytes) {
+    // Set up for an EGA: the same bank, eight rows of a byte a plane.
+    if (!followable(tiles, byte_tile_first + ((code + 1U) * bytes))) {
+      return;
+    }
+    const auto from = static_cast<std::uint16_t>(
+        tiles.offset + byte_tile_first + (code * bytes));
+    for (std::uint16_t row = 0; row < bytes; row += tile_planes) {
+      histogram_planes(cpu, tiles.segment, at(from, row), counts);
+    }
+    return;
+  }
   if (bytes != tile_pixels ||
       !followable(tiles, byte_tile_first + ((code + 1U) * tile_pixels))) {
     return;
@@ -1749,14 +1772,14 @@ void render(const automap_facts& f, automap_state& state,
 /// A row of the panel is twenty-two whole bytes of a plane, so nothing is
 /// shifted and nothing is read back to be merged (`automap.h` has why the
 /// rect is the rect).
-void blit(const automap_facts& f, machine& box, const automap_state& state) {
+void blit(machine& box, const automap_state& state) {
   const panel_pixels& panel = state.pixels();
   constexpr seam_pixels::block where{
       .first_column = automap_panel_x / 8,
       .last_column = ((automap_panel_x + automap_panel_width) / 8) - 1,
       .top = automap_panel_y,
       .rows = automap_panel_height};
-  seam_pixels::put(box, f.screen, where, [&panel](unsigned x, unsigned row) {
+  seam_pixels::put(box, where, [&panel](unsigned x, unsigned row) {
     return panel[(static_cast<std::size_t>(row) * automap_panel_width) +
                  (x - automap_panel_x)];
   });
@@ -2637,7 +2660,7 @@ void at_key_pending(machine& box, seam_context& ctx) {
   // is drawing one: the label is the program's text and has to match it.
   text_face::apply(face, font);
   render(F, state, *map, grid, now, have_font ? &font : nullptr);
-  blit(F, box, state);
+  blit(box, state);
   state.set_panel_on_screen(true);
   state.set_drawn_signature(drawn);
   state.set_stranded(false);

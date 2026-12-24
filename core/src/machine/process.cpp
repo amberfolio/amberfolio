@@ -76,9 +76,18 @@ constexpr std::uint16_t first_mcb = resident_floor_segment;
 constexpr auto top_paragraph =
     static_cast<std::uint16_t>(conventional_ram_size / paragraph_size);
 
+/// Whether a block that ends inside conventional memory is described at
+/// `at`. The size is the program's to spoil, and a walk that took one on
+/// trust could come back round to where it was and never end; with this,
+/// every step of a walk goes up.
 [[nodiscard]] bool is_mcb(machine& box, std::uint16_t at) {
+  if (at >= top_paragraph) {
+    return false;
+  }
   const std::uint8_t type = peek_byte(box, at, mcb::type);
-  return type == mcb::more || type == mcb::last;
+  const std::uint32_t end = std::uint32_t{at} + 1U + peek(box, at, mcb::size);
+  return (type == mcb::more && end < top_paragraph) ||
+         (type == mcb::last && end <= top_paragraph);
 }
 
 void write_mcb(machine& box, std::uint16_t at, std::uint8_t type,
@@ -367,6 +376,9 @@ void say(machine& box, std::string_view text) {
 
 }  // namespace
 
+static_assert(process_table::max_depth == dos_services::max_waiting_programs,
+              "a program that waits on another keeps its file table");
+
 void process_table::reset() noexcept { *this = process_table{}; }
 
 // --- Memory blocks --------------------------------------------------------
@@ -584,7 +596,7 @@ std::uint16_t process_table::exec(machine& box, const exec_request& what) {
   regs = entry;
 
   dos_services& dos = box.dos();
-  dos.set_file_owner(current_);
+  dos.begin_program();
   dos.set_dta({.segment = psp_segment, .offset = 0x0080});
 
   box.services().report_file(file_action::exec, what.program, psp_segment,
@@ -601,10 +613,12 @@ void process_table::exit(machine& box, std::uint8_t code, exit_kind kind,
   // being dispatched is what says the call is finished (machine.cpp).
   const std::uint16_t stub = box.processor().regs().ip;
 
+  // Its open files close either way: a resident program's handles are in
+  // its own table, and no service here makes that one the current again.
+  box.dos().end_program(*box.vfs());
   if (kind == exit_kind::resident) {
     static_cast<void>(resize(box, ending, keep));
   } else {
-    box.dos().close_files_of(*box.vfs(), ending);
     free_owned(box, ending);
   }
   for (std::uint8_t v = 0; v < prefix::saved_vector_count; ++v) {
@@ -625,7 +639,6 @@ void process_table::exit(machine& box, std::uint8_t code, exit_kind kind,
   --depth_;
   const waiting_parent& parent = parents_[depth_];
   current_ = parent.psp;
-  box.dos().set_file_owner(current_);
   box.processor().regs() = parent.regs;
 
   if (current_ == shell_) {

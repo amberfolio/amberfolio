@@ -266,6 +266,89 @@ TEST(Processes, AFileAProgramLeftOpenIsClosedWhenItEnds) {
   EXPECT_EQ(r.box->stop().exit_code, 0);
 }
 
+/// A program that gives back what it does not need, does `before`, runs
+/// CHILD.COM, does `after` and leaves. `name_at` is where DATA's name is.
+constexpr std::uint16_t data_name_at = 0x220;
+[[nodiscard]] bytes runs_child(const bytes& before, const bytes& after) {
+  constexpr std::uint16_t name_at = 0x200;
+  constexpr std::uint16_t tail_at = 0x210;
+  constexpr std::uint16_t block_at = 0x240;
+  bytes out = load(mov_bx, 0x1000) + bytes{0xB4, 0x4A, 0xCD, 0x21};
+  out = out + bytes{0x8C, 0x0E, 0x44, 0x02};  // mov [244], cs
+  out = out + before + load(mov_dx, name_at) + load(mov_bx, block_at) +
+        load(mov_ax, 0x4B00) + bytes{0xCD, 0x21} + after + leave(0);
+  EXPECT_LE(out.size(), name_at - 0x100U);
+  out.resize(name_at - 0x100, 0x90);
+  out = out + text("CHILD.COM");
+  out.resize(tail_at - 0x100, 0);
+  out = out + bytes{0x00, 0x0D};
+  out.resize(data_name_at - 0x100, 0);
+  out = out + text("DATA");
+  out.resize(block_at - 0x100, 0);
+  out = out + bytes{0x00, 0x00, static_cast<std::uint8_t>(tail_at),
+                    static_cast<std::uint8_t>(tail_at >> 8U)};
+  out.resize(0x280, 0);
+  return out;
+}
+
+/// Read a byte through handle 5 and write it through handle 1.
+[[nodiscard]] bytes copy_a_byte() {
+  constexpr std::uint8_t mov_cx = 0xB9;
+  constexpr std::uint16_t buffer = 0x300;
+  return load(mov_dx, buffer) + load(mov_cx, 1) + load(mov_bx, 5) +
+         bytes{0xB4, 0x3F, 0xCD, 0x21} + load(mov_bx, 1) +
+         bytes{0xB4, 0x40, 0xCD, 0x21};
+}
+
+[[nodiscard]] bytes close_handle(std::uint16_t handle) {
+  return load(mov_bx, handle) + bytes{0xB4, 0x3E, 0xCD, 0x21};
+}
+
+TEST(Processes, WhatAChildClosesStaysOpenForItsParent) {
+  rig r;
+  // The child reads on from where its parent was, then closes the file
+  // and the screen, both of which it was handed.
+  r.put("CHILD.COM",
+        copy_a_byte() + close_handle(5) + close_handle(1) + leave(0));
+  const bytes open =
+      load(mov_dx, data_name_at) + bytes{0xB8, 0x00, 0x3D, 0xCD, 0x21};
+  r.put("PARENT.COM", runs_child(open + copy_a_byte(), copy_a_byte()));
+  r.put("DATA", text("abc"));
+  r.put("GO.BAT", text("parent\r\n"));
+  r.start("GO.BAT");
+  r.run();
+  EXPECT_EQ(r.printed(), "abc");
+}
+
+TEST(Processes, AWaitingProgramsOpenFileIsInTheState) {
+  // Two runs the same but for a file the waiting parent holds open.
+  const auto state_in_child = [](bool holds) {
+    rig r;
+    r.put("CHILD.COM", close_handle(5) + say('C') + leave(0));
+    bytes open =
+        load(mov_dx, data_name_at) + bytes{0xB8, 0x00, 0x3D, 0xCD, 0x21};
+    if (!holds) {
+      open = open + close_handle(5);
+    }
+    // The same length of program, and AX the same at the child's start.
+    r.put("PARENT.COM", runs_child(open, {}));
+    r.put("DATA", text("abc"));
+    r.put("GO.BAT", text("parent\r\n"));
+    r.start("GO.BAT");
+    for (unsigned i = 0; i < 100000 && !r.box->stopped(); ++i) {
+      r.box->step();
+      if (r.box->console().pending() != 0) {
+        break;
+      }
+    }
+    counting_sink out;
+    r.box->dos().save_run_state(out, r.fs.get());
+    return out.size;
+  };
+  EXPECT_GT(state_in_child(true), 0U);
+  EXPECT_EQ(state_in_child(false), 0U);
+}
+
 TEST(Processes, AProgramThatStaysAnswersItsInterruptInTheNext) {
   rig r;
   // Point INT 60h at offset 0x120, which prints, and stay by INT 27h.
@@ -323,6 +406,61 @@ TEST(Processes, AskingForEverythingAnswersHowMuchThereIs) {
   EXPECT_EQ(process_table::allocate(box, me, 1).error,
             insufficient_memory_code);
   EXPECT_LE(rest.segment + all.largest, 0xA000);
+}
+
+/// Spoil the running program's own memory block: `type`, and all the
+/// paragraphs there could be.
+[[nodiscard]] bytes spoil_my_block(char type) {
+  return bytes{0x8C, 0xC8, 0x48, 0x8E, 0xC0} +  // ax = cs - 1; es = ax
+         bytes{0x26, 0xC6, 0x06, 0x00, 0x00, static_cast<std::uint8_t>(type)} +
+         bytes{0x26, 0xC7, 0x06, 0x03, 0x00, 0xFF, 0xFF};
+}
+
+TEST(Processes, ASpoiledChainOfBlocksIsAnErrorAndNotAWalkWithoutAnEnd) {
+  for (const char type : {'M', 'Z'}) {
+    rig r;
+    r.put("CHILD.COM", say('C') + leave(0));
+    // EXEC cannot place the child, and the end of the program that did it
+    // comes to an end too.
+    r.put("PARENT.COM", runs_child(spoil_my_block(type), say_al_digit()));
+    r.put("GO.BAT", text("parent\r\n"));
+    r.start("GO.BAT");
+    r.run();
+    EXPECT_EQ(r.printed(), "7") << type;
+  }
+}
+
+// --- Names out of a command line --------------------------------------------
+
+TEST(Processes, ANameWithNoEndIsTakenToEndWithTheSegment) {
+  rig r;
+  // Fill a segment of its own with a letter and parse it.
+  const bytes fill{0xB8, 0x00, 0x50, 0x8E, 0xC0, 0x8E, 0xD8, 0x31, 0xFF, 0xB9,
+                   0xFF, 0xFF, 0xB0, 'A',  0xF3, 0xAA, 0xAA, 0x31, 0xF6};
+  const bytes parse{0x0E, 0x07, 0xBF, 0x00, 0x04, 0xB8, 0x00, 0x29, 0xCD, 0x21};
+  r.put("ONE.COM", fill + parse + say('.') + leave(0));
+  r.put("GO.BAT", text("one\r\n"));
+  r.start("GO.BAT");
+  r.run(1000000);
+  EXPECT_EQ(r.printed(), ".");
+}
+
+// --- The current directory --------------------------------------------------
+
+TEST(Processes, ADirectoryAProgramChangedIsStateAndAResetPutsItBack) {
+  rig r;
+  ASSERT_EQ(r.fs->mkdir(rig::path_of("HOME")), vfs_error::none);
+  ASSERT_EQ(r.fs->mkdir(rig::path_of("AWAY")), vfs_error::none);
+  dos_services& dos = r.box->dos();
+  ASSERT_EQ(dos.set_current_directory(*r.fs, rig::path_of("HOME")),
+            vfs_error::none);
+  const state_hashes before = hash_state(*r.box);
+  ASSERT_EQ(dos.change_directory(*r.fs, rig::path_of("AWAY")), vfs_error::none);
+  EXPECT_NE(hash_state(*r.box).whole, before.whole);
+  EXPECT_EQ(dos.current_directory(), rig::path_of("AWAY"));
+
+  r.box->reset();
+  EXPECT_EQ(dos.current_directory(), rig::path_of("HOME"));
 }
 
 // --- A run that is one program ----------------------------------------------
