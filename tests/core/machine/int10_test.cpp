@@ -130,12 +130,12 @@ TEST(int10_mode_set, al_0dh_programs_the_documented_register_state) {
 TEST(int10_mode_set, any_other_mode_is_a_loud_log_and_a_clean_stop) {
   rig r;
   r.call_int10();
-  r.regs()[cpu::reg16::ax] = 0x0013;  // AH=00h AL=13h: a VGA mode.
+  r.regs()[cpu::reg16::ax] = 0x0012;  // AH=00h AL=12h: 640x480.
   r.run();
 
   EXPECT_TRUE(r.pc().stopped());
   EXPECT_EQ(r.pc().stop().reason, stop_reason::unsupported_request);
-  EXPECT_EQ(r.pc().stop().at, 0x0013u);
+  EXPECT_EQ(r.pc().stop().at, 0x0012u);
   EXPECT_FALSE(r.pc().video_mode_set());
 
   ASSERT_EQ(r.log.stops.size(), 1u);

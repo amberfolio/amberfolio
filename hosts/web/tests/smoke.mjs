@@ -785,7 +785,7 @@ if (missing.length === 0) {
 
     check(module._af_frame_width() === 320, 'frame width is not 320');
     check(module._af_frame_height() === 200, 'frame height is not 200');
-    check(module._af_palette_entries() === 16, 'palette is not 16 entries');
+    check(module._af_palette_entries() === 256, 'palette is not 256 entries');
     check(
       module._af_ticks_per_second() === 1193182,
       'the tick rate is not the PIT input clock',

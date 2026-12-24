@@ -527,6 +527,36 @@ class ega final : public device {
   // See this file's top comment, "Registers this device does not
   // implement," for what this is and, as importantly, what it is not.
 
+  // --- The VGA half ----------------------------------------------------
+  //
+  // The board is a VGA that spends its life being an EGA: the first three
+  // games set mode 0Dh and never find out. Two things tell them apart, both
+  // asleep until a program asks (`vga_awake()`): chain-4 addressing, which
+  // makes the window a byte a pixel, and the DAC, 256 colours of eighteen
+  // bits that an EGA does not have.
+
+  /// Whether a program has set mode 13h or touched the DAC since reset.
+  /// Until one has, nothing of this half is in `save_state()`.
+  [[nodiscard]] bool vga_awake() const noexcept { return vga_awake_; }
+
+  /// Mode 13h's picture: chain-4 on (sequencer 04h bit 3) and the
+  /// 256-colour shift (graphics 05h bit 6).
+  [[nodiscard]] bool shows_256_colors() const noexcept {
+    return chained() && (mode_ & mode_256_color_shift) != 0;
+  }
+
+  /// The byte at `offset` as chain-4 addressing finds it.
+  [[nodiscard]] std::uint8_t chained_byte(std::uint16_t offset) const noexcept {
+    return planes_[offset & 3U][offset & 0xFFFCU];
+  }
+
+  /// A DAC entry as a monitor shows it, through the pixel mask.
+  [[nodiscard]] rgb dac_color(std::uint8_t index) const noexcept;
+
+  /// What palette register `index` shows: on an EGA's own wires, or
+  /// through the DAC once a program has put something in it.
+  [[nodiscard]] rgb palette_color(unsigned index) const noexcept;
+
   enum class halt_reason : std::uint8_t {
     /// Not halted.
     none,
@@ -576,6 +606,14 @@ class ega final : public device {
   static constexpr std::uint16_t graphics_index_port = 0x3CE;
   static constexpr std::uint16_t graphics_data_port = 0x3CF;
 
+  /// The DAC: the pixel mask, the index a read or a write starts at, and
+  /// the data port, red then green then blue, six bits each.
+  static constexpr std::uint16_t dac_mask_port = 0x3C6;
+  static constexpr std::uint16_t dac_read_index_port = 0x3C7;
+  static constexpr std::uint16_t dac_write_index_port = 0x3C8;
+  static constexpr std::uint16_t dac_data_port = 0x3C9;
+  static constexpr unsigned dac_entries = 256;
+
  private:
   /// One port, two roles told apart by the flip-flop — see this file's
   /// top comment. `attribute_data_read_port` is the second, always-data
@@ -594,12 +632,15 @@ class ega final : public device {
                                              .last = graphics_data_port};
   static constexpr port_range attribute_ports{.first = attribute_port,
                                               .last = attribute_data_read_port};
+  static constexpr port_range dac_ports{.first = dac_mask_port,
+                                        .last = dac_data_port};
   static constexpr port_range status_ports{.first = status_port,
                                            .last = status_port};
 
   static constexpr std::array<memory_window, 1> windows_{vram_window};
-  static constexpr std::array<port_range, 4> ports_{
-      sequencer_ports, graphics_ports, attribute_ports, status_ports};
+  static constexpr std::array<port_range, 5> ports_{
+      sequencer_ports, graphics_ports, attribute_ports, dac_ports,
+      status_ports};
 
   /// Where the beam is at `box_->time()`, as the two timing bits of the
   /// input status register. See this file's "The raster".
@@ -655,11 +696,42 @@ class ega final : public device {
   std::array<std::array<std::uint8_t, plane_size>, plane_count> planes_{};
   std::array<std::uint8_t, plane_count> latches_{};
 
+  static constexpr unsigned sequencer_memory_mode_index = 4;
+  static constexpr std::uint8_t memory_mode_chain_4 = 0x08;
+  static constexpr std::uint8_t mode_256_color_shift = 0x40;
+
+  /// Whether the DAC is waiting to be read or written.
+  enum class dac_direction : std::uint8_t { write = 0, read = 3 };
+
+  struct dac_state {
+    /// Six bits a channel, red, green, blue.
+    std::array<std::array<std::uint8_t, 3>, dac_entries> colors{};
+    std::uint8_t mask{0xFF};
+    std::uint8_t index{};
+    std::uint8_t channel{};
+    dac_direction direction{dac_direction::write};
+  };
+
+  [[nodiscard]] static dac_state power_on_dac() noexcept;
+
+  dac_state dac_{power_on_dac()};
+  bool vga_awake_{false};
+
+  [[nodiscard]] bool chained() const noexcept {
+    return (seq_regs_[sequencer_memory_mode_index] & memory_mode_chain_4) != 0;
+  }
+
+  void write_dac(std::uint16_t port, std::uint8_t value) noexcept;
+  [[nodiscard]] std::uint8_t read_dac(std::uint16_t port) noexcept;
+
   halt_record halt_{};
 
   // --- The pipeline, and the register plumbing around it --------------
 
-  void write_pixel(std::uint16_t offset, std::uint8_t cpu_byte);
+  /// `map` is the map mask the write goes through: the register's, or the
+  /// one plane chain-4 addressing picked.
+  void write_pixel(std::uint16_t offset, std::uint8_t cpu_byte,
+                   std::uint8_t map);
   [[nodiscard]] std::uint8_t read_pixel(std::uint16_t offset);
   [[nodiscard]] std::uint8_t color_compare_result() const noexcept;
 

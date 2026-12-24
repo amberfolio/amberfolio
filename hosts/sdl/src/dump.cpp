@@ -41,7 +41,7 @@ bool write_ppm(const std::filesystem::path& where,
   out << "P6\n"
       << machine::frame_width << ' ' << machine::frame_height << "\n255\n";
   for (std::size_t i = 0; i < machine::frame_pixels; ++i) {
-    const machine::rgb c = palette[pixels[i] & 0x0FU];
+    const machine::rgb c = palette[pixels[i]];
     const std::array<std::uint8_t, 3> rgb = {c.red, c.green, c.blue};
     out.write(reinterpret_cast<const char*>(rgb.data()), 3);
   }

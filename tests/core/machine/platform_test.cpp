@@ -88,10 +88,23 @@ TEST(Framebuffer, CompletingAFrameIsTheOnlyThingThatMovesTheGeneration) {
   EXPECT_EQ(screen.palette()[3], (rgb{.red = 1, .green = 2, .blue = 3}));
 }
 
-TEST(Framebuffer, IgnoresAPaletteIndexPastTheSixteenThereAre) {
+TEST(Framebuffer, IgnoresAPaletteIndexPastTheLastThereIs) {
   framebuffer screen;
 
   screen.set_palette_entry(palette_entries, {.red = 9, .green = 9, .blue = 9});
+  EXPECT_THAT(screen.palette(), Each(rgb{}));
+}
+
+TEST(Framebuffer, ASixteenColorFrameLeavesNothingOfA256ColorOneBehind) {
+  framebuffer screen;
+  EXPECT_EQ(screen.colors(), planar_colors);
+
+  screen.set_colors(palette_entries);
+  screen.set_palette_entry(200, {.red = 1, .green = 2, .blue = 3});
+  EXPECT_EQ(screen.palette()[200], (rgb{.red = 1, .green = 2, .blue = 3}));
+
+  screen.set_colors(planar_colors);
+  EXPECT_EQ(screen.colors(), planar_colors);
   EXPECT_THAT(screen.palette(), Each(rgb{}));
 }
 

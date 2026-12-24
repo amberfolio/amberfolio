@@ -166,6 +166,32 @@ constexpr std::array<std::uint8_t, ega::palette_register_count>
     mode_0d_default_palette{0,  1,  2,  3,  4,  5,  6,  7,
                             16, 17, 18, 19, 20, 21, 22, 23};
 
+/// Mode 13h: 320x200, a byte a pixel (the VGA BIOS's own table).
+constexpr std::uint8_t mode_13h = 0x13;
+
+/// Bit 7 of the mode number: leave the picture memory as it is.
+constexpr std::uint8_t mode_keeps_picture = 0x80;
+
+constexpr std::array<register_write, 5> mode_13_sequencer{{
+    {.index = 0x00, .value = 0x03},
+    {.index = 0x01, .value = 0x01},
+    {.index = 0x02, .value = 0x0F},
+    {.index = 0x03, .value = 0x00},
+    {.index = 0x04, .value = 0x0E},
+}};
+
+constexpr std::array<register_write, 9> mode_13_graphics{{
+    {.index = 0x00, .value = 0x00},
+    {.index = 0x01, .value = 0x00},
+    {.index = 0x02, .value = 0x00},
+    {.index = 0x03, .value = 0x00},
+    {.index = 0x04, .value = 0x00},
+    {.index = 0x05, .value = 0x40},
+    {.index = 0x06, .value = 0x05},
+    {.index = 0x07, .value = 0x0F},
+    {.index = 0x08, .value = 0xFF},
+}};
+
 /// The attribute controller's index/data protocol (ega.h): a status read
 /// resets the flip-flop, then two writes to the one port load the index
 /// and the data. Every AH=10h write and the palette half of mode-set go
@@ -210,6 +236,84 @@ void set_mode_0d(machine& box) {
   box.note_video_mode_set();
 }
 
+/// Load the DAC from `first`, a colour at a time.
+void write_dac(machine& box, std::uint8_t index, rgb six_bit) {
+  box.write_port8(ega::dac_write_index_port, index);
+  box.write_port8(ega::dac_data_port, six_bit.red);
+  box.write_port8(ega::dac_data_port, six_bit.green);
+  box.write_port8(ega::dac_data_port, six_bit.blue);
+}
+
+/// The 256 colours the VGA BIOS leaves in mode 13h: the sixteen of a text
+/// screen, sixteen greys, and nine turns of a twenty-four step colour wheel
+/// at three brightnesses and three saturations. The last eight are black.
+void load_mode_13_colors(machine& box) {
+  for (unsigned i = 0; i < 16; ++i) {
+    const rgb color = rgbi_color(i);
+    write_dac(box, static_cast<std::uint8_t>(i),
+              {.red = static_cast<std::uint8_t>(color.red >> 2U),
+               .green = static_cast<std::uint8_t>(color.green >> 2U),
+               .blue = static_cast<std::uint8_t>(color.blue >> 2U)});
+  }
+  constexpr std::array<std::uint8_t, 16> greys{
+      0x00, 0x05, 0x08, 0x0B, 0x0E, 0x11, 0x14, 0x18,
+      0x1C, 0x20, 0x24, 0x28, 0x2D, 0x32, 0x38, 0x3F};
+  for (std::size_t i = 0; i < greys.size(); ++i) {
+    write_dac(box, static_cast<std::uint8_t>(16 + i),
+              {.red = greys[i], .green = greys[i], .blue = greys[i]});
+  }
+  // A channel's five levels, for each brightness and saturation.
+  constexpr std::array<std::array<std::uint8_t, 5>, 9> levels{{
+      {0x00, 0x10, 0x1F, 0x2F, 0x3F},
+      {0x1F, 0x27, 0x2F, 0x37, 0x3F},
+      {0x2D, 0x31, 0x36, 0x3A, 0x3F},
+      {0x00, 0x07, 0x0E, 0x15, 0x1C},
+      {0x0E, 0x11, 0x15, 0x18, 0x1C},
+      {0x14, 0x16, 0x18, 0x1A, 0x1C},
+      {0x00, 0x04, 0x08, 0x0C, 0x10},
+      {0x08, 0x0A, 0x0C, 0x0E, 0x10},
+      {0x0B, 0x0C, 0x0D, 0x0F, 0x10},
+  }};
+  // How far up a channel is on the way round: red leads, and blue and
+  // green are the same path a third of a turn on either side.
+  constexpr std::array<std::uint8_t, 24> wheel{
+      0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+  unsigned index = 32;
+  for (const auto& level : levels) {
+    for (std::size_t step = 0; step < wheel.size(); ++step) {
+      write_dac(box, static_cast<std::uint8_t>(index++),
+                {.red = level[wheel[step]],
+                 .green = level[wheel[(step + 16) % wheel.size()]],
+                 .blue = level[wheel[(step + 8) % wheel.size()]]});
+    }
+  }
+  for (; index < ega::dac_entries; ++index) {
+    write_dac(box, static_cast<std::uint8_t>(index), {});
+  }
+}
+
+void set_mode_13(machine& box, bool clear) {
+  for (const register_write& reg : mode_13_sequencer) {
+    write_sequencer_register(box, reg.index, reg.value);
+  }
+  for (const register_write& reg : mode_13_graphics) {
+    write_graphics_register(box, reg.index, reg.value);
+  }
+  for (std::uint8_t i = 0; i < ega::palette_register_count; ++i) {
+    write_attribute_register(box, i, i);
+  }
+  write_attribute_register(box, attribute_overscan_index, 0x00);
+  box.write_port8(ega::dac_mask_port, 0xFF);
+  load_mode_13_colors(box);
+  box.note_video_mode_set();
+  if (clear) {
+    for (std::uint32_t at = ega::vram_window.first; at <= ega::vram_window.last;
+         ++at) {
+      box.write_memory(at, 0);
+    }
+  }
+}
+
 /// AH=10h: the palette register set PLAN.md §3 names, plus the trivial
 /// overscan set the mode-set path above already uses. AL=00h: BL =
 /// register 0-15, BH = colour. AL=01h: BH = overscan colour. Both are the
@@ -230,6 +334,34 @@ void set_palette(machine& box) {
   if (sub == 0x01) {
     write_attribute_register(box, attribute_overscan_index,
                              regs.get(cpu::reg8::bh));
+    return;
+  }
+
+  // The DAC, which only a VGA has: one entry from DH, CH and CL, and a
+  // block of CX of them from ES:DX; and both the other way.
+  if (sub == 0x10) {
+    write_dac(box, static_cast<std::uint8_t>(regs[cpu::reg16::bx]),
+              {.red = regs.get(cpu::reg8::dh),
+               .green = regs.get(cpu::reg8::ch),
+               .blue = regs.get(cpu::reg8::cl)});
+    return;
+  }
+  if (sub == 0x12 || sub == 0x17) {
+    cpu::processor& cpu = box.processor();
+    const bool loading = sub == 0x12;
+    const std::uint16_t segment = regs[cpu::sreg::es];
+    std::uint16_t at = regs[cpu::reg16::dx];
+    box.write_port8(
+        loading ? ega::dac_write_index_port : ega::dac_read_index_port,
+        static_cast<std::uint8_t>(regs[cpu::reg16::bx]));
+    for (std::uint32_t left = std::uint32_t{regs[cpu::reg16::cx]} * 3U;
+         left > 0; --left, ++at) {
+      if (loading) {
+        box.write_port8(ega::dac_data_port, cpu.read_byte(segment, at));
+      } else {
+        cpu.write_byte(segment, at, box.read_port8(ega::dac_data_port));
+      }
+    }
     return;
   }
 
@@ -293,6 +425,12 @@ void set_mode(machine& box) {
   cpu::registers& regs = box.processor().regs();
   const std::uint8_t mode = regs.get(cpu::reg8::al);
 
+  if ((mode & ~mode_keeps_picture) == mode_13h) {
+    set_mode_13(box, (mode & mode_keeps_picture) == 0);
+    record_mode(box, mode_13h, mode_0d_columns, mode_0d_points);
+    set_bda_word(box, bda::crt_controller_port, bda::color_crt_controller);
+    return;
+  }
   if (mode == mode_0dh) {
     set_mode_0d(box);
     record_mode(box, mode_0dh, mode_0d_columns, mode_0d_points);

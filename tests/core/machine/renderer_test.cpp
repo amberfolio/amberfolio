@@ -174,7 +174,7 @@ TEST(renderer_scheduling, later_frames_never_drift_from_a_fixed_multiple) {
 
 [[nodiscard]] std::uint64_t framebuffer_hash(const framebuffer& fb) {
   std::uint64_t hash = fnv1a(fb.pixels());
-  for (const rgb& color : fb.palette()) {
+  for (const rgb& color : fb.palette().first(fb.colors())) {
     const std::array<std::uint8_t, 3> channels{color.red, color.green,
                                                color.blue};
     hash ^= fnv1a(channels);

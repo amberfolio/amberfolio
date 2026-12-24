@@ -134,10 +134,11 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
 
 TEST(KeyCard, AProgramsWordIsTheStemOfItsConfigurationFile) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 3U);
+  ASSERT_EQ(programs.size(), 4U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
+  EXPECT_EQ(key_card_program(&programs[3]), "pools");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");

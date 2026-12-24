@@ -133,6 +133,13 @@ void framebuffer::set_palette_entry(unsigned index, rgb color) noexcept {
   palette_[index] = color;
 }
 
+void framebuffer::set_colors(unsigned colors) noexcept {
+  for (unsigned i = colors; i < colors_; ++i) {
+    palette_[i] = {};
+  }
+  colors_ = colors;
+}
+
 void framebuffer::complete(ticks at) noexcept {
   completed_at_ = at;
   ++generation_;
@@ -142,7 +149,9 @@ void framebuffer::save_state(state_sink& out) const {
   out.u64(generation_);
   out.u64(completed_at_);
   out.bytes(pixels_);
-  for (const rgb& entry : palette_) {
+  // As many entries as the mode has, so a frame of mode 0Dh is the bytes
+  // it was when that was the only mode.
+  for (const rgb& entry : std::span(palette_).first(colors_)) {
     out.u8(entry.red);
     out.u8(entry.green);
     out.u8(entry.blue);
@@ -166,6 +175,7 @@ void framebuffer::reset() noexcept {
   pixels_.fill(0);
   covered_ = {};
   palette_.fill(rgb{});
+  colors_ = planar_colors;
   complete(0);
 }
 

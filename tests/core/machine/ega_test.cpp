@@ -108,11 +108,12 @@ TEST(ega_claims, claims_a0000_affff_and_not_the_b_series) {
   EXPECT_EQ(c.memory[0],
             (memory_window{.first = vram_first, .last = vram_last}));
 
-  ASSERT_EQ(c.ports.size(), 4u);
+  ASSERT_EQ(c.ports.size(), 5u);
   EXPECT_EQ(c.ports[0], (port_range{.first = 0x3C4, .last = 0x3C5}));
   EXPECT_EQ(c.ports[1], (port_range{.first = 0x3CE, .last = 0x3CF}));
   EXPECT_EQ(c.ports[2], (port_range{.first = 0x3C0, .last = 0x3C1}));
-  EXPECT_EQ(c.ports[3], (port_range{.first = 0x3DA, .last = 0x3DA}));
+  EXPECT_EQ(c.ports[3], (port_range{.first = 0x3C6, .last = 0x3C9}));
+  EXPECT_EQ(c.ports[4], (port_range{.first = 0x3DA, .last = 0x3DA}));
 }
 
 // --- Write mode 0: rotate ------------------------------------------------

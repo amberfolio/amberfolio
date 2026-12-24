@@ -463,7 +463,7 @@ uint32_t af_version(void);
 ///     program's own cursor is on the frame. Minor: a host that never
 ///     plugs one in has the machine it had, to the byte of its state.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 6u
+#define AF_ABI_VERSION_MINOR 7u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -478,7 +478,8 @@ uint32_t af_version(void);
 double af_ticks_per_second(void);
 
 /// The framebuffer's dimensions, and how many palette entries there are.
-/// 320, 200 and 16 — mode 0Dh, the one video mode this machine has.
+/// 320, 200 and 256, which is what the wider of the two video modes has:
+/// mode 13h uses every entry and mode 0Dh the first sixteen.
 uint32_t af_frame_width(void);
 uint32_t af_frame_height(void);
 uint32_t af_palette_entries(void);
@@ -658,7 +659,7 @@ uint32_t af_machine_set_speed(af_machine* box, uint32_t preset);
 // --- Frame out --------------------------------------------------------
 
 /// The indexed framebuffer: `af_frame_width() * af_frame_height()` bytes,
-/// row-major, each a palette index 0-15. Core-owned, stable for the
+/// row-major, each a palette index. Core-owned, stable for the
 /// machine's life, never freed by the host.
 const uint8_t* af_machine_framebuffer(const af_machine* box);
 

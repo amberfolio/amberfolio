@@ -99,7 +99,7 @@ std::uint64_t frame_hash(const machine::framebuffer& frame) {
   for (const std::uint8_t pixel : frame.pixels()) {
     mix(pixel);
   }
-  for (const machine::rgb& entry : frame.palette()) {
+  for (const machine::rgb& entry : frame.palette().first(frame.colors())) {
     mix(entry.red);
     mix(entry.green);
     mix(entry.blue);

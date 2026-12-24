@@ -338,12 +338,14 @@ inline constexpr unsigned frame_height = 200;
 inline constexpr std::size_t frame_pixels =
     std::size_t{frame_width} * frame_height;
 
-/// Sixteen palette entries, because mode 0Dh has four planes. The EGA's
-/// six-bit colour codes are the *source* of these values (M2-D3 maps them
-/// through the wires this machine's display actually has — ega.h); what
-/// crosses this boundary is already RGB, so that neither host has to know
-/// anything about EGA colour encoding.
-inline constexpr unsigned palette_entries = 16;
+/// The palette a frame carries, and how many of its entries a frame of
+/// each of the two modes can use: sixteen in mode 0Dh, which has four
+/// planes, and all of them in mode 13h. The card's own colour codes are the
+/// *source* of these values (ega.h); what crosses this boundary is already
+/// RGB, so that neither host has to know anything about how a card encodes
+/// a colour.
+inline constexpr unsigned palette_entries = 256;
+inline constexpr unsigned planar_colors = 16;
 
 /// One palette entry, 8 bits per channel, no alpha.
 ///
@@ -396,15 +398,19 @@ class framebuffer {
   // --- The host's side ------------------------------------------------
 
   /// One byte per pixel, row-major, `frame_width * frame_height` of them.
-  /// The value is a palette index in 0-15; nothing else can appear here,
-  /// because the planes only carry four bits.
+  /// The value is a palette index below `colors()`.
   [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept {
     return pixels_;
   }
 
+  /// All 256 entries, whatever the mode; those the mode cannot use are
+  /// black.
   [[nodiscard]] std::span<const rgb> palette() const noexcept {
     return palette_;
   }
+
+  /// How many of them this frame's mode has: 16 or 256.
+  [[nodiscard]] unsigned colors() const noexcept { return colors_; }
 
   /// What is over the picture in this frame, and what is under that:
   /// for a read of what the program drew. A host shows `pixels()`.
@@ -440,9 +446,13 @@ class framebuffer {
   [[nodiscard]] frame_cover& writable_cover() noexcept { return covered_; }
 
   /// Set one palette entry. Out-of-range indices are ignored rather than
-  /// clamped: an index past 15 is a caller bug, and clamping it would
-  /// silently write entry 15 instead of saying nothing happened.
+  /// clamped: clamping one would silently write the last entry instead of
+  /// saying nothing happened.
   void set_palette_entry(unsigned index, rgb color) noexcept;
+
+  /// How many colours the frame being composed has. Going down blanks the
+  /// entries the new mode cannot use.
+  void set_colors(unsigned colors) noexcept;
 
   /// Publish: this frame is finished, at virtual time `at`. The only
   /// thing that moves `generation()`.
@@ -467,6 +477,7 @@ class framebuffer {
   std::array<std::uint8_t, frame_pixels> pixels_{};
   frame_cover covered_{};
   std::array<rgb, palette_entries> palette_{};
+  unsigned colors_{planar_colors};
   std::uint64_t generation_{};
   ticks completed_at_{};
 };
