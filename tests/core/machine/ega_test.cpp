@@ -15,14 +15,17 @@
 #include "amberfolio/machine/ega.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/device.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/state.h"
 #include "gtest/gtest.h"
 #include "machine/test_device.h"
 
@@ -874,6 +877,102 @@ TEST(ega_refusal, stops_the_machine_and_not_only_the_device) {
   EXPECT_EQ(box->stop().at, seq_data_port);
   EXPECT_FALSE(log.device_stops.empty())
       << "a refusal nobody is told about is not a loud log line";
+}
+
+// --- The VGA half: chain-4 and the DAC -------------------------------------
+
+constexpr std::uint8_t chain_4 = 0x0E;
+constexpr std::uint8_t shift_256 = 0x40;
+
+void chain(const rig& r) {
+  r.set_map_mask(0x0F);
+  r.set_seq(0x04, chain_4);
+  r.set_gc(0x05, shift_256);
+}
+
+/// Counts what a section writes.
+class counting_sink final : public state_sink {
+ public:
+  void begin(state_section /*which*/) override {}
+  void bytes(std::span<const std::uint8_t> data) override {
+    size += data.size();
+  }
+  std::size_t size{};
+};
+
+[[nodiscard]] std::size_t state_size(const ega& video) {
+  counting_sink out;
+  video.save_state(out);
+  return out.size;
+}
+
+TEST(ega_chain_4, gives_every_address_a_byte_of_its_own) {
+  const rig r;
+  chain(r);
+  EXPECT_TRUE(r.video().shows_256_colors());
+  for (std::uint16_t at = 0; at < 8; ++at) {
+    r.dev->write_memory(addr(at), static_cast<std::uint8_t>(0xA0 + at));
+  }
+  for (std::uint16_t at = 0; at < 8; ++at) {
+    EXPECT_EQ(r.dev->read_memory(addr(at)), 0xA0 + at);
+    EXPECT_EQ(r.video().chained_byte(at), 0xA0 + at);
+  }
+  r.dev->write_memory(addr(0xFFFF), 0x5A);
+  EXPECT_EQ(r.video().chained_byte(0xFFFF), 0x5A);
+}
+
+TEST(ega_chain_4, still_goes_through_the_map_mask) {
+  const rig r;
+  chain(r);
+  r.set_map_mask(0x0D);  // Every plane but the second.
+  for (std::uint16_t at = 0; at < 4; ++at) {
+    r.dev->write_memory(addr(at), 0xFF);
+  }
+  EXPECT_EQ(r.video().chained_byte(0), 0xFF);
+  EXPECT_EQ(r.video().chained_byte(1), 0x00);
+  EXPECT_EQ(r.video().chained_byte(2), 0xFF);
+}
+
+TEST(ega_dac, takes_and_gives_back_three_six_bit_channels_an_entry) {
+  const rig r;
+  r.dev->write_port(ega::dac_write_index_port, 0xFF);
+  for (const std::uint8_t value :
+       std::array<std::uint8_t, 6>{0x3F, 0x20, 0x00, 0x01, 0x02, 0xC3}) {
+    r.dev->write_port(ega::dac_data_port, value);
+  }
+  EXPECT_EQ(r.video().dac_color(0xFF),
+            (rgb{.red = 0xFF, .green = 0x82, .blue = 0x00}));
+  EXPECT_EQ(r.video().dac_color(0),
+            (rgb{.red = 0x04, .green = 0x08, .blue = 0x0C}))
+      << "the index wraps, and two bits of a byte are nobody's";
+
+  r.dev->write_port(ega::dac_read_index_port, 0xFF);
+  EXPECT_EQ(r.dev->read_port(ega::dac_data_port), 0x3F);
+  EXPECT_EQ(r.dev->read_port(ega::dac_data_port), 0x20);
+  EXPECT_EQ(r.dev->read_port(ega::dac_data_port), 0x00);
+  EXPECT_EQ(r.dev->read_port(ega::dac_data_port), 0x01);
+}
+
+TEST(ega_dac, starts_as_the_colours_an_ega_has_with_no_dac) {
+  const rig r;
+  for (unsigned code = 0; code < ega_color_table.size(); ++code) {
+    EXPECT_EQ(r.video().dac_color(static_cast<std::uint8_t>(code)),
+              ega_color_table[code])
+        << code;
+  }
+}
+
+TEST(ega_dac, is_no_part_of_the_state_until_a_program_uses_it) {
+  const rig r;
+  const std::size_t before = state_size(r.video());
+  r.set_map_mask(0x0F);
+  r.dev->write_memory(addr(0), 0xFF);
+  EXPECT_FALSE(r.video().vga_awake());
+  EXPECT_EQ(state_size(r.video()), before);
+
+  r.dev->write_port(ega::dac_mask_port, 0xFF);
+  EXPECT_TRUE(r.video().vga_awake());
+  EXPECT_GT(state_size(r.video()), before);
 }
 
 }  // namespace
