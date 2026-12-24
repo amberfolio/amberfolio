@@ -1402,6 +1402,10 @@ class seam_engine {
   [[nodiscard]] seam_status status(std::size_t index) const noexcept;
   [[nodiscard]] seam_status status(std::string_view id) const noexcept;
 
+  /// Whether `id` is on and able to act now, which is what its status'
+  /// `armed` says, for a caller that asks often.
+  [[nodiscard]] bool armed(std::string_view id) const noexcept;
+
   /// The definition behind a listed `id`, or null.
   [[nodiscard]] const seam_definition* find(std::string_view id) const noexcept;
 

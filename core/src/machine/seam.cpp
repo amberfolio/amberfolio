@@ -546,6 +546,13 @@ seam_status seam_engine::status(std::string_view id) const noexcept {
   return index == max_seams ? seam_status{} : slot_status(index);
 }
 
+bool seam_engine::armed(std::string_view id) const noexcept {
+  const std::size_t index = listed_index_of(id);
+  // Most are off, and a seam that is off needs no more asking.
+  return index != max_seams && slots_[index].enabled &&
+         slot_status(index).armed;
+}
+
 void seam_engine::loaded(const sha256_digest& digest,
                          std::uint16_t image_segment) {
   clear();

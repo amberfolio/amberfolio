@@ -528,6 +528,8 @@ TEST(SeamEnable, ArmsAndSaysWhatIsOn) {
   const seam_status row = r.pc().seams().status("test-edit");
   EXPECT_EQ(row.state, seam_state::on);
   EXPECT_TRUE(row.armed);
+  EXPECT_TRUE(r.pc().seams().armed("test-edit"));
+  EXPECT_FALSE(r.pc().seams().armed("no-such-seam"));
   EXPECT_EQ(row.reason, seam_reason::none);
   EXPECT_EQ(r.events(seam_event_kind::enabled), 1u);
   EXPECT_EQ(r.events(seam_event_kind::armed), 1u);

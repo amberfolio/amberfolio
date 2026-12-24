@@ -152,6 +152,14 @@ TEST(DigestText, RoundTripsThroughFormatHex) {
   sha256_digest parsed;
   ASSERT_TRUE(parse_digest(std::string_view(text.data()), parsed));
   EXPECT_EQ(parsed, digest);
+
+  for (const std::size_t at :
+       {std::size_t{0}, sha256_digest::text_length - 1}) {
+    std::string other(text.data());
+    other[at] = other[at] == '0' ? '1' : '0';
+    EXPECT_FALSE(digest_is(digest, other)) << "one digit away, at " << at;
+  }
+  EXPECT_FALSE(digest_is(digest, std::string_view(text.data(), 63)));
 }
 
 TEST(DigestText, AcceptsEitherCaseAndNothingElse) {

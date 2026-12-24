@@ -117,8 +117,20 @@ const edition* find_edition(const sha256_digest& digest) noexcept {
 }
 
 bool digest_is(const sha256_digest& digest, std::string_view text) noexcept {
-  sha256_digest parsed;
-  return parse_digest(text, parsed) && parsed == digest;
+  if (text.size() != sha256_digest::text_length) {
+    return false;
+  }
+  // A byte at a time, and the first that differs is the answer: a seam asks
+  // which program this is at every key the program polls for.
+  for (std::size_t i = 0; i < sha256_digest::byte_length; ++i) {
+    const std::uint8_t high = nibble(text[i * 2]);
+    const std::uint8_t low = nibble(text[(i * 2) + 1]);
+    if (high == 0xFF || low == 0xFF ||
+        static_cast<std::uint8_t>((high << 4U) | low) != digest.bytes[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool parse_digest(std::string_view text, sha256_digest& out) noexcept {
