@@ -3,8 +3,8 @@
 A low-level emulator for the SSI Gold Box games.
 
 Amber Folio is a purpose-built emulator for the machine the Gold Box CRPGs
-(Pool of Radiance and its family) ran on: real-mode x86, EGA graphics,
-PC-speaker and Tandy sound. It runs in the browser via WebAssembly and
+(Pool of Radiance and its family) ran on: real-mode x86, EGA and VGA graphics,
+PC-speaker, Tandy, AdLib and Sound Blaster sound. It runs in the browser via WebAssembly and
 natively on Windows, macOS and Linux. You bring your own legally-owned copy of a game;
 the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
@@ -17,6 +17,10 @@ and save, with the controls, the lettering, the message pause, the
 automap, the journal (both editions) and the AdLib card its title tune
 plays on. Curse of the Azure Bonds came with 1.2, with the same and the
 code wheel and a fanfare of its own.
+On `main`, and in 1.5 when it ships, is Pools of Darkness: its Steam copy
+boots, plays and saves in 256 colours with its Sound Blaster, with the
+controls, the lettering, the message pause, quick steps, the automap and
+the journal.
 Pool of Radiance plays end to end on all four targets from a player-supplied copy,
 and the six v1 enhancements work and toggle independently on desktop and
 in the browser: *Answer the code wheel once*, the Encamp Fix, the
@@ -41,10 +45,10 @@ keys by screen, the page in the box under the seam list and the desktop
 host on the right mouse button's second press, or the Menu key's
 ([`docs/hosts.md`](docs/hosts.md) §11).
 
-**The mouse:** Secret of the Silver Blades reads one, and the machine has
-one when it is asked for: `--mouse` on the desktop host, a checkbox on
-the page ([`docs/hosts.md`](docs/hosts.md) §14). The first two games have
-no use for it.
+**The mouse:** Secret of the Silver Blades and Pools of Darkness read one,
+and the machine has one when it is asked for: `--mouse` on the desktop
+host, a checkbox on the page ([`docs/hosts.md`](docs/hosts.md) §14). The
+first two games have no use for it.
 
 ## Building from source
 

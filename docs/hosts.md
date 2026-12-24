@@ -3167,9 +3167,9 @@ A fight (game mode 5, the tactical grid):
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
-a person asks: of the three games only Secret of the Silver Blades reads
-one, and a program that finds a driver is a different run from its first
-question on. `docs/machine.md` §5 has the driver and the cursor; this is
+a person asks: Secret of the Silver Blades and Pools of Darkness read
+one, the first two games do not, and a program that finds a driver is a
+different run from its first question on. `docs/machine.md` §5 has the driver and the cursor; this is
 the host's half.
 
 **What a host owes** is three things, all through `machine::pointer()`
@@ -3217,5 +3217,6 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 `pointer_feed_test.cpp` and its
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
-host (`sdl-host-verifies-a-mouse-session`). `secret-mouse` is the game
-answering it (`docs/playable-secret.md`, "The mouse").
+host (`sdl-host-verifies-a-mouse-session`). `secret-mouse` and
+`pools-mouse` are the games answering it (`docs/playable-secret.md` and
+`docs/playable-pools.md`, "The mouse").

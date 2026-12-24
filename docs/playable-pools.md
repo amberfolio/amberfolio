@@ -30,9 +30,14 @@ frames to the virtual second, 19,886 ticks to the frame.
 `GAME.EXE` and starts the copy's own `START.BAT` (`docs/machine.md` §8):
 the configuration program, the sound driver, which stays resident, and
 `CONTROL.EXE`, which runs `VACE.EXE` for the animated opening and then the
-game. The game leaving with code `17h` asks `CONTROL.EXE` for the closing
-animation and comes back; any other code ends the run, with that code as
-the run's own.
+game. The game leaving with code `17h`, a story won, has `CONTROL.EXE`
+play the closing animation, `VACE.EXE` with `FINAL.ACF`; any other code
+ends the run, with that code as the run's own. The closing animation
+repeats until the machine is turned off: its script stops the player
+program looking at the keyboard and never starts it again, where the
+opening's does (operations `0Eh` and `0Dh` of an `ACF`). Both are driven;
+the closing one by a control program told to run something else that ends
+with `17h`.
 
 The legs are on a fresh copy of the Steam disk with its shipped slots A
 and B. Snapshot the directory and restore it between runs.
@@ -213,6 +218,33 @@ question at the door that `Y` answers.
 
 The training hall is where a party is changed: its list is the party
 menu's, with create, modify, train, change of class, add and remove.
+
+## The mouse on this program
+
+The program has a mouse of its own and calls the same seven functions of
+the driver Secret of the Silver Blades does, so `--mouse` (`docs/hosts.md`
+§14) is all it needs. Its party menu's `INITIALIZE MOUSE/JOYSTICK` turns
+it off and on again.
+
+| fact | where |
+|---|---|
+| a driver was found | DGROUP `C5C4` |
+| the driver's position and buttons | image `0x6E42` |
+| where a button becomes a key | the key read, image `0x67E8`: left is `Return`, right is `Escape`, and `C5C5` says the key came from the mouse, for the caller to look under the pointer |
+
+Driven, with `--mouse` and `--click X,Y@FRAME`:
+
+| click | what it does |
+|---|---|
+| a word of a bar, either of a fight's two rows included | takes it |
+| a row of a menu or a list | lights it; on the lit row, takes it |
+| a member in the party's list | picks that member |
+| the text box, or the bar, of a page of story | turns the page. The picture and the party's list do not |
+| the view, walking | the middle or the top steps forward, a side turns to it |
+| the field, in a fight's `MOVE` | one square toward the pointer |
+
+`pools-mouse` is the fight as a recording. Not driven: a shop, a temple,
+the camp, `AIM`'s manual cursor and the overland's walk with the pointer.
 
 ---
 

@@ -485,13 +485,13 @@ ported; and the shells carry it. It exits as **1.5**.
 | debug cheats | Ported. |
 | `code-wheel` | Ported: the question is asked once. |
 | screen text, scene, aim, text entry | Ported. The scene reads the walked overland as `travel`. |
-| `modern-controls` | Port the pieces its lists, bars and prompts lack. |
-| `font-sans`, `font-chisel` | Port. |
-| `message-pause` | Port, and re-measure the pause. |
-| `automap` | Port, drawn a byte a pixel. |
-| journal | Port, for the Steam edition's typeset document. |
-| `quick-steps` | A step waits for the last one's sampled sound, so port it for that. |
-| `explored` | Decided on what its overland leaves unsaid. |
+| `modern-controls` | Ported where its lists, bars and prompts lack something: Home and End, Escape at a question, the number row at a picker, the arrows in a name, the save bar's member, and the selection block. Its arrows and move mode are its own. |
+| `font-sans`, `font-chisel` | Ported. |
+| `message-pause` | Ported. The pause is 225 ms a step of the game speed, as on the others; a script's own wait is lengthened too, once after each line it prints. |
+| `automap` | Ported, drawn a byte a pixel. |
+| journal | Ported, for the Steam edition's typeset document: 99 entries and 6 pictures. |
+| `quick-steps` | Ported for another wait: a step waits for the last one's sampled sound. |
+| `explored` | Not needed: the overland's whole map is on the screen. |
 | Encamp (F)ix, roster fix, timer fix | Not needed: the camp has its own Fix, there is no roster file, and the sound driver hooks no timer. |
 | `fanfare` | Not needed: the titles have a tune. |
 

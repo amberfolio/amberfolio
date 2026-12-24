@@ -23,7 +23,9 @@ Blades has no Encamp Fix (its camp has a Fix too), no explored overlay
 click, and a step waits only the pause between its two), no fanfare (its
 titles play a tune of their own), and needs neither fix: its Add list is
 the save directory's own files, and its sound driver hooks the timer
-once. Pools of Darkness has quick steps, for a wait of its own.
+once. Pools of Darkness has no Encamp Fix, no fanfare and neither fix, for the
+same reasons, and no explored overlay, because its overland is one picture
+shown whole; it has quick steps, for a wait of its own.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -751,7 +753,7 @@ at camp). Each writes through the path the program's own routines use.
 **How you turn them on.** `--seam cheat-…`; the last two are pulled
 (`--pull`, or the button beside the toggle) rather than left on.
 
-**Where.** All three games: they are the first seams a game gets,
+**Where.** All four games: they are the first seams a game gets,
 because driving its fights and camps is what they are for.
 
 **What they are.** Test tooling, not a player feature.

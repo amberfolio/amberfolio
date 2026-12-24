@@ -173,6 +173,38 @@ on the Tandy chip is written about 950 times a second with every voice
 at full attenuation, which is silence: the party menu has no music.
 The effects in play are on the Tandy chip.
 
+### Pools of Darkness
+
+The Steam copy (version 1.10) runs from `C:\DARKNESS`, where its edition
+row (`pools-steam`) puts it. Name `GAME.EXE`; the host starts the copy's
+own `START.BAT` (`docs/machine.md` §8), and the log says `started by
+\DARKNESS\START.BAT, which gets to GAME.EXE` and `save directory
+\DARKNESS\SAVE`, read off `POOL4.CFG`'s fourth line. The edition starts at
+`386`. With every seam off and no key, to where each screen first appears:
+
+| logo | the opening | series title | title | credits | play or demo | the demo |
+|---|---|---|---|---|---|---|
+| 0:02 | 0:08 | 1:41 | 1:47 | 1:52 | 2:12 | 2:42 |
+
+The opening is an animation of its own program, with a story told under
+the pictures; `Escape` ends it. The demo starts by itself, and plays a
+scene and a fight. Keys to the party menu are `docs/playable-pools.md`,
+leg 0.
+
+The boot log carries what the first three games' do not:
+
+- **`a Sound Blaster at 220h, IRQ 7, DMA 1`**, the card the copy's setup
+  names (`docs/hosts.md`), and later the driver's own line, which it
+  prints on the text screen: `SoundBlaster Sound Driver`.
+- **`notice undisplayable_video_mode at 00003 value=03`** and
+  **`unmapped_memory_read at B8000`**: the batch file's programs use the
+  text mode this board does not show. Nothing they print there matters.
+- **`notice unclaimed_port_write at 003D4`** and **`003D5`**, the text
+  cursor's place, and **`at 00228`** and **`00229`**, the card's own way to
+  its music chip, which every driver here finds at `388h`.
+- **`notice absent_driver_called at 00033`**, once, with no mouse, as
+  Secret of the Silver Blades has it.
+
 ### Reading the boot log
 
 A healthy run prints a load line, three notices, and no stop:

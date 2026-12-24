@@ -226,8 +226,7 @@ and B (`secret-slots`). `docs/playable-secret.md`
 has the legs and the table: the boot, a camp, a wandering fight, a new
 party, a purchase at the armoury, a deposit at the vault, a save at
 camp and its load, the same slot loaded and begun with the mouse
-(`secret-mouse`, the one recording of a machine with a mouse plugged in
-that needs a game: its `mouse` line is the machine's, and a replay is
+(`secret-mouse`, a recording of a machine with a mouse plugged in: its `mouse` line is the machine's, and a replay is
 told nothing), the fight with
 its aim walked (`secret-aim`), a character's name (`secret-name`), the
 walk through the town to the ruins (`secret-town`), on through four of
@@ -283,19 +282,20 @@ host through the sweep.
 
 ### Pools of Darkness
 
-Thirty-three sessions, `pools-*`, on the Steam copy at `--speed 386` and
+Thirty-four sessions, `pools-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: those that fight on the copy with a
 slot D saved on the overland map (the `pools-moonsea` snapshot), the rest
 on the copy with its shipped slots A and B (`pools-pristine`).
 `docs/playable-pools.md` has the legs.
 
-Fourteen have no seam: `pools-boot` (a batch file, a resident driver and
+Fifteen have no seam: `pools-boot` (a batch file, a resident driver and
 three programs, to the party menu), `pools-camp`, `pools-look`,
 `pools-council` (the scene that cites entry 25), `pools-temple`,
 `pools-name`, `pools-fight` (the overland map, and a fight to its end),
 `pools-spell` (spells memorized, the rest that keeps them, and a fireball
-thrown at the party in the next fight), `pools-aim`, `pools-pick` and
-`pools-modify`; and three pressing keys this program does nothing with,
+thrown at the party in the next fight), `pools-aim`, `pools-pick`,
+`pools-modify` and `pools-mouse` (a machine with a mouse plugged in: a
+fight's bars and squares clicked); and three pressing keys this program does nothing with,
 for a pair to answer: `pools-walk` (Tab, over steps six frames apart),
 `pools-keys` (Home, End and Escape) and `pools-notes-keys` (the reader's).
 

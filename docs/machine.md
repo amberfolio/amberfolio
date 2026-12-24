@@ -151,7 +151,7 @@ in, `machine::pointer().plug(true)`, before the first step; a reset
 leaves it where it is. It is two things in one class: the hand, which a
 host moves with `machine::post_pointer()` (a pixel of the frame) and
 `post_button()`, and the driver `INT 33h` then answers with, for the
-functions the one program that has a mouse calls:
+functions the two programs that have a mouse call:
 
 | AX | function | this machine |
 | --- | --- | --- |
@@ -166,7 +166,8 @@ the driver reports is 640 by 200, as a driver's is in the 320-wide
 modes: X is the frame's pixel doubled, and even. **The cursor is never
 in the adapter's memory.** The renderer composes it over the frame it
 publishes, each pixel `(screen-mask bit ? the picture : 0) XOR
-(cursor-mask bit ? 15 : 0)`. So a seam and a hash of the planes see the
+(cursor-mask bit ? 15 : 0)`, in the mode of a byte a pixel as well, where
+the picture's whole byte shows through. So a seam and a hash of the planes see the
 picture the program drew, and the frame a host shows, which the state's
 `display` section pins, has the cursor on it. **The screen text
 (`docs/hosts.md` §10) is read from under it**: the frame keeps the
