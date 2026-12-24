@@ -440,11 +440,6 @@ struct automap_facts {
   /// (`at_key_read()`).
   bool polls_before_its_read{};
 
-  /// Whether the panel takes no key while the journal's reader is up over
-  /// it. Up and Down are the reader's rows, and on a bar that hands them
-  /// to the roster the panel would take them first.
-  bool reader_has_the_keys{};
-
   /// Whether the overland is a screen of its own that keeps the stored
   /// square of the last map: a game loaded there goes into its first map
   /// with a square that is not that map's (`automap_state::hold_square`).
@@ -707,7 +702,6 @@ constexpr automap_facts pools_automap{
     .move_bar_return = pools_of_darkness.move_bar_return,
     .geometry_says_a_grid_is_up = true,
     .polls_before_its_read = true,
-    .reader_has_the_keys = true,
     .overland_keeps_the_square = true,
     .floor_when_unset = 8,
     .screen = seam_pixels::screen_format::byte_a_pixel,
@@ -2173,9 +2167,11 @@ bool give_the_roster_back(const automap_facts& f, machine& box,
   return state.panel_open() && !state.panel_covered();
 }
 
-/// Whether the panel may take a key at all (`reader_has_the_keys`).
-[[nodiscard]] bool takes_keys(const automap_facts& f, const machine& box) {
-  return !f.reader_has_the_keys || !box.journal().reader_open();
+/// Whether the panel may take a key at all: not while the journal's reader
+/// is up over it. Up and Down, Home and End are the reader's rows, and on a
+/// bar that hands them to the roster the panel would take them first.
+[[nodiscard]] bool takes_keys(const machine& box) {
+  return !box.journal().reader_open();
 }
 
 /// This seam's own word that says whose bar is up has been read since it
@@ -2403,8 +2399,8 @@ void at_key_pending(machine& box, seam_context& ctx) {
     }
   } else {
     const claimable which = claim_key(
-        F, cpu, ds, takes_keys(F, box),
-        takes_keys(F, box) && cursor_keys_are_the_panels(F, cpu, ds, state));
+        F, cpu, ds, takes_keys(box),
+        takes_keys(box) && cursor_keys_are_the_panels(F, cpu, ds, state));
     note_poll(F, ctx, which != claimable::none);
     switch (which) {
       case claimable::panel:
@@ -2692,8 +2688,8 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   const claimable which = claim_key(
-      F, cpu, ds, takes_keys(F, box),
-      takes_keys(F, box) && cursor_keys_are_the_panels(F, cpu, ds, state));
+      F, cpu, ds, takes_keys(box),
+      takes_keys(box) && cursor_keys_are_the_panels(F, cpu, ds, state));
   if (which == claimable::none) {
     return;
   }

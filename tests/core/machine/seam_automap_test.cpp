@@ -30,6 +30,7 @@
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/ega.h"
+#include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/seam.h"
@@ -2276,6 +2277,24 @@ TEST(AutomapHotkey, TheRosterCursorKeysAreThePanelsWhileItIsUp) {
         << "the whole visible effect of keystroke " << key
         << " is a repaint of the cells the panel is on";
     EXPECT_TRUE(r.map_state().panel_open()) << "and it is still up";
+  }
+}
+
+TEST(AutomapHotkey, UnderTheJournalsReaderNoKeyIsThePanels) {
+  // Home and End are roster steps at the bar and rows in the reader's list.
+  for (const std::uint16_t key : {key_home, key_end, key_page_down, key_tab}) {
+    const rig r;
+    r.enable();
+    r.adventuring(7, 5, lane_north);
+    r.type(key_tab);
+    r.poll(1);
+    ASSERT_TRUE(r.map_state().panel_open());
+
+    r.pc().journal().set_reader(journal_reader_mode::listing);
+    r.type(key);
+    r.poll(1);
+    EXPECT_EQ(r.keys_waiting(), 1u) << "keystroke " << key;
+    EXPECT_TRUE(r.map_state().panel_open()) << "and the map is still up";
   }
 }
 
