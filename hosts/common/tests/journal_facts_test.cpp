@@ -37,7 +37,7 @@
 namespace amberfolio::host {
 namespace {
 
-TEST(JournalTable, HasTheSevenEditionsSomebodySatDownWith) {
+TEST(JournalTable, HasTheEightEditionsSomebodySatDownWith) {
   // It was empty until M5-E3b (#214), and the header said why at length:
   // these are facts about a document somebody has to sit down with. The
   // archive edition is first and the tests about scans below read it as
@@ -45,11 +45,12 @@ TEST(JournalTable, HasTheSevenEditionsSomebodySatDownWith) {
   // Curse of the Azure Bonds' Steam edition, typeset as text, is third
   // (#555); its GOG edition, scans again, is fourth (#585); Secret of the
   // Silver Blades' Steam edition, typeset as text, is fifth (#609);
-  // its GOG edition, scans, is sixth (#633); and Pools of Darkness' Steam
-  // edition, typeset as text, is seventh.
-  ASSERT_EQ(known_journals().size(), 7U)
+  // its GOG edition, scans, is sixth (#633); Pools of Darkness' Steam
+  // edition, typeset as text, is seventh; and its GOG edition, scans, is
+  // eighth (#692).
+  ASSERT_EQ(known_journals().size(), 8U)
       << "an edition came or went; the rules below are what a row has to"
-         " satisfy, and #214, #398, #555, #585, #609 and #633 are where"
+         " satisfy, and #214, #398, #555, #585, #609, #633 and #692 are where"
          " these came from";
   EXPECT_FALSE(known_journals().front().reads_own_text());
   EXPECT_TRUE(known_journals()[1].reads_own_text());
@@ -58,6 +59,7 @@ TEST(JournalTable, HasTheSevenEditionsSomebodySatDownWith) {
   EXPECT_TRUE(known_journals()[4].reads_own_text());
   EXPECT_FALSE(known_journals()[5].reads_own_text());
   EXPECT_TRUE(known_journals()[6].reads_own_text());
+  EXPECT_FALSE(known_journals()[7].reads_own_text());
   EXPECT_EQ(known_journals().front().entries.size(), 99U)
       << "the archive release's journal has fifty-eight entries,"
          " twenty-three tales and eighteen proclamations";
@@ -1102,6 +1104,173 @@ TEST(JournalTable, SecretsGogEditionsTextIsOverAPictureOnlyInTwoNotches) {
     }
   }
   EXPECT_EQ(rectangles, 8U) << "a heading and a title in each of two notches";
+}
+
+/// Which of a spread's four column bands a rectangle of Pools of Darkness'
+/// GOG edition begins in: no column's left margin is right of the cut
+/// after it on any of the eleven spreads, and a frame of entry 38, set
+/// beside a map, is still in the second.
+[[nodiscard]] std::size_t pools_gog_band(std::uint32_t left) {
+  if (left < 400U) {
+    return 0U;
+  }
+  if (left < 832U) {
+    return 1U;
+  }
+  if (left < 1230U) {
+    return 2U;
+  }
+  return 3U;
+}
+
+TEST(JournalTable, PoolsGogEditionHasItsSteamEditionsEntries) {
+  // The same booklet scanned (#692): the same ninety-nine numbers, no
+  // thirteenth among them, and the same six pictures.
+  const journal_edition& steam = known_journals()[6];
+  const journal_edition& gog = known_journals()[7];
+  EXPECT_EQ(gog.program, steam.program);
+  ASSERT_EQ(gog.entries.size(), steam.entries.size());
+  std::vector<std::uint16_t> pictured;
+  for (std::size_t i = 0; i < gog.entries.size(); ++i) {
+    const journal_entry_fact& scanned = gog.entries[i];
+    const journal_entry_fact& typeset = steam.entries[i];
+    EXPECT_EQ(scanned.kind, typeset.kind) << "row " << i;
+    EXPECT_EQ(scanned.number, typeset.number) << "row " << i;
+    EXPECT_EQ(scanned.art.size(), typeset.art.size())
+        << "entry " << scanned.number;
+    EXPECT_TRUE(scanned.text.empty()) << "a scanned edition has no text";
+    if (!scanned.art.empty()) {
+      pictured.push_back(scanned.number);
+    }
+  }
+  EXPECT_EQ(pictured, (std::vector<std::uint16_t>{5, 23, 36, 45, 64, 98}));
+  EXPECT_EQ(gog.paragraph_gap, 0U)
+      << "the gap is a fact the text route reads; an engine reads scans";
+}
+
+TEST(JournalTable, PoolsGogEditionsPagesAreAllCarriedNotDecoded) {
+  // The entries are on eleven spreads of one shape, pages 15 to 25, every
+  // one `/DCTDecode` (#212).
+  std::map<std::uint16_t, std::uint64_t> offsets;
+  for (const journal_entry_fact& fact : known_journals()[7].entries) {
+    for (const std::span<const journal_fragment> pieces :
+         {fact.fragments, fact.art}) {
+      for (const journal_fragment& piece : pieces) {
+        EXPECT_EQ(piece.image.filter, journal_filter::dct);
+        EXPECT_EQ(piece.image.components, 3U) << "the scans are RGB";
+        EXPECT_EQ(piece.image.width, 1650U);
+        EXPECT_EQ(piece.image.height, 1275U);
+        // One page, one stream.
+        const auto [at, fresh] = offsets.emplace(piece.page, piece.offset);
+        EXPECT_EQ(at->second, piece.offset) << "page " << piece.page;
+      }
+    }
+  }
+  EXPECT_EQ(offsets.size(), 11U);
+  EXPECT_EQ(offsets.begin()->first, 15U);
+  EXPECT_EQ(offsets.rbegin()->first, 25U);
+}
+
+TEST(JournalTable, PoolsGogEditionOpensEveryEntryWithItsHeadingAndItsTitle) {
+  // Every entry is a heading, a title and a body, each a piece that opens
+  // a paragraph, and four are a heading, a title and a map. The counts are
+  // the ones the prose quotes (`journal_facts_pools_gog.cpp`,
+  // `docs/journal.md` section 3).
+  std::size_t bodies = 0;
+  std::size_t breaks = 0;
+  std::size_t carrying_on = 0;
+  std::vector<std::uint16_t> only_a_map;
+  for (const journal_entry_fact& fact : known_journals()[7].entries) {
+    ASSERT_GE(fact.fragments.size(), 2U) << "entry " << fact.number;
+    const journal_fragment& heading = fact.fragments[0];
+    const journal_fragment& title = fact.fragments[1];
+    // Entry 38's heading is set on two lines, beside entry 36's map.
+    EXPECT_LE(heading.region.height, fact.number == 38U ? 60U : 36U)
+        << "entry " << fact.number;
+    EXPECT_FALSE(heading.begins_paragraph);
+    EXPECT_LE(title.region.height, 60U) << "entry " << fact.number;
+    EXPECT_TRUE(title.begins_paragraph) << "entry " << fact.number;
+    if (fact.fragments.size() == 2U) {
+      EXPECT_EQ(fact.art.size(), 1U) << "entry " << fact.number;
+      only_a_map.push_back(fact.number);
+      continue;
+    }
+    ++bodies;
+    EXPECT_TRUE(fact.fragments[2].begins_paragraph) << "entry " << fact.number;
+    for (std::size_t i = 3; i < fact.fragments.size(); ++i) {
+      ++(fact.fragments[i].begins_paragraph ? breaks : carrying_on);
+    }
+  }
+  EXPECT_EQ(only_a_map, (std::vector<std::uint16_t>{5, 23, 45, 98}));
+  EXPECT_EQ(bodies, 95U);
+  EXPECT_EQ(breaks, 10U);
+  EXPECT_EQ(carrying_on, 18U);
+}
+
+TEST(JournalTable, PoolsGogEditionsPiecesAreInReadingOrder) {
+  // Down a column, then the next column, then the next scan. An entry
+  // never steps over another here, so the whole table is one such walk.
+  const journal_fragment* before = nullptr;
+  for (const journal_entry_fact& fact : known_journals()[7].entries) {
+    for (const journal_fragment& piece : fact.fragments) {
+      if (before != nullptr) {
+        const std::size_t was = pools_gog_band(before->region.left);
+        const std::size_t is = pools_gog_band(piece.region.left);
+        const bool same_scan = piece.page == before->page;
+        EXPECT_TRUE(
+            piece.page > before->page || (same_scan && is > was) ||
+            (same_scan && is == was &&
+             piece.region.top >= before->region.top + before->region.height))
+            << "entry " << fact.number;
+      }
+      before = &piece;
+    }
+  }
+}
+
+TEST(JournalTable, PoolsGogEditionsTextIsOverAPictureOnlyBesideOneMap) {
+  // No two text rectangles share a sample, and only one picture shares any
+  // with text: entry 36's map runs across the gutter under entry 37's last
+  // lines and around entry 38, so the rectangle that holds the whole map
+  // holds some of both (`journal_facts_pools_gog.cpp`).
+  struct placed {
+    std::uint16_t entry;
+    const journal_fragment* piece;
+  };
+  std::vector<placed> text;
+  std::vector<placed> pictures;
+  for (const journal_entry_fact& fact : known_journals()[7].entries) {
+    for (const journal_fragment& piece : fact.fragments) {
+      text.push_back({.entry = fact.number, .piece = &piece});
+    }
+    for (const journal_fragment& picture : fact.art) {
+      pictures.push_back({.entry = fact.number, .piece = &picture});
+    }
+  }
+  const auto apart = [](const journal_fragment& a, const journal_fragment& b) {
+    return a.page != b.page ||
+           a.region.left + a.region.width <= b.region.left ||
+           b.region.left + b.region.width <= a.region.left ||
+           a.region.top + a.region.height <= b.region.top ||
+           b.region.top + b.region.height <= a.region.top;
+  };
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    for (std::size_t j = i + 1; j < text.size(); ++j) {
+      EXPECT_TRUE(apart(*text[i].piece, *text[j].piece))
+          << "entries " << text[i].entry << " and " << text[j].entry
+          << " share a part of scan " << text[i].piece->page;
+    }
+  }
+  std::map<std::uint16_t, std::set<std::uint16_t>> under;
+  for (const placed& words : text) {
+    for (const placed& picture : pictures) {
+      if (!apart(*words.piece, *picture.piece)) {
+        under[picture.entry].insert(words.entry);
+      }
+    }
+  }
+  const std::map<std::uint16_t, std::set<std::uint16_t>> beside{{36, {37, 38}}};
+  EXPECT_EQ(under, beside);
 }
 
 TEST(JournalTable, EveryTextRowIsAWellFormedFact) {

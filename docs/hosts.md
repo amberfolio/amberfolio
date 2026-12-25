@@ -438,7 +438,8 @@ Bonds is laid out the same way at `C:\CURSE`, with `CURSE.CFG`.
 Which configuration file a program reads, and which of its lines names
 the sound device and which the save directory, is a fact about the
 program (`launcher_configuration`, `machine/edition.h`): line 2 and line
-4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`. A reader with no
+4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`
+and of `POOL4.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
 
 | edition | where it sits | save line | saves and sidecars in |
@@ -450,6 +451,8 @@ program loaded yet reads whichever of them is in the current directory.
 | Curse of the Azure Bonds, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Secret of the Silver Blades, Steam | `\SECRET` | `C:\SECRET\SAVE\` | `\SECRET\SAVE` |
 | Secret of the Silver Blades, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Pools of Darkness, Steam | `\DARKNESS` | `C:\DARKNESS\SAVE\` | `\DARKNESS\SAVE` |
+| Pools of Darkness, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 
 So a host puts the files where the edition row's `install` directory says
 (`data/editions.json`) and makes that directory **current** before the
@@ -1093,6 +1096,20 @@ Curse of the Azure Bonds characters (`.GUY` files) in its own save
 directory (`docs/playable-secret.md` leg 5): bringing a party over is
 putting those files there, which neither host does for a player.
 
+**`pools-steam` and `pools-gog` are a fourth program**: Pools of Darkness
+(version 1.10) as Steam and GOG sell it (#692), so
+`machine::known_editions()` has a fourth row and this table two more with
+one `fingerprint`. Each is forty-eight files and `POOL4.CFG`, and
+forty-seven of the forty-eight are byte-identical between the two. They
+differ in `install` (`C:\DARKNESS` on Steam, the root on GOG); in the
+`POOL4.CFG` each ships, whose fourth line is the save directory
+(`C:\DARKNESS\SAVE\` and `C:\SAVE\`) and whose digest each row carries;
+and in `START.BAT`, which is a file and not a configuration: GOG's has one
+more line than Steam's, `EXIT` (`docs/machine.md` §8). So a copy whose
+player has changed `POOL4.CFG` is still told apart, which the other
+games' are not. Steam ships saved games A and B and GOG saved game A, each
+in the `SAVE` directory its configuration names, so both load as sold.
+
 **`install` is the directory of the machine's filesystem the copy's files
 live in, which is also the DOS current directory when the program is
 loaded.** DOS spelling, from the root: `\POOLRAD` for the store release,
@@ -1100,14 +1117,13 @@ where both storefronts' own launchers mount the copy and change into it
 before running START, and `\` for the repack, which is where every
 existing player's copy already is; `\CURSE` for Curse on Steam and `\`
 on GOG; `\SECRET` for Secret of the Silver Blades on Steam and `\` on
-GOG. Each launcher
-writes its own configuration file naming paths under that directory.
+GOG; `\DARKNESS` for Pools of Darkness on Steam and `\` on GOG. Each
+launcher writes its own configuration file naming paths under that directory.
 
 An artifact is one of three `kind`s. A `file` carries a name, a size and a
 digest. A `configuration` file carries a name, no size, and a digest only
-as its seller ships it (Curse's rows and Secret of the Silver Blades',
-above): it is
-POOL.CFG, CURSE.CFG or BLADES.CFG, which each seller's launcher writes for its own
+as its seller ships it (every row's but Pool of Radiance's, above): it is
+POOL.CFG, CURSE.CFG, BLADES.CFG or POOL4.CFG, which each seller's launcher writes for its own
 install (GOG's POOL.CFG is 35 bytes, Steam's 40, the repack's 24), so a
 player's copy carries whatever theirs wrote. A `document` is something the player *holds*
 rather than something the machine runs (`machine/document.h`), so it
@@ -2372,12 +2388,12 @@ desktop's rebuilds the rows from the engine anyway.
 
 ### The documents this build recognises
 
-Nine (`machine/document.cpp`). Pool of Radiance has four, two releases'
+Ten (`machine/document.cpp`). Pool of Radiance has four, two releases'
 worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
 Azure Bonds has two journals, on both of its rows for the same reason,
-and so has Secret of the Silver Blades. Pools of Darkness has one:
+and so have Secret of the Silver Blades and Pools of Darkness:
 
 | document | kind | sha256 |
 | --- | --- | --- |
@@ -2390,6 +2406,7 @@ and so has Secret of the Silver Blades. Pools of Darkness has one:
 | Secret of the Silver Blades, the Steam release's Adventurer's Journal (PDF) | journal | `153190ec…d9e66c3` |
 | Secret of the Silver Blades, the GOG release's Adventurer's Journal (PDF) | journal | `f26c9062…a9a48a74` |
 | Pools of Darkness, the Steam release's Adventurer's Journal (PDF) | journal | `3e628656…7ba70e` |
+| Pools of Darkness, the GOG release's Adventurer's Journal (PDF) | journal | `6677dc33…32f2e8` |
 
 A code wheel is a fact that gates nothing (#290). Every journal is
 read, by one of two routes (`docs/journal.md` §3): each GOG release's

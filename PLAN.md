@@ -452,7 +452,8 @@ The fourth and last game of the series at the bar the first three meet
 (§1): the Steam copy boots, plays and saves as sold; a session library
 and its legs, from the opening to the end of the story
 (`docs/playable-pools.md`); every enhancement that fits the game; the
-shells per game. *Exit: 1.5.* The GOG copy has not been seen.
+shells per game. *Exit: 1.5.* The GOG copy (#692) is the same version
+with a scanned journal, at the same bar.
 
 **What this game is, measured on the Steam copy (version 1.10).**
 
@@ -569,13 +570,14 @@ shells per game. *Exit: 1.5.* The GOG copy has not been seen.
   the repack adds, and every seam is valid on both (`docs/seams.md` §5,
   #396). Curse has its Steam and GOG copies, one v1.3 image in two
   rows, and so has Secret of the Silver Blades, one version 1.30 image
-  in two rows. Pools of Darkness has the Steam copy, version 1.10. Other builds of any of the programs are open.
+  in two rows, and Pools of Darkness, one version 1.10 image in two rows.
+  Other builds of any of the programs are open.
 - Which **document** editions to fingerprint. The table
   (`machine/document.cpp`) has a code wheel (a fact; it gates nothing
   since #290) and an Adventurer's Journal for each of the GOG and Steam
   releases: the GOG journal is scans, read by OCR (#214), and the Steam
   collection's is text, read out of the document (#398). Every other
   journal is refused as unrecognized, which is the fail-closed direction.
-  Curse has both stores' journals in the table as well, and so has
-  Secret of the Silver Blades; Pools of Darkness has Steam's. Which re-scans or reissues to add
-  is open.
+  Curse has both stores' journals in the table as well, and so have
+  Secret of the Silver Blades and Pools of Darkness. Which re-scans or
+  reissues to add is open.

@@ -23,8 +23,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
     --until <ticks> --dump run --dump-every 100
 ```
 
-No `--install`: the Steam copy is recognized and laid out at `\DARKNESS`
-(`docs/hosts.md` §2c). No `--speed`: this edition starts at `386`. Sixty
+No `--install`: the Steam copy is recognized and laid out at `\DARKNESS`,
+and the GOG copy at the root (`docs/hosts.md` §2c). No `--speed`: this edition starts at `386`. Sixty
 frames to the virtual second, 19,886 ticks to the frame.
 
 **The program named is not the first to run.** The host is given
@@ -41,7 +41,8 @@ the closing one by a control program told to run something else that ends
 with `17h`.
 
 The legs are on a fresh copy of the Steam disk with its shipped slots A
-and B. Snapshot the directory and restore it between runs.
+and B. The GOG copy ships slot A alone; legs 0 and 1 drive it with `A` for
+`B`. Snapshot the directory and restore it between runs.
 
 ## The program's own controls
 

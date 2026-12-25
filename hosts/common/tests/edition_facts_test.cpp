@@ -71,6 +71,9 @@ const edition_requirements& curse_gog() { return row("curse-gog"); }
 /// Secret of the Silver Blades as Steam sells it, and as GOG does (#606).
 const edition_requirements& secret() { return row("secret-steam"); }
 const edition_requirements& secret_gog() { return row("secret-gog"); }
+/// Pools of Darkness as Steam sells it, and as GOG does (#692).
+const edition_requirements& pools() { return row("pools-steam"); }
+const edition_requirements& pools_gog() { return row("pools-gog"); }
 
 /// What a player's POOL.CFG hashes to: whatever their launcher wrote,
 /// which is nothing the table knows.
@@ -125,7 +128,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 7U);
+  ASSERT_EQ(table.size(), 8U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.
@@ -145,6 +148,12 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_NE(secret().fingerprint, store().fingerprint);
   EXPECT_NE(secret().fingerprint, curse().fingerprint);
   EXPECT_EQ(secret().fingerprint, secret_gog().fingerprint);
+  // And Pools of Darkness, a fourth program, in two releases of one
+  // program image.
+  EXPECT_EQ(&table[6], &pools());
+  EXPECT_EQ(&table[7], &pools_gog());
+  EXPECT_NE(pools().fingerprint, secret().fingerprint);
+  EXPECT_EQ(pools().fingerprint, pools_gog().fingerprint);
   EXPECT_EQ(machine::known_editions().size(), 4U);
 }
 
@@ -212,6 +221,8 @@ TEST(EditionFacts, EachRowStatesWhereItIsInstalled) {
   EXPECT_EQ(curse_gog().install, "\\");
   EXPECT_EQ(secret().install, "\\SECRET");
   EXPECT_EQ(secret_gog().install, "\\");
+  EXPECT_EQ(pools().install, "\\DARKNESS");
+  EXPECT_EQ(pools_gog().install, "\\");
   for (const edition_requirements& edition : edition_requirements_table()) {
     ASSERT_THAT(edition.install, Not(IsEmpty())) << edition.id;
     EXPECT_EQ(edition.install.front(), '\\') << edition.id;
@@ -620,6 +631,40 @@ TEST(EditionMatch, TheShippedConfigurationTellsSecretsTwoReleasesApart) {
   ASSERT_EQ(match.edition, &secret());
   EXPECT_TRUE(match.complete());
   EXPECT_THAT(match.unclaimed, IsEmpty());
+}
+
+TEST(EditionMatch, TwoFilesTellPoolsOfDarknesssTwoReleasesApart) {
+  // The batch file that starts the game as well as POOL4.CFG (#692): every
+  // other file is the same in both.
+  for (const edition_requirements* edition : {&pools(), &pools_gog()}) {
+    const edition_match match = match_edition(whole_copy(*edition));
+    ASSERT_EQ(match.edition, edition) << edition->id;
+    EXPECT_TRUE(match.complete()) << edition->id;
+    EXPECT_THAT(match.unclaimed, IsEmpty()) << edition->id;
+  }
+  ASSERT_EQ(pools().artifacts.size(), pools_gog().artifacts.size());
+  std::vector<std::string_view> different;
+  for (std::size_t i = 0; i < pools().artifacts.size(); ++i) {
+    const edition_artifact& steam = pools().artifacts[i];
+    const edition_artifact& gog = pools_gog().artifacts[i];
+    EXPECT_EQ(steam.name, gog.name);
+    if (steam.fingerprint != gog.fingerprint) {
+      different.push_back(steam.name);
+    }
+  }
+  EXPECT_THAT(different, ElementsAre("START.BAT", "POOL4.CFG"));
+
+  // So a copy whose player has changed the configuration is still told
+  // apart, which no other game's two releases are.
+  std::vector<offered_file> changed = whole_copy(pools_gog());
+  for (offered_file& file : changed) {
+    if (file.name == "POOL4.CFG") {
+      file.digest = digest_of(players_config);
+    }
+  }
+  const edition_match match = match_edition(changed);
+  ASSERT_EQ(match.edition, &pools_gog());
+  EXPECT_TRUE(match.complete());
 }
 
 TEST(EditionMatch, KnowsNothingRatherThanGuessingWhenNothingBelongs) {

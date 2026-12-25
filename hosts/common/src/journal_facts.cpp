@@ -14,6 +14,7 @@
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/sha256.h"
+#include "journal_facts_pools_gog.h"
 #include "journal_facts_pools_steam.h"
 #include "journal_facts_secret_gog.h"
 
@@ -5770,7 +5771,7 @@ constexpr std::string_view pools_of_darkness_program =
 /// Each fingerprint is the same one `machine::known_documents()` carries
 /// for the gate: one artifact seen twice, and the suite checks that the
 /// two agree.
-constexpr std::array<journal_edition, 7> table{{
+constexpr std::array<journal_edition, 8> table{{
     {.fingerprint =
          "67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c",
      .name = "Pool of Radiance Adventurer's Journal, archive release",
@@ -5812,6 +5813,11 @@ constexpr std::array<journal_edition, 7> table{{
      .entries = journal_rows::pools_steam_entries,
      .pages = journal_rows::pools_steam_pages,
      .paragraph_gap = 13},
+    {.fingerprint =
+         "6677dc33be83d3fc1769dda9c01417b7a91e3433b7d39cdf9ecaaa995e32f2e8",
+     .name = "Pools of Darkness Adventurer's Journal, GOG release",
+     .program = pools_of_darkness_program,
+     .entries = journal_rows::pools_gog_entries},
 }};
 
 }  // namespace
