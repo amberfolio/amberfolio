@@ -780,11 +780,16 @@ loader_error process_table::run_batch(machine& box) {
     }
 
     loader_error why = loader_error::none;
-    if (run_line(box, std::span<const char>(line.data(), length), why)) {
+    const line_outcome came_to =
+        run_line(box, std::span<const char>(line.data(), length), why);
+    if (came_to == line_outcome::started) {
       return loader_error::none;
     }
     if (why != loader_error::none) {
       return why;
+    }
+    if (came_to == line_outcome::ended) {
+      break;
     }
   }
   box.dos().record_exit(last_code_);
@@ -792,8 +797,9 @@ loader_error process_table::run_batch(machine& box) {
   return loader_error::none;
 }
 
-bool process_table::run_line(machine& box, std::span<const char> line,
-                             loader_error& why) {
+process_table::line_outcome process_table::run_line(machine& box,
+                                                    std::span<const char> line,
+                                                    loader_error& why) {
   line = without_blanks(line);
   if (!line.empty() && line.front() == '@') {
     line = line.subspan(1);
@@ -808,20 +814,23 @@ bool process_table::run_line(machine& box, std::span<const char> line,
     }
     if (!same_word(next.word, "EXIST")) {
       why = loader_error::file_error;
-      return false;
+      return line_outcome::next;
     }
     next = first_word(next.rest);
     const vfs_result<dos_path> named =
         canonicalize(box.dos().current_directory(), next.word);
     const bool there = named.ok() && box.vfs()->exists(named.value);
     if (there == negated) {
-      return false;
+      return line_outcome::next;
     }
     command = first_word(next.rest);
   }
 
   if (command.word.empty() || same_word(command.word, "REM")) {
-    return false;
+    return line_outcome::next;
+  }
+  if (same_word(command.word, "EXIT")) {
+    return line_outcome::ended;
   }
   if (same_word(command.word, "ECHO")) {
     const std::span<const char> text = without_blanks(command.rest);
@@ -829,13 +838,13 @@ bool process_table::run_line(machine& box, std::span<const char> line,
       say(box, {text.data(), text.size()});
       say(box, "\r\n");
     }
-    return false;
+    return line_outcome::next;
   }
 
   const vfs_result<dos_path> program = find_command(box, command.word);
   if (!program.ok()) {
     say(box, "Bad command or file name\r\n");
-    return false;
+    return line_outcome::next;
   }
   const std::uint16_t error =
       exec(box, {.program = program.value, .tail = command.rest});
@@ -844,9 +853,9 @@ bool process_table::run_line(machine& box, std::span<const char> line,
                                vfs_error::access_denied);
     why = error == insufficient_memory_code ? loader_error::insufficient_memory
                                             : loader_error::file_error;
-    return false;
+    return line_outcome::next;
   }
-  return true;
+  return line_outcome::started;
 }
 
 void process_table::save_state(state_sink& out) const {

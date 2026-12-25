@@ -325,11 +325,11 @@ more in it.
 | `INT 2Fh` | nothing else is resident: every register comes back as it went, with a notice (§5) |
 
 **The batch file** is read a line at a time, opened again for each, as
-COMMAND.COM does. It knows `@`, `REM`, `ECHO`, `IF [NOT] EXIST`, the words
-`%1` to `%9`, and a program's name with or without its extension; a name
-that is no file prints DOS's message and the next line runs. Any other
-form of `IF` ends the run. The end of the file ends the run too, with the
-last program's exit code.
+COMMAND.COM does. It knows `@`, `REM`, `ECHO`, `IF [NOT] EXIST`, `EXIT`,
+the words `%1` to `%9`, and a program's name with or without its
+extension; a name that is no file prints DOS's message and the next line
+runs. Any other form of `IF` ends the run. `EXIT` and the end of the file
+end the run too, with the last program's exit code.
 
 **The mode those programs draw in** is `13h`, 320 by 200 with a byte a
 pixel. The board is a VGA that spends its life being an EGA
