@@ -14,8 +14,8 @@ and 1.2 added Curse of the Azure Bonds, 1.3 Secret of the Silver Blades,
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M11 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.5.0` is the current tag, the first to play Pools of
-Darkness. A release carries the web
+defines, and `v1.5.1` is the current tag. Every one of the four games
+plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
 enhancements work and toggle independently on both hosts, and a player
