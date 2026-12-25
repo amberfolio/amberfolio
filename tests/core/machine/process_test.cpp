@@ -215,6 +215,19 @@ TEST(Processes, ANameThatIsNoProgramIsSaidAndTheFileGoesOn) {
   EXPECT_EQ(r.box->stop().reason, stop_reason::program_exited);
 }
 
+TEST(Processes, ExitEndsTheFileAndNothingAfterItRuns) {
+  rig r;
+  r.put("ONE.COM", say('1') + leave(5));
+  r.put("TWO.COM", say('2') + leave(0));
+  r.put("GO.BAT", text("one\r\nif exist gone.com exit\r\n"
+                       "if exist one.com exit\r\ntwo\r\n"));
+  r.start("GO.BAT");
+  r.run();
+  EXPECT_EQ(r.printed(), "1") << "no message, and no second program";
+  EXPECT_EQ(r.box->stop().reason, stop_reason::program_exited);
+  EXPECT_EQ(r.box->stop().exit_code, 5) << "the last program's own";
+}
+
 TEST(Processes, TheMachineSaysWhatItIsToARunThatAsks) {
   rig r;
   // INT 11h, then the low byte's fifth bit as a digit.

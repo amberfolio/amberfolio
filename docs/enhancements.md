@@ -231,8 +231,8 @@ moves the file); the file input on the page.
 
 **What it needs.** An OCR engine: Tesseract, run as a program on the
 desktop, loaded as the pinned `tesseract.js` from the page's own origin on
-the web, never from a CDN. A recognised edition: the table has seven,
-three games' GOG and Steam journals and Pools of Darkness' Steam one (`docs/journal.md` §3 is how to add
+the web, never from a CDN. A recognised edition: the table has eight, the
+four games' GOG and Steam journals (`docs/journal.md` §3 is how to add
 one); any other PDF is refused with its fingerprint. The
 four Steam journals are typeset as text and are read with no engine at
 all. Every

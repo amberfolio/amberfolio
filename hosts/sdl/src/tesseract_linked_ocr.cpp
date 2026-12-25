@@ -112,6 +112,39 @@ bool tesseract_linked_ocr::read_part(const host::journal_part& part,
                                      host::journal_reading_quality& how) {
   out.clear();
   how = {};
+  // One reading of the image that is set, and what the engine said of it:
+  // the accessor reports the last page read, so it is asked before the
+  // next reading and before the image goes.
+  const auto read_as = [&](tesseract::PageSegMode mode,
+                           host::journal_reading_quality& sure) {
+    api_->SetPageSegMode(mode);
+    if (encoded) {
+      api_->SetRectangle(static_cast<int>(part.region.left),
+                         static_cast<int>(part.region.top),
+                         static_cast<int>(part.region.width),
+                         static_cast<int>(part.region.height));
+    }
+    std::string text = taken(api_->GetUTF8Text());
+    sure = confidences(*api_);
+    return text;
+  };
+  const auto read = [&] {
+    out = read_as(tesseract::PSM_SINGLE_BLOCK, how);
+    if (out.size() >= too_little) {
+      return;
+    }
+    // A picture with a caption on it rather than a column of prose -- or a
+    // title of two short words, read whole the first time and not at all
+    // the second (#692). So the second reading is taken only where it did
+    // not lose anything the first one had.
+    host::journal_reading_quality again;
+    std::string second = read_as(tesseract::PSM_AUTO, again);
+    if (second.size() >= out.size()) {
+      out = std::move(second);
+      how = again;
+    }
+  };
+
   if (encoded) {
     // The stream, decoded by Leptonica and cropped by the engine. This
     // host has not looked inside it and does not need to (#212).
@@ -120,24 +153,7 @@ bool tesseract_linked_ocr::read_part(const host::journal_part& part,
       return false;
     }
     api_->SetImage(page);
-    api_->SetRectangle(static_cast<int>(part.region.left),
-                       static_cast<int>(part.region.top),
-                       static_cast<int>(part.region.width),
-                       static_cast<int>(part.region.height));
-    api_->SetPageSegMode(tesseract::PSM_SINGLE_BLOCK);
-    out = taken(api_->GetUTF8Text());
-    if (out.size() < too_little) {
-      // A picture with a caption on it rather than a column of prose.
-      api_->SetPageSegMode(tesseract::PSM_AUTO);
-      api_->SetRectangle(static_cast<int>(part.region.left),
-                         static_cast<int>(part.region.top),
-                         static_cast<int>(part.region.width),
-                         static_cast<int>(part.region.height));
-      out = taken(api_->GetUTF8Text());
-    }
-    // After the recognition whose numbers are wanted, and before the
-    // image goes: the accessor reports the last page read.
-    how = confidences(*api_);
+    read();
     pixDestroy(&page);
     return !out.empty();
   }
@@ -150,13 +166,7 @@ bool tesseract_linked_ocr::read_part(const host::journal_part& part,
   api_->SetImage(part.gray.pixels.data(), static_cast<int>(part.gray.width),
                  static_cast<int>(part.gray.height), 1,
                  static_cast<int>(part.gray.width));
-  api_->SetPageSegMode(tesseract::PSM_SINGLE_BLOCK);
-  out = taken(api_->GetUTF8Text());
-  if (out.size() < too_little) {
-    api_->SetPageSegMode(tesseract::PSM_AUTO);
-    out = taken(api_->GetUTF8Text());
-  }
-  how = confidences(*api_);
+  read();
   return !out.empty();
 }
 

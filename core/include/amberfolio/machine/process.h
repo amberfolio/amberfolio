@@ -141,8 +141,16 @@ class process_table {
   /// its end, which ends the run.
   loader_error run_batch(machine& box);
 
-  /// One line of it, already expanded. True when it started a program.
-  bool run_line(machine& box, std::span<const char> line, loader_error& why);
+  /// What a line of the batch file came to.
+  enum class line_outcome : std::uint8_t {
+    next,     ///< nothing to wait for: the next line, or `why` says why not
+    started,  ///< a program is running
+    ended,    ///< EXIT: no line after it is read
+  };
+
+  /// One line of it, already expanded.
+  line_outcome run_line(machine& box, std::span<const char> line,
+                        loader_error& why);
 
   [[nodiscard]] bool read_line(machine& box, std::array<char, max_line>& line,
                                std::size_t& length);

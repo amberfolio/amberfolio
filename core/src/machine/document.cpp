@@ -53,8 +53,9 @@ namespace {
 /// by an engine out of rectangles measured off them.
 ///
 /// **Pools of Darkness' journal** is the Steam release's, typeset as text
-/// with its pictures placed as images.
-constexpr std::array<document_edition, 9> table{{
+/// with its pictures placed as images; the GOG release's arrived with
+/// #692, page scans of the same booklet.
+constexpr std::array<document_edition, 10> table{{
     {.fingerprint =
          "0db301aeac4d2ec1e63b409ca6d3c9d39c63381d6712ff2ce7edc0528c6586fd",
      .name = "Pool of Radiance code wheel, archive release (PDF)",
@@ -94,6 +95,10 @@ constexpr std::array<document_edition, 9> table{{
     {.fingerprint =
          "3e6286560ae7807f0d1d0409273c1ca7bf8f7c81e0c738910f601cbd907ba70e",
      .name = "Pools of Darkness Adventurer's Journal, Steam release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "6677dc33be83d3fc1769dda9c01417b7a91e3433b7d39cdf9ecaaa995e32f2e8",
+     .name = "Pools of Darkness Adventurer's Journal, GOG release (PDF)",
      .kind = document_kind::journal},
 }};
 

@@ -179,8 +179,9 @@ The Steam copy (version 1.10) runs from `C:\DARKNESS`, where its edition
 row (`pools-steam`) puts it. Name `GAME.EXE`; the host starts the copy's
 own `START.BAT` (`docs/machine.md` §8), and the log says `started by
 \DARKNESS\START.BAT, which gets to GAME.EXE` and `save directory
-\DARKNESS\SAVE`, read off `POOL4.CFG`'s fourth line. The edition starts at
-`386`. With every seam off and no key, to where each screen first appears:
+\DARKNESS\SAVE`, read off `POOL4.CFG`'s fourth line. The GOG copy
+(`pools-gog`, #692) runs from the root, `started by \START.BAT`, saves in
+`\SAVE`, and is the same from there on. The edition starts at `386`. With every seam off and no key, to where each screen first appears:
 
 | logo | the opening | series title | title | credits | play or demo | the demo |
 |---|---|---|---|---|---|---|

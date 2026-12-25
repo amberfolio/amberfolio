@@ -56,6 +56,11 @@
 // prose is slower and no better, and because "it read nothing" is a
 // cheaper test than guessing in advance which entries are pictures.
 //
+// A short answer is not always a wrong one: a title of two words is a
+// piece of its own in the scanned editions, and single block reads one
+// whole that automatic segmentation reads nothing of (#692). So the second
+// answer replaces the first only where it is at least as long.
+//
 //
 // Why #331 cost this engine nothing
 // ---------------------------------

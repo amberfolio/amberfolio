@@ -461,12 +461,12 @@ struct journal_edition {
 /// Radiance's two: the archive release's, which is scans (#214), and the
 /// Steam release's, which is text (#398). Curse of the Azure Bonds'
 /// two: the Steam release's, text (#555), and the GOG release's, scans
-/// (#585). And Secret of the Silver Blades' two: the Steam release's,
-/// text (#609), and the GOG release's, scans (#633). And Pools of
-/// Darkness' one, the Steam release's, text. Every other journal
-/// is reported as an unrecognized edition until somebody sits down with
-/// one, which is the fail-closed direction `machine/document.cpp`
-/// describes for the gate.
+/// (#585). Secret of the Silver Blades' two: the Steam release's, text
+/// (#609), and the GOG release's, scans (#633). And Pools of Darkness'
+/// two: the Steam release's, text, and the GOG release's, scans (#692).
+/// Every other journal is reported as an unrecognized edition until
+/// somebody sits down with one, which is the fail-closed direction
+/// `machine/document.cpp` describes for the gate.
 [[nodiscard]] std::span<const journal_edition> known_journals();
 
 /// The edition `digest` names within `table`, or null.

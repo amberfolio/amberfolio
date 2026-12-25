@@ -10,11 +10,12 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.5.** `v1.5.0` is the current release, the first that plays
-Pools of Darkness as well, the last of the four games: its Steam copy
-boots, plays and saves in 256 colours with its Sound Blaster, with the
-code wheel, the controls, the lettering, the message pause, quick steps,
-the automap and the journal. Secret of the Silver Blades came with 1.3,
+**Status: 1.5.** `v1.5.1` is the current release. It plays all four
+games, Pools of Darkness, which came with 1.5, the last of them: its
+Steam and GOG copies boot, play and save in 256 colours with their Sound
+Blaster, with the code wheel, the controls, the lettering, the message
+pause, quick steps, the automap and the journal (both editions). Secret
+of the Silver Blades came with 1.3,
 its Steam and GOG copies with the controls, the lettering, the message
 pause, the automap, the journal (both editions) and the AdLib card its
 title tune plays on, and its mouse with 1.4. Curse of the Azure Bonds

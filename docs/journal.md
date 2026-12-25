@@ -64,7 +64,7 @@ amberfolio <dir> <program.exe> --seam journal
 
 ## 3. Adding an edition
 
-Seven editions are in the table:
+Eight editions are in the table:
 
 | edition | fingerprint | its words are | pieces | pictures |
 | --- | --- | --- | --- | --- |
@@ -75,6 +75,7 @@ Seven editions are in the table:
 | Secret of the Silver Blades, the Steam release's (#609) | `153190ec…d9e66c3` | text, read out of the document (§3a) | 72 items in 86 pieces | 19 on 19 entries |
 | Secret of the Silver Blades, the GOG release's (#633) | `f26c9062…a9a48a74` | scans, `/DCTDecode` (§4a), read by an engine | 72 items in 220 pieces | 19 on the same 19 entries |
 | Pools of Darkness, the Steam release's | `3e628656…7ba70e` | text, read out of the document (§3a) | 99 items in 117 pieces | 6 on 6 entries |
+| Pools of Darkness, the GOG release's (#692) | `6677dc33…32f2e8` | scans, `/DCTDecode` (§4a), read by an engine | 99 items in 321 pieces | 6 on the same 6 entries |
 
 Curse's journal has two numbered sections, fifty-nine entries and
 sixty-two tavern tales. Its two editions have the same 121 items by the
@@ -92,7 +93,9 @@ printed booklet scanned.
 Pools of Darkness' journal has one numbered section too, in a booklet of
 thirty-three pages that is the game's rules as well, with the entries on
 eleven of them. Its headings run from 1 to 100 and **the document has no
-entry 13**, so there are ninety-nine; the suite holds the gap.
+entry 13**, so there are ninety-nine; the suite holds the gap. Its two
+editions have the same ninety-nine entries and the same six pictures on
+the same six entries, which the suite checks row for row.
 
 Pool of Radiance's two have the same ninety-nine items by the same
 numbers — 58 entries, 23 tales, 18 proclamations — which the suite
@@ -117,12 +120,12 @@ An edition is data in two places:
    `/DecodeParms /Predictor`, whether it is `/Decode [1 0]`, the
    rectangle of that image which is that piece, and whether that piece
    opens a paragraph (step 7 below). Pictures are a second span, `art`
-   (§11.1). Two editions' rows, Secret of the Silver Blades' GOG
-   journal's and Pools of Darkness' Steam journal's, are in
-   `journal_facts_secret_gog.cpp` and `journal_facts_pools_steam.cpp`
-   beside it, because with them `journal_facts.cpp` would be over the
-   content guard's 256 KiB cap; the table names them through those
-   units' headers.
+   (§11.1). Three editions' rows, Secret of the Silver Blades' GOG
+   journal's and Pools of Darkness' two, are in
+   `journal_facts_secret_gog.cpp`, `journal_facts_pools_steam.cpp` and
+   `journal_facts_pools_gog.cpp` beside it, because with them
+   `journal_facts.cpp` would be over the content guard's 256 KiB cap;
+   the table names them through those units' headers.
 
 CI checks the two against each other, and every row's shape: region
 inside its image, no two rows for one *(section, number)*, pieces in
@@ -285,6 +288,32 @@ page. The entries are on nine of the spreads, pages 16 to 24.
   and entry 47's. None of those eight text rectangles holds a sample of
   the map; no other text rectangle overlaps a picture.
 
+**Pools of Darkness' GOG edition** (#692) is the same job once more:
+thirty-three pages, every one `/DCTDecode` RGB, thirty-one of them
+two-page spreads of 1650 by 1275 samples, and the entries on eleven,
+pages 15 to 25.
+
+- **Headings are found by their ink** (step 2), blue here and the body
+  brown, with no checkbox before them. A thin stroke's edge samples are
+  of neither colour, so a run of ink is judged by the average of its own.
+- **A heading is a piece of its own, and so is its title**, which every
+  entry has: 99 headings, 99 titles and 123 pieces of body, 321 in all.
+  Four entries, 5, 23, 45 and 98, are a heading, a title and a map.
+- **The columns are the page's and not the edition's**: page 17's spread
+  is set right of the others, so each page's four margins are read off
+  its own headings.
+- **The order is the numbering**, down each column and on to the next.
+- **Matter outside the grid** (step 3) is the section's title above
+  entry 1 alone; no map spans two columns with a rule above it.
+- **Entry 36's map is not a rectangle** (§11.1). It runs across both
+  columns of a printed page, and entry 38 is set in its notch: a heading
+  on two lines, and a body of four pieces, cut where its margin steps
+  with the map's edge.
+- **The boundaries** (step 7): twenty-eight pieces carry a body on. Each
+  was found in the Steam edition's text by the words it opens with, and
+  ten open a paragraph there, in entries 2, 7, 11, 19, 22, 68, 74, 90, 92
+  and 95. The other eighteen carry on a sentence.
+
 **What an engine makes of a heading depends on how it is handed the
 page** (#585). The linked engine reads each rectangle on its own and
 reads all 121 headings. An engine handed the whole spread segments the
@@ -306,6 +335,14 @@ every piece and recognizes all 72 entries, with the checkbox read as a
 character in front of eleven of the headings; the linked engine begins
 all 72 with their own heading. tesseract.js on the page recognizes all
 72 too (§7).
+
+**A title of two words is a short answer and a right one** (#692). The
+linked engine reads a piece as one block and, where that gives fewer than
+sixteen characters, again with automatic segmentation, which is what a
+caption over a picture needs. Entry 5's title in Pools of Darkness' GOG
+edition is twelve characters, read whole the first time and not at all
+the second, so the second answer is taken only where it is at least as
+long as the first (`hosts/sdl/src/tesseract_linked_ocr.cpp`).
 
 ## 3a. An edition typeset as text (#398)
 
@@ -990,6 +1027,30 @@ pictures`, store `sha256=755712877c546dfea91da412292cb2763f18a5134c326ac70426b6e
 Not done: the page's reading scored by the harness, and an entry of
 this edition's store opened in the game.
 
+**By hand, Pools of Darkness' GOG edition** (#692), the same way, against
+the Steam edition's text (`sha256=213335ff…c267ad62`, above):
+
+| engine | read | characters | words |
+| --- | --- | --- | --- |
+| linked, Tesseract 5.5.1 (`AMBERFOLIO_LINK_TESSERACT`) | `entries=99 extracted=99 recognized=99`, `pictures=6/6` | 1.68% | 6.03% |
+| the same Tesseract run as a program (`--journal-ocr`) | `entries=99 extracted=99 recognized=99`, `pictures=6/6` | 1.81% | 6.21% |
+| tesseract.js 6.0.1, on the page | `99 of 99 entries`, `6 of 6 pictures` | 1.17% | 5.79% |
+
+The page's row is its store scored outside the harness by the same
+measure. With curly quotation marks and words hyphenated at a line's end
+folded, the linked reading differs in 0.65% of its characters, the
+program-driven one in 0.75% and the page's in 0.56%. Every entry of all
+three readings begins with its own heading, and the longest is under two
+kilobytes. An engine finds the paragraphs inside a piece by itself, and
+joins some short ones: the linked reading has fewer than the Steam
+edition in twenty-six entries, the program-driven one in six and the
+page's in nine. The page (Chromium, headless, the page's own journal
+input) took 44 seconds. The six pictures were looked at decoded out of
+the store, and entry 36's shows entry 38 set in its notch (§11.1). In
+the game, on the GOG copy with `journal` on, over the page's store and
+`--cite-all-journal`, entry 5 opens as its heading and title and then
+its map.
+
 **By hand, the Steam edition** (§3a): every item through the desktop host
 and through the module under node with the page's own `journal.mjs`, one
 store fingerprint between them; in the game, `--cite-all-journal` and the
@@ -1240,7 +1301,11 @@ Pools of Darkness' Steam edition has six, each an image of its own and
 its rectangle the part the page's clip shows: five maps with their keys
 and labels in the image, on entries 5, 23, 36, 45 and 98, and a drawing on
 entry 64. Not in the table: the band drawn across the head of every page,
-and the pictures on the booklet's other pages.
+and the pictures on the booklet's other pages. Its GOG edition (#692) has
+the same six on the same entries, each the bounding box of its ink. Entry
+36's map is not a rectangle, and the one that holds all of it holds the
+end of entry 37 and entry 38's heading, title and three of its body's
+four pieces as well, so those words are drawn in the picture.
 
 Secret of the Silver Blades' GOG edition (#633) has the same nineteen,
 on the same entries, each the bounding box of its ink in a box searched
