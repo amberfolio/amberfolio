@@ -65,7 +65,7 @@ constexpr unsigned columns_on_screen = 40;
 /// The margin of the text at a cell: the line over it, and the column after
 /// it down to its last line.
 void paint_margin(machine& box, std::uint16_t ds, std::uint16_t at,
-                  unsigned length, std::uint8_t colour) {
+                  unsigned length, std::uint8_t over, std::uint8_t after) {
   const unsigned x = (at >> 8U) * cell;
   const unsigned y = (at & 0xFFU) * cell;
   const unsigned width = length * cell;
@@ -74,11 +74,13 @@ void paint_margin(machine& box, std::uint16_t ds, std::uint16_t at,
       !draws_in_mode_x(box.processor(), ds)) {
     return;
   }
-  const auto all = [colour](unsigned /*x*/, unsigned /*y*/) { return colour; };
+  const auto all = [](std::uint8_t colour) {
+    return [colour](unsigned /*x*/, unsigned /*y*/) { return colour; };
+  };
   put_pixels(box, ds, {.x = x, .y = y - 1U, .width = width + 1U, .height = 1},
-             all);
+             all(over));
   put_pixels(box, ds, {.x = x + width, .y = y, .width = 1, .height = cell},
-             all);
+             all(after));
 }
 
 struct margin_words {
@@ -94,8 +96,12 @@ void forget(seam_context& ctx, const margin_words& words) {
   ctx.set_scratch(words.length, 0);
 }
 void take_back(machine& box, seam_context& ctx, const margin_words& words) {
-  paint_margin(box, dgroup(ctx), ctx.scratch(words.where),
-               ctx.scratch(words.length), panel_colour);
+  // Over the first row of the screen's own window is its frame.
+  constexpr unsigned first_row = 1;
+  const std::uint16_t where = ctx.scratch(words.where);
+  paint_margin(box, dgroup(ctx), where, ctx.scratch(words.length),
+               (where & 0xFFU) == first_row ? frame_colour : panel_colour,
+               panel_colour);
   forget(ctx, words);
 }
 
@@ -203,7 +209,7 @@ void at_text(machine& box, seam_context& ctx) {
   const unsigned length = length_of(
       cpu,
       pointer_at(cpu, ds, static_cast<std::uint16_t>(sp + argument_string)));
-  paint_margin(box, ds, where, length, block_paper);
+  paint_margin(box, ds, where, length, block_paper, block_paper);
   ctx.set_scratch(words.where, where);
   ctx.set_scratch(words.length, static_cast<std::uint16_t>(length));
 }
@@ -282,7 +288,7 @@ void at_scrolled(machine& box, seam_context& ctx) {
     return;
   }
   paint_margin(box, dgroup(ctx), ctx.scratch(list_margin.where), length,
-               block_paper);
+               block_paper, block_paper);
   ctx.set_scratch(list_margin.length, length);
 }
 

@@ -668,6 +668,23 @@ TEST(DarkQueenControls, AMarginGoesWithTheCellsOfAListThatIsOver) {
   EXPECT_NE(after_clearing(live(0x0396), 17), 0x0F);
 }
 
+TEST(DarkQueenControls, TheFrameOverAListsFirstRowIsPutBack) {
+  constexpr unsigned column = 2 * 8;
+  constexpr std::uint8_t paper = 0x17;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  for (const std::uint16_t row : {std::uint16_t{1}, std::uint16_t{2}}) {
+    for (const std::uint16_t ink : {std::uint16_t{0x0B}, std::uint16_t{0x07}}) {
+      r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, row,
+                                           ink, 8, 0, 0, 0x0100, data_segment});
+      r.step_at(text_paragraph, set_text);
+    }
+    EXPECT_EQ(r.pixel(column, (row * 8U) - 1), row == 1 ? 0 : paper);
+    EXPECT_EQ(r.pixel(column + 8, row * 8U), paper);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Switched off, and a line of text
 // ---------------------------------------------------------------------------

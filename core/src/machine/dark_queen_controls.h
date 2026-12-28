@@ -39,6 +39,8 @@ inline constexpr std::uint8_t panel_name_column = 0x11;
 /// The colour the program's own paper 8 is on its screen: its lettering
 /// has a palette of sixteen, and that one is not the screen's eighth.
 inline constexpr std::uint8_t panel_colour = 0x17;
+/// The innermost line of the frame round the screen.
+inline constexpr std::uint8_t frame_colour = 0x00;
 
 // ---- The seam's own words -------------------------------------------------
 
