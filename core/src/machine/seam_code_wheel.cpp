@@ -274,9 +274,24 @@ constexpr seam_module pools_protection_overlay{
 
 constexpr std::uint16_t pools_challenge_call = 0x01FD;
 
-constexpr auto code_wheel_binaries =
-    dark_queen::and_this_program(fingerprints_of(std::array{
-        &pool_of_radiance, &curse_of_the_azure_bonds, &pools_of_darkness}));
+/// Death Knights of Krynn. The boot asks nothing, but **every tenth save at
+/// camp** asks for a word after a heading of the rule book: the camp's
+/// `SAVE` counts itself in a byte of the area record (`+0x1F6`), and at ten
+/// calls the question in its own overlay, 14. **This copy means it**: three
+/// wrong words and the program leaves, with the game unsaved.
+///
+/// The watch is the verdict's, on the instruction after the routine's last
+/// compare. The skip starts at the near far-call's `PUSH CS` and goes to
+/// where a right answer goes on, before the count is set back to nothing,
+/// so the program's own bookkeeping still runs.
+constexpr std::uint16_t knights_question = 0x0337;
+constexpr std::uint16_t knights_question_verdict = 0x0543;
+constexpr std::uint16_t knights_question_call = 0x3222;
+constexpr std::uint16_t knights_question_answered = 0x322F;
+
+constexpr auto code_wheel_binaries = dark_queen::and_this_program(
+    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                               &pools_of_darkness, &death_knights_of_krynn}));
 
 /// `offset + by`, wrapping in the segment as the program's own
 /// addressing does.
@@ -374,8 +389,9 @@ void watch_the_character(machine& box, seam_context& ctx) {
   static_cast<void>(ctx.call_host(seam_host_service::code_wheel_answered, 0));
 }
 
-/// Pools of Darkness' compare, after it: ZF is its answer. The same
-/// contract: read, and on an equal one latch and tell the host.
+/// Pools of Darkness' compare, and Death Knights of Krynn's, after it: ZF
+/// is its answer. The same contract: read, and on an equal one latch and
+/// tell the host.
 void watch_the_verdict(machine& box, seam_context& ctx) {
   if (box.seams().code_wheel_answered() ||
       !box.processor().regs().flag_set(cpu::flag::zf)) {
@@ -421,6 +437,24 @@ void skip_the_challenge(machine& box, seam_context& ctx) {
   ctx.redirect(cs, at(ip, F.skip_length));
 }
 
+/// Death Knights of Krynn's camp, about to ask: the same once, over a call
+/// of the overlay to itself (`PUSH CS`, then a near call).
+void skip_the_save_question(machine& box, seam_context& ctx) {
+  if (!box.seams().code_wheel_answered()) {
+    return;
+  }
+  cpu::processor& cpu = box.processor();
+  cpu::registers& regs = cpu.regs();
+  const std::uint16_t cs = regs[cpu::sreg::cs];
+  const std::uint16_t ip = regs.ip;
+  // The call's displacement is counted from the instruction after it.
+  if (at(at(ip, 4), cpu.read_word(cs, at(ip, 2))) != knights_question) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  ctx.redirect(cs, knights_question_answered);
+}
+
 /// Both points are in the resident image (seam.h: neither the compare
 /// loop nor the boot's own tail can be overlaid), so both are qualified
 /// by `resident_image` and both offsets are from the image segment.
@@ -459,13 +493,24 @@ constexpr std::array<seam_point, 2> pools_code_wheel_points{
       .offset = pools_challenge_call,
       .run = &skip_the_challenge<pools_code_wheel>}}};
 
+/// On Death Knights of Krynn both are in the camp's overlay.
+constexpr std::array<seam_point, 2> knights_code_wheel_points{
+    {{.module = death_knights_of_krynn.camp_overlay,
+      .offset = knights_question_verdict,
+      .run = &watch_the_verdict},
+     {.module = death_knights_of_krynn.camp_overlay,
+      .offset = knights_question_call,
+      .run = &skip_the_save_question}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> code_wheel_programs{
+constexpr std::array<seam_program_points, 4> code_wheel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_code_wheel_points},
      {.fingerprint = pools_of_darkness.fingerprint,
       .points = pools_code_wheel_points},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = knights_code_wheel_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::code_wheel_points}}};
 

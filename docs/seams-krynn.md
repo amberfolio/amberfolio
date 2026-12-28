@@ -195,13 +195,34 @@ overland and its scripts' journal command are Pools'.
 | seam | here |
 | --- | --- |
 | `automap`, `journal`, `message-pause`, `font-sans`, `font-chisel`, the three cheats, `modern-controls` | yes, below |
-| `code-wheel` | no: the program has the question (overlay 5) and never asks it |
+| `code-wheel` | yes, below: a question at every tenth save. The one at the start (overlay 5) has no caller |
 | `encamp-fix` | no: camp has `FIX`. **Driven** after `cheat-wound-party`: one press, eight and a half hours, and all six are whole. In the outpost and on the overland what the place's script does may interrupt it, as it does any rest |
 | `quick-steps` | no: nothing on a step waits for a sound. At `386` a held key steps every 5 frames and turns every 3 |
 | `explored` | no: the overland is one picture shown whole |
 | `fanfare` | no: the titles play a tune of their own on the AdLib card, with the sound line at the Tandy chip, the card or the speaker alike; only silence has none |
 | the roster fix | not needed: Add's list is a directory search for `*.who` and `*.pc` (overlay 15 `0x0337`, `0x033D`), so every name on it is a file |
 | the timer fix | not needed: the driver hooks the timer once, at image `0x8364`, behind its state byte at data-segment `0x9896` |
+
+### The question at a save
+
+The camp's `SAVE` counts itself in a byte of the area record, `+0x1F6`. At
+ten it asks for a word after a heading of the rule book, by number and
+page, and sets the count back to nothing after a right answer. **This copy
+means it**: a wrong word is asked for again, twice, and the third leaves
+for DOS with the game unsaved. Both stores' copies are this one.
+
+| fact | Death Knights of Krynn |
+| --- | --- |
+| the question | overlay 14, the camp's, `+0x0337`; two random numbers of five into the table at data-segment `0x03CE` |
+| the watch | overlay 14 `+0x0543`, the instruction after its last compare: ZF is what it found |
+| the call stepped over | overlay 14 `+0x3222`, a `PUSH CS` and a near call |
+| where the camp goes on | overlay 14 `+0x322F`, as after a right answer, before the count is set back |
+
+- **Driven** on the Steam copy, with the count set to nine before a save:
+  a wrong word is asked again and latches nothing; the right one latches
+  and the save goes on; at the next ninth save answered, the camp goes
+  straight to the slots and the count is back at nothing. Test:
+  `Knights.TheSavesQuestionIsAskedOnceAndSteppedOverAfter`.
 
 ### The automap panel
 

@@ -36,11 +36,11 @@ titles play a tune of their own and its walk waits for no sound, so it has
 no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
 needs neither fix.
 Death Knights of Krynn has the automap, the journal, the controls, the
-letterings, the message pause and the cheats. It never asks its question,
-its camp has a Fix of its own, its overland is one picture shown whole, its
+letterings, the message pause, the cheats and the question asked once. Its
+camp has a Fix of its own, its overland is one picture shown whole, its
 titles play a tune of their own and its walk waits for no sound, so it has
-no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
-needs neither fix.
+no Encamp Fix, explored overlay, fanfare or quick steps, and it needs
+neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -66,6 +66,10 @@ file asks again.
 
 **On Pools of Darkness** the question is a word of the printed journal,
 and it is asked once in the same way.
+
+**On Death Knights of Krynn** the question is a word of the printed rule
+book, and it comes not at the start but at every tenth save in camp. Once
+you have answered it, no save asks again.
 
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.

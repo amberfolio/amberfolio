@@ -317,6 +317,7 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
            {"cheat-invulnerable", 1},
            {"cheat-kill-all", 2},
            {"cheat-wound-party", 1},
+           {"code-wheel", 2},
        }) {
     const std::span<const seam_point> mine = points_of(id);
     EXPECT_EQ(mine.size(), count) << id;
@@ -329,14 +330,50 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
 }
 
 TEST(Knights, TheSeamsItHasNoUseForAreNotAvailable) {
-  // The start-up question is never asked, the overland is drawn whole, Fix
-  // is the game's own, no step waits for its sound, and the titles have
-  // music.
+  // The overland is drawn whole, Fix is the game's own, no step waits for
+  // its sound, and the titles have music.
   const knights_rig r;
   for (const std::string_view id :
-       {"code-wheel", "explored", "encamp-fix", "quick-steps", "fanfare"}) {
+       {"explored", "encamp-fix", "quick-steps", "fanfare"}) {
     EXPECT_NE(r.box->seams().enable(id), seam_reason::none) << id;
   }
+}
+
+// --- The question at the tenth save ------------------------------------------
+
+TEST(Knights, TheSavesQuestionIsAskedOnceAndSteppedOverAfter) {
+  constexpr std::uint16_t verdict = 0x0543;
+  constexpr std::uint16_t asks = 0x3222;
+  constexpr std::uint16_t answered = 0x322F;
+  constexpr std::uint16_t to_the_question = 0xD111;  // 0x3226 to 0x0337
+
+  const knights_rig r;
+  r.on("code-wheel");
+  const cpu::registers& regs = r.box->processor().regs();
+
+  // Unanswered, the camp's call is the program's.
+  r.put_word(camp.segment, asks + 2, to_the_question);
+  r.arrive(camp.segment, asks);
+  EXPECT_NE(regs.ip, answered);
+
+  // A wrong word is not an answer.
+  r.stand_on(camp.segment, verdict).set_flag(cpu::flag::zf, false);
+  r.box->step();
+  EXPECT_FALSE(r.box->seams().code_wheel_answered());
+  r.stand_on(camp.segment, verdict).set_flag(cpu::flag::zf, true);
+  r.box->step();
+  EXPECT_TRUE(r.box->seams().code_wheel_answered());
+
+  // From then on the camp goes on as after a right one.
+  r.put_byte(camp.segment, answered, 0xF4);
+  r.arrive(camp.segment, asks);
+  EXPECT_EQ(regs[cpu::sreg::cs], camp.segment);
+  EXPECT_GE(regs.ip, answered);
+
+  // A call to anywhere else is left alone.
+  r.put_word(camp.segment, asks + 2, to_the_question + 2);
+  r.arrive(camp.segment, asks);
+  EXPECT_LT(regs.ip, answered);
 }
 
 // --- The scene ---------------------------------------------------------------
