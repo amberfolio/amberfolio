@@ -479,6 +479,8 @@ GOG has that folder in the copy. Steam ships it beside the copy's own,
 desktop host is pointed at `GAME\DQK` and shows the program the other as
 well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves \DKK\SAVE,
 from …` in the log. `--previous-saves` names any other folder in its place.
+It is refused where the file names the copy itself or its own saves, which no
+shipped file does.
 A recording or a replay has only a folder that is named, since its disk is
 the copy and nothing beside it. Bringing a party into the earlier series'
 games is not in this (PLAN.md §9).

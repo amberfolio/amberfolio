@@ -192,6 +192,19 @@ TEST_F(EarlierSaves, AreJoinedToACopyThatNamesADirectoryForThem) {
   ASSERT_TRUE(copy.ok());
   EXPECT_EQ(text_of(copy.files(), "DKK\\SAVE\\SAVGAMA.PTY"), "party");
 
+  // Its own directory, or its own saves, are not given up for a folder.
+  for (const std::string_view own : {"C:\\", "C:\\DKQ\\", "C:\\DKQ\\SAVE\\"}) {
+    ASSERT_EQ(game->unlink(path_of("DKK.CFG")), vfs_error::none);
+    put(*game, "DKK.CFG",
+        "E\nT\nM\nC:\\DKQ\\SAVE\\\n" + std::string(own) + "\nF\n");
+    EXPECT_FALSE(
+        copy_and_earlier_saves(mounted, top_, copy_, path_of("DKQ")).ok())
+        << own;
+    copy_and_earlier_saves unnamed(mounted, {}, copy_, path_of("DKQ"));
+    EXPECT_TRUE(unnamed.ok()) << own;
+    EXPECT_EQ(&unnamed.files(), &mounted) << own;
+  }
+
   // One that does not is as it was, and a folder for it is refused.
   ASSERT_EQ(game->unlink(path_of("DKK.CFG")), vfs_error::none);
   put(*game, "KRYNN.CFG", "E\nT\nM\nC:\\DKQ\\SAVE\\\nF\n0\n");

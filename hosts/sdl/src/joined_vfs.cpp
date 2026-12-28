@@ -233,6 +233,18 @@ copy_and_earlier_saves::copy_and_earlier_saves(
   if (folder.empty()) {
     return;
   }
+  // Never over the copy itself or its own saves, which a configuration
+  // file somebody has edited can name.
+  const machine::save_directory_answer own =
+      machine::read_save_directory(copy, install);
+  if (starts_with(install, named.directory) ||
+      (own.ok() && starts_with(own.directory, named.directory))) {
+    std::fprintf(stderr,
+                 "amberfolio: --previous-saves: this copy names its own"
+                 " directory for the saves of the game before it\n");
+    ok_ = false;
+    return;
+  }
   saves_.emplace(folder);
   if (!saves_->usable()) {
     std::fprintf(stderr,
