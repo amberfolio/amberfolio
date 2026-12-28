@@ -52,22 +52,23 @@ TEST(SeamModernControls, IsOneDefinitionAndTheSixAreGone) {
   EXPECT_EQ(found, 1u);
 }
 
-TEST(SeamModernControls, IsASettingOnTheFourGames) {
+TEST(SeamModernControls, IsASettingOnEveryProfiledGame) {
   const seam_definition& s = definition();
   EXPECT_FALSE(s.about.empty());
   EXPECT_FALSE(s.trigger) << "a setting: there is no key to ask";
   EXPECT_EQ(s.gate, document_kind::none);
   EXPECT_TRUE(s.group.empty()) << "nothing is its alternative";
   EXPECT_EQ(s.schema, seam_schema_version);
-  ASSERT_EQ(s.fingerprints.size(), 4u);
+  ASSERT_EQ(s.fingerprints.size(), 5u);
   EXPECT_EQ(s.fingerprints[0], known_editions().front().fingerprint)
       << "every piece's addresses are facts about the programs it names";
-  // The other three have their own points; the table's own are the
+  // The other four have their own points; the table's own are the
   // baseline's.
-  ASSERT_EQ(s.programs.size(), 3u);
+  ASSERT_EQ(s.programs.size(), 4u);
   EXPECT_EQ(s.programs[0].fingerprint, s.fingerprints[1]);
   EXPECT_EQ(s.programs[1].fingerprint, s.fingerprints[2]);
   EXPECT_EQ(s.programs[2].fingerprint, s.fingerprints[3]);
+  EXPECT_EQ(s.programs[3].fingerprint, s.fingerprints[4]);
 }
 
 TEST(SeamModernControls, HasTheNinePiecesPointsInTheOrderTheyWereRegisteredIn) {

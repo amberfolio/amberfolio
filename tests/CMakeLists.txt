@@ -73,6 +73,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_automap_curse_test.cpp
   core/machine/seam_automap_secret_test.cpp
   core/machine/seam_automap_pools_test.cpp
+  core/machine/seam_champions_test.cpp
   core/machine/seam_bar_keys_test.cpp
   core/machine/seam_hero_keys_test.cpp
   core/machine/seam_move_mode_test.cpp

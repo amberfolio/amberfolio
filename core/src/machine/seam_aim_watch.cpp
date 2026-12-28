@@ -238,6 +238,21 @@ constexpr aim_watch_facts pools_aim_watch{.profile = pools_of_darkness,
                                           .data_bar_words = 0xAB0E,
                                           .target_word = 3};
 
+/// Champions of Krynn: overlay 14, Secret of the Silver Blades' two routines
+/// with their frames, from target to target at `0x3026` and manual at
+/// `0x33CE`. The cursor is two bytes of the data segment (`scene.cpp`).
+constexpr aim_watch_facts champions_aim_watch{.profile = champions_of_krynn,
+                                              .target_decided = 0x3185,
+                                              .target_returned = 0x320D,
+                                              .manual_line_ends = 0x356A,
+                                              .manual_decided = 0x370F,
+                                              .manual_returned = 0x376D,
+                                              .target_attack = 0x10,
+                                              .target_bar = -0x2A,
+                                              .manual_attack = 0x1A,
+                                              .manual_line = 0x12,
+                                              .manual_line_is_far = true};
+
 struct frame {
   std::uint16_t segment;
   std::uint16_t bp;
@@ -365,6 +380,9 @@ constexpr std::array<seam_point, 5> secret_aim_watch_point_table =
 constexpr std::array<seam_point, 5> pools_aim_watch_point_table =
     aim_watch_points_of<pools_aim_watch>();
 
+constexpr std::array<seam_point, 5> champions_aim_watch_point_table =
+    aim_watch_points_of<champions_aim_watch>();
+
 }  // namespace
 
 std::span<const seam_point> aim_watch_points() noexcept {
@@ -381,6 +399,10 @@ std::span<const seam_point> secret_aim_watch_points() noexcept {
 
 std::span<const seam_point> pools_aim_watch_points() noexcept {
   return pools_aim_watch_point_table;
+}
+
+std::span<const seam_point> champions_aim_watch_points() noexcept {
+  return champions_aim_watch_point_table;
 }
 
 bool aim_watch_now(const machine& box, scene_aim_frame& out) noexcept {

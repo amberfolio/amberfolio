@@ -599,6 +599,59 @@ constexpr home_and_end_facts pools_home_and_end{
     .save_slots = pools_save_slots,
     .two_rows_below_bp = 0x186};
 
+// --- Champions of Krynn ----------------------------------------------------
+//
+// Pools of Darkness' case on Secret of the Silver Blades' bars: Up and Down
+// step every list and party bar, and Home and End do nothing at a list and
+// select the first member at a bar.
+
+constexpr const program_profile& champions = champions_of_krynn;
+
+constexpr std::array<caller, 11> champions_stepping_callers{{
+    {.load_segment_at = champions.menu_overlay.load_segment_at,
+     .return_offset = champions.pick_list_bar_return},  // every list
+    {.load_segment_at = champions.adventure_overlay.load_segment_at,
+     .return_offset = champions.view_bar_return},  // the party's bar
+    {.load_segment_at = champions.camp_overlay.load_segment_at,
+     .return_offset = 0x2D03},  // the camp bar
+    {.load_segment_at = champions.camp_overlay.load_segment_at,
+     .return_offset = 0x1C88},  // camp's Magic bar
+    {.load_segment_at = champions.camp_overlay.load_segment_at,
+     .return_offset = 0x2584},  // camp's Alter bar
+    {.load_segment_at = champions.camp_overlay.load_segment_at,
+     .return_offset = 0x201B},  // the party-order screen
+    {.load_segment_at = champions.temple_load_segment_at,
+     .return_offset = 0x0F54},  // the temple's bar
+    {.load_segment_at = champions.post_combat_load_segment_at,
+     .return_offset = 0x1050},  // the post-combat Take bar
+    {.load_segment_at = champions.post_combat_load_segment_at,
+     .return_offset = 0x131C},  // the post-combat treasure bar
+    {.load_segment_at = champions.shop_load_segment_at,
+     .return_offset = 0x08C5},  // the shop's bar
+    {.load_segment_at = champions.script_runner_load_segment_at,
+     .return_offset = 0x18EC},  // the script prompts
+}};
+constexpr std::array<caller, 2> champions_pickers{{
+    {.load_segment_at = champions.view_overlay.load_segment_at,
+     .return_offset = 0x3714},
+    {.load_segment_at = champions.summary_overlay.load_segment_at,
+     .return_offset = 0x33AF},
+}};
+constexpr std::array<caller, 1> champions_walking{
+    {{.load_segment_at = champions.adventure_overlay.load_segment_at,
+      .return_offset = champions.move_bar_return}}};
+constexpr std::array<caller, 1> champions_save_slots{
+    {{.load_segment_at = champions.slots_overlay.load_segment_at,
+      .return_offset = 0x2327}}};
+
+constexpr home_and_end_facts champions_home_and_end{
+    .profile = champions_of_krynn,
+    .stepping_callers = champions_stepping_callers,
+    .pickers = champions_pickers,
+    .walking = champions_walking,
+    .save_slots = champions_save_slots,
+    .two_rows_below_bp = 0};
+
 void select_the_member(const program_profile& profile, machine& box,
                        seam_context& ctx, bool back, std::uint16_t key_at) {
   cpu::processor& cpu = box.processor();
@@ -715,6 +768,11 @@ constexpr std::array<seam_point, 1> pools_list_arrows_point_table{
 static_assert(pools_list_arrows_point_table.size() ==
               pools_list_arrows_point_count);
 
+constexpr std::array<seam_point, 1> champions_list_arrows_point_table{
+    {{.module = champions.menu_overlay,
+      .offset = champions.menu_key_read_call,
+      .run = &home_and_end<champions_home_and_end>}}};
+
 }  // namespace
 
 std::span<const seam_point> list_arrows_points() noexcept {
@@ -727,6 +785,10 @@ std::span<const seam_point> curse_list_arrows_points() noexcept {
 
 std::span<const seam_point> pools_list_arrows_points() noexcept {
   return pools_list_arrows_point_table;
+}
+
+std::span<const seam_point> champions_list_arrows_points() noexcept {
+  return champions_list_arrows_point_table;
 }
 
 }  // namespace amberfolio::machine

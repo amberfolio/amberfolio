@@ -568,6 +568,58 @@ constexpr select_yellow_facts pools_select_yellow{
     .data_page_segments = {},
     .fixed_page_segment = 0xA000};
 
+/// Champions of Krynn. Secret of the Silver Blades' draws at this program's
+/// addresses: the bar leaf (`0x01E9`) and the list's are overlay 27's, the
+/// roster drawer and the hit points' draw overlay 25's, Modify's score
+/// overlay 20's and its name field overlay 19's. No routine draws one row
+/// of the roster again.
+constexpr select_yellow_facts champions_select_yellow{
+    .profile = champions_of_krynn,
+    .bar_group_call = 0x028A,
+    .bar_letter_call = 0x02E4,
+    .bar_rest_call = 0x0322,
+    .list_row_call = 0x0FC5,
+    .caller_bar = 0x53,
+    .caller_bar_length = 0x68,
+    .caller_groups = 0x93,
+    .leaf_index = 1,
+    .longest_bar = 0x28,
+    .data_colour_lo = 0,
+    .data_colour_hi = 0,
+    .two_row_bars = false,
+    .highlight_on_paper = true,
+    .roster_selected_call = 0x08A1,
+    .hit_points_chosen = 0x0A3C,
+    .hit_points_string_call = 0x0A74,
+    .hit_points_highlighted = 8,
+    .hit_points_local_colour = 0x101,
+    .row_selected_call = 0,
+    .row_selected_column = 0,
+    .row_selected_row = 0,
+    .score_chosen = 0x0B67,
+    .score_string_call = 0x0BCC,
+    .percentage_string_call = 0x0C9A,
+    .mark_string_call = 0x0CFC,
+    .name_string_call = 0x2812,
+    .row_writes = {0x5FFF, 0},
+    .row_write_count = 1,
+    .row_register = cpu::reg8::ah,
+    .row_write_depth = 1,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0,
+    .cell_drawn = 0x54C8,
+    .rectangle_filled = 0x537B,
+    .picture_drawn = 0x3AD2,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = true,
+    .string_glyph_return = 0x55DA,
+    .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
+    .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
+    .data_page_segments = {},
+    .fixed_page_segment = 0xA000};
+
 // --- The calls a store follows back to --------------------------------------
 
 /// Every call below is a direct far call, five bytes, so the return address
@@ -1914,6 +1966,11 @@ constexpr auto pools_select_yellow_point_table =
 static_assert(pools_select_yellow_point_table.size() ==
               pools_select_yellow_point_count);
 
+constexpr auto champions_select_yellow_point_table =
+    select_yellow_points_of<champions_select_yellow>();
+static_assert(champions_select_yellow_point_table.size() ==
+              champions_select_yellow_point_count);
+
 /// Every margin pixel this machine still holds, back to black through
 /// `Screen`, only where it is still this machine's colour.
 template <typename Screen>
@@ -1964,6 +2021,10 @@ std::span<const seam_point> secret_select_yellow_points() noexcept {
 
 std::span<const seam_point> pools_select_yellow_points() noexcept {
   return pools_select_yellow_point_table;
+}
+
+std::span<const seam_point> champions_select_yellow_points() noexcept {
+  return champions_select_yellow_point_table;
 }
 
 // The seam switched off with a margin on the screen (#655). The program
