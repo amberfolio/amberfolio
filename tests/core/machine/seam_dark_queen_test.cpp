@@ -297,9 +297,15 @@ TEST(DarkQueenMessagePause, ALineAboutToBeWipedIsWaitedOnFirst) {
   EXPECT_EQ(r.word(data_segment, stack_top - 2), 50U);
 }
 
-TEST(DarkQueenMessagePause, ABlankLineAndAReadOneAreNot) {
+TEST(DarkQueenMessagePause, ABlankLineAFigureAndAReadOneAreNot) {
   const talking r;
   r.print(' ');
+  r.stand_on(command_paragraph, wipe_by_print);
+  r.box->step();
+  EXPECT_EQ(r.regs()[cpu::sreg::cs], live(command_paragraph));
+
+  // A script's count, a figure at a time.
+  r.print('7');
   r.stand_on(command_paragraph, wipe_by_print);
   r.box->step();
   EXPECT_EQ(r.regs()[cpu::sreg::cs], live(command_paragraph));

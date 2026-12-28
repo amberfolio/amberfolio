@@ -752,8 +752,8 @@ does without the seam, so it stands there as long as the message.
 **In Death Knights of Krynn** it is the same as in Pools of Darkness.
 
 **In The Dark Queen of Krynn** it is the same for a fight's lines and for a
-script's. A picture's frames, a shot landing and a figure falling keep their
-own beat.
+script's. A picture's frames, a shot landing, a figure falling and a count
+that runs in the text box keep their own beat.
 
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to
