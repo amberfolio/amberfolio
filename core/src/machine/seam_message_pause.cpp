@@ -434,7 +434,7 @@ constexpr std::uint16_t call_clear_flag = 4;
 /// How long one call of the wait before the menu is, in milliseconds.
 constexpr std::uint16_t wait_slice = 50;
 
-/// The seam's own words.
+/// The seam's own words. The last two are `message_hold_scratch`'s.
 constexpr unsigned word_unread = 0;     // a line printed, not yet waited on
 constexpr unsigned word_remaining = 1;  // of the wait before the menu, ms
 /// On a program whose `Delay` runs short: the moment the pause may end,
@@ -442,6 +442,7 @@ constexpr unsigned word_remaining = 1;  // of the wait before the menu, ms
 /// word first. Zero is "no moment".
 constexpr unsigned word_pause_end = 2;
 constexpr unsigned word_menu_end = 6;
+static_assert(word_menu_end + 4 == message_hold_scratch);
 
 /// The pause's frame: BP at SP, the far return above it.
 constexpr std::uint16_t frame_return = 2;
@@ -598,9 +599,6 @@ void lengthen_the_pause(machine& box, seam_context& ctx) {
     if (wanted == 0) {
       return;
     }
-  } else if (regs[cpu::reg16::ax] >= wanted) {
-    // The game speed is already at least this long.
-    return;
   }
   const std::uint16_t return_offset =
       cpu.read_word(ss, static_cast<std::uint16_t>(bp + frame_return));
@@ -612,9 +610,11 @@ void lengthen_the_pause(machine& box, seam_context& ctx) {
   if constexpr (F.delay_runs_short) {
     keep_moment(ctx, word_pause_end, after(box, wanted));
   }
+  // The game speed may be at least this long already.
   if (regs[cpu::reg16::ax] < wanted) {
     regs[cpu::reg16::ax] = wanted;
   }
+  note_message_hold(box, ctx, regs[cpu::reg16::ax]);
 }
 
 /// The script opcode's own wait, on a program where it is not the pause:
@@ -642,6 +642,7 @@ void lengthen_the_script_wait(machine& box, seam_context& ctx) {
   if (regs[cpu::reg16::ax] < wanted) {
     regs[cpu::reg16::ax] = wanted;
   }
+  note_message_hold(box, ctx, wanted);
 }
 
 /// Take the key at the head of the BIOS buffer. The caller has checked
@@ -701,6 +702,7 @@ void end_on_a_key(machine& box, seam_context& ctx) {
     return;
   }
   take_key(cpu);
+  message_hold_ends(ctx);
   regs[cpu::reg16::dx] = 1;
   if constexpr (F.delay_runs_short) {
     keep_moment(ctx, word_pause_end, 0);
@@ -757,6 +759,7 @@ void wait_before_the_menu(machine& box, seam_context& ctx) {
     if (remaining == 0) {
       return;
     }
+    note_message_hold(box, ctx, remaining);
     if constexpr (F.delay_runs_short) {
       // The wait is held to a moment; the word says only that it is on.
       keep_moment(ctx, word_menu_end, after(box, remaining));
@@ -764,6 +767,7 @@ void wait_before_the_menu(machine& box, seam_context& ctx) {
     }
   } else if (key_waiting(cpu)) {
     take_key(cpu);
+    message_hold_ends(ctx);
     ctx.set_scratch(word_remaining, 0);
     return;
   } else if constexpr (F.delay_runs_short) {
@@ -846,7 +850,7 @@ constexpr std::array<seam_program_points, 6> message_pause_programs{
       .points = dark_queen::message_pause_points}}};
 
 constexpr seam_definition message_pause_definition{
-    .id = "message-pause",
+    .id = message_pause_id,
     .about = "a message stays up long enough to read; any key moves it on",
     .fingerprints = message_pause_binaries,
     .points = message_pause_points<pool_of_radiance_message_pause>,

@@ -13,6 +13,7 @@
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/registers.h"
+#include "amberfolio/machine/attention.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
@@ -253,8 +254,12 @@ TEST(DarkQueenMessagePause, AFallingFigureIsNotAMessage) {
 TEST(DarkQueenMessagePause, AKeyEndsAMessagesWaitAndIsTaken) {
   const talking r;
   EXPECT_TRUE(r.waits_on(pause_paragraph, speed_return));
+  r.push(std::array<std::uint16_t, 3>{400, 0x1234, 0x5678});
+  r.step_at(pause_paragraph, speed_call);
+  EXPECT_EQ(attention_now(*r.box), attention::message);
   r.type(a_key);
   EXPECT_FALSE(r.waits_on(pause_paragraph, speed_return));
+  EXPECT_EQ(attention_now(*r.box), attention::none);
   EXPECT_FALSE(r.key_waiting());
   r.type(a_key);
   EXPECT_FALSE(r.waits_on(pause_paragraph, fight_return, 0x1234, 0x0100));

@@ -215,6 +215,25 @@ inline constexpr unsigned modern_controls_held_scratch = 11;
 inline constexpr std::uint16_t held_by_menu_cursor = 1;
 inline constexpr std::uint16_t held_by_hero_keys = 2;
 
+/// `message-pause`, and its own two words in which it notes the moment the
+/// line it is holding up may go, low word first (machine/attention.h,
+/// #695). A moment and not a flag, so that a wait the program leaves some
+/// other way ends in time all the same; zero once a key has ended one. The
+/// words before these are each of the seam's two files' own.
+inline constexpr std::string_view message_pause_id = "message-pause";
+inline constexpr unsigned message_hold_scratch = 10;
+
+/// A moment as those words keep it: a unit of 256 ticks, a fifth of a
+/// millisecond, which two words hold ten days of.
+[[nodiscard]] constexpr std::uint32_t message_hold_stamp(ticks at) noexcept {
+  return static_cast<std::uint32_t>(at >> 8U);
+}
+
+/// A line is held up for `milliseconds` from now; none is.
+void note_message_hold(const machine& box, seam_context& ctx,
+                       std::uint16_t milliseconds);
+void message_hold_ends(seam_context& ctx);
+
 /// Set or clear one piece's bit in that word and tell the engine whether
 /// the seam holds anything now (seam_modern_controls.cpp).
 void hold_for_piece(seam_context& ctx, std::uint16_t piece, bool holding);
