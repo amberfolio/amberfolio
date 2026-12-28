@@ -724,7 +724,7 @@ int main(int argc, char** argv) try {
     // at the instant a person gets the question right. Written then
     // rather than at the end, so that a session which crashes an hour
     // later has still kept it.
-    if (code_wheel.changed()) {
+    if (code_wheel.changed() && sdl::uses_code_wheel_store(opts)) {
       sdl::save_code_wheel_store(opts, code_wheel);
       code_wheel.clear_changed();
       std::fprintf(stderr,
