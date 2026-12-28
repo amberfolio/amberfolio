@@ -1,13 +1,11 @@
 # Amber Folio — Project Plan
 
-*M0 to M11 are done; M12, the Krynn series, is open. Last revised
-2026-12-28.*
+*M0 to M12 are done; no milestone is open. Last revised 2026-12-28.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
 1.1, Curse of the Azure Bonds as 1.2, Secret of the Silver Blades as
-1.3 and 1.4, and Pools of Darkness as 1.5 (§1, §7). The Krynn series,
-Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn, is
-next.
+1.3 and 1.4, Pools of Darkness as 1.5, and the Krynn series, Champions of
+Krynn, Death Knights of Krynn and The Dark Queen of Krynn, as 1.6 (§1, §7).
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -33,7 +31,7 @@ for it, and 1.1 added the controller layer (M8). **Curse of the Azure
 Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
 M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness**,
 the fourth game and the last of the series, was M11 and shipped as 1.5.
-**The Krynn series**, three games, is M12.
+**The Krynn series**, three games, was M12 and shipped as 1.6.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -515,7 +513,7 @@ with a scanned journal, at the same bar.
 - Before a visible seam is done, a person looks at it on the web build
   (#263, #345). The site agrees any ABI change before it ships (#375).
 
-### Open: the Krynn series (M12)
+### Done: the Krynn series (M12)
 
 Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn at
 the bar the first four meet (§1): each from Steam and from GOG, boots,
@@ -585,13 +583,13 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
 - **The journal's cost is per edition** (#357, #361), though the
   typeset Steam editions need no OCR.
 - **Scope creep toward the rest of the family.** The Savage Frontier
-  games share the engine lineage, but they start after M12 ships.
+  games share the engine lineage, but no milestone is open for them.
 
 ## 9. Out of scope
 
 - The amberfolio.org website and hosted player (separate initiative;
   the reference shell here is its future substrate).
-- Gold Box titles past the Krynn series. They start after M12.
+- Gold Box titles past the Krynn series.
 - Hillsfar character import into Curse.
 - Putting an earlier game's party where the next game's import reads
   it, in that game's own save directory: Pool of Radiance into Curse,
