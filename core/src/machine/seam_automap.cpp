@@ -709,9 +709,46 @@ constexpr automap_facts pools_automap{
     .screen = seam_pixels::screen_format::byte_a_pixel,
     .data_colours = 0xD21E};
 
-constexpr auto automap_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+// --- Death Knights of Krynn --------------------------------------------------
+
+/// The roster's two returns, the second region clear, the menu-bar
+/// routine's own entry and the move mode's byte, as on Pools of Darkness.
+constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
+constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
+constexpr std::uint16_t knights_text_clear_entry = 0x59AB;
+constexpr std::uint16_t knights_bar_entry = 0x0F1B;
+constexpr std::uint16_t knights_data_move_mode = 0xDB7C;
+
+/// Death Knights of Krynn: Secret of the Silver Blades' renderer tables and
+/// planes, with Pools of Darkness' bars, move mode and overland.
+constexpr automap_facts knights_automap{
+    .profile = death_knights_of_krynn,
+    .places = &map_format::death_knights_of_krynn_places,
+    .data_shape_tiles = 0xC066,
+    .data_shape_first_slot = 0x06C6,
+    .data_shape_columns = 0x06D0,
+    .data_shape_rows = 0x06DA,
+    .data_tile_banks = 0xB450,
+    .data_bank_first_tile = 0x43FA,
+    .data_frame_colour = 0xC06E,
+    .data_ground_colour = 0xC071,
+    .roster_call_paragraph = death_knights_of_krynn.screen_paragraph,
+    .roster_call_offset = death_knights_of_krynn.roster_draw_offset,
+    .note_bar = &note_moded_bar<death_knights_of_krynn>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = knights_data_move_mode,
+    .move_bar_return = death_knights_of_krynn.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8};
+
+constexpr auto automap_binaries = fingerprints_of(std::array{
+    &pool_of_radiance, &curse_of_the_azure_bonds, &secret_of_the_silver_blades,
+    &pools_of_darkness, &death_knights_of_krynn});
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -2946,15 +2983,47 @@ constexpr std::array<seam_point, 8> pools_automap_points{
       .run = &and_say_what_it_holds<pools_automap,
                                     &at_command_bar<pools_automap>>}}};
 
+/// Death Knights of Krynn's: the same eight.
+constexpr std::array<seam_point, 8> knights_automap_points{
+    {{.module = resident_image,
+      .offset = death_knights_of_krynn.key_pending_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_pending<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.key_read_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_read<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_region_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = knights_text_clear_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_screen_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_screen>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_drawn_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_row_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.menu_overlay,
+      .offset = knights_bar_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_command_bar<knights_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> automap_programs{
+constexpr std::array<seam_program_points, 4> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = secret_automap_points},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = pools_automap_points}}};
+      .points = pools_automap_points},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = knights_automap_points}}};
 
 constexpr seam_definition automap_definition{
     .id = "automap",
