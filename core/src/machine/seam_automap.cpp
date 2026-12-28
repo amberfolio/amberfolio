@@ -1385,8 +1385,9 @@ void learn_appearance(const automap_facts& f, machine& box, std::uint16_t ds,
                       std::uint16_t banks) {
   automap_state& state = box.automap();
   state.begin_appearance(now.area, now.geo, banks);
-  const map_format::door_evidence doors = map_format::door_kinds(
-      f.places(), grid, now.disk, wall_set_of(f, box.processor(), ds));
+  const map_format::door_evidence doors =
+      map_format::door_kinds(f.places(), grid, now.disk, now.area,
+                             wall_set_of(f, box.processor(), ds));
   state.set_door_nibbles(doors.seen, doors.from_table);
 
   std::uint16_t wanted = 0;
@@ -2383,6 +2384,7 @@ void at_key_pending(machine& box, seam_context& ctx) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
+  map_format::hang_walls(F.places(), now.disk, now.area, grid);
 
   if (want_appearance) {
     learn_appearance(F, box, ds, now, grid, banks);

@@ -317,6 +317,7 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
            {"cheat-invulnerable", 1},
            {"cheat-kill-all", 2},
            {"cheat-wound-party", 1},
+           {"code-wheel", 2},
        }) {
     const std::span<const seam_point> mine = points_of(id);
     EXPECT_EQ(mine.size(), count) << id;
@@ -329,14 +330,50 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
 }
 
 TEST(Knights, TheSeamsItHasNoUseForAreNotAvailable) {
-  // The start-up question is never asked, the overland is drawn whole, Fix
-  // is the game's own, no step waits for its sound, and the titles have
-  // music.
+  // The overland is drawn whole, Fix is the game's own, no step waits for
+  // its sound, and the titles have music.
   const knights_rig r;
   for (const std::string_view id :
-       {"code-wheel", "explored", "encamp-fix", "quick-steps", "fanfare"}) {
+       {"explored", "encamp-fix", "quick-steps", "fanfare"}) {
     EXPECT_NE(r.box->seams().enable(id), seam_reason::none) << id;
   }
+}
+
+// --- The question at the tenth save ------------------------------------------
+
+TEST(Knights, TheSavesQuestionIsAskedOnceAndSteppedOverAfter) {
+  constexpr std::uint16_t verdict = 0x0543;
+  constexpr std::uint16_t asks = 0x3222;
+  constexpr std::uint16_t answered = 0x322F;
+  constexpr std::uint16_t to_the_question = 0xD111;  // 0x3226 to 0x0337
+
+  const knights_rig r;
+  r.on("code-wheel");
+  const cpu::registers& regs = r.box->processor().regs();
+
+  // Unanswered, the camp's call is the program's.
+  r.put_word(camp.segment, asks + 2, to_the_question);
+  r.arrive(camp.segment, asks);
+  EXPECT_NE(regs.ip, answered);
+
+  // A wrong word is not an answer.
+  r.stand_on(camp.segment, verdict).set_flag(cpu::flag::zf, false);
+  r.box->step();
+  EXPECT_FALSE(r.box->seams().code_wheel_answered());
+  r.stand_on(camp.segment, verdict).set_flag(cpu::flag::zf, true);
+  r.box->step();
+  EXPECT_TRUE(r.box->seams().code_wheel_answered());
+
+  // From then on the camp goes on as after a right one.
+  r.put_byte(camp.segment, answered, 0xF4);
+  r.arrive(camp.segment, asks);
+  EXPECT_EQ(regs[cpu::sreg::cs], camp.segment);
+  EXPECT_GE(regs.ip, answered);
+
+  // A call to anywhere else is left alone.
+  r.put_word(camp.segment, asks + 2, to_the_question + 2);
+  r.arrive(camp.segment, asks);
+  EXPECT_LT(regs.ip, answered);
 }
 
 // --- The scene ---------------------------------------------------------------
@@ -391,6 +428,38 @@ TEST(Knights, APlaceOfTheSharedGridIsNamedByItsWalls) {
       << r.json();
 }
 
+TEST(Knights, ClothIsAWallAndTheCavesDoorsAreBothHalves) {
+  // The party's square with a way through on each side: north, east, south
+  // and west of the given faces.
+  constexpr std::uint16_t data_wall_block = 0xC078;
+  constexpr std::uint16_t cell = (7 * 16) + 7;
+  constexpr std::uint8_t all_passable = 0x55;
+  const knights_rig r;
+  const auto faces = [&](std::uint8_t disk, std::uint8_t area,
+                         std::uint8_t wall_block, std::uint8_t north_east,
+                         std::uint8_t south_west) {
+    r.grid(7, 7, north, disk, area, area);
+    r.put_word(r.data(), data_wall_block, wall_block);
+    r.put_byte(map_segment, cell, north_east);
+    r.put_byte(map_segment, 0x100 + cell, south_west);
+    r.put_byte(map_segment, 0x300 + cell, all_passable);
+    return r.read().view[0].faces;
+  };
+  using enum scene_face;
+  // Kalaman's bazaar: a door, the cloth, an arch, the cloth.
+  EXPECT_EQ(faces(1, 32, 2, 0x36, 0x16),
+            (std::array{door, wall, opening, wall}));
+  // The same face of the same walls anywhere else is a way through.
+  EXPECT_EQ(faces(1, 33, 2, 0x36, 0x16),
+            (std::array{door, opening, opening, opening}));
+  // The mountain cave: a built door, the hill's own, the hill's arch, a gate,
+  // whichever of the two wall sets its script has loaded.
+  for (const std::uint8_t loaded : {std::uint8_t{3}, std::uint8_t{7}}) {
+    EXPECT_EQ(faces(2, 50, loaded, 0x79, 0x38),
+              (std::array{door, door, opening, door}));
+  }
+}
+
 TEST(Knights, TheOverlandIsASquareOfThePicture) {
   const knights_rig r;
   r.grid(7, 9, west, 1, 17, 0);
@@ -426,6 +495,24 @@ TEST(Knights, TabOpensTheMapAtThePartysBar) {
   }
   EXPECT_TRUE(r.box->automap().panel_on_screen());
   EXPECT_NE(r.box->automap().find(1, 36, 36), nullptr);
+}
+
+TEST(Knights, AVisitToTheVaultIsNotAWayOutOfTheOutpost) {
+  constexpr std::uint16_t key_pending = 0x952D;
+  const knights_rig r;
+  r.on("automap");
+  r.lay_party(1, 0);
+  for (const std::uint8_t area : {std::uint8_t{36}, std::uint8_t{35},  //
+                                  std::uint8_t{36}}) {
+    r.grid(7, 5, north, 1, area, 36);
+    for (unsigned i = 0; i < 6; ++i) {
+      r.arrive(image_load_segment, key_pending);
+    }
+  }
+  EXPECT_EQ(r.box->automap().find(1, 35, 36), nullptr);
+  const automap_record* outpost = r.box->automap().find(1, 36, 36);
+  ASSERT_NE(outpost, nullptr);
+  EXPECT_NE(automap_state::marker_at(*outpost, 7, 5), automap_marker::exit);
 }
 
 // --- The journal -------------------------------------------------------------

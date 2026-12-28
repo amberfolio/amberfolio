@@ -468,9 +468,12 @@ constexpr std::array<shared_place, 1> champions_shared_places{
 
 /// Death Knights of Krynn has the town of Cerberus twice, the script before
 /// its trouble and the one after it. Dulcimer, on the same grid, is a town
-/// of its own.
-constexpr std::array<shared_place, 1> knights_shared_places{
-    {{.disk = 3, .area = 84, .place = 80}}};
+/// of its own. The outpost's vault is a script of its own under the bank's
+/// picture, with the outpost's grid and the party's square on it: a visit
+/// is not a way out of the outpost.
+constexpr std::array<shared_place, 2> knights_shared_places{
+    {{.disk = 1, .area = 35, .place = 36},
+     {.disk = 3, .area = 84, .place = 80}}};
 
 /// A script that is a menu under a picture, in the adventuring mode with
 /// the last place's grid still loaded and the party's square on it.
@@ -524,6 +527,26 @@ constexpr std::array<whole_set_doors, 7> knights_door_table{
      {.block = 5, .faces = 0x6AB1},    // the first's, in ruins
      {.block = 6, .faces = 0x0101},    // 8
      {.block = 7, .faces = 0x01C9}}};  // 3, 6, 7, 8
+
+/// An area whose faces its wall set alone does not settle.
+struct area_faces {
+  std::uint8_t disk;
+  std::uint8_t area;
+  /// Its doors, in place of its wall set's.
+  std::uint16_t doors;
+  /// Faces that are a way through and look like a wall all the same.
+  std::uint16_t walls;
+};
+
+/// Death Knights of Krynn has two. Kalaman's bazaar is hung with cloth, face
+/// 6: a way through to the grid, a wall to the eye, and to the script a
+/// question. The mountain cave is half the hill's own and half built, and
+/// its script loads one wall set or the other as the party crosses between;
+/// the doors of both, but for face 3, which is a door in the one and the
+/// other's arch.
+constexpr std::array<area_faces, 2> knights_area_faces{
+    {{.disk = 1, .area = 32, .doors = 0x0039, .walls = 0x0040},
+     {.disk = 2, .area = 50, .doors = 0x03D1, .walls = 0}}};
 
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
@@ -698,6 +721,7 @@ struct place_tables {
   /// Only on a program whose WALLDEF block fills every slot, named in the
   /// first.
   std::span<const whole_set_doors> whole_sets{};
+  std::span<const area_faces> by_area{};
   std::span<const shared_place> shared{};
   std::span<const menu_place> menus{};
 };
@@ -744,6 +768,7 @@ constexpr place_tables death_knights_of_krynn_tables{
     .lairs = knights_lair_grids,
     .levels = {},
     .whole_sets = knights_door_table,
+    .by_area = knights_area_faces,
     .shared = knights_shared_places,
     .menus = knights_menu_places};
 
@@ -833,7 +858,7 @@ std::uint16_t block_serving(const wall_set_blocks& blocks,
 }
 
 door_evidence door_kinds(const place_tables& places, const grid& map,
-                         std::uint8_t disk,
+                         std::uint8_t disk, std::uint8_t area,
                          const wall_set_blocks& blocks) noexcept {
   door_evidence evidence;
   for (unsigned y = 0; y < automap_map_side; ++y) {
@@ -867,6 +892,12 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
       }
     }
   }
+  for (const area_faces& known : places.by_area) {
+    if (known.disk == disk && known.area == area) {
+      evidence.from_table = known.doors;
+      return evidence;
+    }
+  }
   for (const whole_set_doors& known : places.whole_sets) {
     if (known.block == blocks[0]) {
       evidence.from_table =
@@ -874,6 +905,26 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   return evidence;
+}
+
+void hang_walls(const place_tables& places, std::uint8_t disk,
+                std::uint8_t area, grid& map) noexcept {
+  for (const area_faces& known : places.by_area) {
+    if (known.disk != disk || known.area != area || known.walls == 0) {
+      continue;
+    }
+    for (unsigned y = 0; y < automap_map_side; ++y) {
+      for (unsigned x = 0; x < automap_map_side; ++x) {
+        for (const unsigned lane : lanes) {
+          if (((known.walls >> face_of(map, x, y, lane)) & 1U) != 0 &&
+              style_of(map, x, y, lane) == face_passable) {
+            std::uint8_t& styles = map[face_styles + cell_of(x, y)];
+            styles = static_cast<std::uint8_t>(styles & ~(3U << (lane & 6U)));
+          }
+        }
+      }
+    }
+  }
 }
 
 border border_of(const grid& map, unsigned x, unsigned y, unsigned lane,

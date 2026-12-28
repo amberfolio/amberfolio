@@ -649,7 +649,8 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
           ? ram.at(record + profile.area_level)
           : std::uint8_t{0};
 
-  const map_format::grid grid = read_grid(ram, map_at);
+  map_format::grid grid = read_grid(ram, map_at);
+  map_format::hang_walls(f.places(), out.disk, out.area, grid);
   const map_format::zone_place where{
       .map = &grid, .x = out.stored_x, .y = out.stored_y, .level = level};
   name_zone(f, out, geo, where);
@@ -659,7 +660,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
         profile.data_wall_set + ((slot + 1U) * map_format::wall_set_stride)));
   }
   const map_format::door_evidence doors =
-      map_format::door_kinds(f.places(), grid, out.disk, blocks);
+      map_format::door_kinds(f.places(), grid, out.disk, out.area, blocks);
 
   std::array<map_format::sight_cell, map_format::sight_cells_max> seen{};
   const std::size_t count = map_format::sight_from(
