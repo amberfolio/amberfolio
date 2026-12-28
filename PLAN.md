@@ -546,7 +546,7 @@ a party that goes from each game into the next. *Exit: 1.6.*
 | Seam | Champions | Death Knights | The Dark Queen |
 |---|---|---|---|
 | debug cheats | Ported. | Ported. | Ported. |
-| `code-wheel` | Not needed: nothing is asked. | Not needed: the same. | Ported: the question is asked once. |
+| `code-wheel` | Not needed: nothing is asked. | Ported: a word is asked for at every tenth save in camp, and once is enough. | Ported: the question is asked once. |
 | screen text, scene, aim, text entry | Ported. | Ported. | Ported; its text is off the grid as well as on it. |
 | `modern-controls` | Ported where the program lacks something, as on Pools of Darkness. | The same. | Ported whole: the program lights no button and steps no list by key. |
 | `font-sans`, `font-chisel` | Ported. | Ported. | Ported, over its own sizes. |
