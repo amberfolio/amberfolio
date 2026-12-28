@@ -29,24 +29,13 @@ shown whole; it has quick steps, for a wait of its own.
 Its two letterings and its white selection block are for the 256 colours
 it is sold set up for: a copy you set up for an EGA shows its own lettering
 and highlights, and everything else is there.
-Champions of Krynn has the automap, the journal, the controls, the
-letterings, the message pause, the cheats and the question asked once. Its
-camp has a Fix of its own, its overland is one picture shown whole, its
-titles play a tune of their own and its walk waits for no sound, so it has
-no Encamp Fix, explored overlay, fanfare or quick steps, and it needs
-neither fix.
-Death Knights of Krynn has the automap, the journal, the controls, the
-letterings, the message pause, the cheats and the question asked once. Its
-camp has a Fix of its own, its overland is one picture shown whole, its
-titles play a tune of their own and its walk waits for no sound, so it has
-no Encamp Fix, explored overlay, fanfare or quick steps, and it needs
-neither fix.
-The Dark Queen of Krynn has the automap, the journal, the controls, the
-letterings, the message pause, the cheats and the question asked once. Its
-camp has a Fix of its own, its overland is two pictures shown whole, its
-titles play a tune of their own and a step waits a twentieth of a second,
-so it has no Encamp Fix, explored overlay, fanfare or quick steps, and it
-needs neither fix.
+The three Krynn games, Champions of Krynn, Death Knights of Krynn and The
+Dark Queen of Krynn, each have the automap, the journal, the controls, the
+letterings, the message pause, the cheats and the question asked once. Each
+camp has a Fix of its own, each overland is a picture shown whole (the last
+game's is two), the titles play tunes of their own, and a step waits for no
+sound, so they have no Encamp Fix, explored overlay, fanfare or quick steps,
+and they need neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
