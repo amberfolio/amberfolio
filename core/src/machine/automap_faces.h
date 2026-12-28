@@ -285,8 +285,11 @@ using zone_fallback = std::array<char, zone_fallback_bytes>;
 /// break a word too wide for it. It is not a character of the name.
 inline constexpr char soft_break = '|';
 
-/// The label for a map, or `AREA <n>` where the table has no row, written
-/// into `fallback` so the view always names storage that outlives it.
+/// `AREA <n>`, the label of a map with no name, written into `fallback` so
+/// the view always names storage that outlives it.
+[[nodiscard]] std::string_view area_label(std::uint8_t area,
+                                          zone_fallback& fallback) noexcept;
+
 /// Where the party stands on the loaded map, for a map that holds more
 /// than one place: the wilderness areas' grids are each several lairs,
 /// told apart by the walls between them. No map (the overland) is a
@@ -320,7 +323,8 @@ struct zone_place {
                                      std::uint8_t disk,
                                      std::uint8_t area) noexcept;
 
-/// `geo` is the loaded geometry block, which names the few sub-maps that
+/// The label for a map, or `area_label` where the table has no row. `geo` is
+/// the loaded geometry block, which names the few sub-maps that
 /// are a place of their own; pass zero where there is none (the overland).
 [[nodiscard]] std::string_view zone_label(const place_tables& places,
                                           std::uint8_t disk, std::uint8_t area,

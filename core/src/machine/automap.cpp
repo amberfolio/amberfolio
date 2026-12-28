@@ -174,8 +174,7 @@ bool automap_state::stand_on_numbered(automap_record& map, unsigned x,
 void automap_state::cross_numbered(automap_record& from, unsigned x0,
                                    unsigned y0, automap_record& to,
                                    unsigned lane) noexcept {
-  if (from.kind != automap_map_kind::numbered ||
-      to.kind != automap_map_kind::numbered) {
+  if (!automap_has_pages(from.kind) || to.kind != from.kind) {
     return;
   }
   // The lanes are the map format's (automap_faces.h): north 0, east 2,
@@ -524,13 +523,14 @@ constexpr std::size_t v1_field_marker_kind =
 
 /// Whether a byte is a map kind a file of this version can hold. Same
 /// rule as the marker kinds below: an unknown one is not guessed at. A
-/// numbered page needs the fields only versions 3 and 4 have.
+/// page needs the fields only versions 3 and 4 have.
 [[nodiscard]] bool known_map_kind(std::uint8_t kind,
                                   std::uint8_t version) noexcept {
   return kind == static_cast<std::uint8_t>(automap_map_kind::grid) ||
          kind == static_cast<std::uint8_t>(automap_map_kind::overland) ||
          (version >= automap_sidecar_numbered_version &&
-          kind == static_cast<std::uint8_t>(automap_map_kind::numbered));
+          (kind == static_cast<std::uint8_t>(automap_map_kind::numbered) ||
+           kind == static_cast<std::uint8_t>(automap_map_kind::paged)));
 }
 
 /// The row a store's sidecar is written at: the narrowest of the three
@@ -574,9 +574,9 @@ void automap_state::forget_records() noexcept {
   drawn_signature_ = 0;
 }
 
-bool automap_state::holds_numbered() const noexcept {
+bool automap_state::holds_pages() const noexcept {
   for (const automap_record& map : records_) {
-    if (map.used && map.kind == automap_map_kind::numbered) {
+    if (map.used && automap_has_pages(map.kind)) {
       return true;
     }
   }
@@ -594,7 +594,7 @@ bool automap_state::holds_levels() const noexcept {
 
 std::size_t automap_state::sidecar_bytes() const noexcept {
   return automap_sidecar_header_bytes +
-         (records_used() * row_bytes_for(holds_numbered(), holds_levels()));
+         (records_used() * row_bytes_for(holds_pages(), holds_levels()));
 }
 
 std::size_t automap_state::write_sidecar(
@@ -611,7 +611,7 @@ std::size_t automap_state::write_sidecar(
   // a level needs version 4's, so a store without them is written byte for
   // byte as the build before them wrote it.
   const bool levels = holds_levels();
-  const bool numbered = levels || holds_numbered();
+  const bool numbered = levels || holds_pages();
   const std::size_t row_bytes = row_bytes_for(numbered, levels);
   out[automap_sidecar_magic.size()] = levels ? automap_sidecar_level_version
                                       : numbered
@@ -740,7 +740,7 @@ bool automap_state::read_sidecar(std::span<const std::uint8_t> in) noexcept {
                                ? static_cast<automap_marker>(kind)
                                : automap_marker::none;
     }
-    if (map.kind == automap_map_kind::numbered) {
+    if (automap_has_pages(map.kind)) {
       map.page = row[field_page];
       for (std::size_t c = 0; c < automap_map_cells; ++c) {
         map.drawn_from[c] = row[field_drawn_from + c];

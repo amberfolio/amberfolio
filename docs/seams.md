@@ -3392,6 +3392,36 @@ the image segment.
 - **The lettering.** The font is ninety-six ASCII glyphs of twelve rows in
   the data segment, eight of the rows drawn on this screen. One point, at
   the row the drawing routine has just loaded (`00D7:218F`).
+- **The automap.** The panel is every other game's, over a map of any
+  size up to forty squares a side (`dark_queen_map.h`): sixteen squares by
+  twelve of it, the party in the middle as far as the map's edge lets it
+  be, with the area's name beside them.
+
+  | fact | The Dark Queen of Krynn |
+  | --- | --- |
+  | the bar's loop | `0BDB:10B2`, every bar, question and list; the word `0x1D0C` is 1 at the party's own |
+  | the key poll | `00D7:0070`, the INT 16h; Tab, and Home, End, Page Up and Page Down while the panel is up, which there only redraw the list |
+  | the party list | columns 11h to 26h of rows 1 to 0Bh; `1F4E:023B` draws it, `1F4E:0065` a row of it, neither while the byte `0xB256` is set |
+  | whatever else wants the cells | clears them through `0A62:09A1` (left, top, right, bottom) |
+  | the map | far pointer `0xCA08`: height, width, three wall sets, then from +8 four planes `0x310` apart |
+  | the party | column, row and facing at `0xC9F0` |
+
+  - **A key is looked for at the interrupt**, not at the top of the loop:
+    each turn of the loop asks several times, and one that comes between
+    two turns would be the program's by the next.
+  - **A wall is what its picture shows.** The map has a wall's number and
+    whether it can be walked through; whether that is a door, an opening, a
+    window or a wall is a table by wall set, from looking at all seventeen
+    sets the maps use. A plain wall the party can walk through is drawn as
+    a wall until it has.
+  - **The store keeps a map a page at a time**, sixteen squares by sixteen,
+    in the rows a script's numbering has on Secret of the Silver Blades
+    (`automap_map_kind::paged`, sidecar version 3).
+  - **The screen is Mode X**, two pages of it, and the panel is written to
+    both (`dark_queen_screen.h`): the program copies between them. The
+    sequencer's and the graphics controller's registers are left as found.
+  - **The list comes back** by the program's own two calls, the clear and
+    the draw, under any bar but the party's and when the seam goes off.
 - **What it has no seam for.** Its camp has a Fix of its own. A step waits
   fifty milliseconds and no longer, so there is nothing for `quick-steps`
   to save. The timer fix and the fanfare are about the other programs'

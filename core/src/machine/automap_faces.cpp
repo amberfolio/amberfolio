@@ -825,6 +825,25 @@ std::size_t sight_from(const grid& map, unsigned x, unsigned y, unsigned facing,
   return count;
 }
 
+std::string_view area_label(std::uint8_t area,
+                            zone_fallback& fallback) noexcept {
+  std::size_t used = 0;
+  for (const char ch : std::string_view{"AREA "}) {
+    fallback[used++] = ch;
+  }
+  std::array<char, 3> digits{};
+  std::size_t count = 0;
+  auto value = static_cast<unsigned>(area);
+  do {
+    digits[count++] = static_cast<char>('0' + (value % 10U));
+    value /= 10U;
+  } while (value != 0);
+  while (count > 0) {
+    fallback[used++] = digits[--count];
+  }
+  return std::string_view{fallback.data(), used};
+}
+
 std::string_view zone_label(const place_tables& places, std::uint8_t disk,
                             std::uint8_t area, std::uint8_t geo,
                             const zone_place& where,
@@ -850,21 +869,7 @@ std::string_view zone_label(const place_tables& places, std::uint8_t disk,
     }
   }
 
-  std::size_t used = 0;
-  for (const char ch : std::string_view{"AREA "}) {
-    fallback[used++] = ch;
-  }
-  std::array<char, 3> digits{};
-  std::size_t count = 0;
-  auto value = static_cast<unsigned>(area);
-  do {
-    digits[count++] = static_cast<char>('0' + (value % 10U));
-    value /= 10U;
-  } while (value != 0);
-  while (count > 0) {
-    fallback[used++] = digits[--count];
-  }
-  return std::string_view{fallback.data(), used};
+  return area_label(area, fallback);
 }
 
 std::uint8_t place_area(const place_tables& places, std::uint8_t disk,

@@ -82,6 +82,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_edit_keys_test.cpp
   core/machine/seam_quick_steps_test.cpp
   core/machine/seam_message_pause_test.cpp
+  core/machine/seam_dark_queen_automap_test.cpp
   core/machine/seam_dark_queen_test.cpp
   core/machine/seam_fanfare_test.cpp
   core/machine/seam_fanfare_curse_test.cpp

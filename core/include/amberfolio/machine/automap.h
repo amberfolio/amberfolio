@@ -114,7 +114,21 @@ enum class automap_map_kind : std::uint8_t {
   /// and numbers each from the same square (#652, the mine's), the level is
   /// part of the identity as well (`automap_record::level`).
   numbered = 2,
+  /// One page of an interior map larger than a grid (The Dark Queen of
+  /// Krynn's, up to forty squares a side): sixteen by sixteen of the map's
+  /// own squares, identified as a grid is and by the page
+  /// (`automap_numbered_page`, of the square on the map). A square is what
+  /// it is on the map, so nothing is kept of where it was drawn from; the
+  /// borders the party crossed are (`automap_record::drawn_turn`'s high
+  /// four bits), because a map may have a wall that can be walked through.
+  paged = 3,
 };
+
+/// Whether records of `kind` are pages, of a script's numbering or of a map
+/// larger than a grid.
+[[nodiscard]] constexpr bool automap_has_pages(automap_map_kind kind) noexcept {
+  return kind == automap_map_kind::numbered || kind == automap_map_kind::paged;
+}
 
 /// Which page of a script's numbering a square is on: the page's column
 /// (the square's column over sixteen) in the low nibble and its row in the
@@ -325,9 +339,10 @@ inline constexpr std::size_t automap_max_markers = 12;
 /// **Version 3 is the numbered pages'** (#609): version 2's row, then the
 /// page and, for each of its 256 squares, the stored square it was drawn
 /// from and its turn (`automap_turn_mask`). It is written only when the
-/// store holds a numbered page; a store without one is written as version 2,
-/// byte for byte what the build before it wrote, so the first two programs
-/// and every map but such an area's keep their files exactly.
+/// store holds a page, numbered or of a map larger than a grid; a store
+/// without one is written as version 2, byte for byte what the build before
+/// it wrote, so the first two programs and every map but such an area's
+/// keep their files exactly.
 ///
 /// **Version 4 is the levels'** (#652): version 3's row and then the level
 /// (`automap_record::level`). It is written only when the store holds a
@@ -433,7 +448,9 @@ struct automap_record {
   /// script's numbering, part of the identity; and for each of its squares
   /// the party stood on, by `y * 16 + x` within the page, the stored square
   /// it stood on (`y * 16 + x` on the loaded grid) and that square's turn
-  /// and crossed borders (`automap_turn_mask`). Zero on another kind.
+  /// and crossed borders (`automap_turn_mask`). On a page of a larger map
+  /// (`automap_map_kind::paged`), which page of the map, and the crossed
+  /// borders alone. Zero on another kind.
   std::uint8_t page{};
   std::array<std::uint8_t, automap_map_cells> drawn_from{};
   std::array<std::uint8_t, automap_map_cells> drawn_turn{};
@@ -592,6 +609,25 @@ class automap_state {
                 automap_numbered_page(x, y), level);
   }
 
+  // --- a map larger than a grid --------------------------------------------
+
+  /// The page square (`x`, `y`) of a larger map is on, claiming it if there
+  /// is not one yet; and the const half.
+  [[nodiscard]] automap_record& record_for_paged(std::uint8_t disk,
+                                                 std::uint8_t area,
+                                                 std::uint8_t geo, unsigned x,
+                                                 unsigned y) noexcept {
+    return record_for(automap_map_kind::paged, disk, area, geo,
+                      automap_numbered_page(x, y));
+  }
+  [[nodiscard]] const automap_record* find_paged(std::uint8_t disk,
+                                                 std::uint8_t area,
+                                                 std::uint8_t geo, unsigned x,
+                                                 unsigned y) const noexcept {
+    return find(automap_map_kind::paged, disk, area, geo,
+                automap_numbered_page(x, y));
+  }
+
   /// The party stands on square (`x`, `y`) of a script's numbering, which
   /// is stored square (`stored_x`, `stored_y`) turned `turns` quarter turns:
   /// the square is seen, and drawn from that stored square from now on. True
@@ -600,16 +636,18 @@ class automap_state {
                          unsigned stored_x, unsigned stored_y,
                          unsigned turns) noexcept;
 
-  /// The party went from square (`x0`, `y0`) of a script's numbering to the
-  /// square beside it on `lane` (a map lane): the border between them is
-  /// one the party crossed, on both sides. `from` and `to` are the two
-  /// squares' pages, the same record unless the step crossed a page's edge.
+  /// The party went from square (`x0`, `y0`) of a script's numbering, or of
+  /// a larger map, to the square beside it on `lane` (a map lane): the
+  /// border between them is one the party crossed, on both sides. `from` and
+  /// `to` are the two squares' pages, the same record unless the step
+  /// crossed a page's edge.
   void cross_numbered(automap_record& from, unsigned x0, unsigned y0,
                       automap_record& to, unsigned lane) noexcept;
 
   /// What a seen square of a numbered page was drawn from: the stored
   /// square's column and row, its turns, and whether the party crossed its
-  /// border on numbered `lane`. `x`, `y` wrap at four bits, as on a grid.
+  /// border on numbered `lane`, which a larger map's page says too. `x`,
+  /// `y` wrap at four bits, as on a grid.
   [[nodiscard]] static unsigned numbered_stored_x(const automap_record& map,
                                                   unsigned x,
                                                   unsigned y) noexcept;
@@ -916,11 +954,11 @@ class automap_state {
   /// How many bytes `write_sidecar` would fill for the records in hand.
   [[nodiscard]] std::size_t sidecar_bytes() const noexcept;
 
-  /// Whether any record is a numbered page, which is what makes the
-  /// sidecar version 3 (`automap_sidecar_numbered_version`); and whether
-  /// any has a level other than zero, which makes it version 4
+  /// Whether any record is a page, numbered or of a larger map, which is
+  /// what makes the sidecar version 3 (`automap_sidecar_numbered_version`);
+  /// and whether any has a level other than zero, which makes it version 4
   /// (`automap_sidecar_level_version`).
-  [[nodiscard]] bool holds_numbered() const noexcept;
+  [[nodiscard]] bool holds_pages() const noexcept;
   [[nodiscard]] bool holds_levels() const noexcept;
 
   /// The records, into `out`. Answers how many bytes were written, or
@@ -1133,11 +1171,10 @@ class automap_state {
                                           std::uint8_t geo, std::uint8_t x,
                                           std::uint8_t y,
                                           std::uint8_t level) noexcept {
-    return record_for(kind, disk, area, geo,
-                      kind == automap_map_kind::numbered
-                          ? automap_numbered_page(x, y)
-                          : std::uint8_t{0},
-                      level);
+    return record_for(
+        kind, disk, area, geo,
+        automap_has_pages(kind) ? automap_numbered_page(x, y) : std::uint8_t{0},
+        level);
   }
 
   std::array<automap_record, max_records> records_{};

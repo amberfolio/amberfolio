@@ -13,6 +13,9 @@
 
 namespace amberfolio::machine::dark_queen {
 
+/// seam_dark_queen_automap.cpp.
+extern const std::array<seam_point, 5> automap_points;
+
 /// seam_dark_queen_messages.cpp.
 inline constexpr std::size_t message_pause_point_count = 12;
 extern const std::array<seam_point, message_pause_point_count>
