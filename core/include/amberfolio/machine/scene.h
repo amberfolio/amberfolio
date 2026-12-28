@@ -344,7 +344,8 @@ struct scene {
   /// `around` belong to. The script moves the party between pieces of one
   /// stored grid, turned as well as moved, so the two can differ in both
   /// square and facing. `numbered` false, and the three equal to the line's,
-  /// everywhere else.
+  /// everywhere else, but for a script that turns the facing alone
+  /// (Champions of Krynn), whose squares are the stored ones.
   bool numbered{false};
   std::uint8_t stored_x{};
   std::uint8_t stored_y{};

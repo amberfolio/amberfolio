@@ -33,10 +33,14 @@ namespace {
 /// evidence is scattered: five sub-maps of one castle share a wall set and
 /// the shut instances are on three of them, so without it the other two
 /// would call their doors archways.
+///
+/// `rows` is a bit for each of the block's five rows, and, for a block of
+/// two sets, bits 5 to 9 for its second set's: the slot that set fills has
+/// no block number of its own.
 struct door_graphics {
   std::uint8_t disk;
   std::uint16_t block;
-  std::uint8_t rows;
+  std::uint16_t rows;
 };
 
 constexpr std::array<door_graphics, 19> door_table{
@@ -92,6 +96,21 @@ constexpr std::array<door_graphics, 17> curse_door_table{
      {.disk = 5, .block = 12, .rows = 0x18},
      {.disk = 6, .block = 3, .rows = 0x01},
      {.disk = 6, .block = 13, .rows = 0x10}}};
+
+/// Champions of Krynn's door graphics, derived as Curse's are: every shut
+/// face on its sixteen grids, and the wall sets each grid's script loads.
+constexpr std::array<door_graphics, 11> champions_door_table{
+    {{.disk = 1, .block = 1, .rows = 0x0C0},
+     {.disk = 1, .block = 3, .rows = 0x048},
+     {.disk = 2, .block = 5, .rows = 0x048},
+     {.disk = 2, .block = 7, .rows = 0x008},
+     {.disk = 2, .block = 8, .rows = 0x001},
+     {.disk = 2, .block = 19, .rows = 0x038},
+     {.disk = 2, .block = 21, .rows = 0x018},
+     {.disk = 3, .block = 10, .rows = 0x010},
+     {.disk = 3, .block = 11, .rows = 0x008},
+     {.disk = 3, .block = 13, .rows = 0x018},
+     {.disk = 3, .block = 17, .rows = 0x004}}};
 
 /// Is this face a door?
 ///
@@ -348,6 +367,31 @@ constexpr std::array<zone_name, 49> pools_zone_names{
      {.disk = 1, .area = 51, .name = "MOANDER"},
      {.disk = 1, .area = 80, .name = "KALIS|TES' DIMEN|SION"}}};
 
+/// Champions of Krynn's maps, by (disk, area) as Secret's are: the names
+/// are the ones the game's own lines use for each place. Areas 97 and 98
+/// are one city on one grid (`champions_shared_places`), and areas 32 and
+/// 33 two places on one grid, with a map each. Area 16 is the overland, a
+/// picture with no grid.
+constexpr std::array<zone_name, 18> champions_zone_names{
+    {{.disk = 1, .area = 16, .name = "ANSALON"},
+     {.disk = 1, .area = 32, .name = "THROTL"},
+     {.disk = 1, .area = 33, .name = "THROTL TEMPLE"},
+     {.disk = 1, .area = 34, .name = "THROTL CATA|COMBS"},
+     {.disk = 2, .area = 48, .name = "GARGATH"},
+     {.disk = 2, .area = 49, .name = "GARGATH KEEP"},
+     {.disk = 2, .area = 50, .name = "JELEK"},
+     {.disk = 2, .area = 64, .name = "NERAKA"},
+     {.disk = 2, .area = 66, .name = "NERAKA PRISON"},
+     {.disk = 2, .area = 67, .name = "TOMB OF SIR DARGAARD"},
+     {.disk = 2, .area = 68, .name = "SOUTHERN OUTPOST"},
+     {.disk = 3, .area = 80, .name = "SANCTION"},
+     {.disk = 3, .area = 81, .name = "TEMPLE OF HUERZYD"},
+     {.disk = 3, .area = 82, .name = "TEMPLE OF DUER|GHAST"},
+     {.disk = 3, .area = 96, .name = "FLYING CITADEL"},
+     {.disk = 3, .area = 97, .name = "KERNEN"},
+     {.disk = 3, .area = 98, .name = "KERNEN"},
+     {.disk = 3, .area = 99, .name = "OGRE BASE"}}};
+
 /// A script that carries on in another script's place: the same grid, the
 /// same squares, entered by walking on. Its map is the other's.
 ///
@@ -387,6 +431,11 @@ constexpr std::array<shared_place, 20> pools_shared_places{
      {.disk = 1, .area = 85, .place = 83},
      {.disk = 1, .area = 86, .place = 81}}};
 
+/// Champions of Krynn's Kernen is a city's script and its keep's, the
+/// second entered by walking on.
+constexpr std::array<shared_place, 1> champions_shared_places{
+    {{.disk = 3, .area = 98, .place = 97}}};
+
 /// A script that is a menu under a picture, in the adventuring mode with
 /// the last place's grid still loaded and the party's square on it.
 ///
@@ -399,6 +448,14 @@ struct menu_place {
 
 constexpr std::array<menu_place, 1> pools_menu_places{
     {{.disk = 1, .area = 27}}};
+
+/// Champions of Krynn's: the overland, the outpost, a script that only
+/// sends the party on, and the opening's pages.
+constexpr std::array<menu_place, 4> champions_menu_places{
+    {{.disk = 1, .area = 16},
+     {.disk = 1, .area = 17},
+     {.disk = 1, .area = 18},
+     {.disk = 1, .area = 36}}};
 
 /// The door graphics of a WALLDEF block that fills every slot (Pools of
 /// Darkness), one bit per wall face, bit 1 the first. No face of that
@@ -602,6 +659,14 @@ constexpr place_tables pools_of_darkness_tables{.doors = {},
                                                 .whole_sets = pools_door_table,
                                                 .shared = pools_shared_places,
                                                 .menus = pools_menu_places};
+constexpr place_tables champions_of_krynn_tables{
+    .doors = champions_door_table,
+    .zones = champions_zone_names,
+    .sub_maps = {},
+    .lairs = {},
+    .levels = {},
+    .shared = champions_shared_places,
+    .menus = champions_menu_places};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -644,6 +709,10 @@ const place_tables& secret_of_the_silver_blades_places() noexcept {
 
 const place_tables& pools_of_darkness_places() noexcept {
   return pools_of_darkness_tables;
+}
+
+const place_tables& champions_of_krynn_places() noexcept {
+  return champions_of_krynn_tables;
 }
 
 unsigned cell_of(unsigned x, unsigned y) noexcept {
@@ -696,11 +765,17 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   for (std::uint8_t nibble = 1; nibble <= 15; ++nibble) {
-    const std::uint16_t block = block_serving(blocks, nibble);
+    std::uint16_t block = block_serving(blocks, nibble);
+    auto row = static_cast<unsigned>((nibble - 1U) % wall_faces_per_slot);
+    if (block == wall_set_unknown && nibble > wall_faces_per_slot) {
+      // The slot before may hold a block of two sets, this slot its second.
+      block = block_serving(
+          blocks, static_cast<std::uint8_t>(nibble - wall_faces_per_slot));
+      row += wall_faces_per_slot;
+    }
     if (block == wall_set_unknown) {
       continue;
     }
-    const auto row = static_cast<unsigned>((nibble - 1U) % wall_faces_per_slot);
     for (const door_graphics& known : places.doors) {
       if (known.disk == disk && known.block == block &&
           ((known.rows >> row) & 1U) != 0) {

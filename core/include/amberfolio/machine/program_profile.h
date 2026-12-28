@@ -272,7 +272,8 @@ struct program_profile {
   /// line prints the party's stored square. The line's routine (Secret of
   /// the Silver Blades' overlay 27 `+0x316A`) prints the facing byte plus
   /// twice the turns while `area_shown_in_3d` is non-zero. Zero on a
-  /// program whose line always prints the stored square.
+  /// program whose line always prints the stored square; a program may have
+  /// the turns alone (Champions of Krynn).
   std::uint16_t area_shown_column;
   std::uint16_t area_shown_row;
   std::uint16_t area_shown_turn;
