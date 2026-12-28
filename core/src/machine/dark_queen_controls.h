@@ -28,9 +28,6 @@ inline constexpr std::uint16_t roster_paragraph = 0x1F4E;
 /// The party list, whole, for a selected member.
 inline constexpr std::uint16_t draw_roster = 0x023B;
 
-/// Not zero while the party list's place is somebody else's.
-inline constexpr std::uint16_t data_no_roster = 0xB256;
-
 /// The party menu's list begins at one column and everybody else's at
 /// another. The seam moves the menu's names to make room for a number.
 inline constexpr std::uint8_t menu_name_column = 1;

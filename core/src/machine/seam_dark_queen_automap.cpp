@@ -81,11 +81,6 @@ constexpr std::uint16_t roster_paragraph = 0x1F4E;
 constexpr std::uint16_t draw_roster = 0x023B;
 constexpr std::uint16_t draw_roster_row = 0x0065;
 
-/// Not zero while the party list's place is somebody else's.
-constexpr std::uint16_t data_no_roster = 0xB256;
-/// In the game-state block: the overland's own screen has no list.
-constexpr std::uint16_t state_overland = 0x24;
-
 /// The party list's cells, inside its frame.
 constexpr std::uint16_t first_column = 0x11;
 constexpr std::uint16_t last_column = 0x26;
@@ -134,12 +129,6 @@ struct sample {
   std::uint8_t facing{};
 };
 
-[[nodiscard]] std::uint8_t state_byte(cpu::processor& cpu, std::uint16_t ds,
-                                      std::uint16_t offset) {
-  const far_pointer state = pointer_at(cpu, ds, data_state);
-  return state.sound() ? cpu.read_byte(state.segment, state.plus(offset)) : 0;
-}
-
 /// The party's own bar, on the adventuring screen, on a map it is inside,
 /// with the party list beside it.
 [[nodiscard]] bool at_the_partys_bar(cpu::processor& cpu, std::uint16_t ds) {
@@ -153,8 +142,7 @@ struct sample {
 [[nodiscard]] bool has_a_roster(cpu::processor& cpu, std::uint16_t ds) {
   const std::uint16_t mode = cpu.read_word(ds, data_mode);
   return mode != mode_party_menu && mode != mode_combat &&
-         cpu.read_byte(ds, data_no_roster) == 0 &&
-         (mode != mode_overland || state_byte(cpu, ds, state_overland) != 1);
+         draws_the_party(cpu, ds);
 }
 
 [[nodiscard]] bool loaded(cpu::processor& cpu, const seam_context& ctx,

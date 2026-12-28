@@ -585,6 +585,33 @@ TEST(DarkQueenControls, ABlockOnAScreenNotShownYetIsOnThatScreenAlone) {
   }
 }
 
+TEST(DarkQueenControls, TheOverlandsPictureKeepsNothingOfThePartysBlock) {
+  constexpr std::uint16_t roster_paragraph = 0x1F4E;
+  constexpr std::uint16_t draw_roster = 0x023B;
+  constexpr unsigned column = 0x11 * 8;
+  constexpr unsigned over_the_row = (4 * 8) - 1;
+  constexpr std::uint8_t paper = 0x17;
+  constexpr std::uint8_t picture = 0x1D;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  for (const bool on_the_overland : {false, true}) {
+    r.put_word(data_segment, data_mode, 4);
+    r.put(state_segment, 0x24, 0);
+    r.push(std::array<std::uint16_t, 10>{0, live(roster_paragraph), 0x11, 4,
+                                         0x0B, 0, 0, 0, 0x0100, data_segment});
+    r.step_at(text_paragraph, set_text);
+    ASSERT_EQ(r.pixel(column, over_the_row), 0x0F);
+    if (on_the_overland) {
+      r.put_word(data_segment, data_mode, 3);
+      r.put(state_segment, 0x24, 1);
+      r.put_pixel(column, over_the_row, picture, 0xA000);
+    }
+    r.step_at(roster_paragraph, draw_roster);
+    EXPECT_EQ(r.pixel(column, over_the_row), on_the_overland ? picture : paper);
+  }
+}
+
 TEST(DarkQueenControls, AMarginGoesWithItsRowWhenTheListScrolls) {
   constexpr std::uint16_t scroll_paragraph = 0x15A7;
   constexpr std::uint16_t scroll = 0x0006;

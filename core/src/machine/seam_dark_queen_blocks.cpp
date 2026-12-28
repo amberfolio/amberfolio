@@ -104,8 +104,7 @@ void take_back(machine& box, seam_context& ctx, const margin_words& words) {
   const std::uint16_t ds = dgroup(ctx);
   const bool on_the_menus =
       (ctx.scratch(roster_margin_cell) >> 8U) < panel_name_column;
-  return ctx.scratch(roster_margin_length) != 0 &&
-         cpu.read_byte(ds, data_no_roster) == 0 &&
+  return ctx.scratch(roster_margin_length) != 0 && draws_the_party(cpu, ds) &&
          on_the_menus == (cpu.read_word(ds, data_mode) == mode_party_menu);
 }
 
