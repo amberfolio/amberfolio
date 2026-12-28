@@ -149,9 +149,9 @@ ship.
 **20, the Tower of Flame.** Five levels tiled on one map, of which the
 panel shows the part that is joined. The bridge at `0,24` drops the party
 to the lowest level. Five works are wrecked, in any order: the engine room,
-`1,19`, the arbalest, `12,27`, past beholders at `25,14`, the siege port, `27,27`, the
-mages' hall, `4,8`, and the font, `21,8`. Stairs: `5,20` S to `19,19`,
-`18,22` N to `6,9`, the gnomes' ladder `22,23` to `10,12` once, and a
+`1,19`, the arbalest, `12,27`, past beholders at `25,14`, the siege port,
+`27,27`, the mages' hall, `4,8`, and the font, `21,8`. Stairs: `5,20` S to
+`19,19`, `18,22` N to `6,9`, the gnomes' ladder `22,23` to `10,12` once, and a
 friend at `1,2` lifts the party to `16,1`. The shaft is jumped from
 `17,10` N to `14,25` and from `25,15` W to `10,17`. Entry 67 is at `21,19`.
 With all five done the next landing by the shaft meets the ship: `LEAP
@@ -176,7 +176,8 @@ is for: four fights with `ATTACK` between them, and `WHO` asks who fires.
 to `18,11`, and `19,11` is the king, a whole-screen picture, one more
 fight, and the story's last page. There are no credits: the party stands at
 `19,11` with its bar, may leave the citadel by `7,27`, and every place can
-be entered.
+be entered. `queen-ending` is this from before the lift, slot H of the
+`queen-ending` snapshot.
 
 **24, Kristophan**, played after the end. The way in is a scene at `38,17`:
 a man, a kiss, entry 1 and a cloak. `36,16` W asks where to, and the city's
