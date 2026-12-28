@@ -179,8 +179,26 @@ inline constexpr std::uint16_t place_size = 5;
 inline constexpr std::uint16_t data_party_standing = 0xB7F2;
 inline constexpr std::uint16_t data_enemies_standing = 0xB7F3;
 
+/// The font: a glyph of twelve rows for each character from the space on,
+/// and the eight rows of them that a screen of two hundred lines draws.
+inline constexpr std::uint16_t data_font = 0x93DE;
+inline constexpr unsigned font_glyphs = 96;
+inline constexpr unsigned font_glyph_rows = 12;
+inline constexpr std::array<std::uint8_t, 8> font_rows_drawn{0, 1, 3, 4,
+                                                             6, 8, 9, 10};
+
 /// The game-state block, a far pointer: a script's variable N is byte N.
 inline constexpr std::uint16_t data_state = 0xB20F;
+
+/// The screen, in the mode this program runs: 320 by 200, a byte a pixel,
+/// four pixels to an address (Mode X), on two pages of which one is shown.
+/// Anything the program draws, it draws on the hidden one, a copy of the
+/// shown one by then, and then shows that.
+inline constexpr std::uint16_t data_video_kind = 0xCA41;
+inline constexpr std::uint8_t video_mode_x = 0x0F;
+inline constexpr std::uint16_t data_shown_page = 0xCB45;
+inline constexpr std::uint16_t data_hidden_page = 0xCB47;
+inline constexpr unsigned page_bytes_a_row = 80;
 
 // ---- What the program is reached through ------------------------------------
 
@@ -229,6 +247,27 @@ struct far_pointer {
   const cpu::registers& regs = cpu.regs();
   return cpu.read_word(regs[cpu::sreg::ss],
                        static_cast<std::uint16_t>(regs[cpu::reg16::sp] + by));
+}
+
+/// The font laid out as every other program's is: sixty-four glyphs of eight
+/// rows, by the character in upper case modulo sixty-four. `byte_at` is a
+/// byte of the data segment.
+template <typename ByteAt>
+[[nodiscard]] std::array<std::uint8_t, 512> usual_font(ByteAt byte_at) {
+  std::array<std::uint8_t, 512> out{};
+  for (unsigned index = 0; index < out.size() / font_rows_drawn.size();
+       ++index) {
+    // The usual table begins with the at sign, and has the space and what
+    // follows it in its second half.
+    const unsigned character = index < unsigned{' '} ? index + '@' : index;
+    for (unsigned row = 0; row < font_rows_drawn.size(); ++row) {
+      out[(index * font_rows_drawn.size()) + row] =
+          byte_at(static_cast<std::uint16_t>(
+              data_font + ((character - ' ') * font_glyph_rows) +
+              font_rows_drawn[row]));
+    }
+  }
+  return out;
 }
 
 /// Whether DS is the program's own, which every point of this program's can

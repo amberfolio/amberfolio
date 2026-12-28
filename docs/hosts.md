@@ -2490,7 +2490,8 @@ and that reading counts only when it is one character or a blank. Nothing about 
   seam's addresses: the profile's `data_font_pointer`, `0x5E20` on Pool
   of Radiance, `0x65AE` on Curse of the Azure Bonds and `0x7DC8` on
   Secret of the Silver Blades, whose fonts are the same sixty-four glyphs
-  drawn the same way (#555, #608). A program this build
+  drawn the same way (#555, #608). The Dark Queen of Krynn's is found
+  by its own facts and read another way, below. A program this build
   has no location for answers `wrong_binary`; one that has not installed
   its font yet, `no_font`; no program at all, `no_program`.
 - **Measured, not assumed.** The grid was checked on every screen from
@@ -2498,6 +2499,13 @@ and that reading counts only when it is one character or a blank. Nothing about 
   no text in the program is off it. The machine's own BIOS font was
   tried as a second table and matched nothing the program's had not, so
   it is not consulted.
+- **The Dark Queen of Krynn draws text off the grid as well.** Its buttons
+  are wherever its dialogs put them, any row of pixels and any half cell
+  across, so its frame is read a second time at every such place and a
+  line found there is given in the nearest cells
+  (`read_text_off_the_grid()`). A line counts only with a letter or a
+  digit in it. Its font is ninety-six glyphs of twelve rows, eight of them
+  drawn, and the read makes the sixty-four out of those.
 
 It is a read, like the framebuffer: taken between runs, computed on the
 spot, not machine state, in no hash and no recording.

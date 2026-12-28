@@ -15,6 +15,7 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/text_face.h"
+#include "dark_queen.h"
 
 namespace amberfolio::machine {
 
@@ -132,16 +133,14 @@ struct picture {
   }
 };
 
-/// One cell, reading only the pixels `mask` has: the rest are blanked out of
-/// the cell and of every glyph it is held against.
+/// One cell, its top left pixel at `x0`, `y0`, reading only the pixels `mask`
+/// has: the rest are blanked out of the cell and of every glyph it is held
+/// against.
 [[nodiscard]] text_cell read_masked(const picture& pixels,
                                     std::span<const std::uint8_t> program,
                                     std::span<const std::uint8_t> drawn,
-                                    unsigned column, unsigned row,
+                                    std::size_t x0, std::size_t y0,
                                     const glyph& mask) noexcept {
-  const std::size_t x0 = std::size_t{column} * text_cell_pixels;
-  const std::size_t y0 = std::size_t{row} * text_cell_pixels;
-
   // The two colours, and the bitmap of the first, which is the top left
   // pixel the mask has.
   const std::size_t from = (mask[0] & 0x80U) != 0 ? 0 : 1;
@@ -190,8 +189,10 @@ struct picture {
                                   std::span<const std::uint8_t> program,
                                   std::span<const std::uint8_t> drawn,
                                   unsigned column, unsigned row) noexcept {
+  const std::size_t x0 = std::size_t{column} * text_cell_pixels;
+  const std::size_t y0 = std::size_t{row} * text_cell_pixels;
   const text_cell exact =
-      read_masked(pixels, program, drawn, column, row, whole_cell);
+      read_masked(pixels, program, drawn, x0, y0, whole_cell);
   if (exact.code != cell_not_text) {
     return exact;
   }
@@ -201,8 +202,121 @@ struct picture {
   // answer only if it is one character or a blank: an ambiguous reading
   // without the edges is no better than the cell being not text.
   const text_cell edged =
-      read_masked(pixels, program, drawn, column, row, without_edges);
+      read_masked(pixels, program, drawn, x0, y0, without_edges);
   return edged.code == cell_ambiguous ? exact : edged;
+}
+
+// ---------------------------------------------------------------------------
+// Off the grid
+// ---------------------------------------------------------------------------
+
+/// How far apart across the frame a line may begin: half a cell.
+constexpr unsigned loose_step = text_cell_pixels / 2;
+
+[[nodiscard]] constexpr bool letter_or_digit(std::uint8_t code) noexcept {
+  return (code >= 'A' && code <= 'Z') || (code >= '0' && code <= '9');
+}
+
+/// What a line off the grid says, and the grid's cells it lies across.
+struct loose_text {
+  text_grid text{};
+  std::array<bool, text_cells> crossed{};
+
+  /// `found` is at `x`, `y`: in the nearest cell, and over up to four.
+  void put(const text_cell& found, unsigned x, unsigned y) noexcept {
+    const auto cell = [](unsigned px, unsigned py) {
+      return (std::size_t{py / text_cell_pixels} * text_columns) +
+             (px / text_cell_pixels);
+    };
+    text[cell(x + loose_step, y + loose_step)] = found;
+    constexpr unsigned last = text_cell_pixels - 1;
+    crossed[cell(x, y)] = true;
+    crossed[cell(x + last, y)] = true;
+    crossed[cell(x, y + last)] = true;
+    crossed[cell(x + last, y + last)] = true;
+  }
+};
+
+/// One line of cells whose first begins at `x0` and which are at `y`: every
+/// letter and digit in it, and whatever else is text between two of them or
+/// beside one. A mark on its own is not taken: a stroke of a picture is a
+/// dash or an underline often enough.
+void read_loose_line(const picture& pixels,
+                     std::span<const std::uint8_t> program,
+                     std::span<const std::uint8_t> drawn, unsigned x0,
+                     unsigned y, loose_text& out) noexcept {
+  std::array<text_cell, text_columns> line{};
+  unsigned count = 0;
+  bool any = false;
+  for (unsigned x = x0; x + text_cell_pixels <= frame_width;
+       x += text_cell_pixels) {
+    line[count] = read_masked(pixels, program, drawn, x, y, whole_cell);
+    any = any || letter_or_digit(line[count].code);
+    ++count;
+  }
+  if (!any) {
+    return;
+  }
+  for (unsigned from = 0; from < count;) {
+    // A stretch of cells that are all text or blank, less the blanks at its
+    // ends, if there is a letter or a digit in it.
+    unsigned to = from;
+    unsigned first = count;
+    unsigned last = 0;
+    bool read = false;
+    for (; to < count && line[to].code > cell_ambiguous; ++to) {
+      if (line[to].code != ' ') {
+        first = std::min(first, to);
+        last = to;
+        read = read || letter_or_digit(line[to].code);
+      }
+    }
+    if (read) {
+      for (unsigned i = first; i <= last; ++i) {
+        out.put(line[i], x0 + (i * text_cell_pixels), y);
+      }
+    }
+    from = to + 1;
+  }
+}
+
+/// The Dark Queen of Krynn's font as every other program's is laid out
+/// (dark_queen.h). False where it would run off the machine's memory.
+[[nodiscard]] bool dark_queen_font(
+    std::span<const std::uint8_t> ram, std::uint32_t image_base,
+    std::array<std::uint8_t, program_font_bytes>& out) noexcept {
+  const std::uint32_t data =
+      image_base + dark_queen::at(dark_queen::dgroup_paragraph, 0);
+  if (std::size_t{data} + dark_queen::data_font +
+          (std::size_t{dark_queen::font_glyphs} * dark_queen::font_glyph_rows) >
+      ram.size()) {
+    return false;
+  }
+  out = dark_queen::usual_font(
+      [&](std::uint16_t offset) { return ram[data + offset]; });
+  return true;
+}
+
+/// `out` is the text on `box`'s screen in `program`'s glyphs, and in the
+/// face a font seam is drawing them in when one is (text_face.h): the
+/// program's table with the face's glyphs written over it, so the glyphs a
+/// face leaves alone are still found.
+void read_in_the_face(const machine& box, std::span<const std::uint8_t> program,
+                      bool off_the_grid_too, text_grid& out) noexcept {
+  const text_face::face face = text_face::drawing(box.seams());
+  std::array<std::uint8_t, program_font_bytes> drawn{};
+  std::span<const std::uint8_t> in_the_face;
+  if (face != text_face::face::program) {
+    std::ranges::copy(program, drawn.begin());
+    text_face::apply(face, drawn);
+    in_the_face = drawn;
+  }
+  const std::span<const std::uint8_t> pixels = box.display().pixels();
+  const frame_cover* covered = &box.display().covered();
+  read_text_cells(pixels, program, out, in_the_face, covered);
+  if (off_the_grid_too) {
+    read_text_off_the_grid(pixels, program, out, in_the_face, covered);
+  }
 }
 
 }  // namespace
@@ -242,12 +356,46 @@ void read_text_cells(std::span<const std::uint8_t> pixels,
   }
 }
 
+void read_text_off_the_grid(std::span<const std::uint8_t> pixels,
+                            std::span<const std::uint8_t> program_font,
+                            text_grid& out,
+                            std::span<const std::uint8_t> drawn_font,
+                            const frame_cover* covered) noexcept {
+  if (pixels.size() < frame_pixels) {
+    return;
+  }
+  const picture drawn{
+      .frame = pixels,
+      .covered = covered != nullptr && covered->width != 0 ? covered : nullptr};
+  loose_text loose;
+  for (unsigned y = 0; y + text_cell_pixels <= frame_height; ++y) {
+    for (unsigned x0 = 0; x0 < text_cell_pixels; x0 += loose_step) {
+      if (x0 != 0 || y % text_cell_pixels != 0) {
+        read_loose_line(drawn, program_font, drawn_font, x0, y, loose);
+      }
+    }
+  }
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    if (loose.text[i].code != cell_not_text || loose.crossed[i]) {
+      out[i] = loose.text[i];
+    }
+  }
+}
+
 screen_text_trouble read_screen_text(const machine& box,
                                      text_grid& out) noexcept {
   out = {};
   const seam_engine& seams = box.seams();
   if (!seams.have_program() || !seams.image_resident()) {
     return screen_text_trouble::no_program;
+  }
+  if (digest_is(seams.program(), dark_queen::fingerprint)) {
+    std::array<std::uint8_t, program_font_bytes> glyphs{};
+    if (!dark_queen_font(box.memory().ram(), seams.image_base(), glyphs)) {
+      return screen_text_trouble::no_font;
+    }
+    read_in_the_face(box, glyphs, true, out);
+    return screen_text_trouble::none;
   }
   const program_profile* found = font_profile(seams.program());
   if (found == nullptr) {
@@ -276,22 +424,7 @@ screen_text_trouble read_screen_text(const machine& box,
     return screen_text_trouble::no_font;
   }
 
-  // The lettering a font seam is drawing in, when one is (text_face.h):
-  // the program's table with the face's glyphs written over it, so the
-  // glyphs a face leaves alone are still found.
-  const std::span<const std::uint8_t> program =
-      ram.subspan(glyphs, program_font_bytes);
-  const text_face::face face = text_face::drawing(seams);
-  std::array<std::uint8_t, program_font_bytes> drawn{};
-  if (face != text_face::face::program) {
-    std::ranges::copy(program, drawn.begin());
-    text_face::apply(face, drawn);
-  }
-  read_text_cells(box.display().pixels(), program, out,
-                  face != text_face::face::program
-                      ? std::span<const std::uint8_t>(drawn)
-                      : std::span<const std::uint8_t>{},
-                  &box.display().covered());
+  read_in_the_face(box, ram.subspan(glyphs, program_font_bytes), false, out);
   return screen_text_trouble::none;
 }
 
