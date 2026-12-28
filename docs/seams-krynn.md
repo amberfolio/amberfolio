@@ -222,7 +222,8 @@ for DOS with the game unsaved. Both stores' copies are this one.
   a wrong word is asked again and latches nothing; the right one latches
   and the save goes on; at the next ninth save answered, the camp goes
   straight to the slots and the count is back at nothing. Test:
-  `Knights.TheSavesQuestionIsAskedOnceAndSteppedOverAfter`.
+  `Knights.TheSavesQuestionIsAskedOnceAndSteppedOverAfter`; sessions
+  `knights-question`, `-watched` and `-answered`.
 
 ### The automap panel
 

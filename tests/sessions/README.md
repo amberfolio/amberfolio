@@ -351,27 +351,32 @@ On the wasm module a replay of these is given `--install COK`.
 
 ### Death Knights of Krynn
 
-Thirty-two sessions, `knights-*`, on the Steam copy at `--speed 386` and
+Thirty-seven sessions, `knights-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: those in the outpost and on the
 overland map on the copy with slots D and E saved there (the
-`knights-outpost` snapshot), the rest on the copy with its shipped slots A
-and B (`knights-pristine`). `docs/playable-knights.md` has the legs.
+`knights-outpost` snapshot), the two `knights-ending*` on the copy with slot
+H saved on the last floor (`knights-dargaard`), the rest on the copy with
+its shipped slots A and B (`knights-pristine`). `docs/playable-knights.md` has the legs.
 
-Fifteen have no seam: `knights-boot`, `knights-camp`, `knights-look`,
+Sixteen have no seam: `knights-boot`, `knights-camp`, `knights-look`,
 `knights-journey` (the overland map, and a meeting that cannot be fled),
 `knights-temple`, `knights-name`, `knights-fight` (a fight met on the
 overland map, to its end), `knights-spell` (a fireball aimed by hand at the
-party's own square), `knights-aim`, `knights-pick`, `knights-modify` and
-`knights-mouse`; and three pressing keys this program does nothing with,
+party's own square), `knights-aim`, `knights-pick`, `knights-modify`,
+`knights-mouse` and `knights-question` (nine saves in camp, the rule book's
+question at the last, and two wrong words); and three pressing keys this program does nothing with,
 for a pair to answer: `knights-walk` (Tab), `knights-keys` (Home, End and
 Escape) and `knights-notes-keys` (the walk to the scene that cites entry
-40, and the reader's keys).
+40, and the reader's keys). `knights-ending` is the last fight, ended by
+`cheat-kill-all`, and the story's scene to its last page.
 
 The pairs: `knights-boot-quiet` `identical knights-boot` (six seams),
-`knights-camp-quiet` `identical knights-camp` (five) and
-`knights-journey-quiet` `identical knights-journey` (four), none exercised;
+`knights-camp-quiet` `identical knights-camp` (five),
+`knights-journey-quiet` `identical knights-journey` (four) and
+`knights-question-watched` `identical knights-question`, none exercised;
 and a `contrast` each with the run it is named after for the map
-(`knights-walk-map`), the reader over
+(`knights-walk-map`, and with `modern-controls` `knights-ending-map`), the
+question answered before (`knights-question-answered`), the reader over
 `tests/visual/knights-reader-store.txt` (`knights-notes`), the faces
 (`knights-boot-font-sans`, `knights-boot-font-chisel`), the message pause
 (`knights-fight-pause`), the cheats (`knights-camp-wound`,
@@ -417,7 +422,7 @@ the first checkpoint.
 
 | Seam | On and exercised | On and never triggered |
 | --- | --- | --- |
-| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered`; on Dark Queen `queen-boot-asked` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question`; on Dark Queen `queen-boot-quiet` |
+| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered`; on Death Knights `knights-question-answered`; on Dark Queen `queen-boot-asked` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question`; on Dark Queen `queen-boot-quiet` |
 | `encamp-fix` | `camp-fix` | `quiet-encamp` |
 | `roster-fix` (built in, always on) | `roster-add` | none can exist: there is no off. Every other session verifies with it on, `party` reaching it twice |
 | `timer-fix` (built in, always on) | `walk-quick`, at every sound after a skipped wait | none can exist: there is no off. Every session without quick steps verifies with it on: the driver's vector is the BIOS's at every install |

@@ -32,7 +32,9 @@ The legs are on a fresh copy of the Steam disk with its shipped slots A
 and B. The GOG copy ships slot A alone; legs 0, 1, 5 and 6 drive it as they
 stand. Snapshot the directory and restore it between runs. The sessions of
 the outpost and the overland load slots D and E of a snapshot,
-`knights-outpost`: the two saves legs 1 and 9 end with.
+`knights-outpost`: the two saves legs 1 and 9 end with. The sessions of the
+story's end load slot H of `knights-dargaard`, saved at `13,2` of leg 23's
+floor.
 
 ## The program's own controls
 
@@ -403,9 +405,10 @@ way at `1,2`; the spiked doors at `7,6` take `O`; the statues at `10,11`
 take `I`, and join the fight at `11,11`. By `13,2`, `10,3` and `10,7` the
 crawl leads to `12,6`. **The last fight** is asked after twice: `Y` strikes
 with the Rod, and a whole-screen picture follows, where `N` is another
-fight; the second answer changes the next pages and no more. The scene ends in the tower's council, `2,1`, whose
-last page is the story's last: there are no credits, the party stands in
-the tower at the party's bar, and the game goes on.
+fight; the second answer changes the next pages and no more. The scene ends
+in the tower's council, `2,1`, whose last page is the story's last: there
+are no credits, the party stands in the tower at the party's bar, and the
+game goes on. `knights-ending` is this from `13,2`.
 
 **24, after it.** The overland shuts Dargaard Keep and opens `0,0`. In the
 temple every inner door is hidden and sealed, and asks `FORCE EXAMINE PICK
