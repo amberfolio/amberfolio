@@ -111,12 +111,13 @@ TEST(ega_claims, claims_a0000_affff_and_not_the_b_series) {
   EXPECT_EQ(c.memory[0],
             (memory_window{.first = vram_first, .last = vram_last}));
 
-  ASSERT_EQ(c.ports.size(), 5u);
+  ASSERT_EQ(c.ports.size(), 6u);
   EXPECT_EQ(c.ports[0], (port_range{.first = 0x3C4, .last = 0x3C5}));
   EXPECT_EQ(c.ports[1], (port_range{.first = 0x3CE, .last = 0x3CF}));
   EXPECT_EQ(c.ports[2], (port_range{.first = 0x3C0, .last = 0x3C1}));
   EXPECT_EQ(c.ports[3], (port_range{.first = 0x3C6, .last = 0x3C9}));
-  EXPECT_EQ(c.ports[4], (port_range{.first = 0x3DA, .last = 0x3DA}));
+  EXPECT_EQ(c.ports[4], (port_range{.first = 0x3D4, .last = 0x3D5}));
+  EXPECT_EQ(c.ports[5], (port_range{.first = 0x3DA, .last = 0x3DA}));
 }
 
 // --- Write mode 0: rotate ------------------------------------------------
@@ -973,6 +974,106 @@ TEST(ega_dac, is_no_part_of_the_state_until_a_program_uses_it) {
   r.dev->write_port(ega::dac_mask_port, 0xFF);
   EXPECT_TRUE(r.video().vga_awake());
   EXPECT_GT(state_size(r.video()), before);
+}
+
+// --- The CRTC: where the picture starts, and how it is addressed -----------
+
+constexpr std::uint8_t no_chain = 0x06;
+
+void set_crtc(const rig& r, std::uint8_t index, std::uint8_t value) {
+  r.dev->write_port(ega::crtc_index_port, index);
+  r.dev->write_port(ega::crtc_data_port, value);
+}
+
+/// Mode 13h's registers, as a mode set leaves them.
+void color_mode(const rig& r) {
+  chain(r);
+  set_crtc(r, ega::crtc_underline_index, 0x40);
+  set_crtc(r, ega::crtc_mode_index, 0xA3);
+}
+
+/// And as a program that wants the planes back leaves them.
+void unchained_mode(const rig& r) {
+  color_mode(r);
+  r.set_seq(0x04, no_chain);
+  set_crtc(r, ega::crtc_mode_index, 0xE3);
+  set_crtc(r, ega::crtc_underline_index, 0x00);
+}
+
+TEST(ega_crtc, a_chained_picture_is_its_bytes_in_order) {
+  const rig r;
+  color_mode(r);
+  for (std::uint16_t at = 0; at < 8; ++at) {
+    r.dev->write_memory(addr(at), static_cast<std::uint8_t>(0x30 + at));
+  }
+  for (std::uint32_t at = 0; at < 8; ++at) {
+    EXPECT_EQ(r.video().color_byte(at), 0x30 + at);
+  }
+}
+
+TEST(ega_crtc, an_unchained_picture_is_one_column_in_four_a_plane) {
+  const rig r;
+  unchained_mode(r);
+  EXPECT_TRUE(r.video().shows_256_colors());
+  EXPECT_FALSE(r.video().chained());
+  for (unsigned plane = 0; plane < 4; ++plane) {
+    r.set_map_mask(static_cast<std::uint8_t>(1U << plane));
+    r.dev->write_memory(addr(0), static_cast<std::uint8_t>(0x40 + plane));
+    r.dev->write_memory(addr(1), static_cast<std::uint8_t>(0x44 + plane));
+  }
+  for (std::uint32_t at = 0; at < 8; ++at) {
+    EXPECT_EQ(r.video().color_byte(at), 0x40 + at);
+  }
+}
+
+TEST(ega_crtc, the_start_address_is_the_page_that_shows) {
+  const rig r;
+  unchained_mode(r);
+  r.set_map_mask(0x0F);
+  r.dev->write_memory(addr(0x4000), 0x77);
+  EXPECT_EQ(r.video().color_byte(0), 0x00);
+  set_crtc(r, ega::crtc_start_high_index, 0x40);
+  EXPECT_EQ(r.video().start_address(), 0x4000);
+  EXPECT_EQ(r.video().color_byte(0), 0x77);
+  EXPECT_EQ(r.dev->read_port(ega::crtc_data_port), 0x40);
+}
+
+TEST(ega_crtc, is_in_the_state_only_while_a_program_has_moved_it) {
+  const rig r;
+  color_mode(r);
+  const std::size_t before = state_size(r.video());
+  set_crtc(r, ega::crtc_start_low_index, 0x50);
+  EXPECT_GT(state_size(r.video()), before);
+  set_crtc(r, ega::crtc_start_low_index, 0x00);
+  EXPECT_EQ(state_size(r.video()), before);
+  unchained_mode(r);
+  EXPECT_GT(state_size(r.video()), before);
+}
+
+TEST(ega_crtc, addressing_nothing_here_draws_is_a_stop) {
+  const rig r;
+  // By words: neither bytes nor doublewords.
+  set_crtc(r, ega::crtc_mode_index, 0xA3);
+  EXPECT_TRUE(r.video().halted());
+
+  const rig cga;
+  // With a CGA's rows.
+  set_crtc(cga, ega::crtc_mode_index, 0xE2);
+  EXPECT_TRUE(cga.video().halted());
+}
+
+TEST(ega_crtc, another_register_is_a_port_nobody_claims) {
+  test::recording_diagnostics log;
+  const auto box = std::make_unique<machine>(memory_layout::pc, &log);
+  const auto card = std::make_unique<ega>(*box);
+  ASSERT_TRUE(box->attach(*card));
+
+  // 0Eh: where the text cursor is, which no picture here has.
+  box->write_port8(ega::crtc_index_port, 0x0E);
+  box->write_port8(ega::crtc_data_port, 0x12);
+  EXPECT_FALSE(card->halted());
+  ASSERT_FALSE(log.notices.empty());
+  EXPECT_EQ(log.notices.front().what, notice_kind::unclaimed_port_write);
 }
 
 }  // namespace

@@ -14,6 +14,8 @@
 // The commands, by the parameters they take:
 //
 //   14h  low, high       play a block over DMA: its length, less one
+//   75h  low, high       the same of a compressed block ("Two samples a
+//                        byte", below)
 //   40h  time constant   a sample lasts (256 - it) microseconds
 //   D0h, D4h             pause and continue a block
 //   D1h, D3h             connect the output, and disconnect it
@@ -39,6 +41,23 @@
 // does, and holds after a block. Every change goes onto
 // `machine::audio()` at its tick (`publish_pcm`).
 //
+//
+// Two samples a byte
+// ------------------
+//
+// 75h plays a block Creative's 4-bit packing made: its first byte is a
+// level, and each one after it is two samples, the high half first. A
+// half is a sign and a size, the difference from the sample before it,
+// in steps that double when the size is five or more and halve when it is
+// none, between one and eight. The difference is of the middle of the
+// step, and a level that would leave the byte stops at its end. The first
+// byte takes no time of its own, so a block of N bytes lasts 2(N - 1)
+// samples.
+//
+//
+// Busy
+// ----
+//
 // While a block plays the card is busy for the first half of each sample,
 // and ready for the second. A program that stops a block may wait to see
 // the DSP go busy and then ready before it writes D0h, so the bit has to
@@ -49,7 +68,7 @@
 // -------------------------------------
 //
 // Any other command is `report_fault()`: the direct DAC, recording, the
-// compressed and silent blocks, MIDI, and all the later cards added. So
+// other packings and the silent blocks, MIDI, and all the later cards added. So
 // is a time constant above 213, faster than the part's 23 kHz.
 //
 // A command takes no time, and one written while the bit says busy is
@@ -112,6 +131,7 @@ inline constexpr std::uint8_t pcm_rest = 0x80;
 namespace dsp {
 inline constexpr std::uint8_t play_8_bit = 0x14;
 inline constexpr std::uint8_t set_time_constant = 0x40;
+inline constexpr std::uint8_t play_4_bit = 0x75;
 inline constexpr std::uint8_t pause = 0xD0;
 inline constexpr std::uint8_t speaker_on = 0xD1;
 inline constexpr std::uint8_t speaker_off = 0xD3;
@@ -152,6 +172,8 @@ class sound_blaster final : public device, public scheduled {
   /// A block has been started and has not ended, paused or not.
   [[nodiscard]] bool playing() const noexcept { return playing_; }
   [[nodiscard]] bool speaker() const noexcept { return speaker_; }
+  /// The byte the DAC holds, heard or not.
+  [[nodiscard]] std::uint8_t level() const noexcept { return level_; }
 
   /// The interrupt line, up from the end of a block until 22Eh is read.
   [[nodiscard]] bool interrupting() const noexcept { return interrupting_; }
@@ -176,9 +198,17 @@ class sound_blaster final : public device, public scheduled {
   /// Replace what waits to be read.
   void say(std::initializer_list<std::uint8_t> bytes) noexcept;
 
-  void start_block(std::uint16_t less_one);
+  void start_block(std::uint16_t less_one, bool packed);
   /// Take a byte from the channel and play it at `at`.
   void fetch(ticks at);
+  /// The same of a packed block, whose byte may still have a half to play.
+  void fetch_packed(ticks at);
+  /// Move the level by one half of a packed byte.
+  void unpack(std::uint8_t half) noexcept;
+  /// Nothing of the block is left to play.
+  [[nodiscard]] bool spent() const noexcept {
+    return remaining_ == 0 && !half_waits_;
+  }
   /// The tick a sample after `at`, carrying the fraction.
   [[nodiscard]] ticks a_sample_after(ticks at) noexcept;
 
@@ -220,6 +250,14 @@ class sound_blaster final : public device, public scheduled {
   /// The part of a tick carried from sample to sample
   /// (`a_sample_after`).
   std::uint32_t fraction_{};
+
+  /// The block is a packed one, and this is where in it the card is. In
+  /// `save_state()` while it is.
+  bool packed_{false};
+  bool leveled_{false};
+  bool half_waits_{false};
+  std::uint8_t packed_byte_{};
+  std::uint8_t step_{};
 
   bool interrupting_{false};
 };

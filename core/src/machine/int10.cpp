@@ -192,6 +192,31 @@ constexpr std::array<register_write, 9> mode_13_graphics{{
     {.index = 0x08, .value = 0xFF},
 }};
 
+/// Where the picture starts and how the CRTC addresses it (ega.h, "The
+/// CRTC"): from the top, a byte at a time in the planar mode, and four at
+/// a time where chain-4 lays the pixels.
+constexpr std::array<register_write, 4> mode_0d_crtc{{
+    {.index = ega::crtc_mode_index, .value = 0xE3},
+    {.index = ega::crtc_underline_index, .value = 0x00},
+    {.index = ega::crtc_start_high_index, .value = 0x00},
+    {.index = ega::crtc_start_low_index, .value = 0x00},
+}};
+
+constexpr std::array<register_write, 4> mode_13_crtc{{
+    {.index = ega::crtc_underline_index, .value = 0x40},
+    {.index = ega::crtc_mode_index, .value = 0xA3},
+    {.index = ega::crtc_start_high_index, .value = 0x00},
+    {.index = ega::crtc_start_low_index, .value = 0x00},
+}};
+
+void write_crtc_registers(machine& box,
+                          const std::array<register_write, 4>& table) {
+  for (const register_write& reg : table) {
+    box.write_port8(ega::crtc_index_port, reg.index);
+    box.write_port8(ega::crtc_data_port, reg.value);
+  }
+}
+
 /// The attribute controller's index/data protocol (ega.h): a status read
 /// resets the flip-flop, then two writes to the one port load the index
 /// and the data. Every AH=10h write and the palette half of mode-set go
@@ -227,6 +252,7 @@ void set_mode_0d(machine& box) {
   for (const register_write& reg : mode_0d_graphics) {
     write_graphics_register(box, reg.index, reg.value);
   }
+  write_crtc_registers(box, mode_0d_crtc);
   for (std::size_t i = 0; i < mode_0d_default_palette.size(); ++i) {
     write_attribute_register(box, static_cast<std::uint8_t>(i),
                              mode_0d_default_palette[i]);
@@ -312,6 +338,7 @@ void set_mode_13(machine& box, bool clear) {
   for (const register_write& reg : mode_13_graphics) {
     write_graphics_register(box, reg.index, reg.value);
   }
+  write_crtc_registers(box, mode_13_crtc);
   for (std::uint8_t i = 0; i < ega::palette_register_count; ++i) {
     write_attribute_register(box, i, i);
   }
@@ -877,6 +904,21 @@ void get_font_info(machine& box) {
   regs.set(cpu::reg8::dl, bda_byte(box, bda::video_rows_minus_one));
 }
 
+/// AH=1Ah AL=00h: which display this is. AL comes back 1Ah to say that a
+/// VGA's BIOS answered, BL names a VGA with a colour monitor, and BH that
+/// there is no second one. Setting it is refused.
+void display_combination(machine& box) {
+  constexpr std::uint8_t function = 0x1A;
+  constexpr std::uint8_t vga_with_color = 0x08;
+  cpu::registers& regs = box.processor().regs();
+  if (regs.get(cpu::reg8::al) != 0x00) {
+    box.stop_unsupported_request(regs[cpu::reg16::ax]);
+    return;
+  }
+  regs.set(cpu::reg8::al, function);
+  regs[cpu::reg16::bx] = vga_with_color;
+}
+
 void video_bios(service_floor& floor, std::uint8_t /*vector*/) {
   machine& box = floor.box();
   const cpu::registers& regs = box.processor().regs();
@@ -913,6 +955,9 @@ void video_bios(service_floor& floor, std::uint8_t /*vector*/) {
       } else {
         box.stop_unsupported_request(regs[cpu::reg16::ax]);
       }
+      return;
+    case 0x1A:
+      display_combination(box);
       return;
     default:
       box.stop_unsupported_request(regs[cpu::reg16::ax]);

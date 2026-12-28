@@ -876,6 +876,24 @@ TEST(dos_exit, int20h_stops_with_code_zero) {
 
 // --- Everything else logs and stops ----------------------------------
 
+// --- AH=33h: the Ctrl-Break check ------------------------------------------
+
+TEST(dos_break_check, is_off_and_may_be_asked_to_stay_off) {
+  const rig r;
+  r.call(ah(0x33), 0, 0, 0x00FF);
+  EXPECT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.regs().get(cpu::reg8::dl), 0);
+
+  r.call(ah(0x33) | 0x01, 0, 0, 0x0000);
+  EXPECT_FALSE(r.pc().stopped());
+}
+
+TEST(dos_break_check, at_every_call_is_refused) {
+  const rig r;
+  r.call(ah(0x33) | 0x01, 0, 0, 0x0001);
+  EXPECT_TRUE(r.pc().stopped());
+}
+
 // --- AH=25h / AH=35h: the interrupt vectors -------------------------------
 
 TEST(dos_vectors, ah25_writes_the_real_vector_table_entry) {

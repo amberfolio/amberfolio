@@ -171,6 +171,40 @@ TEST(int10_mode_set, a_mode_of_sixteen_after_mode_13_has_its_own_colours) {
   }
 }
 
+TEST(int10_mode_set, puts_the_picture_back_at_the_top) {
+  rig r;
+  for (const std::uint16_t mode :
+       {std::uint16_t{0x0013}, std::uint16_t{0x000D}}) {
+    r.video->write_port(ega::crtc_index_port, ega::crtc_start_high_index);
+    r.video->write_port(ega::crtc_data_port, 0x40);
+    ASSERT_EQ(r.video->start_address(), 0x4000);
+    r.call_int10();
+    r.regs()[cpu::reg16::ax] = mode;
+    r.run();
+    EXPECT_FALSE(r.pc().stopped());
+    EXPECT_EQ(r.video->start_address(), 0) << mode;
+  }
+}
+
+TEST(int10_display, says_it_is_a_vga_with_a_colour_monitor) {
+  rig r;
+  r.call_int10();
+  r.regs()[cpu::reg16::ax] = 0x1A00;
+  r.regs()[cpu::reg16::bx] = 0xFFFF;
+  r.run();
+  EXPECT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.regs().get(cpu::reg8::al), 0x1A);
+  EXPECT_EQ(r.regs()[cpu::reg16::bx], 0x0008);
+}
+
+TEST(int10_display, cannot_be_told_it_is_another) {
+  rig r;
+  r.call_int10();
+  r.regs()[cpu::reg16::ax] = 0x1A01;
+  r.run();
+  EXPECT_TRUE(r.pc().stopped());
+}
+
 TEST(int10_dac, a_block_of_colours_goes_in_and_comes_back) {
   rig r;
   r.call_int10();

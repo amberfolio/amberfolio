@@ -824,7 +824,22 @@ TEST(time_of_day_service, reports_midnight_once_and_clears_it) {
   EXPECT_EQ(r.regs()[cpu::reg16::cx], 0);
 }
 
-TEST(time_of_day_service, refuses_every_function_but_the_read) {
+TEST(time_of_day_service, sets_the_count_and_forgets_the_midnight) {
+  const rig r;
+  r.set_ticks(5);
+  rollover_byte(r) = 1;
+
+  //     mov ah, 1 / mov cx, 0012h / mov dx, 3456h / int 1Ah / hlt
+  r.program({0xB4, 0x01, 0xB9, 0x12, 0x00, 0xBA, 0x56, 0x34, 0xCD,
+             service::time_of_day_vector, 0xF4});
+  r.run();
+
+  ASSERT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.ticks(), 0x0012'3456u);
+  EXPECT_EQ(rollover_byte(r), 0);
+}
+
+TEST(time_of_day_service, refuses_every_function_but_those_two) {
   // AH=02h is the real-time clock this machine does not have. A refusal,
   // and the count untouched.
   const rig r;
@@ -918,7 +933,7 @@ TEST(absent_driver, a_program_that_installs_a_driver_is_answered_by_it) {
 
 // --- The driver, on a machine with a mouse: INT 33h (#683) ---------------
 //
-// The seven functions a program has been seen to call, each as a program
+// The functions a program has been seen to call, each as a program
 // calls it, and the refusal every other gets. What the mouse itself keeps
 // is `mouse_test.cpp`'s.
 
@@ -1034,6 +1049,175 @@ TEST(mouse_driver, function_nine_takes_the_hot_spot_and_the_masks_at_es_dx) {
   EXPECT_EQ(at(112, 48), 15);
   EXPECT_EQ(at(97, 49), 0);
   EXPECT_EQ(at(96, 48), 5);
+}
+
+TEST(mouse_driver, functions_seven_and_eight_say_where_it_may_go) {
+  const rig r;
+  r.pc().pointer().plug(true);
+
+  //     mov ax, 7 / mov cx, 2552 / mov dx, 0 / int 33h
+  //     mov ax, 8 / mov cx, 0 / mov dx, 1592 / int 33h / hlt
+  r.program({0xB8,
+             0x07,
+             0x00,
+             0xB9,
+             0xF8,
+             0x09,
+             0xBA,
+             0x00,
+             0x00,
+             0xCD,
+             service::mouse_vector,
+             0xB8,
+             0x08,
+             0x00,
+             0xB9,
+             0x00,
+             0x00,
+             0xBA,
+             0x38,
+             0x06,
+             0xCD,
+             service::mouse_vector,
+             0xF4});
+  r.run();
+  ASSERT_FALSE(r.pc().stopped());
+
+  // The frame spans the range, whichever way round it was given.
+  ASSERT_TRUE(r.pc().post_pointer(0, 0));
+  EXPECT_EQ(r.pc().pointer().x(), 0);
+  EXPECT_EQ(r.pc().pointer().y(), 0);
+  ASSERT_TRUE(r.pc().post_pointer(160, 100));
+  EXPECT_EQ(r.pc().pointer().x(), 1276);
+  EXPECT_EQ(r.pc().pointer().y(), 796);
+}
+
+TEST(mouse_driver, function_fifteen_has_no_motion_to_scale) {
+  const rig r;
+  r.pc().pointer().plug(true);
+  ASSERT_TRUE(r.pc().post_pointer(10, 20));
+
+  //     mov ax, 0Fh / int 33h / hlt
+  r.program({0xB8, 0x0F, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+  EXPECT_FALSE(r.pc().stopped());
+  EXPECT_EQ(r.pc().pointer().x(), 20);
+  EXPECT_EQ(r.pc().pointer().y(), 20);
+}
+
+/// A machine with an interrupt controller, and a program that gives the
+/// driver a handler for `mask` and waits. The handler, at 0100h, adds one
+/// to 0200h, keeps its AX, BX, CX and DX behind it, and returns far with
+/// every one of them spoiled.
+struct called_rig : rig {
+  explicit called_rig(std::uint8_t mask) : irq(pc()) {
+    pc().attach(irq);
+    pc().pointer().wire(irq);
+    pc().pointer().plug(true);
+    // The self test, and then every line closed, as a program finds the
+    // mouse's.
+    pc().reset();
+    pc().write_port8(pic::data_port, 0xFF);
+    poke(0x0100, {0x2E, 0xFF, 0x06, 0x00, 0x02,  // inc word cs:[0200h]
+                  0x2E, 0xA3, 0x02, 0x02,        // mov cs:[0202h], ax
+                  0x2E, 0x89, 0x1E, 0x04, 0x02,  // mov cs:[0204h], bx
+                  0x2E, 0x89, 0x0E, 0x06, 0x02,  // mov cs:[0206h], cx
+                  0x2E, 0x89, 0x16, 0x08, 0x02,  // mov cs:[0208h], dx
+                  0x31, 0xC0, 0x89, 0xC3, 0x89, 0xC1, 0x89,
+                  0xC2, 0x89, 0xC6, 0x89, 0xC5, 0xCB});
+    poke(0x0200, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+    //     mov ax, 0Ch / mov cx, mask / mov dx, 0100h / int 33h
+    //     mov si, 1234h / mov bp, 5678h / sti
+    //  a: cmp word cs:[0200h], 0 / je a / hlt
+    program({0xB8,
+             0x0C,
+             0x00,
+             0xB9,
+             mask,
+             0x00,
+             0xBA,
+             0x00,
+             0x01,
+             0xCD,
+             service::mouse_vector,
+             0xBE,
+             0x34,
+             0x12,
+             0xBD,
+             0x78,
+             0x56,
+             0xFB,
+             0x2E,
+             0x83,
+             0x3E,
+             0x00,
+             0x02,
+             0x00,
+             0x74,
+             0xF8,
+             0xF4});
+    regs()[cpu::sreg::es] = code_segment;
+  }
+
+  [[nodiscard]] std::uint16_t word(std::uint16_t at) const {
+    const std::uint32_t p = cpu::physical_address(code_segment, at);
+    const std::span<const std::uint8_t> ram = box->memory().ram();
+    return static_cast<std::uint16_t>(ram[p] | (ram[p + 1] << 8u));
+  }
+
+  pic::controller irq;
+};
+
+TEST(mouse_driver, function_twelve_calls_the_program_when_something_happens) {
+  const called_rig r{0x7F};
+  r.run(200);
+  ASSERT_FALSE(r.pc().stopped());
+  ASSERT_FALSE(r.pc().processor().halted()) << "nothing has happened yet";
+
+  ASSERT_TRUE(r.pc().post_pointer(10, 20));
+  ASSERT_TRUE(r.pc().post_button(mouse_button::left, true));
+  r.run();
+  ASSERT_TRUE(r.pc().processor().halted());
+
+  // One call with both in it, and where the hand is.
+  EXPECT_EQ(r.word(0x0200), 1);
+  EXPECT_EQ(r.word(0x0202), mouse::moved | mouse::left_down);
+  EXPECT_EQ(r.word(0x0204), 0x0001);
+  EXPECT_EQ(r.word(0x0206), 20);
+  EXPECT_EQ(r.word(0x0208), 20);
+
+  // And the program has its registers and its stack back.
+  EXPECT_EQ(r.regs()[cpu::reg16::si], 0x1234);
+  EXPECT_EQ(r.regs()[cpu::reg16::bp], 0x5678);
+  EXPECT_EQ(r.regs()[cpu::reg16::ax], 0x000C);
+  EXPECT_EQ(r.regs()[cpu::reg16::dx], 0x0100);
+  EXPECT_EQ(r.regs()[cpu::reg16::sp], stack_top);
+  EXPECT_TRUE(r.regs().flag_set(cpu::flag::if_));
+}
+
+TEST(mouse_driver, function_twelve_calls_for_nothing_it_was_not_asked_about) {
+  // The left button going down, and no more.
+  const called_rig r{0x02};
+  r.run(200);
+  ASSERT_TRUE(r.pc().post_pointer(10, 20));
+  ASSERT_TRUE(r.pc().post_button(mouse_button::right, true));
+  r.run(200);
+  EXPECT_EQ(r.word(0x0200), 0);
+  ASSERT_TRUE(r.pc().post_button(mouse_button::left, true));
+  r.run();
+  EXPECT_EQ(r.word(0x0200), 1);
+  EXPECT_EQ(r.word(0x0202), mouse::left_down);
+}
+
+TEST(mouse_driver, function_twelve_needs_a_line_to_call_on) {
+  const rig r;
+  r.pc().pointer().plug(true);
+
+  //     mov ax, 0Ch / mov cx, 1 / int 33h / hlt
+  r.program(
+      {0xB8, 0x0C, 0x00, 0xB9, 0x01, 0x00, 0xCD, service::mouse_vector, 0xF4});
+  r.run();
+  EXPECT_TRUE(r.pc().stopped());
 }
 
 TEST(mouse_driver, a_function_no_program_has_called_is_refused) {

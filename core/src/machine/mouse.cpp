@@ -4,6 +4,7 @@
 
 #include "amberfolio/machine/mouse.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include <string_view>
 #include <utility>
 
+#include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/state.h"
 
@@ -98,15 +100,69 @@ void mouse::plug(bool present) noexcept {
 void mouse::point(unsigned x, unsigned y) noexcept {
   const unsigned px = x < frame_width ? x : frame_width - 1u;
   const unsigned py = y < frame_height ? y : frame_height - 1u;
-  x_ = static_cast<std::uint16_t>(px * 2u);
-  y_ = static_cast<std::uint16_t>(py);
+  const auto across = [](unsigned at, unsigned pixels, const span_of& range) {
+    const unsigned extent = range.to - range.from + 1u;
+    return static_cast<std::uint16_t>(range.from + at * extent / pixels);
+  };
+  const std::uint16_t to_x = across(px, frame_width, range_x_);
+  const std::uint16_t to_y = across(py, frame_height, range_y_);
+  if (to_x == x_ && to_y == y_) {
+    return;
+  }
+  x_ = to_x;
+  y_ = to_y;
+  happened(moved);
 }
 
 void mouse::press(mouse_button button, bool down) noexcept {
   const auto bit =
       static_cast<std::uint16_t>(1u << static_cast<unsigned>(button));
-  buttons_ = down ? static_cast<std::uint16_t>(buttons_ | bit)
-                  : static_cast<std::uint16_t>(buttons_ & ~bit);
+  if (((buttons_ & bit) != 0) == down) {
+    return;
+  }
+  buttons_ = static_cast<std::uint16_t>(buttons_ ^ bit);
+  if (button == mouse_button::left) {
+    happened(down ? left_down : left_up);
+  } else {
+    happened(down ? right_down : right_up);
+  }
+}
+
+void mouse::happened(std::uint16_t event) noexcept {
+  if ((mask_ & event) == 0) {
+    return;
+  }
+  // One request a call: what happens before the program is called joins
+  // what it is about to be told.
+  const bool asked = events_ != 0;
+  events_ = static_cast<std::uint16_t>(events_ | event);
+  if (!asked && lines_ != nullptr) {
+    lines_->raise(irq);
+  }
+}
+
+void mouse::set_handler(std::uint16_t mask, std::uint16_t segment,
+                        std::uint16_t offset) noexcept {
+  mask_ = mask;
+  handler_segment_ = segment;
+  handler_offset_ = offset;
+  events_ = 0;
+}
+
+std::uint16_t mouse::take_events() noexcept {
+  const std::uint16_t taken = events_;
+  events_ = 0;
+  return taken;
+}
+
+void mouse::set_range_x(std::uint16_t from, std::uint16_t to) noexcept {
+  range_x_ = {.from = std::min(from, to), .to = std::max(from, to)};
+  x_ = std::clamp(x_, range_x_.from, range_x_.to);
+}
+
+void mouse::set_range_y(std::uint16_t from, std::uint16_t to) noexcept {
+  range_y_ = {.from = std::min(from, to), .to = std::max(from, to)};
+  y_ = std::clamp(y_, range_y_.from, range_y_.to);
 }
 
 void mouse::driver_reset() noexcept {
@@ -116,6 +172,9 @@ void mouse::driver_reset() noexcept {
   hot_x_ = 0;
   hot_y_ = 0;
   shape_ = arrow_masks;
+  range_x_ = whole_x;
+  range_y_ = whole_y;
+  set_handler(0, 0, 0);
 }
 
 void mouse::show() noexcept {
@@ -131,11 +190,12 @@ void mouse::hide() noexcept {
 }
 
 void mouse::set_position(std::uint16_t x, std::uint16_t y) noexcept {
-  const std::uint16_t cx = x < virtual_width ? x : virtual_width - 1u;
-  const std::uint16_t cy = y < virtual_height ? y : virtual_height - 1u;
-  // Even, because a pixel of this mode is two of the virtual screen's.
-  x_ = static_cast<std::uint16_t>(cx & ~1u);
-  y_ = cy;
+  x_ = std::clamp(x, range_x_.from, range_x_.to);
+  y_ = std::clamp(y, range_y_.from, range_y_.to);
+  if (range_x_ == whole_x) {
+    // Even, because a pixel of this mode is two of the virtual screen's.
+    x_ = static_cast<std::uint16_t>(x_ & ~1u);
+  }
 }
 
 void mouse::set_cursor(std::int16_t hot_x, std::int16_t hot_y,
@@ -215,6 +275,19 @@ void mouse::save_state(state_sink& out) const {
   for (const std::uint16_t row : shape_) {
     out.u16(row);
   }
+  // A program that gave the driver neither a range nor a handler has a
+  // driver with neither, and nothing more to write.
+  if (range_x_ == whole_x && range_y_ == whole_y && !has_handler()) {
+    return;
+  }
+  for (const span_of& range : {range_x_, range_y_}) {
+    out.u16(range.from);
+    out.u16(range.to);
+  }
+  out.u16(mask_);
+  out.u16(handler_segment_);
+  out.u16(handler_offset_);
+  out.u16(events_);
 }
 
 }  // namespace amberfolio::machine

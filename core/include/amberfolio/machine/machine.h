@@ -657,6 +657,12 @@ class machine final : public cpu::bus {
   /// refusal reports it.
   void notice_absent_driver(std::uint8_t vector, std::uint8_t al);
 
+  /// A claimed port with an index register behind it, asked for a register
+  /// the device has not got and that changes no picture: what a port
+  /// nobody claims says, said for the device.
+  void notice_unclaimed_port_read(std::uint16_t port);
+  void notice_unclaimed_port_write(std::uint16_t port, std::uint8_t value);
+
   /// A native service handler's own refusal: it understood the request
   /// and does not support it — an INT 10h video mode this machine does
   /// not have, say. PLAN.md §3's "loud log line and a clean stop," at the

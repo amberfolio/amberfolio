@@ -406,6 +406,7 @@ struct reference_devices {
         dma(box),
         blaster(box, pic_ctrl, dma),
         view(fs) {
+    box.pointer().wire(pic_ctrl);
     // Every attach() here claims a distinct, non-overlapping memory
     // window or port range (ega.h's 0xA0000 window; pic.h's 20h-21h;
     // pit.h's 40h-43h; speaker.h's 61h), so none of these can fail on a
@@ -1029,7 +1030,7 @@ uint32_t af_machine_post_mouse_button(af_machine* handle, uint32_t button,
 
 int32_t af_machine_mouse_cursor_shown(const af_machine* handle) {
   const machine* box = box_of(handle);
-  return box != nullptr && box->pointer().present() && box->pointer().shown()
+  return box != nullptr && box->pointer().present() && box->pointer().drawn()
              ? 1
              : 0;
 }

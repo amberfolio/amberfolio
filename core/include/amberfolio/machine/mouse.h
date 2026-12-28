@@ -41,7 +41,13 @@
 //
 //   * **The virtual screen.** A driver reports a 640x200 screen over
 //     this 320x200 mode, so X is twice the pixel and always even. A
-//     program written for a mouse halves it.
+//     program written for a mouse halves it, or gives the driver a range
+//     of its own: the frame then spans that range, because a hand that
+//     points at the right of the picture means the right of it.
+//   * **The program's handler.** A program may ask to be called when the
+//     pointer moves or a button changes, instead of asking. The call is
+//     an interrupt (`irq`), made at the first boundary the program would
+//     take one, and what happened since the last call is in it.
 //   * **The show count.** Hidden at reset. Each hide takes one from it
 //     and each show gives one back, never past shown, so a routine that
 //     hides and shows around its own drawing nests.
@@ -77,6 +83,10 @@ namespace amberfolio::machine {
 
 class state_sink;
 
+namespace pic {
+class controller;
+}  // namespace pic
+
 /// The buttons a host reports, and their bits in what function 3 answers.
 enum class mouse_button : std::uint8_t {
   left = 0,
@@ -98,7 +108,23 @@ class mouse {
   /// The screen mask's rows, then the cursor mask's: function 9's block.
   using masks = std::array<std::uint16_t, std::size_t{cursor_size} * 2>;
 
+  /// The request line a mouse interrupts on, and the vector that is.
+  static constexpr unsigned irq = 4;
+  static constexpr std::uint8_t irq_vector = 0x0C;
+
+  /// What function 0Ch's mask names, a bit an event.
+  static constexpr std::uint16_t moved = 0x01;
+  static constexpr std::uint16_t left_down = 0x02;
+  static constexpr std::uint16_t left_up = 0x04;
+  static constexpr std::uint16_t right_down = 0x08;
+  static constexpr std::uint16_t right_up = 0x10;
+
   mouse() noexcept { power_on(); }
+
+  /// The interrupt controller this mouse is on. A machine put together
+  /// without saying has a mouse that can only be asked.
+  void wire(pic::controller& lines) noexcept { lines_ = &lines; }
+  [[nodiscard]] bool wired() const noexcept { return lines_ != nullptr; }
 
   /// Plug one in, or take it out. Configuration: `machine::reset()`
   /// leaves it. A host sets it before the first instruction.
@@ -129,6 +155,32 @@ class mouse {
   /// Bit 0 the left button, bit 1 the right.
   [[nodiscard]] std::uint16_t buttons() const noexcept { return buttons_; }
 
+  /// Functions 7 and 8: the least and the most the position may be. The
+  /// two are put in order, as a driver does, and the position brought in.
+  void set_range_x(std::uint16_t from, std::uint16_t to) noexcept;
+  void set_range_y(std::uint16_t from, std::uint16_t to) noexcept;
+
+  /// Function 0Ch: call `segment:offset` when anything in `mask` happens.
+  /// Nothing in it, and nobody is called.
+  void set_handler(std::uint16_t mask, std::uint16_t segment,
+                   std::uint16_t offset) noexcept;
+  [[nodiscard]] bool has_handler() const noexcept { return mask_ != 0; }
+  [[nodiscard]] std::uint16_t handler_segment() const noexcept {
+    return handler_segment_;
+  }
+  [[nodiscard]] std::uint16_t handler_offset() const noexcept {
+    return handler_offset_;
+  }
+
+  /// What has happened that the handler asked for and has not been told,
+  /// and nothing left untold.
+  [[nodiscard]] std::uint16_t take_events() noexcept;
+
+  /// Whether the pointer on the screen is the machine's to show: the
+  /// driver's cursor, or one the program draws where its handler is told
+  /// the pointer is.
+  [[nodiscard]] bool drawn() const noexcept { return shown() || has_handler(); }
+
   /// Function 4, in the virtual screen's units. Clamped.
   void set_position(std::uint16_t x, std::uint16_t y) noexcept;
 
@@ -154,6 +206,18 @@ class mouse {
   void save_state(state_sink& out) const;
 
  private:
+  struct span_of {
+    std::uint16_t from{};
+    std::uint16_t to{};
+    friend bool operator==(const span_of&, const span_of&) = default;
+  };
+  static constexpr span_of whole_x{.from = 0, .to = virtual_width - 1u};
+  static constexpr span_of whole_y{.from = 0, .to = virtual_height - 1u};
+
+  /// Something the mask may ask about happened.
+  void happened(std::uint16_t event) noexcept;
+
+  pic::controller* lines_{nullptr};
   bool present_{false};
   std::uint16_t x_{};
   std::uint16_t y_{};
@@ -163,6 +227,12 @@ class mouse {
   std::int16_t hot_x_{};
   std::int16_t hot_y_{};
   masks shape_{};
+  span_of range_x_{whole_x};
+  span_of range_y_{whole_y};
+  std::uint16_t mask_{};
+  std::uint16_t handler_segment_{};
+  std::uint16_t handler_offset_{};
+  std::uint16_t events_{};
 };
 
 }  // namespace amberfolio::machine

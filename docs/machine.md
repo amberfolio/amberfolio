@@ -152,15 +152,18 @@ in, `machine::pointer().plug(true)`, before the first step; a reset
 leaves it where it is. It is two things in one class: the hand, which a
 host moves with `machine::post_pointer()` (a pixel of the frame) and
 `post_button()`, and the driver `INT 33h` then answers with, for the
-functions the two programs that have a mouse call:
+functions the programs that have a mouse call:
 
 | AX | function | this machine |
 | --- | --- | --- |
 | `0000h`, `0021h` | reset, software reset | `AX=FFFFh`, `BX=2`; the cursor hidden and at the middle, the hot spot at 0,0, the shape an arrow. The buttons are the hand's and are left |
 | `0001h`, `0002h` | show, hide | a counter, as the driver's is: hidden as many times as it is shown before it is seen |
 | `0003h` | position and buttons | `BX` bit 0 left, bit 1 right; `CX`, `DX` the position |
-| `0004h` | set position | `CX`, `DX`, clamped to the screen |
+| `0004h` | set position | `CX`, `DX`, clamped to the range |
+| `0007h`, `0008h` | the range of X, of Y | the least and the most, from `CX` and `DX`. The frame spans the range from then on, whatever its size |
 | `0009h` | set the graphics cursor | `BX`, `CX` the hot spot; `ES:DX` the screen mask's sixteen words and then the cursor mask's |
+| `000Ch` | the program's handler | `ES:DX` is called for the events in `CX`: bit 0 a motion, 1 and 2 the left button down and up, 3 and 4 the right. No bits, and nobody is called |
+| `000Fh` | how far a motion moves it | nothing: the position is where the host's pointer is |
 
 Any other function is `unimplemented_service` and a stop. The screen
 the driver reports is 640 by 200, as a driver's is in the 320-wide
@@ -178,8 +181,17 @@ state, so a word with the pointer resting on it reads as it does
 without. The mouse is in the `input`
 section of the state, after the keyboard, and writes nothing there
 when there is none, so a machine without one hashes as it always did.
-There is no motion counter, no interrupt subroutine and no sensitivity:
-the position is where the host's pointer is.
+There is no motion counter and no sensitivity: the position is where the
+host's pointer is.
+
+**The program's handler is called by an interrupt**, as a mouse's own
+would: line 4, which function `000Ch` opens. What happens before the
+program can take it is one call, with every event since the last in `AX`,
+the buttons in `BX`, the position in `CX` and `DX`, and no motion in `SI`
+and `DI`. The program's registers wait on its own stack, and the handler's
+far return comes back through a continuation stub (§3), which puts them
+back and ends the interrupt. A range and a handler are in the state while
+a program has given one, and not before.
 
 **The refusal a reader sees** is formatted in core (`machine/report.h`)
 so both hosts print the same sentence at the same step:
@@ -336,3 +348,13 @@ pixel. The board is a VGA that spends its life being an EGA
 (`machine/ega.h`): chain-4 addressing and the 256-entry DAC are asleep
 until a program sets that mode or touches the DAC, and until then neither
 is in the state. A seam that draws asks the board which of the two it is.
+
+**A program may take chain-4 off again** and keep the picture, as The Dark
+Queen of Krynn does: each plane is then one column in four, there are four
+pages, and a whole latch is copied at a time. What says how the picture
+reaches the planes, and which page shows, is the CRTC, of which this board
+has four registers: the start address (`0Ch`, `0Dh`), and the two that
+choose between addressing by bytes and by doublewords (`14h`, `17h`). A
+combination nothing here draws is a stop; any other CRTC register is the
+notice a port nobody claims gets. They are in the state while they are not
+what a mode set left.

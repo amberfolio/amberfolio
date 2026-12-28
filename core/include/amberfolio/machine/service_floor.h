@@ -288,9 +288,11 @@ inline constexpr std::uint8_t user_tick_vector = 0x1C;
 
 /// The BIOS time of day. AH=00h reads the tick count the timer handler
 /// keeps at 40:6C into CX:DX, and reports and clears the midnight flag at
-/// 40:70 in AL. A sound driver paces itself by it. Every other AH is
-/// refused: this machine has no real-time clock behind 02h and up, and
-/// nothing has asked to set the count.
+/// 40:70 in AL. A sound driver paces itself by it. AH=01h sets the count
+/// from CX:DX and clears the flag, which is how a program that ran the
+/// timer at a rate of its own puts the clock right as it leaves. Every
+/// other AH is refused: this machine has no real-time clock behind 02h
+/// and up.
 inline constexpr std::uint8_t time_of_day_vector = 0x1A;
 
 /// The mouse driver's vector.
@@ -306,8 +308,8 @@ inline constexpr std::uint8_t time_of_day_vector = 0x1A;
 /// program that asked for a mouse is being played from the keyboard.
 ///
 /// **A machine with one** (#683): the driver, by the number in AX. These
-/// seven are every function a program this machine runs has been seen
-/// to call, and any other is refused as an unimplemented service is.
+/// are every function a program this machine runs has been seen to call,
+/// and any other is refused as an unimplemented service is.
 ///
 ///   0000h  reset: AX=FFFFh, BX the button count; the cursor hidden,
 ///          centred, an arrow
@@ -316,8 +318,14 @@ inline constexpr std::uint8_t time_of_day_vector = 0x1A;
 ///   0003h  BX the buttons (bit 0 left, bit 1 right), CX and DX the
 ///          position on the 640x200 virtual screen
 ///   0004h  put the cursor at CX, DX
+///   0007h  the least and the most X, in CX and DX
+///   0008h  the least and the most Y
 ///   0009h  the graphics cursor: the hot spot in BX and CX, and at ES:DX
 ///          sixteen words of screen mask and sixteen of cursor mask
+///   000Ch  call ES:DX for the events in CX (`mouse_event`)
+///   000Fh  how far the pointer goes for a motion, in CX and DX. A hand
+///          here says where the pointer is, so there is no motion for it
+///          to scale, and it changes nothing
 ///   0021h  software reset: as 0000h
 inline constexpr std::uint8_t mouse_vector = 0x33;
 
@@ -328,6 +336,10 @@ inline constexpr std::uint16_t mouse_installed = 0xFFFF;
 /// has returned. A constant rather than an allocation, so the address is
 /// the same on both sides without either keeping state.
 inline constexpr unsigned timer_continuation = 0;
+
+/// And the one the mouse's interrupt resumes at, once the program's
+/// handler has returned (function 000Ch above).
+inline constexpr unsigned mouse_continuation = 2;
 
 }  // namespace service
 

@@ -962,7 +962,7 @@ int main(int argc, char** argv) try {
         // The system's pointer gives way to the program's cursor once
         // the program has one, and comes back for an overlay's rows and
         // keys.
-        screen.show_system_pointer(!box.pointer().shown() ||
+        screen.show_system_pointer(!box.pointer().drawn() ||
                                    furniture.wants_pointer());
       }
     }

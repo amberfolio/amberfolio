@@ -913,12 +913,14 @@ hash is different.
 | 02h, 03h, 83h | channel 1's address, count and page |
 | 0Ah, 0Bh, 0Ch | its mask, its mode (49h and no other), the flip-flop |
 
-**The commands** are 14h (play a block over DMA), 40h (the time constant:
+**The commands** are 14h (play a block over DMA), 75h (the same of a block
+Creative's 4-bit packing made, a level and then two samples a byte, which
+is what every sound effect of The Dark Queen of Krynn is), 40h (the time constant:
 a sample lasts 256 less it, in microseconds), D0h and D4h (pause and
 continue), D1h and D3h (output connected or not), E0h and E1h (identify,
 version) and F2h (raise the interrupt, by which a driver finds the line).
 **What is refused**, with a loud stop: every other command, the direct
-DAC, recording and the later cards' among them; a time constant above
+DAC, recording, the other packings and the later cards' among them; a time constant above
 213, which is faster than the part's 23 kHz; and on the DMA side another
 mode, another channel, a page past the first megabyte, and ports 08h,
 09h, 0Dh, 0Eh and 0Fh.

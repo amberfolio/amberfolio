@@ -76,7 +76,7 @@
 //     the column count and the character height go into the BIOS data
 //     area, so AH=0Fh answers truthfully and a program that reads 40:49
 //     itself sees the same thing. *Nothing is written to the adapter*,
-//     because there is no text path here to write: no CRTC (#47), no
+//     because there is no text path here to write: no CRTC timing, no
 //     character generator, and nothing claiming B8000 (memory_map.h).
 //     The machine says so, once, through
 //     `notice_kind::undisplayable_video_mode`.
@@ -112,8 +112,8 @@
 //
 // What a real BIOS also does — move the blinking underline by
 // programming the CRTC's cursor location registers — is not skipped
-// here so much as absent on both machines at once: this one has no CRTC
-// (#47), and mode 0Dh, the one mode it draws, does not display a
+// here so much as absent on both machines at once: this one's CRTC has
+// no cursor (ega.h, "The CRTC"), and mode 0Dh, the one mode it draws, does not display a
 // hardware cursor on a real adapter either. In mode 03h the difference
 // would be visible on a real screen, and that difference is the notice
 // the mode set already stood up. int10.cpp's AH=02h comment has the
@@ -176,9 +176,10 @@
 // naming any page but 0, AH=06h outside the text mode or with a window
 // off the screen, AH=08h outside a text mode, AH=09h in a mode
 // this file does not know or with both character generators cleared,
-// AH=10h with AL anything but 00h/01h, AH=11h AL=30h asking for a cell
+// AH=10h with AL anything but 00h/01h, AH=1Ah with AL anything but 00h,
+// AH=11h AL=30h asking for a cell
 // taller than the 8x8 this machine carries, and any AH outside
-// 00h/02h/05h/06h/08h/09h/0Fh/10h/11h are all the same shape: the vector
+// 00h/02h/05h/06h/08h/09h/0Fh/10h/11h/1Ah are all the same shape: the vector
 // *has* a handler, the handler ran, and it looked at what was asked and
 // declined.
 // That is not `stop_reason::unimplemented_service` (service_floor.h) —
