@@ -1206,6 +1206,80 @@ TEST(SeamMessagePauseOnPools, WaitsBeforeTheMenuThatWipesAPrintedLine) {
   EXPECT_EQ(r.menu_waits(30), 0U);
 }
 
+// --- On Champions of Krynn --------------------------------------------------
+//
+// Curse of the Azure Bonds' routines at this program's addresses.
+
+namespace champions {
+constexpr std::uint16_t script_return = 0x2C3F;
+constexpr std::uint16_t animation_return = 0x33FF;
+constexpr std::uint16_t death_in_a_fight = 0x106D;
+constexpr std::uint16_t death_elsewhere = 0x0E23;
+constexpr std::uint16_t speed_four = 400;
+constexpr held_facts facts{
+    .fingerprint =
+        "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956",
+    .push_point = 0x5D68,
+    .pause_return = 0x5D6E,
+    .countdown = 0x98D7,
+    .delay_entry = 0x98BC,
+    .data_segment = static_cast<std::uint16_t>(image_load_segment + 0xBC6),
+    .script_word = 0x3F0,
+    .death_word = 0x1170,
+    .data_state_block = 0x4B2C,
+    .print_clear = 0x0B5D,
+    .encounter_print = 0x2687,
+    .data_print_line = 0x7430};
+}  // namespace champions
+
+struct champions_rig : held_rig {
+  champions_rig() : held_rig(champions::facts) {}
+};
+
+TEST(SeamMessagePauseChampions, HoldsThePauseUntilItsMomentOrAKey) {
+  const champions_rig r;
+  EXPECT_EQ(r.hold(champions::speed_four), champions::speed_four) << "off";
+  r.arm();
+  EXPECT_EQ(r.hold(champions::speed_four), 1500U) << "the count, raised";
+  EXPECT_EQ(r.tick_down(1), 2U) << "held past its count";
+  r.elapse(1500);
+  EXPECT_EQ(r.tick_down(1), 1U) << "the moment has come";
+  EXPECT_EQ(r.hold(champions::speed_four), 1500U);
+  r.type(0x1C0D);
+  EXPECT_EQ(r.tick_down(900), 1U);
+  EXPECT_EQ(r.keys_waiting(), 0U);
+}
+
+TEST(SeamMessagePauseChampions, LeavesTheBeatsItKeeps) {
+  const champions_rig r;
+  r.arm();
+  for (const std::uint16_t from :
+       {champions::death_in_a_fight, champions::death_elsewhere}) {
+    EXPECT_EQ(r.hold(champions::speed_four, death_segment, from),
+              champions::speed_four);
+  }
+  EXPECT_EQ(r.hold(champions::speed_four, script_segment,
+                   champions::animation_return),
+            champions::speed_four);
+  r.set_approach(2);
+  EXPECT_EQ(
+      r.hold(champions::speed_four, script_segment, champions::script_return),
+      champions::speed_four)
+      << "a beat of an approach";
+  r.set_approach(0);
+  EXPECT_EQ(
+      r.hold(champions::speed_four, script_segment, champions::script_return),
+      1500U);
+}
+
+TEST(SeamMessagePauseChampions, WaitsBeforeTheMenuThatWipesAPrintedLine) {
+  const champions_rig r;
+  r.arm();
+  EXPECT_EQ(r.menu_waits(30), 0U) << "nothing printed, nothing to read";
+  r.script_prints("A LINE THE MENU WOULD WIPE");
+  EXPECT_EQ(r.menu_waits(30), 50U);
+}
+
 // --- The setting, through the engine (#531) --------------------------------
 
 TEST(SeamSetting, StartsAtTheDefinitionsInitial) {

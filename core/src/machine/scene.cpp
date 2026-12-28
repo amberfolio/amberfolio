@@ -416,12 +416,52 @@ constexpr scene_facts pools_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Champions of Krynn. The tactical grid's tables and the aim's two frames
+/// (overlay 14's) are Secret of the Silver Blades' in the same order; the
+/// record is the 409 bytes the program saves.
+///
+/// **The overland is walked** as Pools of Darkness' is, 38 by 15 in eight
+/// directions on a picture, and is up while the area record's word at
+/// `+0x3EE` is 1.
+///
+/// **The status line's square is the stored one**, but two scripts turn
+/// the facing it prints: the word at `+0x3FE` in quarter turns.
+constexpr scene_facts champions_scene{
+    .profile = champions_of_krynn,
+    .places = &map_format::champions_of_krynn_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0x68D1,
+    .data_slot_squares = 0x623F,
+    .data_bodies = 0x69F5,
+    .data_body_count = 0x6A2D,
+    .data_combat_block = 0x6A2E,
+    .data_ground_cost = 0x1EE4,
+    .record_bytes = 0x199,
+    .record_computer = 0x18B,
+    .record_ac = 0x18D,
+    .target_record = 0x14,
+    .target_range = -0x31,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x38,
+    .manual_record = 0x1E,
+    .data_manual_column = 0x71A3,
+    .data_manual_row = 0x71A4,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x3EE,
+    .overland_columns = 38,
+    .overland_rows = 15};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
-       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene}) {
+       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
+        &champions_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
@@ -541,13 +581,15 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   out.x = out.stored_x;
   out.y = out.stored_y;
   out.facing = facing;
-  if (profile.area_shown_column != 0 &&
-      area_field(profile, ram, record, profile.area_shown_column) !=
-          shown_none) {
-    // The status line prints a square the area's script gave it, and the
-    // facing byte turned as the script turns its grid (`secret_scene`):
-    // twice the turns while the 3D word is set, as the line's routine adds
-    // them. A turn that lands between two lanes names no facing.
+  const bool numbered =
+      profile.area_shown_column != 0 &&
+      area_field(profile, ram, record, profile.area_shown_column) != shown_none;
+  if (numbered ||
+      (profile.area_shown_column == 0 && profile.area_shown_turn != 0)) {
+    // The status line prints the facing byte turned as the area's script
+    // turns its grid (`secret_scene`, `champions_scene`): twice the turns
+    // while the 3D word is set, as the line's routine adds them. A turn that
+    // lands between two lanes names no facing.
     const unsigned turn =
         area_field(profile, ram, record, profile.area_shown_turn);
     const unsigned lanes_turned =
@@ -557,11 +599,14 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
     if ((lanes_turned & 1U) != 0) {
       return false;
     }
+    out.facing = static_cast<std::uint8_t>(
+        map_format::numbered_lane(facing, (lanes_turned / 2U) & 3U));
+  }
+  if (numbered) {
+    // And a square the script gave it.
     out.numbered = true;
     out.x = ram.at(record + profile.area_shown_column);
     out.y = ram.at(record + profile.area_shown_row);
-    out.facing = static_cast<std::uint8_t>(
-        map_format::numbered_lane(facing, (lanes_turned / 2U) & 3U));
   }
   const std::uint8_t geo = ram.at(record + profile.area_geometry_block);
   // The level, in an area whose script runs several on its grid (#652): part
@@ -1557,7 +1602,8 @@ std::size_t scene_json(const scene& from, std::span<char> out) noexcept {
   json.put(',');
   json.key("facing");
   json.string(scene_facing_name(from.facing));
-  if (from.numbered) {
+  if (from.numbered || (from.screen == scene_screen::explore &&
+                        from.facing != from.stored_facing)) {
     // The square on the loaded grid the line's is drawn from, and the
     // party's facing there: what `around` and `view` are of.
     json.put(',');

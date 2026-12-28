@@ -148,6 +148,26 @@ inline constexpr std::size_t pools_modern_controls_point_count =
 [[nodiscard]] std::span<const seam_point> pools_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_aim_watch_points() noexcept;
 
+/// Champions of Krynn's: Home and End and Escape as on Pools of Darkness,
+/// then Secret's four pieces, the hero keys with the baseline's five points
+/// and the selection block with Curse's twelve, since the program has no
+/// routine that draws one member's row again.
+inline constexpr std::size_t champions_list_arrows_point_count = 1;
+inline constexpr std::size_t champions_select_yellow_point_count = 12;
+inline constexpr std::size_t champions_modern_controls_point_count =
+    champions_list_arrows_point_count + bar_keys_point_count +
+    hero_keys_point_count + champions_select_yellow_point_count +
+    text_entry_point_count + aim_watch_point_count;
+[[nodiscard]] std::span<const seam_point>
+champions_list_arrows_points() noexcept;
+[[nodiscard]] std::span<const seam_point> champions_bar_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> champions_hero_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+champions_select_yellow_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+champions_text_entry_points() noexcept;
+[[nodiscard]] std::span<const seam_point> champions_aim_watch_points() noexcept;
+
 /// The seam's own word `text-entry` notes the line editor in: one while the
 /// program is inside it. `move-mode` holds words 0 to 4.
 inline constexpr unsigned text_entry_scratch = 5;

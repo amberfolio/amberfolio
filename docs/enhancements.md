@@ -29,6 +29,12 @@ shown whole; it has quick steps, for a wait of its own.
 Its two letterings and its white selection block are for the 256 colours
 it is sold set up for: a copy you set up for an EGA shows its own lettering
 and highlights, and everything else is there.
+Champions of Krynn has the automap, the journal, the controls, the
+letterings, the message pause and the cheats. It asks nothing at its start,
+its camp has a Fix of its own, its overland is one picture shown whole, its
+titles play a tune of their own and its walk waits for no sound, so it has
+no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
+needs neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -191,6 +197,9 @@ names them. It works in the places where the game refuses its own `AREA`
 view as well. On the overland Tab does nothing: the game shows that map
 whole.
 
+**In Champions of Krynn** it is the same again, with the places named as
+the game's own lines name them.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -204,8 +213,9 @@ comes back when the map does.
 automap's store and its table, so squares walked with only the automap on
 are already clear.
 
-**Where.** Pool of Radiance only. Pools of Darkness shows its whole
-overland from the start, and the other two have none to walk.
+**Where.** Pool of Radiance only. Pools of Darkness and Champions of Krynn
+show their whole overland from the start, and the other two have none to
+walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -277,8 +287,8 @@ is not reachable while the journal is on; the automap is the map. The
 rest is the same: the log, the pages, the pictures and the screen given
 back (`docs/seams.md` §10).
 
-**In Pools of Darkness** it is the same: `NOTES` in `AREA`'s place on the
-party's bar, and not on the overland's.
+**In Pools of Darkness and Champions of Krynn** it is the same: `NOTES` in
+`AREA`'s place on the party's bar, and not on the overland's.
 
 ## Modern controls
 
@@ -352,6 +362,10 @@ does not:
 - Every selection is a white block with a margin: a bar's lit word (on
   either of a fight's two rows), a list's row, the current member in the
   party list, and Modify's selected score, hit points and name.
+
+**In Champions of Krynn** it is the same set but for two things. The game
+ignores the arrows in a name by itself, and its fights have one bar; and a
+walk, which it ends only on Return or `E`, ends on Esc too.
 
 ### The list arrows
 

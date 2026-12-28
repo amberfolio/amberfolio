@@ -322,6 +322,9 @@ struct bar_keys_facts {
   /// The Yes/No prompt, and the script runner's call into the routine.
   std::span<const caller> yes_no_caller;
   std::span<const caller> script_caller;
+  /// The walk's bars whose one word is `Exit`, where Escape leaves too: on
+  /// a program with a move mode of its own that Escape does not end.
+  std::span<const caller> walking_callers{};
   /// Above the script runner's BP: its allow-Enter argument, a word of
   /// which the runner reads the low byte.
   std::uint16_t runner_allow_enter;
@@ -531,6 +534,41 @@ constexpr bar_keys_facts pools_bar_keys{.profile = pools_of_darkness,
                                         .picker_takes_enter = false,
                                         .arrow_callers = {}};
 
+// --- Champions of Krynn ----------------------------------------------------
+//
+// Escape for No, as on Pools of Darkness, and Escape for the walk's `Exit`,
+// in the town and on the overland.
+
+constexpr const program_profile& champions = champions_of_krynn;
+
+constexpr std::array<caller, 1> champions_yes_no_caller{
+    {{.load_segment_at = champions.menu_overlay.load_segment_at,
+      .return_offset = 0x17CC}}};
+constexpr std::array<caller, 1> champions_script_caller{
+    {{.load_segment_at = champions.script_runner_load_segment_at,
+      .return_offset = 0x18EC}}};
+constexpr std::array<caller, 2> champions_walking_callers{
+    {{.load_segment_at = champions.adventure_overlay.load_segment_at,
+      .return_offset = champions.move_bar_return},
+     {.load_segment_at = champions.adventure_overlay.load_segment_at,
+      .return_offset = 0x0DAA}}};
+
+constexpr bar_keys_facts champions_bar_keys{
+    .profile = champions_of_krynn,
+    .rewrites_enter = false,
+    .rewrites_arrows = false,
+    .local_enter_allowed = 0,
+    .local_group_count = 0,
+    .enter_callers = {},
+    .yes_no_caller = champions_yes_no_caller,
+    .script_caller = champions_script_caller,
+    .walking_callers = champions_walking_callers,
+    .runner_allow_enter = 0,
+    .pick_list_caller = {},
+    .list_callers_dropping_enter = {},
+    .picker_takes_enter = false,
+    .arrow_callers = {}};
+
 // --- The keys, as the BIOS ring holds them: scan code high, character low --
 
 constexpr std::uint16_t key_left = 0x4B00;
@@ -720,12 +758,15 @@ void at_key_read(machine& box, seam_context& ctx) {
   const std::uint16_t key = pending->key;
 
   if (key == key_escape) {
-    // No at a Yes/No question, and nowhere else.
+    // No at a Yes/No question, Exit on a walk, and nothing elsewhere.
     if (menu_bar::called_from(cpu, ctx, F.yes_no_caller) ||
         (menu_bar::called_from(cpu, ctx, F.script_caller) &&
          bar_is_yes_no<F>(cpu))) {
       cpu.write_word(bda::segment, head,
                      static_cast<std::uint16_t>(scan_enter | 'N'));
+    } else if (menu_bar::called_from(cpu, ctx, F.walking_callers)) {
+      cpu.write_word(bda::segment, head,
+                     static_cast<std::uint16_t>(scan_enter | 'E'));
     }
     return;
   }
@@ -782,6 +823,9 @@ constexpr std::array<seam_point, 1> curse_bar_keys_point_table =
 constexpr std::array<seam_point, 1> pools_bar_keys_point_table =
     bar_keys_points_of<pools_bar_keys>();
 
+constexpr std::array<seam_point, 1> champions_bar_keys_point_table =
+    bar_keys_points_of<champions_bar_keys>();
+
 }  // namespace
 
 std::span<const seam_point> bar_keys_points() noexcept {
@@ -794,6 +838,10 @@ std::span<const seam_point> curse_bar_keys_points() noexcept {
 
 std::span<const seam_point> pools_bar_keys_points() noexcept {
   return pools_bar_keys_point_table;
+}
+
+std::span<const seam_point> champions_bar_keys_points() noexcept {
+  return champions_bar_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

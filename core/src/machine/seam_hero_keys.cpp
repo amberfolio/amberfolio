@@ -403,6 +403,32 @@ constexpr hero_keys_facts pools_hero_keys{
     .clear_paragraph = 0x142,
     .clear_offset = 0x0217};
 
+/// Champions of Krynn. Secret of the Silver Blades' picker (overlay 20,
+/// `0x36CC`) and party cursor (`0x3334`: Up steps back, from the head to the
+/// tail; Down on, the tail staying; any other key goes to the head) over
+/// Curse of the Azure Bonds' roster: the picker draws the whole list again
+/// for every step, so there is no routine that draws one row.
+constexpr hero_keys_facts champions_hero_keys{
+    .profile = champions_of_krynn,
+    .caller_load_segment_at = champions_of_krynn.view_overlay.load_segment_at,
+    .caller_return = 0x3714,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0,
+    .row_cleared = 0x087E,
+    .name_drawn = 0x08BD,
+    .ac_column_pushed = 0x0901,
+    .heading_copied = 0x0845,
+    .moves_the_armour_class = true,
+    .row_name_next = 0,
+    .row_name_drawn = 0,
+    .row_ac_column_pushed = 0,
+    .row_frame = {},
+    .glyph_paragraph = 0x521,
+    .glyph_offset = 0x01DF,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x128,
+    .clear_offset = 0x07E6};
+
 // --- The menu-bar routine, in the menu overlay (the profile's) -----------
 
 /// Above BP in the routine's frame: the caller's return address.
@@ -996,6 +1022,9 @@ constexpr std::array<seam_point, 6> pools_hero_keys_point_table =
 static_assert(pools_hero_keys_point_table.size() ==
               pools_hero_keys_point_count);
 
+constexpr std::array<seam_point, 5> champions_hero_keys_point_table =
+    hero_keys_points_of<champions_hero_keys>();
+
 }  // namespace
 
 std::span<const seam_point> hero_keys_points() noexcept {
@@ -1012,6 +1041,10 @@ std::span<const seam_point> secret_hero_keys_points() noexcept {
 
 std::span<const seam_point> pools_hero_keys_points() noexcept {
   return pools_hero_keys_point_table;
+}
+
+std::span<const seam_point> champions_hero_keys_points() noexcept {
+  return champions_hero_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

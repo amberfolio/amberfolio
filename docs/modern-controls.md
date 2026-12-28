@@ -24,7 +24,7 @@ to pull.
 | menu cursor | `seam_menu_cursor.cpp` | a cursor on the main menu | 2 |
 | hero keys | `seam_hero_keys.cpp` | at the main menu, the number row's 1 to 8 select a member and the party list shows each number | 5 |
 | edit keys | `seam_edit_keys.cpp` | an extended key types nothing at a text prompt | 1 |
-| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the other three programs), a key letter a white one, with a margin all round | 11 |
+| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the later programs), a key letter a white one, with a margin all round | 11 |
 | move mode | `seam_move_mode.cpp` | on the party's own bar walking is a mode: `Move` starts it, `Exit` ends it, and in between Left and Right step the bar; `Area` is gone | 5 (3 on Curse) |
 | text entry | `seam_text_entry.cpp` | nothing on the screen: a host can ask whether the program is reading a line of text | 2 |
 | aim watch | `seam_aim_watch.cpp` | nothing on the screen: a host's scene says where the combat aim cursor is, who is under it and the range | 5 |
@@ -53,9 +53,9 @@ summed over the pieces.
   the programs of one engine; The Dark Queen of Krynn's points are its own,
   thirteen, in the last section. Every piece keys on the baseline
   edition (`docs/seams.md` §5), nine of them on Curse of the Azure Bonds
-  too, four on Secret of the Silver Blades and seven on Pools of Darkness,
-  with points of their own
-  (below), so the definition names all three. The modules are the
+  too, four on Secret of the Silver Blades, seven on Pools of Darkness and
+  six on Champions of Krynn (`docs/seams-krynn.md`), with points of their
+  own, so the definition names them all. The modules are the
   pieces': overlay 25 for five of them, overlay 16 for the menu cursor's loop
   call, overlay 19 for Modify's score, overlay 14 for the move mode's party
   bar (15 on Curse), overlay 13 for the aim watch, the resident image for the rest, and
@@ -644,6 +644,11 @@ main menu cursor to draw and no move mode to make.
   seam switched off with each kind of selection up. Reached by no driven
   run: the temple's, the shop's and the treasure's bars. Unit:
   `SeamModernControlsOnPools.*`.
+
+**On Champions of Krynn** the seam has six pieces, twenty-six points: list
+arrows (1), bar keys (1), hero keys (5), selection block (12), text entry
+(2), aim watch (5). Its facts are in
+[`docs/seams-krynn.md`](seams-krynn.md).
 
 ## The list arrows (#423, #435, #447, #469)
 

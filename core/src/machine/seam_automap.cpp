@@ -712,9 +712,55 @@ constexpr automap_facts pools_automap{
     .screen = seam_pixels::screen_format::byte_a_pixel,
     .data_colours = 0xD21E};
 
-constexpr auto automap_binaries = dark_queen::and_this_program(fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness}));
+// --- Champions of Krynn -----------------------------------------------------
+
+/// The roster drawer's `retf 4`, in the profile's `summary_overlay`. The
+/// roster is drawn whole for every step, so there is no second return.
+constexpr std::uint16_t champions_roster_drawn_return = 0x097F;
+
+/// The second region clear, as on Curse: the same frame, both pages.
+constexpr std::uint16_t champions_text_clear_entry = 0x5D70;
+
+/// The menu-bar routine's own entry, in the profile's `menu_overlay`, as on
+/// Pools of Darkness: the lists and the yes-or-no question call it near.
+constexpr std::uint16_t champions_bar_entry = 0x03E2;
+
+/// The byte that says the program's own move mode is on.
+constexpr std::uint16_t champions_data_move_mode = 0x8858;
+
+/// Champions of Krynn. The renderer's tables are Curse's, at their own
+/// offsets; the keys, the bars and the move mode are Secret's. The overland
+/// is a walked picture that keeps the last map's square, as on Pools of
+/// Darkness.
+constexpr automap_facts champions_automap{
+    .profile = champions_of_krynn,
+    .places = &map_format::champions_of_krynn_places,
+    .data_shape_tiles = 0x6D78,
+    .data_shape_first_slot = 0x0DF4,
+    .data_shape_columns = 0x0DFE,
+    .data_shape_rows = 0x0E08,
+    .data_tile_banks = 0x614A,
+    .data_bank_first_tile = 0x1EC2,
+    .data_frame_colour = 0x6D80,
+    .data_ground_colour = 0x6D83,
+    .roster_call_paragraph = champions_of_krynn.screen_paragraph,
+    .roster_call_offset = champions_of_krynn.roster_draw_offset,
+    .note_bar = &note_moded_bar<champions_of_krynn>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = champions_data_move_mode,
+    .move_bar_return = champions_of_krynn.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8};
+
+constexpr auto automap_binaries = dark_queen::and_this_program(
+    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                               &secret_of_the_silver_blades, &pools_of_darkness,
+                               &champions_of_krynn}));
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -2646,15 +2692,45 @@ constexpr std::array<seam_point, 8> pools_automap_points{
       .run = &and_say_what_it_holds<pools_automap,
                                     &at_command_bar<pools_automap>>}}};
 
+/// Champions of Krynn's: Curse's seven, at its own addresses, the bar's at
+/// the routine rather than its thunk.
+constexpr std::array<seam_point, 7> champions_automap_points{
+    {{.module = resident_image,
+      .offset = champions_of_krynn.key_pending_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_key_pending<champions_automap>>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.key_read_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_key_read<champions_automap>>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_region_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = champions_text_clear_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_screen_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_screen>},
+     {.module = champions_of_krynn.summary_overlay,
+      .offset = champions_roster_drawn_return,
+      .run = &and_say_what_it_holds<champions_automap, &at_roster_drawn>},
+     {.module = champions_of_krynn.menu_overlay,
+      .offset = champions_bar_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_command_bar<champions_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 4> automap_programs{
+constexpr std::array<seam_program_points, 5> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = secret_automap_points},
      {.fingerprint = pools_of_darkness.fingerprint,
       .points = pools_automap_points},
+     {.fingerprint = champions_of_krynn.fingerprint,
+      .points = champions_automap_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::automap_points}}};
 

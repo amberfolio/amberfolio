@@ -173,6 +173,28 @@ on the Tandy chip is written about 950 times a second with every voice
 at full attenuation, which is silence: the party menu has no music.
 The effects in play are on the Tandy chip.
 
+### Champions of Krynn
+
+The Steam copy (version 1.2) runs from `C:\COK`, where its edition row
+(`champions-steam`) puts it, and the GOG copy (`champions-gog`) from the
+root; the program is the same file. `save directory \COK\SAVE` is read off
+`KRYNN.CFG`'s fourth line. The edition starts at `xt`; these are the times
+at `--speed 386`, with every seam off and no key, to where each screen
+first appears:
+
+| the publisher's | title | series title | credits | play or demo | the demo |
+|---|---|---|---|---|---|
+| 0:04 | 0:11 | 0:22 | 0:32 | 0:42 | 1:12 |
+
+At `xt` the first is at 0:42 and `PLAY DEMO` at 2:03. The titles play a
+tune on the sound device the configuration names, the Tandy chip as
+shipped. Nothing is asked on the way. Keys to the party menu are
+`docs/playable-champions.md`, leg 0.
+
+The boot log carries `absent_driver_called at 00033`, the program asking
+for a mouse (`docs/hosts.md` §14), and two writes to ports 0 and 1, which
+are this machine's to ignore: the sound driver writes them once.
+
 ### Pools of Darkness
 
 The Steam copy (version 1.10) runs from `C:\DARKNESS`, where its edition
