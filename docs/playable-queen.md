@@ -25,9 +25,10 @@ virtual second, 19,886 ticks to the frame. The host starts the program as
 the copy's `START.BAT` does, with the sound card's addresses
 (`docs/hosts.md` §2).
 
-The legs are on a fresh copy of the Steam disk with its shipped slot A,
-which the GOG copy ships as well. Snapshot the directory and restore it
-between runs.
+The legs are on a fresh copy of the Steam disk with its shipped slot A.
+The GOG copy's slot A is another party in the same place; legs 0 and 1 and
+the save of leg 3 drive it as they stand. Snapshot the directory and
+restore it between runs.
 
 ## The program's own controls
 

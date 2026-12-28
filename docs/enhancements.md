@@ -238,9 +238,9 @@ comes back when the map does.
 automap's store and its table, so squares walked with only the automap on
 are already clear.
 
-**Where.** Pool of Radiance only. Pools of Darkness and Champions of Krynn
-show their whole overland from the start, and the other two have none to
-walk.
+**Where.** Pool of Radiance only. Pools of Darkness and the three Krynn
+games show their whole overland from the start, and the other two have none
+to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
