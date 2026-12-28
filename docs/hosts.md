@@ -2560,7 +2560,7 @@ file.
 
 **A program is shown its own card** (#556, #610). A context or a row may
 name a program, by `key_card_program()`'s word for an edition (`edition::word`: `pool`, `curse`, `blades`, `pools`,
-`champions`), and is then shown only while that program runs; one that names
+`champions`, `knights`, `queen`), and is then shown only while that program runs; one that names
 none is true of every program, and only the desktop's own keys name
 none. A screen the first two games share is in the table once for each
 of them, over one list of rows, so a context's `id` is unique within a
@@ -2568,15 +2568,17 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other, and Pools of Darkness and Champions
-of Krynn ten each, the overland among them, with Secret's rows for the
-journal (below). With no
+six contexts of its own and no other; Pools of Darkness, Champions of
+Krynn and Death Knights of Krynn have ten each, the overland among them,
+with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
+its own rows throughout (all below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
-and Secret of the Silver Blades' is its own, as is the one Pools of
-Darkness and Champions of Krynn share),
+and Secret of the Silver Blades' and The Dark Queen of Krynn's are their
+own, as is the one Pools of Darkness, Champions of Krynn and Death Knights
+of Krynn share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2738,6 +2740,19 @@ overland's eight directions; Escape leaving camp, a sheet, a list, a walk
 and a fight's move; the fight's two rows, its aim and cursor; and every row
 that names `modern-controls` with it on. Resting on a reading: PgUp and
 PgDn in a list, and Up and Down in a shop.
+
+**The Dark Queen of Krynn's rows** are its own on every screen, because it
+is another engine. Driven on the Steam copy, off unless one is named: the
+walk's four arrows; Home, End, Up and Down stepping the member at camp and
+at the party menu; Escape leaving camp, a sheet and a list, and doing
+nothing at the party's bar; the overland's directions and its `E`; an item
+list's rows, and Return taking `Rdy`; a fight's arrows moving at once, `D`,
+and Escape in a move putting the figure back; Aim's letters; the pages of a
+new character, whose pointer the arrows push from button to button and
+Return presses; Modify's Up and Down, its Left and Right, and Escape; a
+name's letters, with Left rubbing one out and Escape giving the character
+up; and every row that names a seam with it on. Resting on a reading: Alt
+with S and with T, PgUp and PgDn in a list, and Space in a fight.
 
 ## 12. A line of text, being read (#504)
 

@@ -41,6 +41,12 @@ its camp has a Fix of its own, its overland is one picture shown whole, its
 titles play a tune of their own and its walk waits for no sound, so it has
 no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
 needs neither fix.
+The Dark Queen of Krynn has the automap, the journal, the controls, the
+letterings, the message pause, the cheats and the code wheel, whose
+question it asks. Its camp has a Fix of its own, its overland is two
+pictures shown whole, its titles play a tune of their own and a step waits
+a twentieth of a second, so it has no Encamp Fix, explored overlay, fanfare
+or quick steps, and it needs neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -55,6 +61,10 @@ past its own call into the copy-protection routine.
 
 **How you turn it on.** `--seam code-wheel` on the desktop, the toggle on
 the web page.
+
+**In The Dark Queen of Krynn** the question is asked and not checked: both
+stores sell a copy that takes any word. So the toggle's "once" there is once
+asked, whatever was typed.
 
 **Where it is remembered.** A one-line-per-copy text file,
 `code-wheel.txt`, in the per-user data directory (`%APPDATA%\amberfolio\`,
@@ -209,6 +219,12 @@ the game's own lines name them.
 **In Death Knights of Krynn** it is the same again, with the places named
 as the game's own lines name them.
 
+**In The Dark Queen of Krynn** the places are larger than the panel, up to
+forty squares a side, and it shows sixteen squares by twelve of one, the
+party in the middle until the edge of the place comes near. It is up at the
+party's bar and in the walking mode, and gone from any other bar. On the
+overland Tab does nothing: the game shows that map whole.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -301,6 +317,13 @@ back (`docs/seams.md` §10).
 
 **In Death Knights of Krynn** it is the same as in Pools of Darkness.
 
+**In The Dark Queen of Krynn** `NOTES` stands in `INV`'s place at the end of
+the party's bar, and after `ENCAMP` on the overland's. `INV`, the story's
+things the party carries, is still there: `I` opens it as before, and the
+list of entries has it among its own buttons while there is something to
+show. The pages are drawn in the game's own frame, its buttons and the mouse
+work on them, and a picture is drawn in the game's colours.
+
 ## Modern controls
 
 **What it does.** One switch for the keys and the colours a later game would
@@ -380,6 +403,26 @@ walk, which it ends only on Return or `E`, ends on Esc too.
 
 **In Death Knights of Krynn** it is the same set but for one thing: the
 game ignores the arrows in a name by itself.
+
+**In The Dark Queen of Krynn** the commands are buttons, and the game lights
+none of them. The toggle:
+
+- lights one button wherever there are any, as a white block; Left and
+  Right step it and Enter takes it, and `,` and `.` step it too, which is
+  how it is done where the arrows move something (a fight, an aim, Modify);
+- lights first what Enter most often means: `Target` at an aim, `Done` after
+  a move, and at the party menu `Begin Adventuring` or, with no party,
+  `Load Saved Game`;
+- makes walking a mode, with `Move` in `Area`'s place on the party's bar and
+  a bar of `Exit` alone while walking; Up and Down at the party's bar pick a
+  member;
+- gives the party menu a cursor the arrows move over its two columns, and
+  the number row's 1 to 8 for its members, whose numbers it shows;
+- draws a list's row and the current member, which the game tells by colour
+  alone, as white blocks with a margin.
+
+The pages where a new character is picked keep the game's own pointer, which
+the arrows push from button to button.
 
 ### The list arrows
 
@@ -704,6 +747,10 @@ does without the seam, so it stands there as long as the message.
 
 **In Death Knights of Krynn** it is the same as in Pools of Darkness.
 
+**In The Dark Queen of Krynn** it is the same for a fight's lines and for a
+script's. A picture's frames, a shot landing and a figure falling keep their
+own beat.
+
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to
 10,000 in the panel's steps of 250: `--setting message-pause=2500`, the
@@ -791,7 +838,7 @@ at camp). Each writes through the path the program's own routines use.
 **How you turn them on.** `--seam cheat-…`; the last two are pulled
 (`--pull`, or the button beside the toggle) rather than left on.
 
-**Where.** All four games: they are the first seams a game gets,
+**Where.** Every game: they are the first seams a game gets,
 because driving its fights and camps is what they are for.
 
 **What they are.** Test tooling, not a player feature.
