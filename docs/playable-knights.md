@@ -8,9 +8,9 @@ relation. Nothing in this repository can run any of it (PLAN.md §6).
 
 Legs 0 to 8 are keystrokes, from the opening through its fight to the
 outpost, the scene that cites the journal, the overland map, a fight met
-there, a camp and a save. Legs 9 to 11 are squares: the outpost's story to
-the way out, the first dungeon and the overland's places. Not driven: the
-story past Throtl Keep's first rooms, and the inside of every other place.
+there, a camp and a save. Legs 9 to 24 are squares: the outpost's story to
+the way out, the first dungeon, the overland's places, and the story through
+each of them to its last screen and the free play after it.
 
 ---
 
@@ -245,14 +245,16 @@ The way out leads to the overland at `33,13`. The other squares: the store
 Throtl Keep, script 51, in at `7,15` from the overland's `23,11`. The walk
 there from the outpost: north from `33,13` to `34,9`, where knights are met
 and `L` leaves them, west along row 11 to `31,11`, down to row 12, west to
-`24,12`, and north-west to `23,11`. In it: a woman at `5,1`, an altar at
-`4,2`, bodies at `7,9` and the vault at `14,13`.
+`24,12`, and north-west to `23,11`. In it, in turn: bodies that rise at
+`7,9`, a woman at `5,1` who comes along, the altar at `4,2` and the fight
+that ends the place, and the vault at `14,13` with its treasure. The way
+out is the way in.
 
 ## Leg 11: the overland's places
 
 Script 17, a picture of 38 by 15 squares. Each place asks its question at
-the square. The outpost and Throtl Keep were entered; the rest are read off
-the overland's script.
+the square, and all of them were entered. `N` there leaves the party on the
+square, and the place asks again once it has stepped off and back.
 
 | place | overland | script |
 |---|---|---|
@@ -270,9 +272,167 @@ the overland's script.
 | Dulcimer | `31,5` | 81 |
 | Dargaard Keep | `22,3` | 96, 97, 98 |
 | the beached ship, the farming village, the Father of Trees, Gluten's Maze | `29,1`, `8,6`, `17,13`, `29,10` | 83, four places on one grid |
+| the Kuo-toa ship | any square of the river, once (leg 21) | 65 |
+| Dave's Challenge | `0,0`, after the story's end (leg 24) | 99 |
+
+The mountains and the sea are no way through. Row 0 of the picture is
+another row once the story is over, and its west end is then open.
 
 A step on the overland can meet a band. What is met follows the wall clock,
-so another `--wall` is another meeting.
+so another `--wall` is another meeting. One band offers to train: `Y` puts up
+the party menu as a training hall, and `BEGIN ADVENTURING` goes on.
+
+## Legs 12 to 24: the story, to its last screen
+
+From the end of leg 10, in the order they were played. The runs had
+`automap`, `journal`, `modern-controls` and `message-pause` on throughout,
+`font-sans` in the High Clerist's Tower and its crypts, and `font-chisel`
+in Vingaard Keep, on the overland and in Cerberus' graveyard. A square is
+the status line's. Most fights were ended by `cheat-kill-all` under
+`cheat-invulnerable`; legs 15 to 17 say which were not.
+
+A place's script asks with a bar, and the letter in the tables is its
+answer. Each place's way out to the overland is its way in unless a line
+says otherwise.
+
+| leg | place | in at | what ends it |
+|---|---|---|---|
+| 12 | Kalaman, 32 | `6,15` | the clerk's words and the merchant's escape |
+| 13 | Vingaard Keep, 33 | `0,0` | a man behind the red doors, entry 66 |
+| 14 | the High Clerist's Tower, 48, and its crypts, 49 | `0,1` | the crypts' last fight, `6,15` |
+| 15 | the mountain cave, 50 | `15,8` | the death dragon's lair, `11,8` |
+| 16 | Vingaard again, then Kalaman again | | an earring, `12,14`; entries 46, 25, 32 and 36 |
+| 17 | Cekos, 34, and Turef, 67 | `7,15`; `10,0` | the daughter returned; the village freed |
+| 18 | Quazle, 66, and Cerberus' graveyard, 64 | `0,14`; `8,15` | the wizard at `0,1`; the four wards |
+| 19 | Cerberus, 80 and 84 | `7,15` | the town hall, `7,4` |
+| 20 | Dulcimer, 81, and the Voice Wood, 82 | `7,15`; `0,8` | the Rod, `12,7` |
+| 21 | the shared grid's four, 83, and the Kuo-toa ship, 65 | below | |
+| 22 | Dargaard Keep, 96 and 97 | `8,15` | the prisoners and the body, `14,2` and `14,13` |
+| 23 | Dargaard's top floor, 98 | `8,14` | Lord Soth, `12,6`, and the last screen |
+| 24 | Dave's Challenge, 99 | `7,15` | the altar, `7,1` |
+
+**12, Kalaman.** The way in cites entry 44 and is met by an escort to the
+commander at `15,3`, entries 10 and 19. The bazaar is hung with cloth that
+asks `CUT THROUGH?` at a face the panel draws a wall; its middle is `6,6`,
+the pavilion `6,3`, and what is met there turns on the hour, 14 and after
+being its night. The inn's rooms round `2,14` are the only rest in the
+town. The clerk at `4,14` cites entry 58 after the pavilion. The training
+hall is `13,8`: every member of the slot's party gained a level there, and
+the casters picked their spells off the hall's own list. The temple,
+`11,15`, appraises gems and jewelry.
+
+**13, Vingaard Keep.** The status line prints no square here, and the panel
+stands on the stored one. The temple is `2,5`, the halls `10,4` and `0,9`.
+A rest at the inn, `15,2`, is entry 7; the merchant at `8,14` is entry 12;
+then the red doors, from the candle shop at `4,10` by `5,14` to `12,11`,
+are entry 66.
+
+**14, the tower.** The stairs from the council's floor lead down to the
+crypts. Entry 49 is cited in the tower. In the crypts the fights are on the
+only way through, `1,0` to `6,15`.
+
+**15, the mountain cave.** Two halves, a cave east and a building west; a
+rope bridge at `12,6` and `12,4` joins them. The fight at `1,8` was won with
+no cheat, and the one at `3,10` lost: the program goes back to its party
+menu. Won with the cheat, the way leads by the courtyard, `6,8`, to
+`11,8`.
+
+**16, the two towns again.** In Vingaard the tenth red door is `11,15`, an
+ambush, and `12,14` has the earring. With it Kalaman's commander's house,
+`15,3`, plays its scenes, and the captive is at `0,11`. The gang at
+`15,8` was fought and won with no cheat.
+
+**17, Cekos and Turef.** Cekos has a floor under it by the stairs in the
+house at `4,7`; entries 33, 59 and 28 are talk. In Turef the ambush is
+round `8,8`, the tavern `7,10`, where `WANDER` leads by a trapdoor to
+`6,9`; the locked rooms at `5,9` ask for a number, which is typed, and the
+number is `88`, bought in the tavern. The magistrate is `4,9`, the relics
+and the dragons' fight `6,5`. A patrol at `8,9` was beaten with no cheat
+and a member killed in it: `RAISE DEAD` at Vingaard's temple brought him
+back. The ambush with no cheat killed the party, and a flight at `14,6`
+left the fallen behind.
+
+**18, Quazle and the graveyard.** Quazle's guilds are `6,2`, `10,13` and
+`12,13`, entries 18, 21 and 27, the philosophers' entry 52, and the wizard's
+door, `0,2` north, takes `PICK`: entry 41. The graveyard's wards are
+`8,0`, `15,7`, `0,7` and `8,13`; the dog at `10,13` takes `CALL`; the
+diary at `0,15` is entry 38. A later visit finds it as it was before the
+undead.
+
+**19, Cerberus.** Under attack until the zombies round `7,5` and the hall
+at `7,4`, entry 48, are done; the fortune teller's tent, `15,15`, frees a
+prisoner, and `7,4` again and the armory, `13,0` and `14,0`, end it. The inn
+is `10,5`, the tavern `10,7`.
+
+**20, Dulcimer and the wood.** The mayor's door is `6,0` west; what he
+hides is dug up at `2,13`. The gate at `15,8` leads into the Voice Wood,
+where the creature at `10,6` takes `MOVE` (`ATTACK` puts the party back at
+`0,8`) and `12,7` gives the Rod and a word, entries 4 and 39. From there on
+the game prints no square in the wood; the panel does not need it. The wood
+has four ways out: `13,0` to the overland's `31,3`, `0,0` to `23,11`,
+`0,15` to `18,13`, and `0,8` to Dulcimer.
+
+**21, the small places.**
+
+| place | in at | squares |
+|---|---|---|
+| the beached ship | `7,5` | the captain `4,3`, the ladder `4,2` to `0,2` in the hold, the treasure `0,0` |
+| Gluten's Maze | `6,15` | three riddles at `7,12`, typed; out at `1,14` |
+| the Father of Trees | `12,7` | `Y` to the faeries; `13,4`, `14,0`, a wand at `8,0` |
+| the farming village | `15,15` | a sorcerer's prison `14,10`, a fallen star `9,11`, an impostor `8,14` |
+| the Kuo-toa ship | a cell, `1,15` | the slaves `4,14`, entry 15; the temple `8,13`, `Y`; torches shut the doors behind; `10,3`, `14,5`, `11,6`, and off the bow at `15,7` |
+
+Each of the shared grid's four has its own way in on the panel. The
+Kuo-toa's ship takes the party off the river once more than four bands
+have been met; **the run set that count**, script variable `0x4C3C`, to 5.
+
+**22, Dargaard Keep.** The gate asks for the wood's word at `8,15`. On the
+first floor a woman met at `7,13` comes along, entry 57; a key is `5,13`;
+the servants, `1,4`, are entry 22; the orb at `3,1` and four patrols free
+them. The skull at `1,10` opens the throne at `8,1`, whose tunnel leads to
+the graveyard's coffin, `15,0`, and back. The stairs are `14,0`. On the
+second, levers at `1,1` and `3,3` raise the gates at `5,3` and `2,7`; a
+cache at `7,3` is seen facing west; a dying man at `8,7` is entry 54; `3,7`
+is a safe rest; `14,2` and the tome at `13,9`, read facing south, free the
+prisoners, and `14,13` is the body the story is about. The stairs up are
+`8,14`.
+
+**23, the last floor.** Of the doors at each choice one is real, and it
+turns to rock behind the party; `1,4` has the woman again, who names the
+way at `1,2`; the spiked doors at `7,6` take `O`; the statues at `10,11`
+take `I`, and join the fight at `11,11`. By `13,2`, `10,3` and `10,7` the
+crawl leads to `12,6`. **The last fight** is asked after twice: `Y` strikes
+with the Rod, and a whole-screen picture follows, where `N` is another
+fight; the second answer changes the next pages and no more. The scene ends in the tower's council, `2,1`, whose
+last page is the story's last: there are no credits, the party stands in
+the tower at the party's bar, and the game goes on.
+
+**24, after it.** The overland shuts Dargaard Keep and opens `0,0`. In the
+temple every inner door is hidden and sealed, and asks `FORCE EXAMINE PICK
+LEAVE`; `7,14` is entry 45. The necklace at `7,9` is false; the true one is
+down the pit at `7,5`, entry 55, where `CLIMB DOWN` asks who. With it the
+altar at `7,2` takes `ADVANCE`, one fight, and the temple falls: its square
+of the overland asks nothing more.
+
+### What was looked at in them
+
+- **The panel** in each: the name, the walls and doors against the view, the
+  green arch at each way in and the cyan at each way out, a map come back
+  to, and `Tab` off and on. While a page is up the panel gives its place to
+  the roster and takes it back after it.
+- **Slot saves with the sidecars on**, loaded by a fresh boot, in the
+  farming village, on the Kuo-toa ship and on both of Dargaard's upper
+  floors: the map, its marks and the journal's log as they were.
+- **The tenth save** asks a question off the rule book, and
+  `code-wheel` answers it (`docs/seams-krynn.md`).
+- **The game's own**, the same with every seam off: a line cut at 40
+  characters after an award of experience, and at the temple's heading; the
+  sides of the frame left by the appraiser's picture.
+
+**Not reached**: entries 5 and 47 in Vingaard, 31 in the crypts, 16 in
+Quazle, and 51 in the graveyard, whose `GRAB RUBY` was not taken; the young
+dwarf in Turef who wrestles, and the opened barracks there; the vaults
+behind the hidden doors of Dave's Challenge but for one, whose chest blew up.
 
 ## The mouse on this program
 
@@ -287,9 +447,11 @@ off and on again. Driven, with `--click X,Y@FRAME`:
 | a row of a list | lights it; on the lit row, takes it |
 | the field, in a fight's `MOVE` | the figure goes one square toward the pointer |
 | the overland, walking | one square toward the pointer |
+| the view, walking in a place | the sides turn the party, the top steps forward, the bottom turns it round |
+| a shop's bar and its list | takes the word; lights the row, and on the lit row buys |
+| the field, in an aim's `MANUAL` | the cursor goes one square toward the pointer; `TARGET` and `EXIT` are words of the bar |
 
-`knights-mouse` is the fight's as a recording. Not driven by the pointer: a
-walk in a town, a shop, the aim.
+`knights-mouse` is the fight's as a recording.
 
 ---
 

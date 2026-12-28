@@ -264,10 +264,10 @@ bars, the move mode and the overland are Pools'.
 - **The outpost's vault, 35, is a menu** on the outpost's grid. It is the
   outpost to the panel, so a visit marks no way out.
 - **On the overland Tab does nothing**: the picture is the map.
-- **Driven** in the outpost and at Throtl Keep, and on the GOG copy in the
-  outpost, where a save wrote the map beside it and the next run read it.
-  The names and the door table of the other places are read off the
-  scripts and the pictures. Tests: `Knights.TabOpensTheMapAtThePartysBar`,
+- **Driven** in every place of the game (`docs/playable-knights.md`, legs 9
+  to 24), and on the GOG copy in the outpost. A save wrote the map beside
+  it and the next run read it, there and in four of the later places.
+  Tests: `Knights.TabOpensTheMapAtThePartysBar`,
   `Knights.APlaceIsNamed`, `Knights.APlaceOfTheSharedGridIsNamedByItsWalls`.
 
 ### The journal reader
@@ -290,7 +290,8 @@ booklet has sixty-five entries, 1 to 66 with no 13.
 - **The first citation met is entry 40**, in the outpost's alcove at `9,5`.
 - **Driven** over both documents' stores: entry 40 cited by its scene,
   opened, its pages and back; the entry log's four pages with everything
-  cited; the two pictures, entries 37 and 44. Test:
+  cited; the two pictures, entries 37 and 44; and the story's citations
+  (`docs/playable-knights.md`). Test:
   `Knights.NotesTakesAreasPlaceOnThePartysBar`,
   `Knights.ACitationIsTheNumberInTheScriptCommandsFrame`.
 
@@ -308,8 +309,8 @@ booklet has sixty-five entries, 1 to 66 with no 13.
 | the animation's wait returns to | image `0x237A` |
 
 A script's wait is raised once for a line it printed, and an approach's
-steps are left alone. **Driven** in a fight. Read and not driven: the
-encounter menu's print. Test: `Knights.AMessagesPauseIsLengthenedAndAnAnimationsIsNot`,
+steps are left alone. **Driven** through the whole story. No script uses
+the encounter menu, so nothing reaches its print. Test: `Knights.AMessagesPauseIsLengthenedAndAnAnimationsIsNot`,
 `Knights.TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach`.
 
 ### The text faces
@@ -377,6 +378,6 @@ there is no menu cursor, no move mode and no edit keys.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, a new
   character and its name, camp and its bars, the save bar, a sheet, a
   spell list, the temple and its cures, walking, the overland, a fight's
-  bars and the aim. Reached by no driven run with the seam on: the
-  party-order screen, the shop's and the treasure's bars. Tests:
+  bars and the aim, the party-order screen, the shop's and the treasure's
+  bars and lists, and a typed answer. Tests:
   `Knights.*`.
