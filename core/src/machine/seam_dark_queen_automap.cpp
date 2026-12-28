@@ -48,6 +48,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
@@ -270,8 +271,8 @@ void render(automap_state& state, const map& on, const sample& now,
   const auto cell = static_cast<int>(automap_cell_pixels);
   const int left = window_start(now.x, on.width, window_columns);
   const int top = window_start(now.y, on.height, window_rows);
-  for (int row = 0; row < static_cast<int>(window_rows); ++row) {
-    for (int column = 0; column < static_cast<int>(window_columns); ++column) {
+  for (int row = 0; std::cmp_less(row, window_rows); ++row) {
+    for (int column = 0; std::cmp_less(column, window_columns); ++column) {
       const int mx = left + column;
       const int my = top + row;
       if (!on.has(mx, my)) {

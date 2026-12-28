@@ -137,8 +137,9 @@ struct fighting : adventuring {
   }
 
   /// The next figure; its number.
-  unsigned figure(std::string_view name, bool enemy, std::uint8_t x,
-                  std::uint8_t y, std::uint8_t size = 1) const {
+  [[nodiscard]] unsigned figure(std::string_view name, bool enemy,
+                                std::uint8_t x, std::uint8_t y,
+                                std::uint8_t size = 1) const {
     const auto number =
         static_cast<std::uint8_t>(byte(data_segment, data_combatants) + 1U);
     put(data_segment, data_combatants, number);

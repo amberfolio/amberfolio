@@ -168,7 +168,7 @@ struct at_the_bar : adventuring {
     step_at(items_paragraph, poll);
   }
   /// The key as the poll then has it.
-  std::uint16_t press(std::uint16_t key) const {
+  [[nodiscard]] std::uint16_t press(std::uint16_t key) const {
     push(std::array<std::uint16_t, 3>{caller_frame, back_in_bar_loop,
                                       live(bar_paragraph)});
     stand_on(items_paragraph, poll_has_a_key);
@@ -191,7 +191,7 @@ struct at_the_bar : adventuring {
   }
 
   /// The bar is asked for: the list of words it is given.
-  std::uint16_t bar_begins() const {
+  [[nodiscard]] std::uint16_t bar_begins() const {
     push(std::array<std::uint16_t, 6>{0, 0, 0, 0, party_list_offset,
                                       data_segment});
     step_at(bar_paragraph, partys_bar_entry);

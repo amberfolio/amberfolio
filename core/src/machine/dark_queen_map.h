@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include "automap_faces.h"
 
@@ -67,7 +68,8 @@ struct map {
   std::array<std::uint8_t, most_squares> passable{};
 
   [[nodiscard]] bool has(int x, int y) const noexcept {
-    return x >= 0 && y >= 0 && x < width && y < height;
+    return x >= 0 && y >= 0 && std::cmp_less(x, width) &&
+           std::cmp_less(y, height);
   }
   [[nodiscard]] std::size_t square(unsigned x, unsigned y) const noexcept {
     return (std::size_t{y} * width) + x;
@@ -90,7 +92,7 @@ template <typename ByteAt>
       out.width > longest_side || squares > most_squares) {
     return false;
   }
-  for (std::uint16_t i = 0; i < out.wall_sets.size(); ++i) {
+  for (std::size_t i = 0; i < out.wall_sets.size(); ++i) {
     out.wall_sets[i] =
         byte_at(static_cast<std::uint16_t>(map_wall_sets_at + i));
   }

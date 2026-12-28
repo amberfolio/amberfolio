@@ -182,7 +182,6 @@ TEST(DarkQueenWoundParty, APullAnywhereElseIsRefused) {
 // ---------------------------------------------------------------------------
 
 constexpr std::uint16_t wait_paragraph = 0x0DF9;
-constexpr std::uint16_t wait_entry = 0x052A;
 constexpr std::uint16_t wait_top = 0x05C0;
 constexpr std::uint16_t wait_end = 0x05D1;
 constexpr std::uint16_t pause_paragraph = 0x0A62;

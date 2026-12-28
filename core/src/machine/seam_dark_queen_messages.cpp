@@ -285,7 +285,7 @@ void wait_before_the_wipe(machine& box, seam_context& ctx) {
 
 [[nodiscard]] constexpr seam_point in_image(std::uint16_t paragraph,
                                             std::uint16_t offset,
-                                            seam_handler run) {
+                                            seam_handler run) noexcept {
   return {
       .module = resident_image, .offset = at(paragraph, offset), .run = run};
 }
@@ -293,7 +293,7 @@ void wait_before_the_wipe(machine& box, seam_context& ctx) {
 [[nodiscard]] constexpr seam_point in_section(const seam_module& module,
                                               std::uint16_t paragraph,
                                               std::uint16_t offset,
-                                              seam_handler run) {
+                                              seam_handler run) noexcept {
   return {
       .module = module, .offset = at(module, paragraph, offset), .run = run};
 }

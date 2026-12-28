@@ -647,9 +647,9 @@ void put_the_items_on(machine& box, std::uint16_t ds) {
   const bar_word_set words = bar_words_now(box.journal());
   const unsigned length = length_of_bar(cpu, ds);
   const unsigned pair = pair_of(cpu, ds, no_word);
-  if (std::find(words.id.begin(), words.id.begin() + words.count,
-                journal_reader::bar_word_items) ==
-          words.id.begin() + words.count ||
+  const auto on_the_bar = std::span(words.id).first(words.count);
+  if (std::ranges::find(on_the_bar, journal_reader::bar_word_items) ==
+          on_the_bar.end() ||
       length < exit_word.size() || pair == word_pairs) {
     return;
   }

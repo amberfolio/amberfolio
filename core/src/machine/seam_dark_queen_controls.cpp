@@ -606,9 +606,7 @@ void at_partys_answer(machine& box, seam_context& ctx) {
     }
     return;
   }
-  if (a_key && answer == key_escape) {
-    ctx.set_scratch(walking, 0);
-  } else if (!a_key && answer == word_exit) {
+  if (answer == (a_key ? key_escape : word_exit)) {
     ctx.set_scratch(walking, 0);
   }
 }

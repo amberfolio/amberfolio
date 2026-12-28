@@ -51,8 +51,11 @@ void put(machine::filesystem& files, std::string_view name,
   std::array<std::uint8_t, 64> bytes{};
   const auto got = files.read(opened.value, bytes);
   EXPECT_EQ(files.close(opened.value), vfs_error::none);
-  return got.ok() ? std::string(bytes.begin(), bytes.begin() + got.value)
-                  : std::string{};
+  std::string text;
+  for (std::size_t i = 0; got.ok() && i < got.value; ++i) {
+    text += static_cast<char>(bytes[i]);
+  }
+  return text;
 }
 
 [[nodiscard]] std::string names_in(const machine::filesystem& files,
@@ -139,17 +142,14 @@ TEST(JoinedFilesystem, ADirectoryTheCopyHasItselfIsListedOnce) {
 }
 
 /// A launcher's folder, `GAME`, with a copy in it and saves beside that.
-struct layout {
-  layout() {
-    std::filesystem::remove_all(top);
-    std::filesystem::create_directories(top / "GAME" / "DQK");
-    std::filesystem::create_directories(top / "GAME" / "DKK" / "SAVE");
+class EarlierSaves : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    std::filesystem::remove_all(top_);
+    std::filesystem::create_directories(copy_);
+    std::filesystem::create_directories(saves_);
   }
-  ~layout() { std::filesystem::remove_all(top); }
-  layout(const layout&) = delete;
-  layout(layout&&) = delete;
-  layout& operator=(const layout&) = delete;
-  layout& operator=(layout&&) = delete;
+  void TearDown() override { std::filesystem::remove_all(top_); }
 
   [[nodiscard]] static std::filesystem::path folder(
       const std::filesystem::path& root, std::string_view install,
@@ -157,56 +157,49 @@ struct layout {
     return earlier_saves_folder({}, root, path_of(install), path_of(at));
   }
 
-  std::filesystem::path top =
+  std::filesystem::path top_ =
       std::filesystem::temp_directory_path() / "amberfolio-joined-vfs-test";
+  std::filesystem::path copy_ = top_ / "GAME" / "DQK";
+  std::filesystem::path saves_ = top_ / "GAME" / "DKK" / "SAVE";
 };
 
-TEST(EarlierSaves, AreBesideACopyTheLauncherMountsTheFolderOf) {
-  const layout here;
-  const std::filesystem::path copy = here.top / "GAME" / "DQK";
-  const std::filesystem::path saves = here.top / "GAME" / "DKK" / "SAVE";
-  EXPECT_EQ(here.folder(copy, "\\DQK", "\\DKK\\SAVE"), saves);
-  EXPECT_EQ(here.folder(copy / "", "\\DQK", "\\DKK\\SAVE"), saves);
+TEST_F(EarlierSaves, AreBesideACopyTheLauncherMountsTheFolderOf) {
+  EXPECT_EQ(folder(copy_, "\\DQK", "\\DKK\\SAVE"), saves_);
+  EXPECT_EQ(folder(copy_ / "", "\\DQK", "\\DKK\\SAVE"), saves_);
 
   // Nothing there; inside the copy; and a copy that is the whole drive.
-  EXPECT_EQ(here.folder(copy, "\\DQK", "\\COK\\SAVE"), "");
-  EXPECT_EQ(here.folder(copy, "\\DQK", "\\DQK\\SAVE"), "");
-  EXPECT_EQ(here.folder(copy, "\\", "\\DKK\\SAVE"), "");
-  EXPECT_EQ(here.folder("", "\\DQK", "\\DKK\\SAVE"), "");
+  EXPECT_EQ(folder(copy_, "\\DQK", "\\COK\\SAVE"), "");
+  EXPECT_EQ(folder(copy_, "\\DQK", "\\DQK\\SAVE"), "");
+  EXPECT_EQ(folder(copy_, "\\", "\\DKK\\SAVE"), "");
+  EXPECT_EQ(folder("", "\\DQK", "\\DKK\\SAVE"), "");
 }
 
-TEST(EarlierSaves, AreTheFolderGivenWhenOneIs) {
-  const layout here;
-  const std::filesystem::path given = here.top / "ELSEWHERE";
-  EXPECT_EQ(earlier_saves_folder(given, here.top / "GAME" / "DQK",
-                                 path_of("\\DQK"), path_of("\\DKK\\SAVE")),
+TEST_F(EarlierSaves, AreTheFolderGivenWhenOneIs) {
+  const std::filesystem::path given = top_ / "ELSEWHERE";
+  EXPECT_EQ(earlier_saves_folder(given, copy_, path_of("\\DQK"),
+                                 path_of("\\DKK\\SAVE")),
             given);
-  EXPECT_EQ(
-      earlier_saves_folder(given, here.top, dos_path{}, path_of("\\SAVE_KN")),
-      given);
+  EXPECT_EQ(earlier_saves_folder(given, top_, dos_path{}, path_of("\\SAVE_KN")),
+            given);
 }
 
-TEST(EarlierSaves, AreJoinedToACopyThatNamesADirectoryForThem) {
-  const layout here;
-  std::ofstream(here.top / "GAME" / "DKK" / "SAVE" / "SAVGAMA.PTY") << "party";
+TEST_F(EarlierSaves, AreJoinedToACopyThatNamesADirectoryForThem) {
+  std::ofstream(saves_ / "SAVGAMA.PTY") << "party";
   const auto game = std::make_unique<machine::memory_filesystem>();
   mounted_filesystem mounted(*game, path_of("DKQ"));
   put(*game, "DKK.CFG", "E\nT\nM\nC:\\DKQ\\SAVE\\\nC:\\DKK\\SAVE\\\nF\n");
-  copy_and_earlier_saves copy(mounted, {}, here.top / "GAME" / "DQK",
-                              path_of("DKQ"));
+  copy_and_earlier_saves copy(mounted, {}, copy_, path_of("DKQ"));
   ASSERT_TRUE(copy.ok());
   EXPECT_EQ(text_of(copy.files(), "DKK\\SAVE\\SAVGAMA.PTY"), "party");
 
   // One that does not is as it was, and a folder for it is refused.
   ASSERT_EQ(game->unlink(path_of("DKK.CFG")), vfs_error::none);
   put(*game, "KRYNN.CFG", "E\nT\nM\nC:\\DKQ\\SAVE\\\nF\n0\n");
-  copy_and_earlier_saves alone(mounted, {}, here.top / "GAME" / "DQK",
-                               path_of("DKQ"));
+  copy_and_earlier_saves alone(mounted, {}, copy_, path_of("DKQ"));
   EXPECT_TRUE(alone.ok());
   EXPECT_EQ(&alone.files(), &mounted);
-  EXPECT_FALSE(copy_and_earlier_saves(mounted, here.top,
-                                      here.top / "GAME" / "DQK", path_of("DKQ"))
-                   .ok());
+  EXPECT_FALSE(
+      copy_and_earlier_saves(mounted, top_, copy_, path_of("DKQ")).ok());
 }
 
 }  // namespace
