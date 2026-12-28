@@ -611,9 +611,33 @@ constexpr journal_facts pools_journal{.profile = pools_of_darkness,
 constexpr std::uint16_t pools_roster_drawn_return = 0x0984;
 constexpr std::uint16_t pools_roster_row_return = 0x0B1C;
 
-constexpr auto journal_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+/// Champions of Krynn. Secret of the Silver Blades' row at this program's
+/// addresses: the message box with Curse's frame, a bar of the same seven
+/// words with `Notes` in `Area`'s place, the outer frame that takes a word
+/// it never reads, and a key read that polls first.
+constexpr journal_facts champions_journal{.profile = champions_of_krynn,
+                                          .message_box_entry = 0x56BC,
+                                          .box_frame_string_offset = 4,
+                                          .box_frame_string_segment = 6,
+                                          .box_frame_clear = 8,
+                                          .box_clear_is_byte = true,
+                                          .frame_out_flag = 0x04,
+                                          .outer_frame_entry = 0x1280,
+                                          .string_takes_background = true,
+                                          .outer_frame_takes_word = true,
+                                          .menu_groups_parsed = 0x043F,
+                                          .menu_group_table = 0x93,
+                                          .bar_word_replaced = 'A',
+                                          .data_overhead_view = 0x6D84,
+                                          .read_poll_return = 0x63AC};
+
+/// Champions' overlay 25 (the profile's `summary_overlay`): the roster
+/// drawer's return, the automap's point there.
+constexpr std::uint16_t champions_roster_drawn_return = 0x097F;
+
+constexpr auto journal_binaries = fingerprints_of(std::array{
+    &pool_of_radiance, &curse_of_the_azure_bonds, &secret_of_the_silver_blades,
+    &pools_of_darkness, &champions_of_krynn});
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -3770,15 +3794,45 @@ constexpr std::array<seam_point, 9> pools_journal_points{
       .offset = pools_of_darkness.view_bar_return,
       .run = &at_copy_bar_after<pools_journal>}}};
 
+/// On Champions of Krynn, Secret's nine without the one-row redraw it has
+/// not.
+constexpr std::array<seam_point, 8> champions_journal_points{
+    {{.module = resident_image,
+      .offset = champions_of_krynn.key_pending_entry,
+      .run = &at_key_pending<champions_journal>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.key_read_entry,
+      .run = &at_key_read<champions_journal>},
+     {.module = resident_image,
+      .offset = champions_journal.message_box_entry,
+      .run = &at_message_box<champions_journal>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_region_entry,
+      .run = &at_clear_region},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_screen_entry,
+      .run = &at_clear_screen},
+     {.module = champions_of_krynn.summary_overlay,
+      .offset = champions_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = champions_of_krynn.menu_overlay,
+      .offset = champions_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<champions_journal>},
+     {.module = champions_of_krynn.adventure_overlay,
+      .offset = champions_of_krynn.view_bar_return,
+      .run = &at_copy_bar_after<champions_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> journal_programs{
+constexpr std::array<seam_program_points, 4> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = secret_journal_points},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = pools_journal_points}}};
+      .points = pools_journal_points},
+     {.fingerprint = champions_of_krynn.fingerprint,
+      .points = champions_journal_points}}};
 
 /// **Ungated**, and that is a decision rather than an omission.
 ///
