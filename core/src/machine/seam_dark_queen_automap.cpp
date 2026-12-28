@@ -153,6 +153,14 @@ struct sample {
           module.loaded_flag_bits) != 0;
 }
 
+/// The panel's cells cleared, by the program's own routine.
+[[nodiscard]] bool clear_the_panel(seam_context& ctx) {
+  // C's order: the first word pushed is the last argument.
+  const std::array<std::uint16_t, 4> cells{last_row, last_column, first_row,
+                                           first_column};
+  return ctx.call_program(live(ctx, text_paragraph), clear_cells, cells);
+}
+
 /// The party list back over the panel: its cells cleared and the list drawn,
 /// by the program's own routines. False when there is no list to draw here,
 /// and nothing is done.
@@ -161,12 +169,9 @@ bool give_the_roster_back(machine& box, seam_context& ctx, std::uint16_t ds) {
   if (!has_a_roster(cpu, ds) || !loaded(cpu, ctx, interpreter)) {
     return false;
   }
-  // C's order: the first word pushed is the last argument.
-  const std::array<std::uint16_t, 4> cells{last_row, last_column, first_row,
-                                           first_column};
   const far_pointer member = pointer_at(cpu, ds, data_current_member);
   const std::array<std::uint16_t, 2> current{member.segment, member.offset};
-  if (!ctx.call_program(live(ctx, text_paragraph), clear_cells, cells) ||
+  if (!clear_the_panel(ctx) ||
       !ctx.call_program(live(ctx, roster_paragraph), draw_roster, current)) {
     return false;
   }
@@ -463,10 +468,25 @@ void at_clear(machine& box, seam_context& ctx) {
   }
 }
 
-/// The program is about to draw the party list, or a row of it, where the
-/// panel is.
-void at_roster(machine& box, seam_context& /*ctx*/) {
-  box.automap().set_drawn_signature(0);
+/// The program is about to draw the party list where the panel is. It clears
+/// the rows it writes on and no others, so the panel's are cleared for it.
+void at_roster(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  automap_state& state = box.automap();
+  state.set_drawn_signature(0);
+  if (in_dgroup(cpu, ctx) && state.panel_on_screen() &&
+      has_a_roster(cpu, dgroup(ctx)) && clear_the_panel(ctx)) {
+    state.note_panel_painted_over();
+  }
+}
+
+/// Or a row of it, which needs the others.
+void at_roster_row(machine& box, seam_context& ctx) {
+  automap_state& state = box.automap();
+  state.set_drawn_signature(0);
+  if (in_dgroup(box.processor(), ctx) && state.panel_on_screen()) {
+    static_cast<void>(give_the_roster_back(box, ctx, dgroup(ctx)));
+  }
 }
 
 /// What each point does, and what the seam then has on the screen: a
@@ -495,6 +515,6 @@ const std::array<seam_point, 5> automap_points{
       .run = &and_say_what_it_holds<&at_roster>},
      {.module = interpreter,
       .offset = at(interpreter, roster_paragraph, draw_roster_row),
-      .run = &and_say_what_it_holds<&at_roster>}}};
+      .run = &and_say_what_it_holds<&at_roster_row>}}};
 
 }  // namespace amberfolio::machine::dark_queen

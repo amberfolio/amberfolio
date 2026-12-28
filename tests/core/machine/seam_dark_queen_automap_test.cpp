@@ -190,15 +190,31 @@ TEST(DarkQueenAutomap, AClearOfItsCellsTakesItOffAndOneBesideItDoesNot) {
   EXPECT_FALSE(r.kept().panel_on_screen());
 }
 
-TEST(DarkQueenAutomap, ThePartyListDrawnOverItHasItDrawnAgain) {
+TEST(DarkQueenAutomap, ThePartyListDrawnOverItHasTheWholePlaceCleared) {
   const adventuring r;
   r.arm();
   r.open_the_panel();
+  stay_at(r, text_paragraph, clear_cells);
+  stay_at(r, roster_paragraph, draw_roster);
   r.step_at(roster_paragraph, draw_roster);
-  EXPECT_TRUE(r.kept().panel_on_screen());
-  EXPECT_EQ(r.kept().drawn_signature(), 0U);
+  ASSERT_EQ(r.regs()[cpu::sreg::cs], live(text_paragraph));
+  ASSERT_EQ(r.regs().ip, clear_cells);
+  EXPECT_FALSE(r.kept().panel_on_screen());
+  r.put(live(text_paragraph), clear_cells, far_return);
+  r.box->step();
+  r.box->step();
+  ASSERT_EQ(r.regs()[cpu::sreg::cs], live(roster_paragraph));
   r.wait_at_the_bar(1);
-  EXPECT_NE(r.kept().drawn_signature(), 0U);
+  EXPECT_TRUE(r.kept().panel_on_screen());
+}
+
+TEST(DarkQueenAutomap, ARowOfThePartyListDrawnOverItBringsTheOthers) {
+  constexpr std::uint16_t draw_row = 0x0065;
+  const adventuring r;
+  r.arm();
+  r.open_the_panel();
+  expect_the_roster_back(r, [&r] { r.step_at(roster_paragraph, draw_row); });
+  EXPECT_TRUE(r.kept().panel_open());
 }
 
 TEST(DarkQueenAutomap, NothingIsDrawnOnAScreenOfAnotherKind) {
