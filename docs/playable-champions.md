@@ -29,8 +29,8 @@ said: this edition starts at `xt`, where the titles alone take two minutes.
 Sixty frames to the virtual second, 19,886 ticks to the frame.
 
 The legs are on a fresh copy of the Steam disk with its shipped slots A
-and B. The GOG copy ships slot A alone, and every leg here drives it as it
-stands. Snapshot the directory and restore it between runs.
+and B. The GOG copy ships slot A alone; legs 0 to 4 and the save and load of
+leg 6 drive it as they stand. Snapshot the directory and restore it between runs.
 
 ## The program's own controls
 
