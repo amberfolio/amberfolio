@@ -1699,6 +1699,9 @@ definition's `programs`:
 - **The green arch** is the entrance mark (`automap_marker::entrance`):
   the square the party first stood on after its map changed under it.
   Neither a load nor a save makes one.
+  Walking out to an overland that keeps the map's square is a change of
+  map as well (`automap_state::leave_for_overland`): the way out is
+  marked, and the next place on the same grid has a way in of its own.
 - **Names**: a table keyed (disk, area), as Pool of Radiance's, with
   `AREA <n>` for a grid that has no row. The names are the area names of
   GameBanshee's Curse of the Azure Bonds walkthrough
