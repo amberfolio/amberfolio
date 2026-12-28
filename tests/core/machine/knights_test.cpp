@@ -562,6 +562,30 @@ TEST(Knights, AListsSelectedRowIsWrittenAsABlock) {
   EXPECT_EQ(row_written(r, 0x0A), 0x3C) << "not the selected row";
 }
 
+TEST(Knights, ABlockHasItsMarginOnTheEgaPath) {
+  // The string routine has a loop for each adapter, each with a step to the
+  // next cell of its own; this is the EGA's.
+  constexpr std::uint16_t cell_drawn = 0x510E;
+  constexpr std::uint16_t blitter = 0x1100;
+  constexpr std::uint16_t bytes_per_line = 40;
+  constexpr unsigned top_line = 5 * 8;  // the block is the cell at 5, 10
+  const knights_rig r;
+  for (unsigned line = 0; line < 8; ++line) {
+    r.box->processor().write_byte(
+        0xA000, up(10, (top_line + line) * bytes_per_line), 0xFF);
+  }
+  r.put_byte(r.data(), 0xC148, 0x0A);
+  r.put_byte(r.data(), 0xC14A, 0x0F);
+  r.on("modern-controls");
+  static_cast<void>(row_written(r, 0x0F));
+  cpu::registers& regs = r.stand_on(image_load_segment, cell_drawn);
+  regs[cpu::reg16::bp] = blitter;
+  r.box->step();
+  EXPECT_EQ(r.box->margins().block(0, 5, 10), 0x0F);
+  EXPECT_NE(r.video->plane_byte(0, up(10, (top_line - 1U) * bytes_per_line)), 0)
+      << "the line above it";
+}
+
 TEST(Knights, TheLineEditorSaysWhenItIsReading) {
   constexpr std::uint16_t editor_entry = 0x556D;
   constexpr std::uint16_t editor_return = 0x5714;

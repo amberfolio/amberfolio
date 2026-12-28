@@ -608,7 +608,7 @@ constexpr select_yellow_facts knights_select_yellow{
     .cell_ink = 0,
     .cell_paper = 0,
     .data_adapter = 0,
-    .cell_drawn = 0x50CC,
+    .cell_drawn = 0x510E,
     .rectangle_filled = 0x4FD0,
     .picture_drawn = 0x36BD,
     .rectangle_cleared = 0,
