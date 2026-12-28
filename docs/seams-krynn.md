@@ -63,7 +63,8 @@ move mode Secret's.
 - **The status line's facing may be turned.** Two scripts put quarter
   turns in the area record's `+0x3FE`; the line adds them to the facing it
   prints and leaves the square alone. The panel shows the stored facing,
-  its map's; `scene()` reports the printed one.
+  its map's; `scene()` reports the printed one. Read in the scripts; no
+  driven run has reached either place.
 - **On the overland Tab does nothing**: the area record's `+0x3EE` is 1
   there and the picture is the map. The square is at `+0x186` and `+0x188`.
 - **Driven** on the Steam copy in Throtl, Jelek, Neraka and Sanction, and
@@ -112,7 +113,9 @@ and its animation step.
 | the animation's wait returns to | overlay 25 `+0x33FF` |
 
 A fight's line stands 25 frames at `386` without the seam and 91 with it
-at its first setting. Tests: `SeamMessagePauseChampions.*`.
+at its first setting. Read and not driven: the encounter menu's print, an
+approach, and a death outside a fight. Tests:
+`SeamMessagePauseChampions.*`.
 
 ### The text faces
 
@@ -174,4 +177,5 @@ no move mode and no edit keys.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, the
   character lists, a name, camp and its bars, the save bar, a sheet, items,
   the shop, the temple, walking, the overland, a fight's bars and the aim.
-  Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
+  Reached by no driven run with the seam on: the party-order screen and
+  the treasure's bars. Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
