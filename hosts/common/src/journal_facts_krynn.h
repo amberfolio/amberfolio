@@ -40,11 +40,12 @@ struct krynn_stream {
 };
 
 /// `drawings` as pictures of one store's document. Every scan of the
-/// three booklets is the one shape.
+/// three booklets is the one shape. `shaded` is for a booklet whose spine
+/// is in the drawings' own paper.
 template <std::size_t Drawings, std::size_t Scans>
 [[nodiscard]] consteval std::array<journal_fragment, Drawings> on_scans(
     const std::array<krynn_drawing, Drawings>& drawings,
-    const std::array<krynn_stream, Scans>& scans) {
+    const std::array<krynn_stream, Scans>& scans, bool shaded = false) {
   std::array<journal_fragment, Drawings> out{};
   for (std::size_t i = 0; i < Drawings; ++i) {
     std::size_t scan = 0;
@@ -59,7 +60,8 @@ template <std::size_t Drawings, std::size_t Scans>
                            .bits_per_component = 8,
                            .components = 3,
                            .filter = journal_filter::dct},
-                 .region = drawings.at(i).region};
+                 .region = drawings.at(i).region,
+                 .shaded = shaded};
   }
   return out;
 }

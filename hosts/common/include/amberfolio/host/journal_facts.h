@@ -245,6 +245,10 @@ struct journal_fragment {
   /// before it to break from, and on an `art` fragment, which has no
   /// prose in it at all.
   bool begins_paragraph{false};
+  /// Whether this is a picture off a page that lay open on the glass, so
+  /// that its paper darkens toward the spine and the reduction has to even
+  /// it out (`reduce_picture`). Off, a picture is reduced as it always was.
+  bool shaded{};
 };
 
 /// One font of an edition that is **text rather than scans** (#398): the
