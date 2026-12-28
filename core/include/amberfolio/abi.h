@@ -925,9 +925,7 @@ double af_machine_console_dropped(const af_machine* box);
 // component by component in the *same* one place, for the reason the
 // paragraph above gives: a host that translated separators itself, or
 // invented a flat name for something under `\SAVE\`, would be deciding
-// what a path is. The translation stops at this boundary —
-// `machine::canonicalize()` keeps DOS's one separator, so nothing about
-// what the emulated program may write changes.
+// what a path is.
 //
 // Until #146 this door reached the root and no further, and the visible
 // consequence was that a browser could start a game and never resume

@@ -1357,6 +1357,8 @@ TEST(dos_search, finds_files_in_the_vfs_order) {
             (std::vector<std::string>{"HERO1.FX", "HERO1.SAV"}));
   EXPECT_EQ(search_all(r, "\\save\\hero?.sav"),
             (std::vector<std::string>{"HERO1.SAV", "HERO2.SAV"}));
+  EXPECT_EQ(search_all(r, "/save/hero?.sav"),
+            (std::vector<std::string>{"HERO1.SAV", "HERO2.SAV"}));
 }
 
 TEST(dos_search, reports_size_attribute_and_no_timestamp) {

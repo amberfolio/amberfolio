@@ -189,6 +189,11 @@ inline constexpr std::array<std::uint8_t, 8> font_rows_drawn{0, 1, 3, 4,
 
 /// The game-state block, a far pointer: a script's variable N is byte N.
 inline constexpr std::uint16_t data_state = 0xB20F;
+/// In it: one while the overland's picture is the screen.
+inline constexpr std::uint16_t state_overland = 0x24;
+
+/// Not zero while the party list's place is somebody else's.
+inline constexpr std::uint16_t data_no_roster = 0xB256;
 
 /// The screen, in the mode this program runs: 320 by 200, a byte a pixel,
 /// four pixels to an address (Mode X), on two pages of which one is shown.
@@ -241,6 +246,23 @@ struct far_pointer {
   return {.segment =
               cpu.read_word(segment, static_cast<std::uint16_t>(offset + 2U)),
           .offset = cpu.read_word(segment, offset)};
+}
+
+/// A byte of the game-state block.
+[[nodiscard]] inline std::uint8_t state_byte(cpu::processor& cpu,
+                                             std::uint16_t ds,
+                                             std::uint16_t offset) {
+  const far_pointer state = pointer_at(cpu, ds, data_state);
+  return state.sound() ? cpu.read_byte(state.segment, state.plus(offset)) : 0;
+}
+
+/// Whether the program's own routine for the party list draws it. The
+/// overland's picture is where the list would be.
+[[nodiscard]] inline bool draws_the_party(cpu::processor& cpu,
+                                          std::uint16_t ds) {
+  return cpu.read_byte(ds, data_no_roster) == 0 &&
+         (cpu.read_word(ds, data_mode) != mode_overland ||
+          state_byte(cpu, ds, state_overland) != 1);
 }
 
 /// The word `by` bytes above SS:SP.

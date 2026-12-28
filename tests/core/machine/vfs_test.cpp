@@ -234,6 +234,13 @@ TEST(canonicalize_separators, collapses_repeated_and_trailing_backslashes) {
   EXPECT_EQ(canonical(root, "\\GAME\\\\SAVE\\"), path({"GAME", "SAVE"}));
 }
 
+TEST(canonicalize_separators, a_slash_is_one) {
+  const dos_path root;
+  EXPECT_EQ(canonical(root, "GAME/SAVE\\A.DAT"),
+            path({"GAME", "SAVE", "A.DAT"}));
+  EXPECT_EQ(canonical(path({"GAME"}), "/SAVE//"), path({"SAVE"}));
+}
+
 TEST(canonicalize_dot, is_a_no_op_component) {
   const dos_path root;
   EXPECT_EQ(canonical(root, "\\GAME\\.\\SAVE"), path({"GAME", "SAVE"}));
