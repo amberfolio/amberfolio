@@ -213,6 +213,9 @@ add_library(amberfolio-host-services STATIC
   # What a pointer becomes on its way to the machine's mouse (#683): one
   # position a slice, and a press that lasts one.
   src/pointer_feed.cpp
+  # Fast-forward (#695): how fast a slice is paced while its key is held,
+  # and what lets go of it.
+  src/fast_forward.cpp
   # The game's keys by context (#427): one table, painted by the desktop
   # host and read by the page as JSON, so the two cannot describe the
   # same key differently.
@@ -273,6 +276,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/journal_text_test.cpp
     tests/journal_score_test.cpp
     tests/held_keys_test.cpp
+    tests/fast_forward_test.cpp
     tests/pointer_feed_test.cpp
     tests/key_card_test.cpp)
   target_link_libraries(amberfolio-host-services-tests PRIVATE

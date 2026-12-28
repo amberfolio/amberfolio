@@ -461,6 +461,25 @@ TEST(SeamPanel, ListsEverySeamForAProgramItDoesNotRecognize) {
   }
 }
 
+TEST(SeamPanel, FastForwardIsARowLikeAnyOther) {
+  host::fast_forward ahead;
+  const panel_row off = fast_forward_row(ahead);
+  EXPECT_FALSE(off.on);
+  EXPECT_TRUE(off.available);
+  EXPECT_EQ(off.state, "off");
+  EXPECT_EQ(off.setting, "speed 4 x");
+
+  ahead.set_on(true);
+  ahead.set_factor(6);
+  EXPECT_TRUE(ahead.key(true, false));
+  const panel_row on = fast_forward_row(ahead);
+  EXPECT_TRUE(on.on);
+  EXPECT_EQ(on.fired, 1U);
+  const std::vector<std::string> lines = panel_lines({on}, 0);
+  EXPECT_NE(lines[panel_first_row].find("[x] fast-forward"), std::string::npos);
+  EXPECT_NE(lines[panel_first_row].find("<speed 6 x>"), std::string::npos);
+}
+
 TEST(SeamPanel, AddsNoLinesWhenThereIsNoNotice) {
   const std::vector<panel_row> rows{
       panel_row_of(a_status(), machine::document_kind::none)};

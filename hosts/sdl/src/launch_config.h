@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include "amberfolio/host/fast_forward.h"
 #include "amberfolio/machine/seam.h"
 #include "desktop_config.h"
 #include "options.h"
@@ -70,6 +71,12 @@ void remember_panel_seams(const options& opts,
 /// choice and stays out of the file, the way its `--seam` does.
 void remember_panel_setting(const options& opts, std::string_view id,
                             std::uint16_t value);
+
+/// Fast-forward's switch and factor, written into the config file and
+/// nothing else about this run (#695): the panel's last row, remembered as
+/// the others are.
+void remember_fast_forward(const options& opts,
+                           const host::fast_forward& ahead);
 
 /// The settings a run settled on, one per seam: the remembered ones, each
 /// replaced by the command line's for the same seam, and the command

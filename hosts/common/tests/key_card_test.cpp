@@ -392,7 +392,7 @@ TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {
     const std::vector<key_page> pages =
         key_card_for(card_shell::desktop, program, everything);
     for (const key_context& context : key_card()) {
-      if (context.program.empty()) {
+      if (context.program.empty() && context.shell != card_shell::page) {
         EXPECT_TRUE(has_context(pages, context.id))
             << program << " has no row in " << context.id;
       }
@@ -528,6 +528,8 @@ TEST(KeyCard, AShellSeesItsOwnContextsAndTheGamesButNotTheOthers) {
       key_card_for(card_shell::page, {}, everything);
   EXPECT_TRUE(has_context(desktop, "desktop"));
   EXPECT_FALSE(has_context(page, "desktop"));
+  EXPECT_TRUE(has_context(page, "page"));
+  EXPECT_FALSE(has_context(desktop, "page"));
   EXPECT_TRUE(has_context(desktop, "explore"));
   EXPECT_TRUE(has_context(page, "explore"));
 }

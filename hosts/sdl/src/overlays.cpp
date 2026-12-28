@@ -96,14 +96,15 @@ static_assert(panel_controls.size() == panel_control_count);
 }  // namespace
 
 overlays::overlays(machine::machine& box, const options& opts, bool replaying,
-                   key_sink post_key, std::vector<std::string> document_notice)
+                   host::fast_forward& ahead, key_sink post_key,
+                   std::vector<std::string> document_notice)
     : box_(box),
       opts_(opts),
       replaying_(replaying),
+      ahead_(ahead),
       post_key_(std::move(post_key)),
       keyboard_layouts_(osk::layouts()),
       panel_shown_(opts.seam_panel),
-      panel_focus_(box.seams().count() == 0 ? sdl::panel_no_row : 0),
       document_notice_(std::move(document_notice)) {
   if (!opts_.keyboard.empty()) {
     for (std::size_t i = 0; i < keyboard_layouts_.size(); ++i) {
@@ -157,8 +158,14 @@ void overlays::keyboard_commit(std::size_t at) {
   keyboard_repaint_ = true;
 }
 
+std::vector<panel_row> overlays::rows() const {
+  std::vector<panel_row> out = sdl::panel_rows(box_.seams());
+  out.push_back(sdl::fast_forward_row(ahead_));
+  return out;
+}
+
 void overlays::panel_toggle(std::size_t at) {
-  const std::vector<sdl::panel_row> rows = sdl::panel_rows(box_.seams());
+  const std::vector<sdl::panel_row> rows = this->rows();
   if (at >= rows.size() || !rows[at].available) {
     return;
   }
@@ -167,6 +174,11 @@ void overlays::panel_toggle(std::size_t at) {
   const std::string id = rows[at].id;
   const bool want_on = !rows[at].on;
   panel_repaint_ = true;
+  if (id == sdl::fast_forward_row_id) {
+    ahead_.set_on(want_on);
+    remember_fast_forward(opts_, ahead_);
+    return;
+  }
   if (replaying_) {
     // The panel is a view during a replay and nothing more, for the
     // reason a keystroke at the window is refused: a recording's seams
@@ -190,12 +202,21 @@ void overlays::panel_toggle(std::size_t at) {
 }
 
 void overlays::panel_adjust(std::size_t at, int direction) {
-  const std::vector<sdl::panel_row> rows = sdl::panel_rows(box_.seams());
+  const std::vector<sdl::panel_row> rows = this->rows();
   if (at >= rows.size()) {
     return;
   }
   // By value, for `panel_toggle()`'s reason.
   const std::string id = rows[at].id;
+  if (id == sdl::fast_forward_row_id) {
+    const unsigned was = ahead_.factor();
+    ahead_.set_factor(direction < 0 ? was - 1 : was + 1);
+    panel_repaint_ = true;
+    if (ahead_.factor() != was) {
+      remember_fast_forward(opts_, ahead_);
+    }
+    return;
+  }
   const machine::seam_definition* seam = box_.seams().find(id);
   if (seam == nullptr || !seam->setting.present()) {
     return;
@@ -228,18 +249,15 @@ void overlays::panel_adjust(std::size_t at, int direction) {
 
 void overlays::panel_move(int step) {
   // The rows the panel lists, which for a recognized program are that
-  // program's seams and not every seam the engine carries.
-  const std::size_t rows = sdl::panel_rows(box_.seams()).size();
+  // program's seams and not every seam the engine carries, and never none:
+  // fast-forward's is always there.
+  const std::size_t rows = this->rows().size();
   panel_repaint_ = true;
   if (card_shown_) {
     const std::size_t pages = sdl::card_pages(box_.seams()).size();
     if (pages != 0) {
       card_page_ = (card_page_ + (step < 0 ? pages - 1 : 1)) % pages;
     }
-    return;
-  }
-  if (rows == 0) {
-    panel_focus_ = sdl::panel_no_row;
     return;
   }
   if (panel_focus_ >= rows) {
@@ -267,9 +285,6 @@ void overlays::document_presented(std::vector<std::string> notice) {
   document_notice_ = std::move(notice);
   panel_shown_ = true;
   card_shown_ = false;
-  if (panel_focus_ == sdl::panel_no_row && box_.seams().count() != 0) {
-    panel_focus_ = 0;
-  }
   panel_repaint_ = true;
 }
 
@@ -277,10 +292,6 @@ void overlays::panel_step() {
   const bool cards = panel_shown_ && !card_shown_;
   panel_shown_ = !panel_shown_ || !card_shown_;
   card_shown_ = cards;
-  if (panel_shown_ && panel_focus_ == sdl::panel_no_row &&
-      box_.seams().count() != 0) {
-    panel_focus_ = 0;
-  }
   panel_repaint_ = true;
 }
 
@@ -319,7 +330,7 @@ bool overlays::mouse_button_down(const SDL_Event& event,
       panel_move(1);  // a click on the card turns its page
       taken_by_panel = true;
     } else if (sized && panel_shown_) {
-      const std::vector<sdl::panel_row> rows = sdl::panel_rows(box_.seams());
+      const std::vector<sdl::panel_row> rows = this->rows();
       const sdl::panel_box fitted =
           sdl::fit_panel(sdl::panel_lines(rows, panel_focus_, document_notice_),
                          window_width, window_height);
@@ -407,12 +418,12 @@ bool overlays::take_key(const SDL_Event& event) {
         if (!event.key.repeat) {
           panel_move(direction);
         }
-      } else if (panel_focus_ != sdl::panel_no_row) {
+      } else {
         panel_adjust(panel_focus_, direction);
       }
     } else if (!event.key.repeat) {
       if (panel_controls[picked].toggles) {
-        if (panel_focus_ != sdl::panel_no_row && !card_shown_) {
+        if (!card_shown_) {
           panel_toggle(panel_focus_);
         }
       } else {
@@ -462,8 +473,7 @@ void overlays::draw(SDL_Renderer* renderer) {
         renderer,
         card_shown_ ? sdl::card_lines(sdl::card_pages(box_.seams()), card_page_,
                                       sdl::card_legend(box_.seams()))
-                    : sdl::panel_lines(sdl::panel_rows(box_.seams()),
-                                       panel_focus_, document_notice_),
+                    : sdl::panel_lines(rows(), panel_focus_, document_notice_),
         card_shown_ ? sdl::panel_no_row : panel_focus_);
   }
   keyboard_repaint_ = false;

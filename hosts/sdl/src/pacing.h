@@ -46,12 +46,31 @@ void run_slice(machine::machine& box, machine::ticks frame_ticks,
                std::uint64_t step_budget, machine::ticks tick_budget,
                machine::ticks next_event);
 
-/// Sleep whatever wall time is left before the run's schedule says frame
-/// `frame_index` should end, and never a negative one. `pace_origin` is the
-/// one fixed instant the whole run is scheduled against; `fast` is
-/// `--fast N`'s N, and never zero here (`--fast max` does not wait at all).
-void wait_for_frame(std::chrono::steady_clock::time_point pace_origin,
-                    machine::ticks frame_ticks, double fast,
-                    std::uint64_t frame_index);
+/// When each frame of the run is due to end, on the wall clock.
+///
+/// Every deadline is counted from one fixed instant and not from the end of
+/// the frame before: main.cpp's `schedule` says why. The instant moves only
+/// when the rate does (#695), and then to now: time a host could not keep up
+/// with at one rate is not owed at the next, so letting go of fast-forward
+/// is the normal pace from that frame on.
+class frame_schedule {
+ public:
+  using clock = std::chrono::steady_clock;
+
+  explicit frame_schedule(clock::time_point start) noexcept : origin_(start) {}
+
+  /// The deadline of the frame just run. `rate` is virtual seconds a wall
+  /// second, and never zero here (`--fast max` does not wait at all).
+  [[nodiscard]] clock::time_point due(machine::ticks frame_ticks, double rate,
+                                      clock::time_point now) noexcept;
+
+ private:
+  clock::time_point origin_;
+  double rate_{0.0};
+  std::uint64_t frames_{0};
+};
+
+/// Sleep until `deadline`, or not at all when it has passed.
+void wait_until(frame_schedule::clock::time_point deadline);
 
 }  // namespace amberfolio::sdl

@@ -70,6 +70,7 @@
 #include <string>
 #include <vector>
 
+#include "amberfolio/host/fast_forward.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/screen_keyboard.h"
 #include "options.h"
@@ -90,7 +91,8 @@ class overlays {
   using key_sink = std::function<void(std::uint8_t, machine::key_action)>;
 
   overlays(machine::machine& box, const options& opts, bool replaying,
-           key_sink post_key, std::vector<std::string> document_notice);
+           host::fast_forward& ahead, key_sink post_key,
+           std::vector<std::string> document_notice);
 
   /// The window lost the keyboard. The breaks for whatever the on-screen
   /// keyboard had latched have just gone out with the rest of the held keys,
@@ -153,6 +155,9 @@ class overlays {
   /// recorded a toggle core had refused would be the one failure a
   /// fail-closed toggle surface cannot have: the next launch would turn
   /// on a seam this one could not.
+  ///
+  /// The last row is not a seam but this host's fast-forward (#695), which
+  /// a replay has too: it is no part of the recording.
   void panel_toggle(std::size_t at);
 
   /// The number of the seam on row `at` one `step` up or down (#531),
@@ -161,16 +166,19 @@ class overlays {
   /// bound it is pushed towards, is left as it is and nothing is written.
   void panel_adjust(std::size_t at, int direction);
 
+  /// The panel's rows: the seams', and fast-forward's under them.
+  [[nodiscard]] std::vector<panel_row> rows() const;
+
   /// Hidden, then the seams, then the key card, then hidden.
   void panel_step();
 
-  /// The focus one row up or down, wrapping. A build with no seams has
-  /// no focus at all rather than a focus on row zero of nothing.
+  /// The focus one row up or down, wrapping.
   void panel_move(int step);
 
   machine::machine& box_;
   const options& opts_;
   bool replaying_;
+  host::fast_forward& ahead_;
   key_sink post_key_;
 
   sdl::keyboard_painter keyboard_paint_;
@@ -192,7 +200,7 @@ class overlays {
   // set is the card, a page of it at `card_page`.
   bool card_shown_{false};
   std::size_t card_page_{0};
-  std::size_t panel_focus_;
+  std::size_t panel_focus_{0};
   /// The overlay changed without the machine drawing anything —
   /// `keyboard_repaint`'s reason, and the same fix.
   bool panel_repaint_{false};

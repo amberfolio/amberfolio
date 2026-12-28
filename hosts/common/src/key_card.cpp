@@ -583,6 +583,8 @@ constexpr std::array desktop_rows{
     key_row{"F11", "mute or unmute"},
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
     key_row{"Pause/Break", "pull every triggered seam that is on"},
+    key_row{"` (above Tab)",
+            "hold: the game runs faster, with fast-forward on"},
     key_row{"Right button", "the seam panel, then this card, then closed"},
     key_row{"Menu key", "the same, when the mouse is the game's"},
     key_row{"Middle button", "the on-screen keyboard: each layout, then off"},
@@ -590,7 +592,12 @@ constexpr std::array desktop_rows{
     key_row{"Arrows, Return", "drive the keyboard or panel while one is up"},
 };
 
-// A context is one program's, or every program's (the desktop's own keys).
+constexpr std::array page_rows{
+    key_row{"` (above Tab)",
+            "hold: the game runs faster, with fast-forward on"},
+};
+
+// A context is one program's, or every program's (a shell's own keys).
 // A screen whose keys two games share is named once for each, over one list
 // of rows, and an `id` is a program's once: no program is shown two contexts
 // of one id.
@@ -725,6 +732,7 @@ constexpr std::array contexts{
                 card_shell::both, queen},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
+    key_context{"page", "This page", page_rows, card_shell::page},
 };
 
 constexpr std::string_view legend =

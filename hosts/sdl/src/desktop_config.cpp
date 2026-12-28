@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#include "amberfolio/host/fast_forward.h"
+
 namespace amberfolio::sdl {
 namespace {
 
@@ -30,6 +32,8 @@ constexpr std::string_view key_speed = "speed";
 constexpr std::string_view key_scale = "scale";
 constexpr std::string_view key_save_sidecars = "save-sidecars";
 constexpr std::string_view key_mouse = "mouse";
+constexpr std::string_view key_fast_forward = "fast-forward";
+constexpr std::string_view key_fast_forward_factor = "fast-forward-factor";
 
 /// A line, and past its newline. False at the end of the text: every
 /// line this format has ends with one, and a file whose last line does
@@ -215,6 +219,20 @@ void split_line(std::string_view line, std::string_view& key,
       return config_trouble::bad_value;
     }
     into.mouse = on;
+  } else if (key == key_fast_forward) {
+    bool on = false;
+    if (!take_switch(value, on)) {
+      return config_trouble::bad_value;
+    }
+    into.fast_forward = on;
+  } else if (key == key_fast_forward_factor) {
+    unsigned factor = 0;
+    if (!take_number(value, factor) ||
+        factor < host::fast_forward::minimum_factor ||
+        factor > host::fast_forward::maximum_factor) {
+      return config_trouble::bad_value;
+    }
+    into.fast_forward_factor = factor;
   } else {
     return config_trouble::unknown_key;
   }
@@ -265,7 +283,8 @@ bool desktop_config::empty() const noexcept {
          !seams.has_value() && !settings.has_value() &&
          !journal_ocr.has_value() && !volume_percent.has_value() &&
          !muted.has_value() && !speed.has_value() && !scale.has_value() &&
-         !save_sidecars.has_value() && !mouse.has_value();
+         !save_sidecars.has_value() && !mouse.has_value() &&
+         !fast_forward.has_value() && !fast_forward_factor.has_value();
 }
 
 std::string desktop_config::serialize() const {
@@ -309,6 +328,12 @@ std::string desktop_config::serialize() const {
   }
   if (mouse.has_value()) {
     put(out, key_mouse, *mouse ? "on" : "off");
+  }
+  if (fast_forward.has_value()) {
+    put(out, key_fast_forward, *fast_forward ? "on" : "off");
+  }
+  if (fast_forward_factor.has_value()) {
+    put(out, key_fast_forward_factor, std::to_string(*fast_forward_factor));
   }
   return out;
 }

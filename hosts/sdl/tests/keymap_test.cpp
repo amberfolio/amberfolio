@@ -248,6 +248,10 @@ TEST(SdlKeymap, TheKeysWhoseLegendIsAWord) {
   }
 }
 
+TEST(SdlKeymap, FastForwardsKeyIsTheMachinesOwnWhileItIsOff) {
+  EXPECT_EQ(xt_scancode(fast_forward_key), 0x29);
+}
+
 TEST(SdlKeymap, SaysNothingForKeysTheBoardDoesNotHave) {
   // The 83-key board has no F11, no F12, no separate keypad Enter and no
   // keypad divide — those arrived with later keyboards. A host that

@@ -538,6 +538,23 @@ set_tests_properties(sdl-host-records-and-replays PROPERTIES
   FIXTURES_REQUIRED sdl_demo_disk
   RESOURCE_LOCK sdl_demo_disk_contents)
 
+# --- Fast-forward changes no run (#695) --------------------------------
+#
+# The key held, the key left alone and the key pressed with the option off:
+# cmake/run-fast-forward.cmake has what the three recordings must say.
+add_test(NAME sdl-host-fast-forward-changes-no-run
+  COMMAND "${CMAKE_COMMAND}"
+    "-DHOST=$<TARGET_FILE:amberfolio-sdl>"
+    "-DDISK=${CMAKE_CURRENT_BINARY_DIR}/demo-disk"
+    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/fast-forward-work"
+    "-DPROGRAM=COMPOSIT.EXE"
+    "-DEXPECT_CODE=90"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run-fast-forward.cmake")
+set_tests_properties(sdl-host-fast-forward-changes-no-run PROPERTIES
+  LABELS smoke
+  FIXTURES_REQUIRED sdl_demo_disk
+  RESOURCE_LOCK sdl_demo_disk_contents)
+
 # --- The committed session, on this host (#100) ------------------------
 #
 # The third leg of the cross-target proof. `tests/core/machine/
@@ -633,6 +650,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     src/ocr_discovery.cpp
     src/glyph_atlas.cpp
     src/options.cpp
+    src/pacing.cpp
     src/press_spec.cpp
     src/rehash.cpp
     src/screen_keyboard_view.cpp
@@ -656,6 +674,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/mounted_vfs_test.cpp
     tests/ocr_discovery_test.cpp
     tests/options_test.cpp
+    tests/pacing_test.cpp
     tests/press_spec_test.cpp
     tests/rehash_test.cpp
     tests/screen_keyboard_view_test.cpp

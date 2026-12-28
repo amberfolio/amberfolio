@@ -49,29 +49,31 @@ void run_slice(machine::machine& box, machine::ticks frame_ticks,
   }
 }
 
-void wait_for_frame(std::chrono::steady_clock::time_point pace_origin,
-                    machine::ticks frame_ticks, double fast,
-                    std::uint64_t frame_index) {
-  // Whatever wall time is left before *this run's schedule* says
-  // frame `frame_index` should end, and never a negative one: a host
-  // that fell behind simply does not sleep. It does not then run the
-  // machine faster to compensate — see main.cpp's top comment and
-  // `pace_origin`'s there, for why the schedule is one fixed origin
-  // and not "whatever this frame took."
-  //
-  // `--fast N` divides the budget and nothing else. The machine has
-  // already been run to the same tick it would have been run to
-  // anyway; all that changes is how long this thread waits before
-  // going round again, which is the one place wall time is allowed
-  // to appear at all.
+frame_schedule::clock::time_point frame_schedule::due(
+    machine::ticks frame_ticks, double rate, clock::time_point now) noexcept {
+  if (rate != rate_) {
+    if (rate_ != 0.0) {
+      origin_ = now;
+    }
+    rate_ = rate;
+    frames_ = 0;
+  }
+  ++frames_;
+  // The rate divides the budget and nothing else. The machine has already
+  // been run to the same tick it would have been run to anyway; all that
+  // changes is how long this thread waits before going round again, which
+  // is the one place wall time is allowed to appear at all.
   const auto frame_budget = std::chrono::duration<double>(
-      static_cast<double>(frame_ticks) / machine::pit_input_hz / fast);
-  const auto deadline =
-      pace_origin +
-      std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-          frame_budget * static_cast<double>(frame_index + 1));
+      static_cast<double>(frame_ticks) / machine::pit_input_hz / rate);
+  return origin_ + std::chrono::duration_cast<clock::duration>(
+                       frame_budget * static_cast<double>(frames_));
+}
+
+void wait_until(frame_schedule::clock::time_point deadline) {
+  // Never a negative wait: a host that fell behind simply does not sleep.
+  // It does not then run the machine faster to compensate.
   const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
-      deadline - std::chrono::steady_clock::now());
+      deadline - frame_schedule::clock::now());
   if (left.count() > 0) {
     std::this_thread::sleep_for(left);
   }

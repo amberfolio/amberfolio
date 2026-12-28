@@ -137,7 +137,7 @@ TEST(DesktopConfig, RefusesAFileThatIsNotOne) {
 TEST(DesktopConfig, RefusesAConfigFromALaterBuild) {
   desktop_config config;
   const config_reading read =
-      config.parse("amberfolio-config 4\ngame-directory /x\n");
+      config.parse("amberfolio-config 5\ngame-directory /x\n");
   EXPECT_EQ(read.why, config_trouble::later_version);
   EXPECT_FALSE(config.game_directory.has_value());
 }
@@ -174,6 +174,10 @@ TEST(DesktopConfig, RefusesValuesThatAreNearlyRight) {
            std::string_view("mute yes"),
            std::string_view("save-sidecars 1"),
            std::string_view("mouse yes"),
+           std::string_view("fast-forward 4"),
+           std::string_view("fast-forward-factor 1"),
+           std::string_view("fast-forward-factor 7"),
+           std::string_view("fast-forward-factor on"),
            std::string_view("program"),
            std::string_view("setting message-pause"),
            std::string_view("setting message-pause 2000ms"),
@@ -193,11 +197,22 @@ TEST(DesktopConfig, RefusesASeamWhoseNumberIsGivenTwice) {
   // guessing which one was meant.
   desktop_config config;
   const config_reading read = config.parse(
-      "amberfolio-config 3\n"
+      "amberfolio-config 4\n"
       "setting message-pause 2000\n"
       "setting message-pause 500\n");
   EXPECT_EQ(read.why, config_trouble::bad_value);
   EXPECT_EQ(read.line, 3U);
+}
+
+TEST(DesktopConfig, KeepsFastForwardsNumberApartFromItsSwitch) {
+  desktop_config config;
+  config.fast_forward = false;
+  config.fast_forward_factor = 6;
+  EXPECT_FALSE(config.empty());
+  desktop_config back;
+  ASSERT_TRUE(back.parse(config.serialize()).ok());
+  EXPECT_EQ(back.fast_forward, false);
+  EXPECT_EQ(back.fast_forward_factor, 6U);
 }
 
 TEST(DesktopConfig, StillReadsTheFirstVersion) {
@@ -224,7 +239,7 @@ TEST(DesktopConfig, ReadsAFileSomebodyEditedOnWindows) {
 TEST(DesktopConfig, ForgettingSerializesToAHeaderAlone) {
   const desktop_config nothing;
   EXPECT_TRUE(nothing.empty());
-  EXPECT_EQ(nothing.serialize(), "amberfolio-config 3\n");
+  EXPECT_EQ(nothing.serialize(), "amberfolio-config 4\n");
 
   desktop_config back;
   EXPECT_TRUE(back.parse(nothing.serialize()).ok());
