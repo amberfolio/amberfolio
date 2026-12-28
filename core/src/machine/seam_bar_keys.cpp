@@ -531,6 +531,34 @@ constexpr bar_keys_facts pools_bar_keys{.profile = pools_of_darkness,
                                         .picker_takes_enter = false,
                                         .arrow_callers = {}};
 
+// --- Death Knights of Krynn ------------------------------------------------
+//
+// Pools of Darkness' bars, and Escape for No is what is left here too.
+
+constexpr const program_profile& knights = death_knights_of_krynn;
+
+constexpr std::array<caller, 1> knights_yes_no_caller{
+    {{.load_segment_at = knights.menu_overlay.load_segment_at,
+      .return_offset = 0x2085}}};
+constexpr std::array<caller, 1> knights_script_caller{
+    {{.load_segment_at = knights.script_runner_load_segment_at,
+      .return_offset = 0x1699}}};
+
+constexpr bar_keys_facts knights_bar_keys{
+    .profile = death_knights_of_krynn,
+    .rewrites_enter = false,
+    .rewrites_arrows = false,
+    .local_enter_allowed = 0,
+    .local_group_count = 0,
+    .enter_callers = {},
+    .yes_no_caller = knights_yes_no_caller,
+    .script_caller = knights_script_caller,
+    .runner_allow_enter = 0,
+    .pick_list_caller = {},
+    .list_callers_dropping_enter = {},
+    .picker_takes_enter = false,
+    .arrow_callers = {}};
+
 // --- The keys, as the BIOS ring holds them: scan code high, character low --
 
 constexpr std::uint16_t key_left = 0x4B00;
@@ -782,6 +810,9 @@ constexpr std::array<seam_point, 1> curse_bar_keys_point_table =
 constexpr std::array<seam_point, 1> pools_bar_keys_point_table =
     bar_keys_points_of<pools_bar_keys>();
 
+constexpr std::array<seam_point, 1> knights_bar_keys_point_table =
+    bar_keys_points_of<knights_bar_keys>();
+
 }  // namespace
 
 std::span<const seam_point> bar_keys_points() noexcept {
@@ -794,6 +825,10 @@ std::span<const seam_point> curse_bar_keys_points() noexcept {
 
 std::span<const seam_point> pools_bar_keys_points() noexcept {
   return pools_bar_keys_point_table;
+}
+
+std::span<const seam_point> knights_bar_keys_points() noexcept {
+  return knights_bar_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

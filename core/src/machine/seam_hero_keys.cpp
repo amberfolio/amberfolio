@@ -403,6 +403,30 @@ constexpr hero_keys_facts pools_hero_keys{
     .clear_paragraph = 0x142,
     .clear_offset = 0x0217};
 
+/// Death Knights of Krynn. Pools of Darkness' picker, cursor and roster at
+/// this program's addresses.
+constexpr hero_keys_facts knights_hero_keys{
+    .profile = death_knights_of_krynn,
+    .caller_load_segment_at =
+        death_knights_of_krynn.view_overlay.load_segment_at,
+    .caller_return = 0x3095,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0xA2BA,
+    .row_cleared = 0x0855,
+    .name_drawn = 0x0894,
+    .ac_column_pushed = 0x08D8,
+    .heading_copied = 0x081C,
+    .moves_the_armour_class = false,
+    .row_name_next = 0x09F0,
+    .row_name_drawn = 0x0A25,
+    .row_ac_column_pushed = 0x0A69,
+    .row_frame = {.column = 9, .row = 0x0A, .member = 4},
+    .glyph_paragraph = 0x4E4,
+    .glyph_offset = 0x01F5,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x10F,
+    .clear_offset = 0x0584};
+
 // --- The menu-bar routine, in the menu overlay (the profile's) -----------
 
 /// Above BP in the routine's frame: the caller's return address.
@@ -996,6 +1020,9 @@ constexpr std::array<seam_point, 6> pools_hero_keys_point_table =
 static_assert(pools_hero_keys_point_table.size() ==
               pools_hero_keys_point_count);
 
+constexpr std::array<seam_point, 6> knights_hero_keys_point_table =
+    hero_keys_points_with_row_in_place<knights_hero_keys>();
+
 }  // namespace
 
 std::span<const seam_point> hero_keys_points() noexcept {
@@ -1012,6 +1039,10 @@ std::span<const seam_point> secret_hero_keys_points() noexcept {
 
 std::span<const seam_point> pools_hero_keys_points() noexcept {
   return pools_hero_keys_point_table;
+}
+
+std::span<const seam_point> knights_hero_keys_points() noexcept {
+  return knights_hero_keys_point_table;
 }
 
 }  // namespace amberfolio::machine
