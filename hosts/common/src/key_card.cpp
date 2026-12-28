@@ -35,6 +35,7 @@ constexpr std::string_view pool = "pool";
 constexpr std::string_view curse = "curse";
 constexpr std::string_view blades = "blades";
 constexpr std::string_view pools = "pools";
+constexpr std::string_view knights = "knights";
 constexpr std::string_view no_seam;
 
 // Contexts are in the order a player is likely to want them: where the
@@ -311,8 +312,10 @@ constexpr std::array blades_text_rows{
 // lists turn a page, Escape ends a walk, its overland is walked on a picture
 // and a fight's bar has two rows. modern-controls puts Home and End on its
 // party and its lists, as on the first two games, and Escape on its Yes/No
-// questions. Driven (docs/modern-controls.md) unless docs/hosts.md says a
-// row was read.
+// questions. Death Knights of Krynn is built the same and has the same rows,
+// but for its name line, where an arrow types nothing with no seam's help
+// and Escape accepts, as on Secret. Driven (docs/modern-controls.md) unless
+// docs/hosts.md says a row was read.
 
 constexpr std::array pools_explore_rows{
     key_row{"Up, Down", "at the bar: the previous or next party member"},
@@ -422,10 +425,11 @@ constexpr std::array desktop_rows{
 };
 
 // A context is one program's, or every program's (the desktop's own keys).
-// The first two games share most of their screens and the other two share
-// none of theirs but the journal's, so a screen of the first two is
-// named once for each, over one list of rows, and an `id` is a program's
-// once: no program is shown two contexts of one id.
+// The first two games share most of their screens, Death Knights of Krynn
+// shares Pools of Darkness', and Secret of the Silver Blades has its own;
+// a shared screen is named once for each program, over one list of rows,
+// and an `id` is a program's once: no program is shown two contexts of one
+// id.
 constexpr std::array contexts{
     key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
                 explore_rows, card_shell::both, pool},
@@ -435,12 +439,16 @@ constexpr std::array contexts{
                 blades_explore_rows, card_shell::both, blades},
     key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
                 pools_explore_rows, card_shell::both, pools},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                pools_explore_rows, card_shell::both, knights},
     key_context{"wilderness", "Exploring: the wilderness map", wilderness_rows,
                 card_shell::both, pool},
     key_context{"journey", "Exploring: the overland journey", journey_rows,
                 card_shell::both, curse},
     key_context{"overland", "Exploring: the overland map", pools_overland_rows,
                 card_shell::both, pools},
+    key_context{"overland", "Exploring: the overland map", pools_overland_rows,
+                card_shell::both, knights},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
                 card_shell::both, pool},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
@@ -449,6 +457,8 @@ constexpr std::array contexts{
                 blades_bar_rows, card_shell::both, blades},
     key_context{"bars", "Command bars (the line along the bottom)",
                 pools_bar_rows, card_shell::both, pools},
+    key_context{"bars", "Command bars (the line along the bottom)",
+                pools_bar_rows, card_shell::both, knights},
     key_context{"menu", "The main menu (party setup, training halls)",
                 menu_rows, card_shell::both, pool},
     key_context{"menu", "The main menu (party setup, training halls)",
@@ -457,6 +467,8 @@ constexpr std::array contexts{
                 blades_menu_rows, card_shell::both, blades},
     key_context{"menu", "The party menu (party setup, training halls)",
                 pools_menu_rows, card_shell::both, pools},
+    key_context{"menu", "The party menu (party setup, training halls)",
+                pools_menu_rows, card_shell::both, knights},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
                 list_rows, card_shell::both, pool},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
@@ -465,29 +477,39 @@ constexpr std::array contexts{
                 blades_list_rows, card_shell::both, blades},
     key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
                 pools_list_rows, card_shell::both, pools},
+    key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
+                pools_list_rows, card_shell::both, knights},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, pool},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, curse},
     key_context{"picker", "Choosing a party member", pools_picker_rows,
                 card_shell::both, pools},
+    key_context{"picker", "Choosing a party member", pools_picker_rows,
+                card_shell::both, knights},
     key_context{"combat", "Combat", combat_rows, card_shell::both, pool},
     key_context{"combat", "Combat", combat_rows, card_shell::both, curse},
     key_context{"combat", "Combat", blades_combat_rows, card_shell::both,
                 blades},
     key_context{"combat", "Combat", pools_combat_rows, card_shell::both, pools},
+    key_context{"combat", "Combat", pools_combat_rows, card_shell::both,
+                knights},
     key_context{"scores", "Modify: a new character's scores", score_rows,
                 card_shell::both, pool},
     key_context{"fields", "Modify: a new character's scores and name",
                 field_rows, card_shell::both, curse},
     key_context{"fields", "Modify: a new character's scores and name",
                 pools_field_rows, card_shell::both, pools},
+    key_context{"fields", "Modify: a new character's scores and name",
+                pools_field_rows, card_shell::both, knights},
     key_context{"text", "Typing a name", text_rows, card_shell::both, pool},
     key_context{"text", "Typing a name", text_rows, card_shell::both, curse},
     key_context{"text", "Typing a name or a number", blades_text_rows,
                 card_shell::both, blades},
     key_context{"text", "Typing a name", pools_text_rows, card_shell::both,
                 pools},
+    key_context{"text", "Typing a name", blades_text_rows, card_shell::both,
+                knights},
     key_context{"journal", "Notes (the journal)", journal_rows,
                 card_shell::both, pool},
     key_context{"journal", "Notes (the journal)", journal_rows,
@@ -496,6 +518,8 @@ constexpr std::array contexts{
                 card_shell::both, blades},
     key_context{"journal", "Notes (the journal)", blades_journal_rows,
                 card_shell::both, pools},
+    key_context{"journal", "Notes (the journal)", blades_journal_rows,
+                card_shell::both, knights},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
 };
@@ -515,6 +539,18 @@ struct program_legend {
   std::string_view text;
 };
 
+/// Pools of Darkness' note, and Death Knights of Krynn's.
+constexpr std::string_view pools_legend =
+    "On the screens that use the arrows, the number row does what "
+    "the keypad does: 8 2 4 6 are Up Down Left Right, so no keypad "
+    "is needed. Home and End do nothing in this game by "
+    "themselves; with modern-controls on they step the party and "
+    "the lists, as in the other games, and the number row's 1 to "
+    "8 choose a party member at the party menu's Pick Character. "
+    "With the journal on, Notes takes Area's place on the party's "
+    "bar, which has no room for a word more. A row that names a "
+    "seam shows only while that seam is on.";
+
 constexpr std::array legends{
     program_legend{
         .program = blades,
@@ -527,17 +563,8 @@ constexpr std::array legends{
                 "journal on, Notes takes Area's place on the party's bar, "
                 "which has no room for a word more. A row that names a seam "
                 "shows only while that seam is on."},
-    program_legend{
-        .program = pools,
-        .text = "On the screens that use the arrows, the number row does what "
-                "the keypad does: 8 2 4 6 are Up Down Left Right, so no keypad "
-                "is needed. Home and End do nothing in this game by "
-                "themselves; with modern-controls on they step the party and "
-                "the lists, as in the other games, and the number row's 1 to "
-                "8 choose a party member at the party menu's Pick Character. "
-                "With the journal on, Notes takes Area's place on the party's "
-                "bar, which has no room for a word more. A row that names a "
-                "seam shows only while that seam is on."},
+    program_legend{.program = pools, .text = pools_legend},
+    program_legend{.program = knights, .text = pools_legend},
 };
 
 [[nodiscard]] std::string_view shell_word(card_shell shell) {
