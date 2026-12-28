@@ -18,9 +18,10 @@
 // acts on these facts names the profiles it was checked against, and its
 // `fingerprints` are theirs. A program without a profile has no seam.
 //
-// **Three programs have a profile**: the baseline edition (edition.h), in
-// full, and Curse of the Azure Bonds and Secret of the Silver Blades, each
-// in the part its seams and reads so far use. Another program is another
+// **Five programs have a profile**: the baseline edition (edition.h), in
+// full, and Curse of the Azure Bonds, Secret of the Silver Blades, Pools of
+// Darkness and Champions of Krynn, each in the part its seams and reads
+// use. Another program is another
 // instance of this struct, filled in from its own image, with every fact
 // checked twice and confirmed by a driven run; nothing here is ever
 // assumed to carry over.
@@ -1213,6 +1214,208 @@ inline constexpr program_profile pools_of_darkness{
     .record_held = 0x1EE,
     .record_side = 0x1EF,
     .record_hit_points = 0x1FC,
+};
+
+/// The overlay modules of Champions of Krynn (PC release, version 1.2).
+/// Numbers count its stub records from one.
+namespace champions_of_krynn_modules {
+
+/// Overlay 2: the title pictures.
+inline constexpr seam_module titles{
+    .file = "GAME.OVR",
+    .file_offset = 218,
+    .length = 2006,
+    .digest =
+        "ba59afbba2bc92e8f64830ce9fa3935cd5ab67369ffd89c02a64709cdecf9882",
+    .load_segment_at = 0x3C0};
+
+/// Overlay 3: the script interpreter.
+inline constexpr seam_module interpreter{
+    .file = "GAME.OVR",
+    .file_offset = 2412,
+    .length = 16181,
+    .digest =
+        "74ee68ba40cc4d5bbe002f08a0126f6b32b16d8cd4822ba8ab6875d942d5ff80",
+    .load_segment_at = 0x3F0};
+
+/// Overlay 9: the fight's round loop and its end check.
+inline constexpr seam_module combat{
+    .file = "GAME.OVR",
+    .file_offset = 44375,
+    .length = 5720,
+    .digest =
+        "821b816231c76cca31261e2173b868b7bf9baf87a22dd4daec55a1b450bc340d",
+    .load_segment_at = 0x590};
+
+/// Overlay 14: aiming, attacking and moving in a fight.
+inline constexpr seam_module aim{
+    .file = "GAME.OVR",
+    .file_offset = 85354,
+    .length = 17089,
+    .digest =
+        "398d6c579eb68e82df4bf3d4c84b98837da2d06f6cd2e5f5e6080417384699e3",
+    .load_segment_at = 0x890};
+
+/// Overlay 15: the adventure screen's loop, its bars and the overland's.
+inline constexpr seam_module adventure{
+    .file = "GAME.OVR",
+    .file_offset = 103109,
+    .length = 4524,
+    .digest =
+        "dd0eb48d571c36375878576b2ff793886d487b1830d3d844229cfad11aa06417",
+    .load_segment_at = 0x930};
+
+/// Overlay 17: the camp and its menus, Fix among them.
+inline constexpr seam_module camp{
+    .file = "GAME.OVR",
+    .file_offset = 108142,
+    .length = 11853,
+    .digest =
+        "b3ae54ab822ffe9c594d5dfebcc84a9250e8f58b9be37c59253d4edf44f7427c",
+    .load_segment_at = 0x9B0};
+
+/// Overlay 18: saving and loading.
+inline constexpr seam_module slots{
+    .file = "GAME.OVR",
+    .file_offset = 120539,
+    .length = 10268,
+    .digest =
+        "f23ebf876b0550e463bdebcf19bbb9a44a705ccb64d71426e39fa5bd8ced6ec5",
+    .load_segment_at = 0x9F0};
+
+/// Overlay 19: the party menu and the character editor.
+inline constexpr seam_module roster{
+    .file = "GAME.OVR",
+    .file_offset = 131593,
+    .length = 26568,
+    .digest =
+        "d006a9c6f3f10d6e3beb68e67e6c06558f19d4e970e225036dde2b00fe583bd8",
+    .load_segment_at = 0xA50};
+
+/// Overlay 20: the character sheet, the item list and the picker.
+inline constexpr seam_module view{
+    .file = "GAME.OVR",
+    .file_offset = 159083,
+    .length = 14195,
+    .digest =
+        "35d65322b62b80af8a6037500e7b14d8fbddee19591b3bdaa79df2db61a01c0a",
+    .load_segment_at = 0xA90};
+
+/// Overlay 25: the roster panel, the screen composer, the status
+/// line and damage.
+inline constexpr seam_module summary{
+    .file = "GAME.OVR",
+    .file_offset = 222630,
+    .length = 14260,
+    .digest =
+        "3e18ebcc61b610374045f77e1d8662fcc29e7faab3987bbc6d4adacf1fa4c94f",
+    .load_segment_at = 0xE70};
+
+/// Overlay 27: the bar, the lists and the yes-or-no question.
+inline constexpr seam_module menu{
+    .file = "GAME.OVR",
+    .file_offset = 241215,
+    .length = 6392,
+    .digest =
+        "da3e5575cc5a1b5b49f8ac7af003728104dc9c2c1830b55d83e9b7c879b8f973",
+    .load_segment_at = 0xFE0};
+
+}  // namespace champions_of_krynn_modules
+
+/// Champions of Krynn. Its engine is between Curse of the Azure Bonds' and
+/// Secret of the Silver Blades': the bars, the lists, the picker and the
+/// move mode are Secret's, the roster is drawn whole for every step of its
+/// cursor as Curse's is, and the overlays are Curse's, one number on from
+/// the sixteenth, which draws the overland's marker.
+///
+/// **The overland** is a walked map of 38 squares by 15 (mode 3 with the
+/// area record's word at `+0x3EE` set, `scene.cpp`), whose square is two
+/// words of the area record. The status line prints the stored square; a
+/// script may turn the facing it prints (`area_shown_turn`).
+inline constexpr program_profile champions_of_krynn{
+    .name = "Champions of Krynn",
+    .fingerprint =
+        "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956",
+    .dgroup_paragraphs = 0xBC6,
+    .screen_paragraph = 0x00E6,
+    .roster_draw_offset = 0x002A,
+    .screen_composer_offset = 0x00D9,
+    .key_pending_entry = 0x991D,
+    .key_read_entry = 0x992F,
+    .clear_region_entry = 0x1A66,
+    .clear_screen_entry = 0x5C44,
+    .draw_frame_entry = {},
+    .draw_string_entry = 0x5563,
+    .command_bar_entry = 0x0FFA,
+    .roster_drawn_return = {},
+    .titles_overlay = champions_of_krynn_modules::titles,
+    .interpreter_overlay = champions_of_krynn_modules::interpreter,
+    .combat_overlay = champions_of_krynn_modules::combat,
+    .aim_overlay = champions_of_krynn_modules::aim,
+    .adventure_overlay = champions_of_krynn_modules::adventure,
+    .camp_overlay = champions_of_krynn_modules::camp,
+    .roster_overlay = champions_of_krynn_modules::roster,
+    .slots_overlay = champions_of_krynn_modules::slots,
+    .view_overlay = champions_of_krynn_modules::view,
+    .menu_overlay = champions_of_krynn_modules::menu,
+    .summary_overlay = champions_of_krynn_modules::summary,
+    .temple_load_segment_at = 0x450,         // overlay 5
+    .post_combat_load_segment_at = 0x480,    // overlay 6
+    .shop_load_segment_at = 0x4B0,           // overlay 7
+    .script_runner_load_segment_at = 0x4F0,  // overlay 8
+    .rest_load_segment_at = 0xB00,           // overlay 21
+    .appraise_load_segment_at = 0xB40,       // overlay 22
+    .death_load_segment_at = 0x1170,         // overlay 32
+    .menu_key_read_call = 0x05B8,
+    .menu_local_bar = 0x53,
+    .menu_bar_capacity = 40,
+    .pick_list_bar_return = 0x15D2,
+    .selection_colour = 0x0F,
+    .area_bar_call = {},
+    .area_bar_return = {},
+    .view_bar_call = 0x0A4C,
+    .view_bar_return = 0x0A51,
+    .move_bar_return = 0x0BC4,
+    .data_game_mode = 0x4B49,
+    .mode_camp = 2,
+    .mode_travel = 3,
+    .mode_adventure = 4,
+    .mode_combat = 5,
+    .data_view_kind = {},
+    .view_kind_grid = {},
+    .view_kind_first_overland = {},
+    .view_kind_last_overland = {},
+    .data_in_transition = 0x43B9,
+    .data_disk_number = 0x5782,
+    .data_area_id = 0x8846,
+    .data_party_x = 0x6D85,
+    .data_party_y = 0x6D86,
+    .data_party_facing = 0x6D87,
+    .data_wall_set = 0x6D86,
+    .data_map_pointer = 0x6D7C,
+    .data_area_record = 0x4B28,
+    .area_overland_column = 0x186,
+    .area_overland_row = 0x188,
+    .area_geometry_block = 0x18A,
+    .area_shown_in_3d = 0x1CC,
+    .area_shown_column = {},
+    .area_shown_row = {},
+    .area_shown_turn = 0x3FE,
+    .area_level = {},
+    .data_area_bar = {},
+    .data_view_bar = {},
+    .data_current_member = 0x6096,
+    .data_roster_head = 0x609A,
+    .data_bar_highlight = 0x6E0F,
+    .data_key_pushback = 0x8A55,
+    .data_font_pointer = 0x6128,
+    .data_view_column_bias = {},
+    .data_sound_busy = {},
+    .record_next = 0x17F,
+    .record_status = 0x188,
+    .record_held = 0x189,
+    .record_side = 0x18A,
+    .record_hit_points = 0x197,
 };
 
 /// Every program with a profile.

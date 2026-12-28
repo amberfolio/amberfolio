@@ -151,11 +151,12 @@ TEST(ProgramProfile, SecretsIsThePartItsSeamsAndItsReadsUse) {
 }
 
 TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
-  ASSERT_EQ(program_profiles().size(), 4U);
+  ASSERT_EQ(program_profiles().size(), 5U);
   EXPECT_EQ(program_profiles().front(), &pool_of_radiance);
   EXPECT_EQ(program_profiles()[1], &curse_of_the_azure_bonds);
   EXPECT_EQ(program_profiles()[2], &secret_of_the_silver_blades);
-  EXPECT_EQ(program_profiles().back(), &pools_of_darkness);
+  EXPECT_EQ(program_profiles()[3], &pools_of_darkness);
+  EXPECT_EQ(program_profiles()[4], &champions_of_krynn);
   EXPECT_EQ(pool_of_radiance.dgroup_offset(),
             std::uint32_t{pool_of_radiance.dgroup_paragraphs} * 16U);
   // The facts the cheats and the host reads use on Curse (#554, #555), and
@@ -194,6 +195,27 @@ TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
   EXPECT_NE(curse_of_the_azure_bonds.view_bar_return, 0U);
   EXPECT_EQ(curse_of_the_azure_bonds.data_area_bar, 0U);
   EXPECT_EQ(curse_of_the_azure_bonds.area_bar_return, 0U);
+}
+
+TEST(ProgramProfile, ChampionsIsBetweenCurseAndSecret) {
+  const program_profile& champions = champions_of_krynn;
+  // Secret's bars: the call into the bar is a thunk's five bytes, and the
+  // move mode has a bar of its own.
+  EXPECT_EQ(champions.view_bar_return, champions.view_bar_call + 5U);
+  EXPECT_NE(champions.move_bar_return, 0U);
+  EXPECT_NE(champions.menu_local_bar, 0U);
+  // The overland's square, two words of the area record in a row.
+  EXPECT_NE(champions.area_overland_column, 0U);
+  EXPECT_EQ(champions.area_overland_row, champions.area_overland_column + 2U);
+  // The status line's square is the stored one; a script turns the facing.
+  EXPECT_EQ(champions.area_shown_column, 0U);
+  EXPECT_EQ(champions.area_shown_row, 0U);
+  EXPECT_NE(champions.area_shown_turn, 0U);
+  // No view kind, and no bar in the data segment.
+  EXPECT_EQ(champions.data_view_kind, 0U);
+  EXPECT_EQ(champions.data_view_bar, 0U);
+  EXPECT_LT(champions.record_next, champions.record_status);
+  EXPECT_LT(champions.record_side, champions.record_hit_points);
 }
 
 TEST(ProgramProfile, EverySeamIsAvailableOnlyOnProgramsWithAProfile) {
