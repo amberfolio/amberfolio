@@ -178,9 +178,8 @@ The effects in play are on the Tandy chip.
 The Steam copy (version 1.2) runs from `C:\COK`, where its edition row
 (`champions-steam`) puts it, and the GOG copy (`champions-gog`) from the
 root; the program is the same file. `save directory \COK\SAVE` is read off
-`KRYNN.CFG`'s fourth line. The edition starts at `xt`; these are the times
-at `--speed 386`, with every seam off and no key, to where each screen
-first appears:
+`KRYNN.CFG`'s fourth line. The edition starts at `386`. With every seam off
+and no key, to where each screen first appears:
 
 | the publisher's | title | series title | credits | play or demo | the demo |
 |---|---|---|---|---|---|

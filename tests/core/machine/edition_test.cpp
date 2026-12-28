@@ -113,10 +113,10 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   }
 }
 
-TEST(EditionTable, EveryProgramStartsOnTheMachineItWasWrittenFor) {
+TEST(EditionTable, EveryProgramStartsOnAMachineItIsAtEaseOn) {
   for (const edition& known : known_editions()) {
-    const bool later = known.word == "pools" || known.word == "knights" ||
-                       known.word == "queen";
+    const bool later = known.word == "pools" || known.word == "champions" ||
+                       known.word == "knights" || known.word == "queen";
     EXPECT_EQ(known.speed, later ? speed_preset::pc_386 : speed_preset::pc_xt)
         << known.name;
   }

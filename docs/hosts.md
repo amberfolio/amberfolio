@@ -119,7 +119,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, `xt` for every other. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness and the three Krynn games, `xt` for the first three. Not a fast-forward. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
@@ -465,24 +465,23 @@ The Dark Queen's file is a record of bytes and not lines: `DISK1\DQK.CFG`
 has the directory the game is in 78 bytes from its start, ended by a zero,
 and the program saves in `SAVE` under that.
 
-**A sequel is told where the game before it saved**
-(`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on its party menu
-loads a party from there:
+**The Krynn sequels are told where the game before them saved**
+(`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on their party
+menus loads a party from there:
 
 | program | where its file says it | Steam | GOG |
 | --- | --- | --- | --- |
-| Pools of Darkness | line 5 of `POOL4.CFG` | `C:\SECRET\SAVE\` | the same |
 | Death Knights of Krynn | line 5 of `DKK.CFG` | `C:\COK\SAVE\` | `C:\SAVE_CH\` |
 | The Dark Queen of Krynn | `DISK1\DQK.CFG`, 12 bytes in | `C:\DKK\SAVE` | `C:\SAVE_KN` |
 
-GOG's two Krynn sequels have that folder in the copy. Steam ships it beside
-the copy's own, `GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts
-`GAME`. The desktop host is pointed at `GAME\DQK` and shows the program the
-other as well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves
-\DKK\SAVE, from …` in the log. `--previous-saves` names any other folder in
-its place. A recording or a replay has only a folder that is named, since
-its disk is the copy and nothing beside it. On a page, give the folder that holds both, or put the files in
-the module's filesystem at that directory.
+GOG has that folder in the copy. Steam ships it beside the copy's own,
+`GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts `GAME`. The
+desktop host is pointed at `GAME\DQK` and shows the program the other as
+well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves \DKK\SAVE,
+from …` in the log. `--previous-saves` names any other folder in its place.
+A recording or a replay has only a folder that is named, since its disk is
+the copy and nothing beside it. Bringing a party into the earlier series'
+games is not in this (PLAN.md §9).
 
 So a host puts the files where the edition row's `install` directory says
 (`data/editions.json`) and makes that directory **current** before the
