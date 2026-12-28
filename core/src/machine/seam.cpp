@@ -373,6 +373,20 @@ bool seam_engine::applies(const seam_definition& seam) const noexcept {
   return false;
 }
 
+seam_engine::module_anchor seam_engine::anchor_of(
+    const seam_module& module) const noexcept {
+  if (module.has_load_segment()) {
+    return {.at = image_base() + module.load_segment_at};
+  }
+  if (module.has_loaded_flag()) {
+    return {.at = image_base() + module.loaded_flag_at,
+            .linked = static_cast<std::uint16_t>(image_segment_ +
+                                                 module.linked_paragraph),
+            .loaded_bits = module.loaded_flag_bits};
+  }
+  return {};
+}
+
 bool seam_engine::module_resident(const seam_module& module) const noexcept {
   if (!image_resident_) {
     return false;
@@ -380,8 +394,8 @@ bool seam_engine::module_resident(const seam_module& module) const noexcept {
   if (module.is_resident_image()) {
     return true;
   }
-  if (module.has_load_segment()) {
-    return word_at(image_base() + module.load_segment_at) != 0;
+  if (const module_anchor anchor = anchor_of(module); anchor.known()) {
+    return segment_now(anchor) != 0;
   }
   return overlays_ != nullptr && overlays_->resident(module) != nullptr;
 }
@@ -917,20 +931,19 @@ void seam_engine::arm_all(const overlay_tracker* overlays) {
         break;
       }
       std::uint32_t base = 0;
-      std::uint32_t anchor = no_load_segment;
+      const module_anchor anchor = anchor_of(point.module);
       if (point.module.is_resident_image()) {
         base = image_base();
-      } else if (point.module.has_load_segment()) {
-        // The program's own note of where this module is, which the
-        // manager that moves it keeps up to date. Kept as an *address*
-        // and read at every step (`dispatch`) rather than dereferenced
+      } else if (anchor.known()) {
+        // Nothing to add: `anchor` is the program's own note of where
+        // this module is, or of whether it is there, which its manager
+        // keeps up to date. Kept as an *address* and read at every step (`dispatch`) rather than dereferenced
         // here: an address worked out at arming is precisely what #131
         // was filed about. The point stays in the table whether or not
         // the module is loaded right now, too, because a module can
         // become resident without a read — a manager may answer a call
         // from a copy it already holds — and nothing would tell this
         // function to run again if it did.
-        anchor = image_base() + point.module.load_segment_at;
       } else {
         const overlay_load* load =
             overlays == nullptr ? nullptr : overlays->resident(point.module);
@@ -1022,7 +1035,7 @@ void seam_engine::rebuild_filter() noexcept {
     }
     if (point.at_every_step) {
       latched_ = latched_ || slots_[point.owner].waiting;
-    } else if (point.anchor != no_load_segment) {
+    } else if (point.anchor.known()) {
       const std::uint32_t nibble = point.offset & 0x0FU;
       anchored_nibbles_ =
           static_cast<std::uint16_t>(anchored_nibbles_ | (1U << nibble));
@@ -1041,7 +1054,7 @@ void seam_engine::rebuild_filter() noexcept {
   for (std::size_t i = 0; i < armed_; ++i) {
     const armed_point& point = points_[i];
     if (point.run == nullptr || point.at_every_step || point.at_moment ||
-        point.anchor == no_load_segment) {
+        !point.anchor.known()) {
       continue;
     }
     const std::uint32_t nibble = point.offset & 0x0FU;
@@ -1180,11 +1193,11 @@ void seam_engine::offer_inside_calls(machine& box, std::uint32_t at) {
       continue;
     }
     std::uint32_t base = point.module_base;
-    if (point.anchor != no_load_segment) {
+    if (point.anchor.known()) {
       // A module the program can move, read where the program says it
       // is now, as `dispatch` does: a batch can be what loads it (a call
       // through its stub), and the word says so as soon as it has.
-      const std::uint16_t segment = word_at(point.anchor);
+      const std::uint16_t segment = segment_now(point.anchor);
       if (segment == 0) {
         continue;
       }
@@ -1260,8 +1273,8 @@ void seam_engine::dispatch(machine& box, std::uint32_t at) {
       if (!owner.offered || box.time() < owner.moment) {
         continue;
       }
-      if (point.anchor != no_load_segment) {
-        const std::uint16_t segment = word_at(point.anchor);
+      if (point.anchor.known()) {
+        const std::uint16_t segment = segment_now(point.anchor);
         if (segment == 0) {
           continue;
         }
@@ -1281,17 +1294,17 @@ void seam_engine::dispatch(machine& box, std::uint32_t at) {
       if (!slots_[point.owner].waiting) {
         continue;
       }
-      if (point.anchor != no_load_segment) {
+      if (point.anchor.known()) {
         // Address-free is not module-free: the module still has to be
         // in memory, and the program's own note is what says so, read
         // at the one moment when that answer is certainly current.
-        const std::uint16_t segment = word_at(point.anchor);
+        const std::uint16_t segment = segment_now(point.anchor);
         if (segment == 0) {
           continue;
         }
         base = static_cast<std::uint32_t>(segment) * 16U;
       }
-    } else if (point.anchor != no_load_segment) {
+    } else if (point.anchor.known()) {
       // A module the program can move under us. Its address is whatever
       // the program's own record says at this instant, and nothing else
       // is trusted: not where the module last landed, not where it was
@@ -1304,7 +1317,7 @@ void seam_engine::dispatch(machine& box, std::uint32_t at) {
       if ((at & 0x0FU) != (point.offset & 0x0FU)) {
         continue;
       }
-      const std::uint16_t segment = word_at(point.anchor);
+      const std::uint16_t segment = segment_now(point.anchor);
       if (segment == 0) {
         // The program says the module is not loaded. Inert, at the one
         // moment when that answer is certainly current.

@@ -16,7 +16,9 @@
 // a seam's fingerprints are (seam.h). A seam is available on the programs
 // whose facts it has, which is PLAN.md §5's per-binary rule: a file that
 // acts on these facts names the profiles it was checked against, and its
-// `fingerprints` are theirs. A program without a profile has no seam.
+// `fingerprints` are theirs. A program without a profile has no seam, but
+// for the one that is another engine and has facts of its own shape
+// (core/src/machine/dark_queen.h).
 //
 // **Three programs have a profile**: the baseline edition (edition.h), in
 // full, and Curse of the Azure Bonds and Secret of the Silver Blades, each

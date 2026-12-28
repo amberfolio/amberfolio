@@ -116,7 +116,9 @@
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
+#include "dark_queen.h"
 #include "seam_builtin.h"
+#include "seam_dark_queen.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -272,8 +274,9 @@ constexpr seam_module pools_protection_overlay{
 
 constexpr std::uint16_t pools_challenge_call = 0x01FD;
 
-constexpr auto code_wheel_binaries = fingerprints_of(std::array{
-    &pool_of_radiance, &curse_of_the_azure_bonds, &pools_of_darkness});
+constexpr auto code_wheel_binaries =
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds, &pools_of_darkness}));
 
 /// `offset + by`, wrapping in the segment as the program's own
 /// addressing does.
@@ -458,11 +461,13 @@ constexpr std::array<seam_point, 2> pools_code_wheel_points{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 2> code_wheel_programs{
+constexpr std::array<seam_program_points, 3> code_wheel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_code_wheel_points},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = pools_code_wheel_points}}};
+      .points = pools_code_wheel_points},
+     {.fingerprint = dark_queen::fingerprint,
+      .points = dark_queen::code_wheel_points}}};
 
 constexpr seam_definition code_wheel_definition{
     .id = "code-wheel",

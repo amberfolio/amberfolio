@@ -196,13 +196,24 @@ TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
   EXPECT_EQ(curse_of_the_azure_bonds.area_bar_return, 0U);
 }
 
-TEST(ProgramProfile, EverySeamIsAvailableOnlyOnProgramsWithAProfile) {
+/// Whether the program is the one whose facts are a file of their own
+/// (core/src/machine/dark_queen.h) and not a row of the profiles.
+[[nodiscard]] bool has_facts_of_its_own(std::string_view fingerprint) {
+  sha256_digest digest;
+  const edition* known =
+      parse_digest(fingerprint, digest) ? find_edition(digest) : nullptr;
+  return known != nullptr && known->name == "The Dark Queen of Krynn (DQK.EXE)";
+}
+
+TEST(ProgramProfile, EverySeamIsAvailableOnlyOnProgramsWhoseFactsAreHere) {
   for (const std::span<const seam_definition> seams :
        {all_seams(), built_in_fixes()}) {
     for (const seam_definition& seam : seams) {
       EXPECT_FALSE(seam.fingerprints.empty()) << seam.id;
       for (const std::string_view fingerprint : seam.fingerprints) {
-        EXPECT_TRUE(has_profile(fingerprint)) << seam.id;
+        EXPECT_TRUE(has_profile(fingerprint) ||
+                    has_facts_of_its_own(fingerprint))
+            << seam.id;
       }
     }
   }

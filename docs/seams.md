@@ -514,7 +514,18 @@ point does not match.
 
 The read's facts say *which* module (check them against the overlay
 file's own table); the word says *where it is now*. A real seam carries
-both. An overlaid point with no `load_segment_at` is unfinished.
+both. An overlaid point with no `load_segment_at` is unfinished. The
+one exception is a program whose modules do not move, next.
+
+**A module with one place, and a flag for being there.** The Dark Queen
+of Krynn is linked by another tool: each of its twelve sections has one
+place of its own in the image, is read whole into it, and shares it with
+whichever other sections overlap it. Its manager keeps a table with a byte
+of flags for each. `seam_module::loaded_flag_at` is that byte's offset in
+the resident image, `loaded_flag_bits` the bits that say the section is
+in, and `linked_paragraph` where it is when it is in. The engine reads
+the byte at every step exactly as it reads the word above: no bit, no
+point. A module states one of the two and never both.
 
 **All three programs keep that word in the same place.** Secret of the
 Silver Blades was built with a later overlay manager: its overlay file
@@ -3352,6 +3363,39 @@ executing from an address no read covered because the manager moved it
 `tests/core/machine/seam_cheats_test.cpp` passed for a month against
 facts that were wrong: **a unit suite checks that the handler does what
 the fact table says, never that the fact table is true.**
+
+### The seams on The Dark Queen of Krynn
+
+The other programs are one engine and share a program profile. This one
+is another program, so its facts are `core/src/machine/dark_queen.h` and
+its handlers files of their own, `seam_dark_queen_*.cpp`; what a seam does
+for a player is the same thing. Addresses here are paragraph:offset from
+the image segment.
+
+- **The message pause.** Every wait is `0DF9:052A`, given milliseconds.
+  `0A62:0960` waits a time from a table by the game speed and is a
+  message's; `0A62:0949` waits the speed times a hundred, a fight's lines
+  through it, and four of its calls are not a message's: a picture's
+  frame, a shot landing, and two beats of a figure falling. A script
+  waits 600 ms at `2033:0A2E`, which the seam lengthens only after a line.
+  A line with no wait between it and what wipes the box is waited on by
+  the seam before the wipe, fifty milliseconds a call of the program's
+  own wait. The setting and the keys are the seam's own on every program.
+- **The cheats.** The damage routine is `077E:17A0`, with the record and
+  the points as arguments; a record's side is a word. The fight ends at
+  its next look at the count of enemies standing, so the pull zeroes that
+  with the records and their places on the field.
+- **The question.** Called once from the main loop and answered 1 for
+  *any* word: both stores sell a copy that asks and does not check. The
+  seam's "once" is therefore once asked, and from then on the call is
+  stepped over with the four bytes and the AL it leaves.
+- **The lettering.** The font is ninety-six ASCII glyphs of twelve rows in
+  the data segment, eight of the rows drawn on this screen. One point, at
+  the row the drawing routine has just loaded (`00D7:218F`).
+- **What it has no seam for.** Its camp has a Fix of its own. A step waits
+  fifty milliseconds and no longer, so there is nothing for `quick-steps`
+  to save. The timer fix and the fanfare are about the other programs'
+  sound driver, and the fog about their overland of squares.
 
 ### How a wrong fact was found, in case the next one has to be
 

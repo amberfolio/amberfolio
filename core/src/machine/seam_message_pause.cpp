@@ -197,7 +197,9 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
+#include "dark_queen.h"
 #include "seam_builtin.h"
+#include "seam_dark_queen.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -373,9 +375,10 @@ constexpr message_pause_facts pools_message_pause{
     .script_delay_push = 0x1774,
     .approach_is_a_byte = true};
 
-constexpr auto message_pause_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+constexpr auto message_pause_binaries =
+    dark_queen::and_this_program(fingerprints_of(
+        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                   &secret_of_the_silver_blades, &pools_of_darkness}));
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -780,13 +783,15 @@ constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> message_pause_programs{
+constexpr std::array<seam_program_points, 4> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = message_pause_points<secret_message_pause>},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = message_pause_points_with_script_wait<pools_message_pause>}}};
+      .points = message_pause_points_with_script_wait<pools_message_pause>},
+     {.fingerprint = dark_queen::fingerprint,
+      .points = dark_queen::message_pause_points}}};
 
 constexpr seam_definition message_pause_definition{
     .id = "message-pause",
