@@ -17,6 +17,11 @@
 // the row is drawn plain, when another is drawn selected, and when the party
 // list is drawn from its top. A list that is drawn whole for the first time
 // begins on a screen of its own, and forgets.
+//
+// **A list scrolls by moving its pixels**, and a margin would move with
+// them, but for the line over the first row. So it is put back before that,
+// and drawn after it where the row has gone, if the row is still selected
+// and in the list.
 
 #include <algorithm>
 #include <array>
@@ -211,6 +216,49 @@ void at_list(machine& box, seam_context& ctx) {
       (stacked(box.processor(), argument_whole) & 0xFFU) != 0) {
     forget(ctx, list_margin);
   }
+}
+
+/// Part of the screen is about to be moved up or down: its top, its left,
+/// its bottom, its right and the distance are arguments, four to a cell from
+/// a zero of `scroll_zero`.
+void at_scroll(machine& box, seam_context& ctx) {
+  constexpr std::uint16_t argument_top = 4;
+  constexpr std::uint16_t argument_bottom = 8;
+  constexpr std::uint16_t argument_up = 12;
+  constexpr int scroll_zero = 0x1F40;
+  cpu::processor& cpu = box.processor();
+  const std::uint16_t length = ctx.scratch(list_margin.length);
+  if (ctx.stopping() || !in_dgroup(cpu, ctx) || length == 0 ||
+      stacked(cpu, 2) != live(ctx, lists_paragraph)) {
+    return;
+  }
+  const auto rows = [&cpu](std::uint16_t argument) {
+    return (int{stacked(cpu, argument)} - scroll_zero) / 4;
+  };
+  const std::uint16_t where = ctx.scratch(list_margin.where);
+  const int row = (where & 0xFF) - rows(argument_up);
+  take_back(box, ctx, list_margin);
+  if (row >= rows(argument_top) && row < rows(argument_bottom)) {
+    ctx.set_scratch(list_margin.where,
+                    static_cast<std::uint16_t>((where & 0xFF00U) |
+                                               static_cast<unsigned>(row)));
+    ctx.set_scratch(list_margin_owed, length);
+  }
+}
+
+/// A list is about to draw rows of it, after a scroll or without one.
+void at_scrolled(machine& box, seam_context& ctx) {
+  const std::uint16_t length = ctx.scratch(list_margin_owed);
+  if (length == 0) {
+    return;
+  }
+  ctx.set_scratch(list_margin_owed, 0);
+  if (ctx.stopping() || !in_dgroup(box.processor(), ctx)) {
+    return;
+  }
+  paint_margin(box, dgroup(ctx), ctx.scratch(list_margin.where), length,
+               block_paper);
+  ctx.set_scratch(list_margin.length, length);
 }
 
 /// The party list is about to be drawn from its top.

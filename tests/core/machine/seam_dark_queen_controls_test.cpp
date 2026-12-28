@@ -585,6 +585,41 @@ TEST(DarkQueenControls, ABlockOnAScreenNotShownYetIsOnThatScreenAlone) {
   }
 }
 
+TEST(DarkQueenControls, AMarginGoesWithItsRowWhenTheListScrolls) {
+  constexpr std::uint16_t scroll_paragraph = 0x15A7;
+  constexpr std::uint16_t scroll = 0x0006;
+  constexpr std::uint16_t rows_to_draw = 0x0397;
+  constexpr std::uint16_t zero = 0x1F40;
+  constexpr unsigned column = 2 * 8;
+  const auto over = [](unsigned row) { return (row * 8) - 1; };
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  // Rows 5 to 14 of the screen, row 9 selected; two rows up, and then so far
+  // that the row is out of the list.
+  r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, 9, 0x0B, 8,
+                                       0, 0, 0x0100, data_segment});
+  r.step_at(text_paragraph, set_text);
+  ASSERT_EQ(r.pixel(column, over(9)), 0x0F);
+  const auto move_up = [&r](std::uint16_t rows) {
+    r.push(std::array<std::uint16_t, 9>{
+        0, live(lists_paragraph), zero + (5 * 4), zero + 4, zero + (15 * 4),
+        zero + (37 * 4), static_cast<std::uint16_t>(zero + (rows * 4)), zero,
+        8});
+    r.step_at(scroll_paragraph, scroll);
+  };
+  move_up(2);
+  EXPECT_NE(r.pixel(column, over(9)), 0x0F);
+  EXPECT_NE(r.pixel(column, over(7)), 0x0F);
+  r.step_at(lists_paragraph, rows_to_draw);
+  EXPECT_EQ(r.pixel(column, over(7)), 0x0F);
+
+  move_up(3);
+  r.step_at(lists_paragraph, rows_to_draw);
+  EXPECT_NE(r.pixel(column, over(7)), 0x0F);
+  EXPECT_NE(r.pixel(column, over(4)), 0x0F);
+}
+
 // ---------------------------------------------------------------------------
 // Switched off, and a line of text
 // ---------------------------------------------------------------------------

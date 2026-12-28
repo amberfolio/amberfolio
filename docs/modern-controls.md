@@ -2436,7 +2436,9 @@ load it is `Begin Adventuring` again.
   (`1F4E`). The seam's points there write the two colours over the
   arguments. The margin over a row is the last line of the row above, so
   what it covered is put back when the row is drawn plain, when another is
-  selected and when the party list is drawn from its top.
+  selected and when the party list is drawn from its top. A list scrolls by
+  moving its pixels (`15A7:0006`), so a margin goes before that and is drawn
+  again after it (`0B05:0397`) at the row's new place.
 - **Switched off**, the lit word, the numbers and the margins are on a
   screen the program would not draw again. The seam holds its switch-off
   (`seam_context::hold_for_points`) until the loop's next turn, which is
@@ -2449,9 +2451,9 @@ load it is `Begin Adventuring` again.
 - **No aim watch.** A host's scene finds the aim bar's call on the stack
   (`docs/hosts.md` §12), with or without the seam.
 
-**Points**: thirteen, six of them in the section with the party list and the
-line editor, which is out while a fight's is in; the other seven are in the
+**Points**: fifteen, six of them in the section with the party list and the
+line editor, which is out while a fight's is in; the other nine are in the
 resident image.
-**State**: ten words, configuration that an enable starts at zero.
+**State**: eleven words, configuration that an enable starts at zero.
 **Fidelity**: as on every program; the first word lit is the title's `Play`, so
 the pair on this program is a `contrast` alone.

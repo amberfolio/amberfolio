@@ -18,6 +18,11 @@ namespace amberfolio::machine::dark_queen {
 
 inline constexpr std::uint16_t lists_paragraph = 0x0B05;
 inline constexpr std::uint16_t text_paragraph = 0x0A62;
+/// The pixels of a list, moved by some rows, and where the list goes on with
+/// the rows that have come into it.
+inline constexpr std::uint16_t scroll_paragraph = 0x15A7;
+inline constexpr std::uint16_t scroll = 0x0006;
+inline constexpr std::uint16_t rows_to_draw = 0x0397;
 inline constexpr std::uint16_t roster_paragraph = 0x1F4E;
 
 /// The party list, whole, for a selected member.
@@ -53,12 +58,17 @@ inline constexpr unsigned list_margin_cell = 6;
 inline constexpr unsigned list_margin_length = 7;
 inline constexpr unsigned roster_margin_cell = 8;
 inline constexpr unsigned roster_margin_length = 9;
+/// The length of a list's margin that a scroll took off, at the cell its row
+/// is scrolled to; none when it is zero.
+inline constexpr unsigned list_margin_owed = 10;
 
 // ---- What draws (seam_dark_queen_blocks.cpp) ------------------------------
 
 void at_button_text(machine& box, seam_context& ctx);
 void at_text(machine& box, seam_context& ctx);
 void at_list(machine& box, seam_context& ctx);
+void at_scroll(machine& box, seam_context& ctx);
+void at_scrolled(machine& box, seam_context& ctx);
 void at_roster_drawn(machine& box, seam_context& ctx);
 
 /// The program's party list, drawn again by its own routine, if it is on the
