@@ -428,6 +428,38 @@ TEST(Knights, APlaceOfTheSharedGridIsNamedByItsWalls) {
       << r.json();
 }
 
+TEST(Knights, ClothIsAWallAndTheCavesDoorsAreBothHalves) {
+  // The party's square with a way through on each side: north, east, south
+  // and west of the given faces.
+  constexpr std::uint16_t data_wall_block = 0xC078;
+  constexpr std::uint16_t cell = (7 * 16) + 7;
+  constexpr std::uint8_t all_passable = 0x55;
+  const knights_rig r;
+  const auto faces = [&](std::uint8_t disk, std::uint8_t area,
+                         std::uint8_t wall_block, std::uint8_t north_east,
+                         std::uint8_t south_west) {
+    r.grid(7, 7, north, disk, area, area);
+    r.put_word(r.data(), data_wall_block, wall_block);
+    r.put_byte(map_segment, cell, north_east);
+    r.put_byte(map_segment, 0x100 + cell, south_west);
+    r.put_byte(map_segment, 0x300 + cell, all_passable);
+    return r.read().view[0].faces;
+  };
+  using enum scene_face;
+  // Kalaman's bazaar: a door, the cloth, an arch, the cloth.
+  EXPECT_EQ(faces(1, 32, 2, 0x36, 0x16),
+            (std::array{door, wall, opening, wall}));
+  // The same face of the same walls anywhere else is a way through.
+  EXPECT_EQ(faces(1, 33, 2, 0x36, 0x16),
+            (std::array{door, opening, opening, opening}));
+  // The mountain cave: a built door, the hill's own, the hill's arch, a gate,
+  // whichever of the two wall sets its script has loaded.
+  for (const std::uint8_t loaded : {std::uint8_t{3}, std::uint8_t{7}}) {
+    EXPECT_EQ(faces(2, 50, loaded, 0x79, 0x38),
+              (std::array{door, door, opening, door}));
+  }
+}
+
 TEST(Knights, TheOverlandIsASquareOfThePicture) {
   const knights_rig r;
   r.grid(7, 9, west, 1, 17, 0);

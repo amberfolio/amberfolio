@@ -245,6 +245,14 @@ bars, the move mode and the overland are Pools'.
 - **One WALLDEF block fills every slot**, as on Pools of Darkness, and no
   face of the maps is shut. A door is a face whose head-on picture is a
   door's leaf, seven blocks of them (`knights_door_table`).
+- **Two places have faces of their own** (`knights_area_faces`). Kalaman's
+  bazaar, script 32, is hung with cloth, face 6: a way through on the grid
+  and a question in the script, and drawn a wall. The mountain cave,
+  script 50, loads set 3 for its east half and set 7 for its built west
+  half as the party crosses between, and has the doors of both: 4, 6, 7, 8
+  and 9. Face 3 is a door at `4,6` and an arch in the cave, and is drawn
+  the arch. **Driven** in both. Test:
+  `Knights.ClothIsAWallAndTheCavesDoorsAreBothHalves`.
 - **Four places are on one grid**, script 83's: the beached ship on two
   decks, the farming village, the Father of Trees and Gluten's Maze. Each
   is named and drawn by the walls round the party (`knights_lair_grids`);

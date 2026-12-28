@@ -179,10 +179,16 @@ struct place_tables;
 [[nodiscard]] const place_tables& death_knights_of_krynn_places() noexcept;
 
 /// Which wall faces of this map are doors: its own shut faces, and the
-/// table's answer for the wall sets loaded with it.
+/// table's answer for the wall sets loaded with it, or for the area.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,
                                        const grid& map, std::uint8_t disk,
+                                       std::uint8_t area,
                                        const wall_set_blocks& blocks) noexcept;
+
+/// Make solid, in a copy of the map, the ways through that a player sees as
+/// a wall and that the area's script asks about (`area_faces::walls`).
+void hang_walls(const place_tables& places, std::uint8_t disk,
+                std::uint8_t area, grid& map) noexcept;
 
 /// What one border between two cells is, as the panel draws it and the
 /// scene read says it.
