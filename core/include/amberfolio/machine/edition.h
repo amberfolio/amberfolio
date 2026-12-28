@@ -81,6 +81,11 @@ struct launcher_configuration {
   /// directory under that path the program saves in.
   std::size_t save_at{0};
   std::string_view save_under{};
+  /// Where the game before this one saved, which is where this one looks for
+  /// a party to go on with: a line of its own, or in a binary file the offset
+  /// of a whole path. Both zero for a program whose file does not say.
+  std::size_t earlier_saves_line{0};
+  std::size_t earlier_saves_at{0};
 };
 
 /// One known edition: the SHA-256 of its program image, as 64 lowercase

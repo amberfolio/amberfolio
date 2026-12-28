@@ -248,6 +248,30 @@ The boot log carries `absent_driver_called at 00033`, the program asking
 for a mouse (`docs/hosts.md` §14), and two writes to ports 0 and 1, which
 are this machine's to ignore: the sound driver writes them once.
 
+### The Dark Queen of Krynn
+
+The Steam copy (version 1.1) runs from `C:\DQK`, where its edition row
+(`queen-steam`) puts it, and the GOG copy (`queen-gog`) from the root; the
+program is the same file. Name `DQK.EXE`; the host starts the copy's own
+`START.BAT`, and the log says `started by \DQK\START.BAT, which gets to
+DQK.EXE` and `save directory \DQK\SAVE`, read off `DISK1\DQK.CFG`
+(`docs/hosts.md` §2c). The edition starts at `386`. With every seam off
+and no key, to where each screen first appears:
+
+| the maker's | the publisher's | the rules' | series title | title | picture | credits | play or demo |
+|---|---|---|---|---|---|---|---|
+| 0:01 | 0:09 | 0:17 | 0:25 | 0:33 | 0:41 | 0:49, 0:57 | 1:05 |
+
+It waits there: the demo is `D` and does not start by itself in two
+minutes. Nothing is asked before the party menu. Keys to it are
+`docs/playable-queen.md`, leg 0.
+
+The boot log carries `a Sound Blaster at 220h, IRQ 7, DMA 1`, the card the
+batch file names; `absent_driver_called at 00033`, the program asking for a
+mouse (`docs/hosts.md` §14); `unclaimed_port_read at 00201`, the joystick
+this machine has none of; and `unclaimed_port_read at 000A1`, a second
+interrupt controller, which a machine of this kind has none of either.
+
 ### Reading the boot log
 
 A healthy run prints a load line, three notices, and no stop:

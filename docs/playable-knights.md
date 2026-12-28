@@ -183,7 +183,8 @@ from six members at one hit point.
 `C` at `LOAD FROM WHERE?` lists the slots in the directory the fifth line
 of `DKK.CFG` names: `C:\COK\SAVE\` on Steam, and `C:\SAVE_CH\` on GOG,
 whose copy ships that directory empty but for a note. With a Champions of
-Krynn copy's `SAVGAM?.DAT` and `CHRDAT*` files put there:
+Krynn copy's `SAVGAM?.DAT` and `CHRDAT*` files there, or their folder given
+as `--previous-saves` (`docs/hosts.md` §2c):
 
 ```
 ... leg 0 ... --press Down@2066 --press Down@2128 --press Return@2190
@@ -196,8 +197,7 @@ Krynn copy's `SAVGAM?.DAT` and `CHRDAT*` files put there:
 The six members come over with their names, classes, armour and hit points,
 the save is a slot of this program's own, which loads, and the story
 begins as slot A's does. With no such directory the program says it cannot
-find it and goes back to the menu: a Steam copy has none until its player
-makes it.
+find it and goes back to the menu.
 
 ## Leg 7: a new character
 

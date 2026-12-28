@@ -86,7 +86,8 @@ constexpr std::array<edition, 7> table{{
      .configuration = {.file = "POOL4.CFG",
                        .sound_line = 0,
                        .save_line = 4,
-                       .sounds = "123456"},
+                       .sounds = "123456",
+                       .earlier_saves_line = 5},
      .word = "pools",
      .launcher = "START.BAT",
      .sound_blaster = true,
@@ -106,8 +107,11 @@ constexpr std::array<edition, 7> table{{
     {.fingerprint =
          "91b672327e7a950bcf8f044990156bbe254103c79820a4b07433aee86d3dde40",
      .name = "Death Knights of Krynn (START.EXE)",
-     .configuration =
-         {.file = "DKK.CFG", .sound_line = 2, .save_line = 4, .sounds = "ATPS"},
+     .configuration = {.file = "DKK.CFG",
+                       .sound_line = 2,
+                       .save_line = 4,
+                       .sounds = "ATPS",
+                       .earlier_saves_line = 5},
      .word = "knights",
      .speed = speed_preset::pc_386},
     // One program under a batch file that gives it the sound card's
@@ -119,7 +123,8 @@ constexpr std::array<edition, 7> table{{
      .configuration = {.file = "DISK1\\DQK.CFG",
                        .sounds = {},
                        .save_at = 78,
-                       .save_under = "SAVE"},
+                       .save_under = "SAVE",
+                       .earlier_saves_at = 12},
      .word = "queen",
      .launcher = "START.BAT",
      .sound_blaster = true,

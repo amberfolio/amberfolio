@@ -721,6 +721,10 @@ struct options {
   /// is made current before the load. Empty when not given, and then the
   /// edition row's own install directory decides, or the root.
   std::string install;
+  /// `--previous-saves FOLDER`: the folder whose files a sequel sees where it
+  /// looks for the saves of the game before it (joined_vfs.h). Empty when not
+  /// given, and then that folder beside the copy, if there is one.
+  std::filesystem::path previous_saves;
   bool headless{false};
   unsigned scale{default_scale};
   bool verify{false};

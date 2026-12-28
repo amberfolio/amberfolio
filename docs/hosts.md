@@ -95,6 +95,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | --- | --- |
 | `--headless` | no window, no audio device; `--verify`, `--fast`, `--volume` and `--mute` are refused with it. |
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
+| `--previous-saves FOLDER` | the folder whose files a sequel sees where it looks for the saves of the game before it (§2c). Without it, that folder beside the copy's, if there is one. |
 | `--scale N` | integer scale of the window. |
 | `--verify` | §1. |
 | `--mouse` | plug a mouse into the machine (#683, §14): the window's pointer and its left and right buttons are the program's. Off by default; `mouse on` in the config file is the same. Works headless, where `--click` is its hand. Refused with `--replay`, whose recording says which machine it was made on. |
@@ -438,8 +439,8 @@ Bonds is laid out the same way at `C:\CURSE`, with `CURSE.CFG`.
 Which configuration file a program reads, and which of its lines names
 the sound device and which the save directory, is a fact about the
 program (`launcher_configuration`, `machine/edition.h`): line 2 and line
-4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`
-and of `POOL4.CFG` for the save directory. A reader with no
+4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
+`POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
 
 | edition | where it sits | save line | saves and sidecars in |
@@ -453,8 +454,35 @@ program loaded yet reads whichever of them is in the current directory.
 | Secret of the Silver Blades, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Pools of Darkness, Steam | `\DARKNESS` | `C:\DARKNESS\SAVE\` | `\DARKNESS\SAVE` |
 | Pools of Darkness, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Champions of Krynn, Steam | `\COK` | `C:\COK\SAVE\` | `\COK\SAVE` |
+| Champions of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Death Knights of Krynn, Steam | `\DKK` | `C:\DKK\SAVE\` | `\DKK\SAVE` |
 | Death Knights of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| The Dark Queen of Krynn, Steam | `\DQK` | `C:\DQK` | `\DQK\SAVE` |
+| The Dark Queen of Krynn, GOG | `\` | `C:` | `\SAVE` |
+
+The Dark Queen's file is a record of bytes and not lines: `DISK1\DQK.CFG`
+has the directory the game is in 78 bytes from its start, ended by a zero,
+and the program saves in `SAVE` under that.
+
+**A sequel is told where the game before it saved**
+(`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on its party menu
+loads a party from there:
+
+| program | where its file says it | Steam | GOG |
+| --- | --- | --- | --- |
+| Pools of Darkness | line 5 of `POOL4.CFG` | `C:\SECRET\SAVE\` | the same |
+| Death Knights of Krynn | line 5 of `DKK.CFG` | `C:\COK\SAVE\` | `C:\SAVE_CH\` |
+| The Dark Queen of Krynn | `DISK1\DQK.CFG`, 12 bytes in | `C:\DKK\SAVE` | `C:\SAVE_KN` |
+
+GOG's two Krynn sequels have that folder in the copy. Steam ships it beside
+the copy's own, `GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts
+`GAME`. The desktop host is pointed at `GAME\DQK` and shows the program the
+other as well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves
+\DKK\SAVE, from …` in the log. `--previous-saves` names any other folder in
+its place. A recording or a replay has only a folder that is named, since
+its disk is the copy and nothing beside it. On a page, give the folder that holds both, or put the files in
+the module's filesystem at that directory.
 
 So a host puts the files where the edition row's `install` directory says
 (`data/editions.json`) and makes that directory **current** before the
@@ -3276,10 +3304,10 @@ A fight (game mode 5, the tactical grid):
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
-a person asks: Secret of the Silver Blades, Pools of Darkness and
-Champions of Krynn read one, the first two games do not, and a program that finds a driver is a
-different run from its first question on. `docs/machine.md` §5 has the driver and the cursor; this is
-the host's half.
+a person asks: Pool of Radiance and Curse of the Azure Bonds do not read
+one, the other five games do, and a program that finds a driver is a
+different run from its first question on. `docs/machine.md` §5 has the
+driver and the cursor; this is the host's half.
 
 **What a host owes** is three things, all through `machine::pointer()`
 or the ABI's five calls (`abi.h`, 3.6):
@@ -3327,6 +3355,6 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse`, `champions-mouse` and `knights-mouse` are the games
-answering it (`docs/playable-secret.md`, `docs/playable-pools.md`,
-`docs/playable-champions.md` and `docs/playable-knights.md`, "The mouse").
+`pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
+the games answering it (`docs/playable-secret.md`, `-pools`,
+`-champions`, `-knights` and `-queen`, "The mouse").
