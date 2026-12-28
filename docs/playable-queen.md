@@ -28,7 +28,9 @@ the copy's `START.BAT` does, with the sound card's addresses
 The legs are on a fresh copy of the Steam disk with its shipped slot A.
 The GOG copy's slot A is another party in the same place; legs 0 and 1 and
 the save of leg 3 drive it as they stand. Snapshot the directory and
-restore it between runs.
+restore it between runs. The sessions of the overland load slot E of a
+snapshot, `queen-overland`: a save made outside Hizden, at `3,4` of the
+northern map.
 
 ## The program's own controls
 
@@ -189,7 +191,8 @@ which marks it, and `E`.
 
 A place outside a city or a dungeon is a square of a map, and the arrows
 walk in eight directions. Each place asks its question at the square, and
-**the question takes the arrows** until it is answered. A step can meet a
+**the question takes the arrows** until it is answered. Water stops the
+party, and a fisherman at the straits asks to carry it over. A step can meet a
 band; what is met follows the wall clock, so another `--wall` is another
 meeting.
 
