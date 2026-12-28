@@ -565,6 +565,26 @@ TEST(DarkQueenControls, AListsSelectedRowIsBlackOnWhiteAndNoOther) {
   }
 }
 
+TEST(DarkQueenControls, ABlockOnAScreenNotShownYetIsOnThatScreenAlone) {
+  constexpr std::uint16_t data_drawn_page = 0xCA33;
+  constexpr std::uint16_t shown = 0xA000;
+  constexpr std::uint16_t hidden_page = 0xA400;
+  constexpr unsigned column = 2 * 8;
+  constexpr unsigned over_the_row = (5 * 8) - 1;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  for (const std::uint16_t drawn_on : {hidden_page, shown}) {
+    r.put_word(data_segment, data_drawn_page, drawn_on);
+    r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, 5, 0x0B,
+                                         8, 0, 0, 0x0100, data_segment});
+    r.step_at(text_paragraph, set_text);
+    EXPECT_EQ(r.pixel(column, over_the_row, hidden_page), 0x0F);
+    EXPECT_EQ(r.pixel(column, over_the_row, shown),
+              drawn_on == shown ? 0x0F : 0);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Switched off, and a line of text
 // ---------------------------------------------------------------------------

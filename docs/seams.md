@@ -3420,7 +3420,9 @@ the image segment.
     in the rows a script's numbering has on Secret of the Silver Blades
     (`automap_map_kind::paged`, sidecar version 3).
   - **The screen is Mode X**, two pages of it, and the panel is written to
-    both (`dark_queen_screen.h`): the program copies between them. The
+    both (`dark_queen_screen.h`): the program copies between them. While it
+    draws a page it has not shown yet, the word at `0xCA33` naming the
+    hidden one, a block goes on that alone. The
     sequencer's and the graphics controller's registers are left as found.
   - **The list comes back** by the program's own two calls, the clear and
     the draw, under any bar but the party's and when the seam goes off.

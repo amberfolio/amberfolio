@@ -193,11 +193,13 @@ inline constexpr std::uint16_t data_state = 0xB20F;
 /// The screen, in the mode this program runs: 320 by 200, a byte a pixel,
 /// four pixels to an address (Mode X), on two pages of which one is shown.
 /// Anything the program draws, it draws on the hidden one, a copy of the
-/// shown one by then, and then shows that.
+/// shown one by then, and then shows that; `data_drawn_page` is the hidden
+/// one from the first of it until then, and the shown one at any other time.
 inline constexpr std::uint16_t data_video_kind = 0xCA41;
 inline constexpr std::uint8_t video_mode_x = 0x0F;
 inline constexpr std::uint16_t data_shown_page = 0xCB45;
 inline constexpr std::uint16_t data_hidden_page = 0xCB47;
+inline constexpr std::uint16_t data_drawn_page = 0xCA33;
 inline constexpr unsigned page_bytes_a_row = 80;
 
 // ---- What the program is reached through ------------------------------------

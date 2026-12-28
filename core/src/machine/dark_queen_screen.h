@@ -3,9 +3,9 @@
 // A block of pixels onto The Dark Queen of Krynn's screen: what
 // seam_pixels.h is for the other programs'.
 //
-// It goes on both of the program's pages (dark_queen.h). The shown one is
-// what a player sees; the hidden one may be a copy the program has begun to
-// draw on already, and shows next.
+// It goes on both of the program's pages (dark_queen.h), but while the
+// program is drawing a screen it has not shown yet, it goes on that page
+// alone: a player would see the block first and what it belongs to after.
 //
 // **The mouse's pointer is on the shown one**, drawn by the program over
 // what it has kept of the screen there and puts back when the pointer moves.
@@ -117,8 +117,10 @@ void put_pixels(machine& box, std::uint16_t ds, const rect& where,
   graphics(seam_pixels::gc_write_mode_index, 0);
   graphics(seam_pixels::gc_bit_mask_index, seam_pixels::all_bits);
 
-  const std::array<std::uint16_t, 2> pages{cpu.read_word(ds, data_shown_page),
-                                           cpu.read_word(ds, data_hidden_page)};
+  const std::uint16_t hidden = cpu.read_word(ds, data_hidden_page);
+  const bool not_shown_yet = cpu.read_word(ds, data_drawn_page) == hidden;
+  const std::array<std::uint16_t, 2> pages{
+      not_shown_yet ? hidden : cpu.read_word(ds, data_shown_page), hidden};
   for (unsigned plane = 0; plane < planes; ++plane) {
     seam_pixels::write_register(box, ega::sequencer_index_port,
                                 ega::sequencer_data_port,
