@@ -64,17 +64,23 @@ namespace amberfolio::machine {
 /// lines, whatever any launcher wrote into them. `launcher_view.h` reads
 /// the sound line and `save_layer.h` the save-directory line.
 struct launcher_configuration {
-  /// The file's name, as `canonicalize()` leaves a DOS name: upper case.
+  /// The file's name, as `canonicalize()` leaves a DOS name: upper case,
+  /// with the directory it is in when that is not the program's own.
   std::string_view file;
   /// The line whose first character names the sound device.
   std::size_t sound_line{0};
-  /// The line that names the save directory.
+  /// The line that names the save directory. Zero for a file that is not
+  /// lines of text, whose path is at `save_at` instead.
   std::size_t save_line{0};
   /// Every letter the program's own setup can put on the sound line,
   /// which is what a host may be asked to start it as (launcher_view.h,
   /// #616): the speaker, the Tandy chip and silence for the first two
   /// programs, and `A` as well for one that offers an AdLib card.
   std::string_view sounds{"PTS"};
+  /// In a binary file: the byte offset of a zero-terminated path, and the
+  /// directory under that path the program saves in.
+  std::size_t save_at{0};
+  std::string_view save_under{};
 };
 
 /// One known edition: the SHA-256 of its program image, as 64 lowercase

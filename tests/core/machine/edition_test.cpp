@@ -92,13 +92,22 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   // fourth's setup numbers its devices and names a driver beside the
   // program for each, so it starts on what its own file says.
   const std::span<const edition> table = known_editions();
-  ASSERT_EQ(table.size(), 4U);
+  ASSERT_EQ(table.size(), 7U);
   EXPECT_EQ(table[0].configuration.sounds, "PTS");
   EXPECT_EQ(table[1].configuration.sounds, "PTS");
   EXPECT_EQ(table[2].configuration.sounds, "ATPS");
   EXPECT_EQ(table[3].configuration.sounds, "123456");
   EXPECT_EQ(table[3].configuration.sound_line, 0U);
-  for (const edition& known : table.first(3)) {
+  // The first two Krynn games' setups offer what the third's does. The
+  // last keeps its choice in a file that is not lines.
+  EXPECT_EQ(table[4].configuration.sounds, "ATPS");
+  EXPECT_EQ(table[5].configuration.sounds, "ATPS");
+  EXPECT_EQ(table[6].configuration.sounds, "");
+  EXPECT_EQ(table[6].configuration.sound_line, 0U);
+  for (const edition& known : table) {
+    if (known.configuration.sound_line == 0) {
+      continue;
+    }
     EXPECT_NE(known.configuration.sounds.find('T'), std::string_view::npos)
         << known.name;
   }
@@ -106,8 +115,9 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
 
 TEST(EditionTable, EveryProgramStartsOnTheMachineItWasWrittenFor) {
   for (const edition& known : known_editions()) {
-    EXPECT_EQ(known.speed, known.word == "pools" ? speed_preset::pc_386
-                                                 : speed_preset::pc_xt)
+    const bool later = known.word == "pools" || known.word == "knights" ||
+                       known.word == "queen";
+    EXPECT_EQ(known.speed, later ? speed_preset::pc_386 : speed_preset::pc_xt)
         << known.name;
   }
 }
@@ -126,8 +136,13 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
     EXPECT_FALSE(table[i].word.empty()) << table[i].name;
     EXPECT_EQ(mine.sound_line == 0, !table[i].launcher.empty())
         << table[i].name;
-    EXPECT_GT(mine.save_line, 0U) << table[i].name;
-    EXPECT_NE(mine.sound_line, mine.save_line) << table[i].name;
+    // Where it saves is on a line, or at an offset with a directory under
+    // it, and never both.
+    EXPECT_NE(mine.save_line == 0, mine.save_at == 0) << table[i].name;
+    EXPECT_EQ(mine.save_at == 0, mine.save_under.empty()) << table[i].name;
+    if (mine.save_line != 0) {
+      EXPECT_NE(mine.sound_line, mine.save_line) << table[i].name;
+    }
     EXPECT_EQ(find_configuration(mine.file), &mine) << table[i].name;
     for (std::size_t j = i + 1; j < table.size(); ++j) {
       EXPECT_NE(mine.file, table[j].configuration.file);

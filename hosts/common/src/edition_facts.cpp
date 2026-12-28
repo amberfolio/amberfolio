@@ -20,13 +20,17 @@
 namespace amberfolio::host {
 namespace {
 
-/// Whether `path`'s last component is `name`, ignoring ASCII case. A
-/// host may offer a bare name or a path under the copy's install
-/// directory, with either slash; DOS names are case-blind.
+/// Whether `path` and `name` end in the same file name, ignoring ASCII
+/// case. A host may offer a bare name or a path under the copy's install
+/// directory, with either slash, and a row may name a directory of the
+/// copy; DOS names are case-blind.
 bool names(std::string_view path, std::string_view name) noexcept {
-  const std::size_t cut = path.find_last_of("/\\");
-  const std::string_view last =
-      cut == std::string_view::npos ? path : path.substr(cut + 1);
+  const auto leaf = [](std::string_view of) {
+    const std::size_t cut = of.find_last_of("/\\");
+    return cut == std::string_view::npos ? of : of.substr(cut + 1);
+  };
+  const std::string_view last = leaf(path);
+  name = leaf(name);
   const auto lower = [](char c) {
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
   };

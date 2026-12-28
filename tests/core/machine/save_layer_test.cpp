@@ -212,6 +212,79 @@ TEST(SaveLayer, SecretsSlotIsItsRecordsAndTheirEffects) {
   EXPECT_EQ(row("SECRET\\GAME.OVR").file, nullptr);
 }
 
+TEST(SaveLayer, TheKrynnGamesKeepTheirMembersInFilesOfTheirOwnNames) {
+  struct expected {
+    std::string_view word;
+    std::string_view directory;
+    std::string_view slot;
+    std::string_view member;
+    std::string_view character;
+    std::string_view config;
+  };
+  constexpr std::array<expected, 3> programs{{
+      {.word = "champions",
+       .directory = "COK",
+       .slot = "SAVGAMC.DAT",
+       .member = "CHRDATC4.SAV",
+       .character = "HERO.WHO",
+       .config = "KRYNN.CFG"},
+      {.word = "knights",
+       .directory = "DKK",
+       .slot = "SAVGAMC.PTY",
+       .member = "CHRDATC4.GAM",
+       .character = "HERO.PC",
+       .config = "DKK.CFG"},
+      // The party is in the slot's own file, and the settings are one
+      // directory down from the program.
+      {.word = "queen",
+       .directory = "DQK",
+       .slot = "SAVGAMC.QSV",
+       .member = "",
+       .character = "HERO.QCH",
+       .config = "DISK1\\DQK.CFG"},
+  }};
+  for (const expected& program : programs) {
+    const save_layer* layer = nullptr;
+    for (const edition& known : known_editions()) {
+      sha256_digest digest;
+      if (known.word == program.word &&
+          parse_digest(known.fingerprint, digest)) {
+        layer = save_layer_for(digest);
+      }
+    }
+    ASSERT_NE(layer, nullptr) << program.word;
+    const std::string home(program.directory);
+    const std::string saves = home + "\\SAVE";
+    const save_layer_places places{.save_directory = path_of(saves),
+                                   .current_directory = path_of(home)};
+    const auto row = [&](const std::string& where, std::string_view leaf) {
+      return match_save_file(*layer, places,
+                             path_of(where + "\\" + std::string(leaf)));
+    };
+    const save_layer_row slot = row(saves, program.slot);
+    ASSERT_NE(slot.file, nullptr) << program.word;
+    EXPECT_EQ(slot.file->kind, save_file_kind::slot) << program.word;
+    EXPECT_EQ(slot.slot, 'C') << program.word;
+    if (!program.member.empty()) {
+      const save_layer_row member = row(saves, program.member);
+      ASSERT_NE(member.file, nullptr) << program.word;
+      EXPECT_EQ(member.file->kind, save_file_kind::member) << program.word;
+      EXPECT_EQ(member.member, 4) << program.word;
+    }
+    const save_layer_row character = row(saves, program.character);
+    ASSERT_NE(character.file, nullptr) << program.word;
+    EXPECT_EQ(character.file->kind, save_file_kind::character) << program.word;
+    const save_layer_row config = row(home, program.config);
+    ASSERT_NE(config.file, nullptr) << program.word;
+    EXPECT_EQ(config.file->kind, save_file_kind::config) << program.word;
+    // Nowhere else, and nothing of the game's own.
+    EXPECT_EQ(row(home, program.slot).file, nullptr) << program.word;
+    EXPECT_EQ(row(saves + "\\DEEPER", program.slot).file, nullptr)
+        << program.word;
+    EXPECT_EQ(row(home, "GAME.OVR").file, nullptr) << program.word;
+  }
+}
+
 // --- The rows ------------------------------------------------------------
 
 TEST(SaveLayer, EveryRowIsWellFormed) {
@@ -483,15 +556,22 @@ class SaveDirectory : public ::testing::Test {
  protected:
   void put(std::string_view path, std::string_view text) {
     const dos_path where = path_of(path);
-    if (!where.parent().is_root() && !fs.exists(where.parent())) {
-      ASSERT_EQ(fs.mkdir(where.parent()), vfs_error::none);
-    }
+    make(where.parent());
     const vfs_result<file_handle> made = fs.create(where);
     ASSERT_TRUE(made.ok());
     const std::span<const std::uint8_t> bytes(
         reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
     ASSERT_TRUE(fs.write(made.value, bytes).ok());
     ASSERT_EQ(fs.close(made.value), vfs_error::none);
+  }
+
+  /// `directory` and every one above it.
+  void make(const dos_path& directory) {
+    if (directory.is_root() || fs.exists(directory)) {
+      return;
+    }
+    make(directory.parent());
+    ASSERT_EQ(fs.mkdir(directory), vfs_error::none);
   }
 
   [[nodiscard]] save_directory_answer read(std::string_view from = "") {
@@ -543,6 +623,37 @@ TEST_F(SaveDirectory, ReadsSecretsFourthLinePastItsInputLine) {
   // The input line is not the save directory, whatever it holds.
   put("SECRET\\BLADES.CFG", "E\r\nT\r\nM\r\n\r\nF\r\n");
   EXPECT_EQ(read("SECRET").trouble, save_directory_trouble::too_short);
+}
+
+TEST_F(SaveDirectory, ReadsTheDarkQueensPathOutOfARecordOfBytes) {
+  // Not lines: where the game is, at an offset and ended by a zero, and
+  // it saves in SAVE under that. Stale bytes past the zero are not part
+  // of it.
+  const auto record = [](std::string_view path) {
+    std::string bytes(144, '\0');
+    bytes.replace(10, 12, "C:\\DKK\\SAVE");
+    bytes.replace(78, path.size(), path);
+    bytes.replace(78 + path.size() + 1, 3, "OLD");
+    return bytes;
+  };
+  put("DQK\\DISK1\\DQK.CFG", record("C:\\DQK"));
+  const save_directory_answer steam = read("DQK");
+  ASSERT_TRUE(steam.ok());
+  EXPECT_EQ(steam.directory, path_of("DQK\\SAVE"));
+  ASSERT_NE(steam.configuration, nullptr);
+  EXPECT_EQ(steam.configuration->file, "DISK1\\DQK.CFG");
+
+  // The other store's copy is at the root, and says the drive alone.
+  put("DISK1\\DQK.CFG", record("C:"));
+  const save_directory_answer gog = read();
+  ASSERT_TRUE(gog.ok());
+  EXPECT_EQ(gog.directory, path_of("SAVE"));
+
+  put("DISK1\\DQK.CFG", record(""));
+  EXPECT_EQ(read().trouble, save_directory_trouble::too_short);
+  put("DISK1\\DQK.CFG", record("C:\\DQK").substr(0, 80));
+  EXPECT_EQ(read().trouble, save_directory_trouble::too_short)
+      << "a path the file ends in the middle of";
 }
 
 TEST_F(SaveDirectory, ARelativeLineIsRelativeToTheStartingDirectory) {

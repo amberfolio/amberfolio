@@ -54,7 +54,7 @@ namespace {
 /// `BLADES.CFG` nineteen with the save directory on the fourth, after a
 /// line the other two do not have (the alternate input: a joystick, a
 /// mouse or neither). All three say the sound device on the second.
-constexpr std::array<edition, 4> table{{
+constexpr std::array<edition, 7> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
@@ -88,6 +88,39 @@ constexpr std::array<edition, 4> table{{
                        .save_line = 4,
                        .sounds = "123456"},
      .word = "pools",
+     .launcher = "START.BAT",
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386},
+    // The Krynn series. The first two are written for the same machine as
+    // the row above them in age: an EGA, with a sound line and a fourth
+    // line that says where to save. The second's fifth line is where the
+    // first saved.
+    {.fingerprint =
+         "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956",
+     .name = "Champions of Krynn (START.EXE)",
+     .configuration = {.file = "KRYNN.CFG",
+                       .sound_line = 2,
+                       .save_line = 4,
+                       .sounds = "ATPS"},
+     .word = "champions"},
+    {.fingerprint =
+         "91b672327e7a950bcf8f044990156bbe254103c79820a4b07433aee86d3dde40",
+     .name = "Death Knights of Krynn (START.EXE)",
+     .configuration =
+         {.file = "DKK.CFG", .sound_line = 2, .save_line = 4, .sounds = "ATPS"},
+     .word = "knights",
+     .speed = speed_preset::pc_386},
+    // One program under a batch file that gives it the sound card's
+    // addresses. Its settings are a record, not lines: the directory the
+    // game is in is 78 bytes in, and it saves in SAVE under that.
+    {.fingerprint =
+         "6b0a9ac5c873997087f1f3f626334a71092fe7c8d1e92ce7f72869a59931f837",
+     .name = "The Dark Queen of Krynn (DQK.EXE)",
+     .configuration = {.file = "DISK1\\DQK.CFG",
+                       .sounds = {},
+                       .save_at = 78,
+                       .save_under = "SAVE"},
+     .word = "queen",
      .launcher = "START.BAT",
      .sound_blaster = true,
      .speed = speed_preset::pc_386},

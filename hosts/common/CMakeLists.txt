@@ -71,6 +71,7 @@ foreach(_amberfolio_e RANGE ${_amberfolio_edition_last})
   string(JSON _amberfolio_ed_boot GET "${_amberfolio_ed}" boot)
   string(JSON _amberfolio_ed_fingerprint GET "${_amberfolio_ed}" fingerprint)
   string(JSON _amberfolio_ed_about GET "${_amberfolio_ed}" about)
+  string(REPLACE "\\" "\\\\" _amberfolio_ed_about "${_amberfolio_ed_about}")
   # The directory the copy's files live in, which is also the current
   # directory at load, in DOS spelling from the root. Read without a
   # fallback: the root is a fact a row states, not a default it may
@@ -104,6 +105,9 @@ foreach(_amberfolio_e RANGE ${_amberfolio_edition_last})
         set(_amberfolio_art_${_amberfolio_field} "")
       endif()
     endforeach()
+    # A file under a directory of the copy is named with it.
+    string(REPLACE "\\" "\\\\" _amberfolio_art_name
+      "${_amberfolio_art_name}")
     if(_amberfolio_art_size STREQUAL "")
       set(_amberfolio_art_size 0)
     endif()

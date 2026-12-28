@@ -55,7 +55,10 @@ namespace {
 /// **Pools of Darkness' journal** is the Steam release's, typeset as text
 /// with its pictures placed as images; the GOG release's arrived with
 /// #692, page scans of the same booklet.
-constexpr std::array<document_edition, 10> table{{
+///
+/// **The three Krynn journals**: page scans in both stores' copies, the
+/// same scans in each, in files that differ around them.
+constexpr std::array<document_edition, 16> table{{
     {.fingerprint =
          "0db301aeac4d2ec1e63b409ca6d3c9d39c63381d6712ff2ce7edc0528c6586fd",
      .name = "Pool of Radiance code wheel, archive release (PDF)",
@@ -99,6 +102,31 @@ constexpr std::array<document_edition, 10> table{{
     {.fingerprint =
          "6677dc33be83d3fc1769dda9c01417b7a91e3433b7d39cdf9ecaaa995e32f2e8",
      .name = "Pools of Darkness Adventurer's Journal, GOG release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "02ab0d5c19f4fccf30e1f24889b7f9296fa9e28d08850ac4746f7aa925a5db20",
+     .name = "Champions of Krynn Adventurer's Journal, Steam release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "d67a6ebea82feedd2a2914665374f77331e056032edc551eb2a15c3abeaa9626",
+     .name = "Champions of Krynn Adventurer's Journal, GOG release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "e1d6f873d47156afb75d19bf9b2273d37b23f884a3e827429fb4928f808c4558",
+     .name = "Death Knights of Krynn Adventurer's Journal, Steam release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "3c61c6237690c61f9c94c15f1508c8755e64f856786cfe5ad4d7addff6245b8a",
+     .name = "Death Knights of Krynn Adventurer's Journal, GOG release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "410a89b7dc04264bb92e5777628d178ebc42540250db03cb9f9ba9ff1bb9088e",
+     .name =
+         "The Dark Queen of Krynn Adventurer's Journal, Steam release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18",
+     .name = "The Dark Queen of Krynn Adventurer's Journal, GOG release (PDF)",
      .kind = document_kind::journal},
 }};
 
