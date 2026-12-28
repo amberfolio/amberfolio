@@ -247,11 +247,14 @@ struct hero_keys_facts {
   /// drawn next, down one of two paths); where the two paths meet, before
   /// the armour class; the push of the armour class's column, with the
   /// column (`0x20` to `0x22`) in AX; and the instruction after the
-  /// heading's `AC  HP` has been copied into the drawer's frame.
+  /// heading's `AC  HP` has been copied into the drawer's frame, or, where
+  /// `heading_in_the_frame` is false, the call that prints it from the
+  /// data segment, with nothing in the frame to look at.
   std::uint32_t row_cleared;
   std::uint32_t name_drawn;
   std::uint32_t ac_column_pushed;
   std::uint32_t heading_copied;
+  bool heading_in_the_frame{true};
 
   /// Whether the armour class and its heading move a column right with the
   /// names. Not on Pools of Darkness, whose parties have three-digit hit
@@ -404,7 +407,8 @@ constexpr hero_keys_facts pools_hero_keys{
     .clear_offset = 0x0217};
 
 /// Death Knights of Krynn. Pools of Darkness' picker, cursor and roster at
-/// this program's addresses.
+/// this program's addresses, with the heading printed out of the data
+/// segment rather than a copy.
 constexpr hero_keys_facts knights_hero_keys{
     .profile = death_knights_of_krynn,
     .caller_load_segment_at =
@@ -416,6 +420,7 @@ constexpr hero_keys_facts knights_hero_keys{
     .name_drawn = 0x0894,
     .ac_column_pushed = 0x08D8,
     .heading_copied = 0x081C,
+    .heading_in_the_frame = false,
     .moves_the_armour_class = false,
     .row_name_next = 0x09F0,
     .row_name_drawn = 0x0A25,
@@ -919,8 +924,9 @@ void at_heading_copied(machine& box, seam_context& ctx) {
   };
   // Characters 1-2 and 5-6 printed, 3-4 the gap. A copy already moved has a
   // space first, and is not this shape.
-  if (read(0) != heading_length || read(1) == ' ' || read(2) == ' ' ||
-      read(3) != ' ' || read(4) != ' ' || read(5) == ' ' || read(6) == ' ') {
+  if (F.heading_in_the_frame &&
+      (read(0) != heading_length || read(1) == ' ' || read(2) == ' ' ||
+       read(3) != ' ' || read(4) != ' ' || read(5) == ' ' || read(6) == ' ')) {
     // Not the heading these facts describe, or already moved.
     ctx.decline(seam_reason::point_not_recognized);
     return;
@@ -933,6 +939,7 @@ void at_heading_copied(machine& box, seam_context& ctx) {
     // is drawn whole again (#665).
     hold_for_piece(ctx, held_by_hero_keys, true);
   }
+  static_assert(F.heading_in_the_frame || !F.moves_the_armour_class);
   if constexpr (F.moves_the_armour_class) {
     // The armour class's two characters one column right, into the gap's
     // first space; the hit points' stay where they are.

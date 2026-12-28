@@ -558,6 +558,35 @@ TEST(Knights, ADigitAtThePickerSelectsThatMember) {
   EXPECT_EQ(r.selected(), 3U) << "the Up it reads steps back to the third";
 }
 
+TEST(Knights, ThePartyMenusListIsNumberedOverAHeadingOfItsOwn) {
+  // The drawer prints its heading from the data segment, so its frame has
+  // no copy to recognize: the call that prints it is enough.
+  constexpr std::uint16_t heading_printed = 0x081C;
+  constexpr std::uint16_t row_cleared = 0x0855;
+  constexpr std::uint16_t column_below = 5;
+  constexpr std::uint16_t row_below = 6;
+  constexpr std::uint16_t member_below = 4;
+  const knights_rig r;
+  r.lay_party(4, 0);
+  const auto stand_in_the_drawer = [&](std::uint8_t row) {
+    r.put_byte(stack_segment, frame_base - column_below, 1);
+    r.put_byte(stack_segment, frame_base - row_below, row);
+    r.put_word(stack_segment, frame_base - member_below, 0);
+    r.put_word(stack_segment, frame_base - member_below + 2, party_segment);
+  };
+  r.on("modern-controls");
+  stand_in_the_drawer(4);
+  r.arrive(summary.segment, row_cleared);
+  EXPECT_EQ(r.byte(stack_segment, frame_base - column_below), 1)
+      << "a list drawn before the seam came on is the program's";
+  stand_in_the_drawer(2);
+  r.arrive(summary.segment, heading_printed);
+  stand_in_the_drawer(4);
+  r.arrive(summary.segment, row_cleared);
+  EXPECT_EQ(r.byte(stack_segment, frame_base - column_below), 3)
+      << "the name two columns over, for the number";
+}
+
 TEST(Knights, EscapeIsNoAtAYesNoQuestionAndNowhereElse) {
   const knights_rig r;
   r.on("modern-controls");
