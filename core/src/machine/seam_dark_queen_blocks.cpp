@@ -14,8 +14,9 @@
 // the row it leaves again in the plain ink and nothing around it, and the
 // line over a row's letters is the last of the row above. So what a margin
 // covered is put back here, from the two words that say where it is: when
-// the row is drawn plain, when another is drawn selected, and when the party
-// list is drawn from its top. A list that is drawn whole for the first time
+// the row is drawn plain, when another is drawn selected, when the cells of
+// a list that is over are cleared, which leaves the line over them, and when
+// the party list is drawn from its top. A list that is drawn whole for the first time
 // begins on a screen of its own, and forgets.
 //
 // **A list scrolls by moving its pixels**, and a margin would move with
@@ -214,6 +215,31 @@ void at_list(machine& box, seam_context& ctx) {
   if (in_dgroup(box.processor(), ctx) &&
       (stacked(box.processor(), argument_whole) & 0xFFU) != 0) {
     forget(ctx, list_margin);
+  }
+}
+
+/// Cells are about to be cleared: the first column and row and the last ones
+/// are arguments. A list clears its own only to draw them.
+void at_clear(machine& box, seam_context& ctx) {
+  constexpr std::uint16_t argument_left = 4;
+  constexpr std::uint16_t argument_top = 6;
+  constexpr std::uint16_t argument_right = 8;
+  constexpr std::uint16_t argument_bottom = 10;
+  cpu::processor& cpu = box.processor();
+  if (ctx.stopping() || !in_dgroup(cpu, ctx) ||
+      ctx.scratch(list_margin.length) == 0 ||
+      stacked(cpu, 2) == live(ctx, lists_paragraph)) {
+    return;
+  }
+  const auto side = [&cpu](std::uint16_t argument) {
+    return stacked(cpu, argument) & 0xFFU;
+  };
+  const std::uint16_t where = ctx.scratch(list_margin.where);
+  const unsigned column = where >> 8U;
+  const unsigned row = where & 0xFFU;
+  if (column >= side(argument_left) && column <= side(argument_right) &&
+      row >= side(argument_top) && row <= side(argument_bottom)) {
+    take_back(box, ctx, list_margin);
   }
 }
 

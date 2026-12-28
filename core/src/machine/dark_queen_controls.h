@@ -18,6 +18,8 @@ namespace amberfolio::machine::dark_queen {
 
 inline constexpr std::uint16_t lists_paragraph = 0x0B05;
 inline constexpr std::uint16_t text_paragraph = 0x0A62;
+/// Cells from a column and a row to a column and a row, made empty.
+inline constexpr std::uint16_t clear_cells = 0x09A1;
 /// The pixels of a list, moved by some rows, and where the list goes on with
 /// the rows that have come into it.
 inline constexpr std::uint16_t scroll_paragraph = 0x15A7;
@@ -64,6 +66,7 @@ inline constexpr unsigned list_margin_owed = 10;
 void at_button_text(machine& box, seam_context& ctx);
 void at_text(machine& box, seam_context& ctx);
 void at_list(machine& box, seam_context& ctx);
+void at_clear(machine& box, seam_context& ctx);
 void at_scroll(machine& box, seam_context& ctx);
 void at_scrolled(machine& box, seam_context& ctx);
 void at_roster_drawn(machine& box, seam_context& ctx);

@@ -647,6 +647,27 @@ TEST(DarkQueenControls, AMarginGoesWithItsRowWhenTheListScrolls) {
   EXPECT_NE(r.pixel(column, over(4)), 0x0F);
 }
 
+TEST(DarkQueenControls, AMarginGoesWithTheCellsOfAListThatIsOver) {
+  constexpr std::uint16_t clear_cells = 0x09A1;
+  constexpr unsigned column = 2 * 8;
+  constexpr unsigned over_the_row = (17 * 8) - 1;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  // Row 17, the first of the text box: the line is over what is cleared.
+  r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, 17, 0x0B, 8,
+                                       0, 0, 0x0100, data_segment});
+  r.step_at(text_paragraph, set_text);
+  const auto after_clearing = [&](std::uint16_t caller, std::uint16_t top) {
+    r.push(std::array<std::uint16_t, 6>{0, caller, 1, top, 38, 22});
+    r.step_at(text_paragraph, clear_cells);
+    return r.pixel(column, over_the_row);
+  };
+  EXPECT_EQ(after_clearing(live(lists_paragraph), 17), 0x0F);
+  EXPECT_EQ(after_clearing(live(0x0396), 18), 0x0F);
+  EXPECT_NE(after_clearing(live(0x0396), 17), 0x0F);
+}
+
 // ---------------------------------------------------------------------------
 // Switched off, and a line of text
 // ---------------------------------------------------------------------------

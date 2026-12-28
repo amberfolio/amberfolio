@@ -17,7 +17,7 @@ namespace amberfolio::machine::dark_queen {
 extern const std::array<seam_point, 5> automap_points;
 
 /// seam_dark_queen_controls.cpp.
-inline constexpr std::size_t controls_point_count = 17;
+inline constexpr std::size_t controls_point_count = 18;
 extern const std::array<seam_point, controls_point_count> controls_points;
 
 /// seam_dark_queen_journal.cpp.
