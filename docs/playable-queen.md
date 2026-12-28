@@ -217,8 +217,12 @@ would do. Driven, with `--click X,Y@FRAME`:
 
 ## The host reads on this program
 
-The `.txt` beside a still is the screen's text (`docs/hosts.md` §10); a
-letter under the pointer is not read. The `.scene.json` (§13) reads the
+The `.txt` beside a still is the screen's text (`docs/hosts.md` §10), and
+is the same with the pointer on a word as off it. The pointer is in the
+picture, on the new character's pages without a mouse as well; the program
+keeps what it lies over, and that is what is read
+(`dark_queen_pointer.h`). Only a frame made while the pointer is half drawn
+is read as it stands. The `.scene.json` (§13) reads the
 grids, the overland (`travel`) and every fight; it is `null` at the party
 menu, in camp, in a shop or temple and at a treasure, and in a city's menu
 it is the square the city is on.

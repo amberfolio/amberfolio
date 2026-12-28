@@ -17,6 +17,10 @@
 // (`frame_cover`, platform.h), and those are what a cell there is read
 // from. A word with the pointer resting on it reads as it does without.
 //
+// The Dark Queen of Krynn draws a pointer of its own, which is in video
+// memory, and keeps the picture it lies over. The frame takes that for what
+// is covered (dark_queen_pointer.h), so the read is the same there.
+//
 //
 // Where the glyphs come from
 // --------------------------
@@ -143,8 +147,8 @@ enum class screen_text_trouble : std::uint8_t {
 /// finds nothing in is tried against `program_font`, which is what text
 /// drawn before the face changed is still in.
 ///
-/// `covered`, when it is not null, is what was drawn over `pixels` after
-/// the program's picture: a pixel it has is read from under it.
+/// `covered`, when it is not null, is what lies over the picture in
+/// `pixels`: a pixel it has is read from under it.
 void read_text_cells(std::span<const std::uint8_t> pixels,
                      std::span<const std::uint8_t> program_font, text_grid& out,
                      std::span<const std::uint8_t> drawn_font = {},

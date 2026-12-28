@@ -362,8 +362,10 @@ struct rgb {
   friend constexpr bool operator==(const rgb&, const rgb&) = default;
 };
 
-/// What the renderer drew over a frame's picture, and the picture under
-/// it: the mouse's cursor (mouse.h), clipped to the frame. `width` is zero
+/// What is over a frame's picture, and the picture under it, clipped to the
+/// frame: the mouse's cursor, which the renderer draws (mouse.h), or a
+/// pointer the program drew there itself, where the program is one whose
+/// pointer this build knows (The Dark Queen of Krynn's). `width` is zero
 /// when nothing is over the picture.
 struct frame_cover {
   /// One side of the largest thing there is to cover: a cursor.
@@ -412,8 +414,8 @@ class framebuffer {
   /// How many of them this frame's mode has: 16 or 256.
   [[nodiscard]] unsigned colors() const noexcept { return colors_; }
 
-  /// What is over the picture in this frame, and what is under that:
-  /// for a read of what the program drew. A host shows `pixels()`.
+  /// What is over the picture in this frame, and what is under that: for
+  /// a read of the screen without the pointer. A host shows `pixels()`.
   [[nodiscard]] const frame_cover& covered() const noexcept { return covered_; }
 
   /// How many frames have been completed since the machine was built.
@@ -442,7 +444,8 @@ class framebuffer {
   }
 
   /// What is over the picture, to write: whoever draws over
-  /// `writable_pixels()` after the planes says so here, every frame.
+  /// `writable_pixels()` after the planes, or knows what the program has
+  /// drawn over its own picture, says so here, every frame.
   [[nodiscard]] frame_cover& writable_cover() noexcept { return covered_; }
 
   /// Set one palette entry. Out-of-range indices are ignored rather than

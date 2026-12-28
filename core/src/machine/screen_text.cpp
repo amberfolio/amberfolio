@@ -115,8 +115,8 @@ struct candidates {
   return {};
 }
 
-/// The frame being read, and what was drawn over its picture after the
-/// program drew it: a pixel under a cursor is the picture's (platform.h).
+/// The frame being read, and what lies over its picture: a pixel under a
+/// cursor is the picture's (platform.h).
 struct picture {
   std::span<const std::uint8_t> frame;
   const frame_cover* covered{nullptr};

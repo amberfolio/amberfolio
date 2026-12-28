@@ -12,6 +12,7 @@
 
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
+#include "dark_queen_pointer.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -45,6 +46,10 @@ void renderer::compose() const {
   // (mouse.h, #683). Nothing is drawn unless a mouse is plugged in and the
   // program has it showing.
   box_->pointer().compose(pixels, target.writable_cover());
+
+  // One program's pointer is in the planes, and so in the picture already.
+  // What it lies over is covered all the same (#698).
+  dark_queen::cover_the_pointer(*box_, target);
 }
 
 void renderer::compose_chunky(framebuffer& target,
