@@ -10,11 +10,13 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/text_face.h"
 #include "dark_queen.h"
 #include "seam_pixels.h"
 
@@ -128,6 +130,27 @@ void put_pixels(machine& box, std::uint16_t ds, const rect& where,
       }
     }
   }
+}
+
+/// One character at a cell, in the lettering in use: the program's own font,
+/// or a text face over it (text_face.h).
+inline void put_character(machine& box, std::uint16_t ds, text_face::face face,
+                          char character, unsigned column, unsigned row,
+                          std::uint8_t ink, std::uint8_t paper) {
+  constexpr unsigned cell = 8;
+  cpu::processor& cpu = box.processor();
+  std::array<std::uint8_t, 512> font = usual_font(
+      [&](std::uint16_t offset) { return cpu.read_byte(ds, offset); });
+  text_face::apply(face, font);
+  const std::size_t glyph =
+      (static_cast<unsigned char>(character) % text_face::glyph_count) *
+      std::size_t{cell};
+  put_pixels(
+      box, ds,
+      {.x = column * cell, .y = row * cell, .width = cell, .height = cell},
+      [&](unsigned x, unsigned y) {
+        return ((font[glyph + y] << x) & 0x80U) != 0 ? ink : paper;
+      });
 }
 
 }  // namespace amberfolio::machine::dark_queen

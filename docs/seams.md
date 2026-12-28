@@ -3422,6 +3422,9 @@ the image segment.
     sequencer's and the graphics controller's registers are left as found.
   - **The list comes back** by the program's own two calls, the clear and
     the draw, under any bar but the party's and when the seam goes off.
+- **The modern controls** are in [`docs/modern-controls.md`](modern-controls.md),
+  "On The Dark Queen of Krynn", with the facts about the program's bars,
+  lists and buttons.
 - **What it has no seam for.** Its camp has a Fix of its own. A step waits
   fifty milliseconds and no longer, so there is nothing for `quick-steps`
   to save. The timer fix and the fanfare are about the other programs'

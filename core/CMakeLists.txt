@@ -95,6 +95,8 @@ add_library(amberfolio-core STATIC
   src/machine/seam_code_wheel.cpp
   src/machine/seam_edit_keys.cpp
   src/machine/seam_dark_queen_automap.cpp
+  src/machine/seam_dark_queen_blocks.cpp
+  src/machine/seam_dark_queen_controls.cpp
   src/machine/seam_dark_queen_cheats.cpp
   src/machine/seam_dark_queen_font.cpp
   src/machine/seam_dark_queen_messages.cpp

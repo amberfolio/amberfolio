@@ -49,7 +49,9 @@ summed over the pieces.
   party bar's keys after every other piece has passed on them. The point
   count with every seam on is sixty-eight, one face counted (`max_points` is
   ninety-six).
-- **Three programs, several modules.** Every piece keys on the baseline
+- **Several modules, and a program of its own kind.** What follows is about
+  the programs of one engine; The Dark Queen of Krynn's points are its own,
+  thirteen, in the last section. Every piece keys on the baseline
   edition (`docs/seams.md` §5), nine of them on Curse of the Azure Bonds
   too, four on Secret of the Silver Blades and seven on Pools of Darkness,
   with points of their own
@@ -2361,3 +2363,83 @@ menu-bar routine:
 - **Fidelity**: the handlers read the routine's frame and write nothing of
   the machine's, so every session with `modern-controls` on verifies as it
   did. Unit: `SeamAimWatch.*`, `SceneCombat.*`.
+
+## On The Dark Queen of Krynn
+
+That program is another engine (`docs/seams.md` §10, "The seams on The Dark
+Queen of Krynn"), and none of the pieces above is on it. Two sources give a
+player the same keys there: `seam_dark_queen_controls.cpp`, the keys and what
+is lit, and `seam_dark_queen_blocks.cpp`, what is drawn. Addresses are
+paragraph:offset from the image segment.
+
+**What a player gets.**
+
+| where | the keys |
+| --- | --- |
+| any bar, question or list | one word is lit; Left and Right step it, Return takes it, and Up, Down, Home, End, Page Up and Page Down step the list as they always did |
+| the party's own bar | `Move` in `Area`'s place; Up and Down step the party, unless the automap's panel is over it |
+| walking | the bar is `Exit` alone, the arrows walk, Return or Esc goes back |
+| a fight, an aim, `Modify` | the arrows are the program's; `,` and `.` step the lit word, as they do on every bar |
+| the party menu | the arrows go about its two columns, Return takes the lit button, and the number row picks the member whose number stands before the name; Home and End step the party as before |
+| the pages of a new character | the program's own pointer, on the arrows, untouched |
+
+**What is lit first** is what Return should do: a bar's first word, which is
+what the program's own Return takes at a list and a question; `Target` at an
+aim, so that Return three times from a fight's bar is a blow at the nearest
+enemy; `Done` and not `Undo` after a move; and at the party menu the button
+the cursor was on, else `Begin Adventuring`, else `Load Saved Game`. After a
+load it is `Begin Adventuring` again.
+
+**The items.** Everything that can be chosen is an entry of one table.
+
+| fact | value |
+| --- | --- |
+| the table | far pointer `0xDAC7`, count `0xDAC0`, 32 bytes an item |
+| an item | handler +00h, text +0Ch, row +10h, column +12h, flags +1Ch, key +1Dh |
+| the flags | 01h greyed, 02h hidden, 40h the whole word in the first letter's colour, 80h drawn |
+| a button's handler | `0BDB:008E`; the colours are in DI at `0BDB:01A5`, the paper in the high four bits |
+| the poll | `1AA6:15E3`, called by the bars' loop (back at `0BDB:10BF`) and the pages' (back at `1AA6:15C3`); the key read is in AX at `1AA6:1714`; `1AA6:17B0` answers that nothing was chosen |
+| a key | its ASCII, or 100h and the keypad's digit |
+| what kind of bar | `0x1D0C`: 1 the party's own, 4 a fight's and the overland's, 5 an aim by hand, 9 the party menu, 0Ah `Modify`, 0Bh a move in a fight |
+| the aim's words | far pointer `0x3EF2`: its bar is of the ordinary kind and is told by them |
+| the party's own bar | `0BDB:1AEF`, its answer in AL at `0BDB:1BE1` and whether that is a key in `0xC2F5`; its words' numbers are in pairs from `0xAF15` |
+| the overhead view | on while `0xCA07` is not zero |
+| the party's step | `1F4E:067C`, about to store the member at `1F4E:0755` |
+| the line editor | `255D:0001` to `255D:03B1` |
+
+- **The lit word is the program's flag**, 40h, which it sets itself on the
+  one button of a wait for Return. The colours are then made black on white
+  where the button sets its text, so that a selection is a shape and not a
+  colour, with a margin of one pixel over and beside the letters.
+- **A key is taken after the poll has read it** and before any item has seen
+  it. Return becomes the lit word's letter; a step answers "nothing chosen",
+  and the loop's next turn draws the two words whose flags changed.
+- **`Move` is the program's own.** It is word 0 of the party's bar, which the
+  bar is never given, and its answer does nothing. So is the bar of `Exit`
+  alone: a list of one word at `0x3EE6`, whose number is 0 too.
+- **The overhead view goes** when the bar comes up with it on, because the
+  command that would turn it off is not there: the seam answers `Area` once.
+- **A walk ends at any other choice**: an encounter, a question, a list. One
+  command alone, a wait for Return, is no choice and ends nothing.
+- **A list's row and the selected member** are set in ink 0Bh and nothing
+  else by `0A62:0046`, called from the lists (`0B05`) and the party list
+  (`1F4E`). The seam's points there write the two colours over the
+  arguments. The margin over a row is the last line of the row above, so
+  what it covered is put back when the row is drawn plain, when another is
+  selected and when the party list is drawn from its top.
+- **Switched off**, the lit word, the numbers and the margins are on a
+  screen the program would not draw again. The seam holds its switch-off
+  (`seam_context::hold_for_points`) until the loop's next turn, which is
+  within a frame at any bar, puts the flags back and has the program draw
+  its party list.
+- **No edit keys.** An extended key at a line of text only beeps there, and
+  Left is a backspace.
+- **No aim watch.** A host's scene finds the aim bar's call on the stack
+  (`docs/hosts.md` §12), with or without the seam.
+
+**Points**: thirteen, six of them in the section with the party list and the
+line editor, which is out while a fight's is in; the other seven are in the
+resident image.
+**State**: ten words, configuration that an enable starts at zero.
+**Fidelity**: as on every program; the first word lit is the title's `Play`, so
+the pair on this program is a `contrast` alone.
