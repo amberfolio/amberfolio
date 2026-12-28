@@ -196,9 +196,8 @@ no move mode and no edit keys.
 - **The block is white**, the program's own highlight.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, the
   character lists, a name, camp and its bars, the save bar, a sheet, items,
-  the shop, the temple, walking, the overland, a fight's bars and the aim.
-  Reached by no driven run with the seam on: the party-order screen and
-  the treasure's bars. Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
+  the shop, the temple, walking, the overland, a fight's bars, the aim, the
+  camp's party order and the treasure's bars. Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
 
 ## Death Knights of Krynn
 

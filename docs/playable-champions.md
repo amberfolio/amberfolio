@@ -8,8 +8,9 @@ Nothing in this repository can run any of it (PLAN.md §6).
 
 Legs 0 to 6 are keystrokes, from the opening through the first fight to a
 town and to the first dungeon's gate, and a camp with its Fix, a save and a
-load. Leg 7 is the overland's places. Not driven: the story past the first
-visit to each place there.
+load. Leg 7 is the overland's places. Legs 8 to 25 are the story to its
+last screen and after, as squares and words rather than frames: they were
+played by hand, not from a script.
 
 ---
 
@@ -188,22 +189,25 @@ Each asks its question at the square; `Y` goes in.
 | the tomb of Sir Dargaard | `11,3` | 67 | `7,7`, north |
 | the southern outpost | `15,11` | 17; 68 once the second outpost has given entry 86 | a menu; `15,8`, west |
 | Sanction | `10,13` | 80, two temples 81 and 82 | `10,0`, south, citing entry 69 |
+| the flying citadels | none: a dragon's back | 96 | `7,7` on the first, no square on the status line |
 | the ogre base | `16,3` | 99 | `15,8`, west |
-| Kernen | `31,3` | 97, its keep 98 | not entered |
+| Kernen | `31,3` | 97, its keep 98 | `12,13`, from the second citadel. The overland's square goes in nowhere: after the end it is a page |
 
-All of them were walked to from leg 3. A step on a grid is a minute of
+All but the citadels and Kernen were walked to from leg 3. A step on a grid is a minute of
 game time.
 
-## Legs 8 to 18: the story, as far as the southern outpost
+## Legs 8 to 25: the story
 
 From leg 4, in the order they were played. The runs had `automap`,
 `journal`, `modern-controls` and `message-pause` on throughout,
-`font-chisel` in the ogre base and Jelek and `font-sans` in Neraka and the
-southern outpost. A square is the status line's. Fights were ended by
-`cheat-kill-all` under `cheat-invulnerable` but for the caravan's and the
-one at Throtl's gate, which the computer won for the party with `Q` and no
-cheat, the second in some 19,600 frames with a member at no hit points;
-three of camp's `FIX` made it whole.
+`font-chisel` in the ogre base, Jelek, Huerzyd and the keep at Kernen and
+`font-sans` in Neraka, the southern outpost and Kernen. A square is the
+status line's. Fights were ended by `cheat-kill-all` under
+`cheat-invulnerable` but for three, which the computer won for the party
+with `Q` and no cheat: the caravan's, the one at Throtl's gate, in some
+19,600 frames with a member at no hit points, and the mercenaries' at
+Sanction's inn. Three of camp's `FIX` made the party whole after the second.
+No variable of the script was set and the party was stood nowhere by hand.
 
 A place's script asks with a bar, and the answers here are its words. Each
 place's way out to the overland is its way in unless a line says otherwise.
@@ -221,6 +225,13 @@ place's way out to the overland is its way in unless a line says otherwise.
 | 16 | Neraka, 64 | `15,7` with a guide, `0,0` without | the stairs down, `8,14` |
 | 17 | its prison, 66 | `8,0` | the passage up, `0,9` |
 | 18 | the southern outpost, 68 | `15,8` | the barracks, `3,6` |
+| 19 | Sanction, 80 | `10,0` | the secret way at `8,9` |
+| 20 | the temple of Huerzyd, 81 | `0,2` | the way out at `0,10`, west |
+| 21 | the temple of Duerghast, 82 | `15,0` | the messengers, `2,5` and `2,8`, and a dragon's back |
+| 22 | the flying citadels, 96 | none | the crash, then the dragons at `0,9` |
+| 23 | Kernen, 97 | `12,13` | the keep's doors, `7,8` |
+| 24 | its keep, 98 | `7,7` | the dragons at `3,1`, and the last page |
+| 25 | after the end | `12,4` on the overland | nothing: the game goes on |
 
 **8, the outpost.** After the caravan the Commandant sends the party to
 Throtl. The bar's tales are the journal's tavern tales; the hall trains a
@@ -289,6 +300,115 @@ ends them.
 from the gate to `4,8`, entry 12, and out again; the squares and the facing
 are the script's. `ATTACK` at `5,8`, then the office at `3,8` and the
 barracks at `3,6`, entries 22 and 4. The tavern is `11,6`, the inn `8,6`.
+
+**19, Sanction.** Notices at the gate are entries 69 and 64. The training
+hall is `14,1`, the magic shop `14,9`, the weaponsmith `12,12`, the inn
+`13,14` and the tavern `10,9`, whose tale is 48. Mercenaries at `14,14`
+offer `FIGHT BACK OFF`; pickpockets are caught in the streets, and minotaur
+patrols ask `PARLAY FIGHT RUNAWAY` and then for a manner. A dark elf at
+`14,11`, attacked, has entry 16. The treasure is `12,15`. The woman whose
+scream is heard is in the warehouse, `5,5`, in the cell at `9,6`; after that
+she waits on the south pier, `1,12`, with entries 88 and 19 and the amulet
+that shows the secret way at `8,9`.
+
+**20, Huerzyd.** The amulet's friend stands at `14,4`; he opens the small
+door at `15,2`, and the step west at `13,0` comes out at `15,15`. The
+conclave is `13,12`. The passages after it leave by the west edge: `0,15` to
+`10,14`, `0,14` to `10,12`, `0,13` to `7,10`. At `4,10`, entry 63 and a
+treasure. The temple's own treasure is behind the statues, at `6,7`, with a
+trap a thief can remove; entry 37.
+
+**21, Duerghast.** The dungeons first: `13,3`, the jailer's room `15,6`, the
+torturers' `15,7` with its `RESCUE`, another friend at `15,9`, fighters at
+`13,9` who go away after `PARLAY`, the lance at `11,13`, and the stairs up at
+`5,15`, south, to `12,0`. In the temple, entry 61 is at `10,3`; the fighter
+surprised at `5,7` has run to `4,8`, entry 29; the note is `6,9` and the eggs
+`2,10`. The arena is `2,3` and `4,2`. `3,5`, east, comes out on the walkway
+at `0,15`, for the fight with the temple's master, and `0,15`, west, goes
+back. The status line's facing on the walkway is one the script printed; the
+panel shows the party's own.
+
+**22, the citadels.** The status line has no square, and the panel stands on
+the stored one. The flight there and the camp on a dragon's back are the
+script's. On the first, the stairs are `8,9`, east, then `10,11`, east, time
+after time, up to `11,11`, where a kender comes along; rest before the last
+step, which is a fight and the crash. On the second, `12,1`, east, goes down
+and `13,1`, west, up; the treasure is `14,10`; `11,4`, west, goes to `5,0`;
+the stairs are `2,0`, a disguise is at `3,7`, and the dragons at `0,9` end in
+Kernen.
+
+**23, Kernen.** Two ways were played: straight to the keep and `ATTACK`, and
+the talker's, in the disguise. `14,12` is entry 53, and `TALK` there entry
+81. The ogres at `14,9` and `11,11` side with the party, and so do the
+patrols that take a `GREET` after that; their leader is `0,4`. A crown lies
+at `14,7`, and the old dragon at `3,11` thins the gate's guard for it. The
+plotters are `14,2`; the barracks, `5,11` and `10,14`, burn after a `TALK`;
+the hall that trains is `6,14`. The streets' ends are choked: `15,3` and
+`13,2`. The keep's doors are `7,8`, and their menu is a column.
+
+**24, the keep.** Guards at `7,7`, `7,4`, `8,3` and `4,4`, and no way back
+out. The library at `9,2` has a book whose lock opens to a thief or to the
+key, which is in the bedroom at `10,5` and found only with `SEARCH` on; with
+the book read, the laboratory at `11,2` makes the salve, and the salve is
+what passes `4,3`. The study is `10,6`. The ogres' leader is `5,3`, entry
+79. The treasure is `7,1`, behind a door north of `7,2` that asks
+`BASH PICK EXIT` and takes one try at each approach. The dragons' master is
+`4,6`; the passage found there leads to `4,2`, the last enemy and his guard,
+and after that fight the script takes the party to `3,1` and three dragons.
+Then a page in the view, and a picture over the whole screen with five pages
+under it.
+
+`champions-ending` is that from a slot saved at `4,6`:
+
+```
+... leg 1's first line, H for the slot, five Down and Return ...
+--press M@4400 --press Tab@4500 --press Up@4600 --press Down@4700
+--press Up@4800 --press Y@5000                             # the passage
+--press Return@5300 ... four, 220 apart
+--pull cheat-kill-all@6500
+--press N@7200 --press Return@7350 --press E@7500 --press N@7620
+--press Return@7900 ... six, 220 apart
+--pull cheat-kill-all@9700
+--press N@9900 --press Return@10050 --press E@10200 --press N@10320
+--press Return@10700 ... seven, 260 apart
+```
+
+The picture is up by frame 10,800 and the overland by 12,400.
+
+**25, after.** The party is at `12,4` and may go on. The second outpost and
+Kernen, `31,3`, have a page each for it, and the outpost's temple raises a
+member who died.
+
+### What was looked at
+
+- **The map.** Its name in every place, walls, doors and what is seen on
+  every floor above, off and on with Tab, and out of the way under a
+  script's picture, a fight, a shop and the last pages.
+- **The journal.** `NOTES` for every entry the scripts cited in these legs,
+  and the drawings of 63 and 81.
+- **The bars and lists.** The block and the arrows at every bar, picker and
+  column of these legs: the camp's `ORDER`, where a member is taken and set
+  down; the treasure's bar and its lists; a locked door's; a hall's; a
+  temple's cures.
+- **The message pause** at a step onto a script's square, at the line an
+  encounter prints, in a fight, and at a death outside one, which waits for
+  a key by itself.
+- **A save and a load** on a fresh boot in Sanction, both temples, the
+  citadel, Kernen and its keep, with the map's file in the keep and the
+  journal's log in Jelek.
+- **The magic**: a caster's new spell in a hall; in camp the grimoire's
+  list, `MEMORIZE`, its rest and the spell in memory; and `FIX` after the
+  fights.
+
+### What no run has reached
+
+- In Sanction, the thieves' guild, and either temple by its front gate.
+- In the second citadel, the way without the disguise.
+- In Kernen, `REPORT HUMANS` at the barracks and at the keep's doors, and
+  the crown given at the doors.
+- The entries only those ways cite, and most of the ways a fight can be
+  talked out of.
+- An end with slot B's party.
 
 ## Other screens driven
 
