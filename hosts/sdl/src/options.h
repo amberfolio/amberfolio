@@ -481,7 +481,7 @@
 //
 //     The virtual clock's step cost (machine/clock.h), by the names the
 //     presets already have. Without it a program starts at its edition's
-//     own (machine/edition.h): 386 for Pools of Darkness, and `xt` for
+//     own (machine/edition.h): 386 for the later games, and `xt` for
 //     the rest, the machine they were written for — a 4.77 MHz 8088 at about 298,000
 //     instructions a second, which is slow enough to watch a title
 //     screen paint itself line by line, because that is what an XT did.
@@ -721,6 +721,10 @@ struct options {
   /// is made current before the load. Empty when not given, and then the
   /// edition row's own install directory decides, or the root.
   std::string install;
+  /// `--previous-saves FOLDER`: the folder whose files a sequel sees where it
+  /// looks for the saves of the game before it (joined_vfs.h). Empty when not
+  /// given, and then that folder beside the copy, if there is one.
+  std::filesystem::path previous_saves;
   bool headless{false};
   unsigned scale{default_scale};
   bool verify{false};

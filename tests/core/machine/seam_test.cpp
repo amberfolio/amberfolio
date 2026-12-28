@@ -273,6 +273,25 @@ constexpr seam_definition moved_seam{.id = "test-moving-overlay",
                                      .fingerprints = claimed_binaries,
                                      .points = moved_points};
 
+/// The same module of a program whose overlays never move: it is linked
+/// at one paragraph, and a bit in the manager's table says whether it is
+/// there.
+constexpr std::uint32_t flagged_loaded_at = 0x0104;
+constexpr std::uint8_t flagged_loaded_bit = 0x02;
+constexpr std::uint16_t flagged_paragraph = 0x1000;
+constexpr seam_module flagged_module{.file = "OVL.BIN",
+                                     .file_offset = 0x40,
+                                     .length = 16,
+                                     .loaded_flag_at = flagged_loaded_at,
+                                     .loaded_flag_bits = flagged_loaded_bit,
+                                     .linked_paragraph = flagged_paragraph};
+constexpr std::array<seam_point, 1> flagged_points{
+    {{.module = flagged_module, .offset = 0x0002, .run = &ask_host}}};
+constexpr seam_definition flagged_seam{.id = "test-fixed-overlay",
+                                       .about = "lives in a module that stays",
+                                       .fingerprints = claimed_binaries,
+                                       .points = flagged_points};
+
 /// Points in two modules: the resident image's edit and the moving
 /// module's host call (#477). Each acts on its own, so the seam is armed
 /// while either module is in memory.
@@ -364,6 +383,7 @@ struct rig {
     EXPECT_TRUE(box->seams().add(ovl_seam));
     EXPECT_TRUE(box->seams().add(wrong_seam));
     EXPECT_TRUE(box->seams().add(moved_seam));
+    EXPECT_TRUE(box->seams().add(flagged_seam));
     EXPECT_TRUE(box->seams().add(split_seam));
     EXPECT_TRUE(box->seams().add(host_seam));
     EXPECT_TRUE(box->seams().add(gated_seam));
@@ -423,6 +443,13 @@ struct rig {
         cpu::physical_address(image_load_segment, 0) + moved_load_segment_at;
     box->memory().ram()[at] = static_cast<std::uint8_t>(segment);
     box->memory().ram()[at + 1] = static_cast<std::uint8_t>(segment >> 8U);
+  }
+
+  /// Write what a linker's manager writes for a module with one place:
+  /// a byte of flags, whose other bits say other things.
+  void manager_flags_module(std::uint8_t flags) const {
+    box->memory().ram()[cpu::physical_address(image_load_segment, 0) +
+                        flagged_loaded_at] = flags;
   }
 
   [[nodiscard]] std::size_t events(seam_event_kind kind) const {
@@ -1818,6 +1845,40 @@ TEST(SeamMovingOverlay, IsInertWhileTheProgramSaysTheModuleIsNotLoaded) {
   r.pc().step();
   EXPECT_EQ(host_calls, 0u);
   EXPECT_EQ(r.pc().seams().status("test-moving-overlay").fired, 0u);
+}
+
+TEST(SeamFixedOverlay, IsThereWhileItsFlagSaysSoAndNoLonger) {
+  // The segment never changes, and a read table that has forgotten the
+  // module, or never saw it, is not the answer. The flag's bit is.
+  const rig r;
+  ASSERT_EQ(r.pc().seams().enable("test-fixed-overlay"), seam_reason::none);
+  counting_host host;
+  r.pc().seams().set_host(&host);
+  constexpr std::uint16_t segment = image_load_segment + flagged_paragraph;
+  r.pc().memory().ram()[cpu::physical_address(segment, 2)] = 0xF4;
+  const auto step_there = [&r] {
+    r.pc().processor().resume();
+    r.regs()[cpu::sreg::cs] = segment;
+    r.regs().ip = 2;
+    r.pc().step();
+  };
+
+  r.manager_flags_module(0xFD);
+  EXPECT_FALSE(r.pc().seams().status("test-fixed-overlay").armed)
+      << "every bit but the one";
+  step_there();
+  EXPECT_EQ(host_calls, 0u);
+
+  r.manager_flags_module(flagged_loaded_bit | 0x01);
+  EXPECT_TRUE(r.pc().seams().status("test-fixed-overlay").armed);
+  step_there();
+  EXPECT_EQ(host_calls, 1u);
+  EXPECT_EQ(last_module_base, cpu::physical_address(segment, 0));
+
+  // Another module over the top of it: the manager clears the bit.
+  r.manager_flags_module(0x01);
+  step_there();
+  EXPECT_EQ(host_calls, 1u);
 }
 
 TEST(SeamMovingOverlay, ASeamWithOneModuleOutIsArmedAndActsInTheOther) {

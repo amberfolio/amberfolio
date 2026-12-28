@@ -49,7 +49,9 @@
 // prints and whether it offers Target. The program keeps all of it on its
 // stack, so it is there only while `modern-controls` is on, whose
 // `aim-watch` piece notes where (seam_aim_watch.cpp); with it off the
-// answer says the bar is not known rather than not up.
+// answer says the bar is not known rather than not up. The Dark Queen of
+// Krynn's is found on its stack without a seam (dark_queen_scene.h), and is
+// always known.
 //
 // **The overland as a journey**, on a program whose travel mode is one
 // (Curse of the Azure Bonds, #586): the place the party is at, by name,
@@ -84,10 +86,11 @@ class automap_state;
 enum class scene_screen : std::uint8_t {
   /// Nothing is known: see the header comment.
   none,
-  /// The interior screen: the 3D view, a sixteen-by-sixteen grid.
+  /// The interior screen: the 3D view, a sixteen-by-sixteen grid, or on
+  /// The Dark Queen of Krynn one of any size.
   explore,
   /// The overland travel view: a 5x5 window on a 16-by-36 area. On Pools
-  /// of Darkness, a picture of 38 by 15 squares, walked in eight
+  /// of Darkness and The Dark Queen of Krynn, a picture of 38 by 15 squares, walked in eight
   /// directions, with no window (`window_known`).
   travel,
   /// A fight: a 7x7 window on a 50-by-25 tactical grid.
@@ -145,8 +148,9 @@ inline constexpr std::uint8_t scene_north_west = 7;
 /// anything else.
 [[nodiscard]] const char* scene_facing_name(std::uint8_t facing) noexcept;
 
-/// One square of the interior grid: x grows east and y south, both 0..15,
-/// and its four faces in the order north, east, south, west.
+/// One square of the interior grid: x grows east and y south, both 0..15
+/// (0..39 on The Dark Queen of Krynn), and its four faces in the order
+/// north, east, south, west.
 struct scene_square {
   std::uint8_t x{};
   std::uint8_t y{};
@@ -303,8 +307,9 @@ struct scene_aim {
 /// How many squares the 3D view can show: at each of three depths the
 /// square ahead and the two beside it.
 inline constexpr std::size_t scene_view_max = 9;
-/// How many squares a grid has.
-inline constexpr std::size_t scene_map_max = 256;
+/// The most squares a map has: The Dark Queen of Krynn's largest. Every
+/// other program's is sixteen squares a side.
+inline constexpr std::size_t scene_map_max = 784;
 /// The overland window's side.
 inline constexpr unsigned scene_window_side = 5;
 /// The longest zone name, and room to spare.
@@ -344,7 +349,8 @@ struct scene {
   /// `around` belong to. The script moves the party between pieces of one
   /// stored grid, turned as well as moved, so the two can differ in both
   /// square and facing. `numbered` false, and the three equal to the line's,
-  /// everywhere else.
+  /// everywhere else, but for a script that turns the facing alone
+  /// (Champions of Krynn), whose squares are the stored ones.
   bool numbered{false};
   std::uint8_t stored_x{};
   std::uint8_t stored_y{};

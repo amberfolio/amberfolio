@@ -73,7 +73,14 @@ namespace amberfolio::sdl {
           std::istreambuf_iterator<char>()};
 }
 
+bool uses_code_wheel_store(const options& opts) {
+  return opts.replay_path.empty() || !opts.code_wheel_store.empty();
+}
+
 void load_code_wheel_store(const options& opts, host::code_wheel_store& store) {
+  if (!uses_code_wheel_store(opts)) {
+    return;
+  }
   const std::string path = code_wheel_store_path(opts);
   if (path.empty()) {
     std::fprintf(stderr,

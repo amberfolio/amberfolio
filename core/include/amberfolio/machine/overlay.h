@@ -96,9 +96,11 @@ namespace amberfolio::machine {
 
 /// How a module is identified: by the facts of the read that loaded it,
 /// and — since version 2 — optionally by the program's own record of
-/// where it currently is (`seam_module::load_segment_at`). Bump when the
-/// meaning of `overlay_load` or `seam_module` changes.
-inline constexpr std::uint16_t overlay_schema_version = 2;
+/// where it currently is (`seam_module::load_segment_at`), or, since
+/// version 3, of whether it is loaded at the one place it ever is
+/// (`seam_module::loaded_flag_at`). Bump when the meaning of
+/// `overlay_load` or `seam_module` changes.
+inline constexpr std::uint16_t overlay_schema_version = 3;
 
 /// One read the tracker saw, and where it landed.
 struct overlay_load {
@@ -178,6 +180,18 @@ struct seam_module {
   /// the fingerprint like every other one.
   std::uint32_t load_segment_at{no_load_segment};
 
+  /// The other shape a manager's record takes, for a program linked with
+  /// overlays that each have one place and never move: the offset in the
+  /// resident image of a byte, the bits of it that are set while the
+  /// module is loaded, and the module's paragraph from the image segment.
+  /// Its record keeps the segment whether the module is loaded or not, so
+  /// `load_segment_at` would say yes for ever, and the reads the tracker
+  /// keeps are too few to be the answer: a module can stay loaded while a
+  /// program reads its data files past the table's length.
+  std::uint32_t loaded_flag_at{no_load_segment};
+  std::uint8_t loaded_flag_bits{};
+  std::uint16_t linked_paragraph{};
+
   [[nodiscard]] constexpr bool is_resident_image() const noexcept {
     return file.empty();
   }
@@ -186,6 +200,12 @@ struct seam_module {
   /// known, and so whether the engine resolves the point through it.
   [[nodiscard]] constexpr bool has_load_segment() const noexcept {
     return load_segment_at != no_load_segment;
+  }
+
+  /// Whether the program keeps a loaded flag for a module that never
+  /// moves, and the engine asks that instead.
+  [[nodiscard]] constexpr bool has_loaded_flag() const noexcept {
+    return loaded_flag_at != no_load_segment;
   }
 };
 

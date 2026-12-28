@@ -176,6 +176,7 @@ machine_harness::machine_harness(const machine_setup& setup)
   // Nothing else depends on it: every claim here is a distinct,
   // non-overlapping window or port range, so no bus dispatch changes.
   // Which is what makes it free to be chosen for the one thing that does.
+  box_->pointer().wire(*irq_);
   box_->attach(*irq_);
   box_->attach(*timer_);
   box_->attach(*sound_);

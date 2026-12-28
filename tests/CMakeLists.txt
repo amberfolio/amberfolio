@@ -45,6 +45,7 @@ add_executable(amberfolio-core-tests
   core/machine/fingerprint_test.cpp
   core/machine/int10_test.cpp
   core/machine/keyboard_test.cpp
+  core/machine/knights_test.cpp
   core/machine/loader_test.cpp
   core/machine/launcher_view_test.cpp
   core/machine/log_test.cpp
@@ -73,6 +74,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_automap_curse_test.cpp
   core/machine/seam_automap_secret_test.cpp
   core/machine/seam_automap_pools_test.cpp
+  core/machine/seam_champions_test.cpp
   core/machine/seam_bar_keys_test.cpp
   core/machine/seam_hero_keys_test.cpp
   core/machine/seam_move_mode_test.cpp
@@ -82,6 +84,11 @@ add_executable(amberfolio-core-tests
   core/machine/seam_edit_keys_test.cpp
   core/machine/seam_quick_steps_test.cpp
   core/machine/seam_message_pause_test.cpp
+  core/machine/dark_queen_scene_test.cpp
+  core/machine/seam_dark_queen_automap_test.cpp
+  core/machine/seam_dark_queen_controls_test.cpp
+  core/machine/seam_dark_queen_journal_test.cpp
+  core/machine/seam_dark_queen_test.cpp
   core/machine/seam_fanfare_test.cpp
   core/machine/seam_fanfare_curse_test.cpp
   core/machine/seam_moment_test.cpp

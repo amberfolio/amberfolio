@@ -134,6 +134,8 @@ TEST(renderer_palette, mode_13_shows_a_byte_a_pixel_through_the_dac) {
   r.box->write_port8(0x3C5, 0x0E);
   r.box->write_port8(0x3CE, 0x05);
   r.box->write_port8(0x3CF, 0x40);
+  r.box->write_port8(0x3D4, 0x14);
+  r.box->write_port8(0x3D5, 0x40);
   r.box->write_port8(0x3C8, 0xC8);
   r.box->write_port8(0x3C9, 0x3F);
   r.box->write_port8(0x3C9, 0x00);
@@ -147,6 +149,20 @@ TEST(renderer_palette, mode_13_shows_a_byte_a_pixel_through_the_dac) {
   EXPECT_EQ(shown.pixels()[321], 0xC8);
   EXPECT_EQ(shown.palette()[0xC8],
             (rgb{.red = 0xFF, .green = 0x00, .blue = 0xFF}));
+}
+
+TEST(renderer_compose, the_picture_starts_where_the_crtc_says) {
+  rig r;
+  r.box->write_port8(0x3C4, 0x02);
+  r.box->write_port8(0x3C5, 0x01);
+  r.box->write_memory(0xA2000, 0x80);
+  r.render.on_deadline(0);
+  EXPECT_EQ(r.box->display().pixels()[0], 0);
+
+  r.box->write_port8(0x3D4, 0x0C);
+  r.box->write_port8(0x3D5, 0x20);
+  r.render.on_deadline(0);
+  EXPECT_EQ(r.box->display().pixels()[0], 1);
 }
 
 // --- Frame deadlines land at exact virtual times ---------------------------

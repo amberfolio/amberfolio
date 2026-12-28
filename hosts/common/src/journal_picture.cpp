@@ -79,6 +79,54 @@ constexpr std::uint8_t paper_byte =
 static_assert(journal_art_levels == 4,
               "the packing is two bits a pixel, and so is the fill above");
 
+/// How many columns on either side of one say what its paper is, wide
+/// enough that a wall drawn down the page is never most of them, and how
+/// much of their tones is lighter than it.
+constexpr std::uint32_t shade_reach = 6;
+constexpr std::size_t shade_in_parts = 4;
+
+/// The tone that all but one in `parts` of a histogram's are no lighter than.
+[[nodiscard]] std::uint32_t light_end(
+    const std::array<std::uint32_t, 256>& histogram, std::size_t count,
+    std::size_t parts) noexcept {
+  const std::size_t want = count - std::min(count, count / parts);
+  std::size_t seen = 0;
+  for (std::size_t value = 0; value < histogram.size(); ++value) {
+    seen += histogram.at(value);
+    if (seen >= want) {
+      return static_cast<std::uint32_t>(value);
+    }
+  }
+  return 255;
+}
+
+/// Bring the paper of every column of `tones` to the lightest one's.
+void even_the_paper(std::vector<std::uint8_t>& tones,
+                    const journal_picture_shape& shape) {
+  const std::size_t width = shape.width;
+  std::vector<std::uint32_t> paper(width);
+  std::uint32_t lightest = 0;
+  for (std::uint32_t x = 0; x < width; ++x) {
+    const std::uint32_t from = x < shade_reach ? 0U : x - shade_reach;
+    const std::uint32_t to =
+        std::min<std::uint32_t>(shape.width, x + shade_reach + 1U);
+    std::array<std::uint32_t, 256> histogram{};
+    for (std::size_t y = 0; y < shape.height; ++y) {
+      for (std::uint32_t near = from; near < to; ++near) {
+        ++histogram.at(tones[(y * width) + near]);
+      }
+    }
+    paper[x] = std::max<std::uint32_t>(
+        1U, light_end(histogram, std::size_t{to - from} * shape.height,
+                      shade_in_parts));
+    lightest = std::max(lightest, paper[x]);
+  }
+  for (std::size_t at = 0; at < tones.size(); ++at) {
+    tones[at] = static_cast<std::uint8_t>(std::min<std::uint32_t>(
+        255U, (std::uint32_t{tones[at]} * lightest) / paper[at % width]));
+  }
+}
+
 constexpr std::string_view base64_alphabet =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -135,7 +183,8 @@ std::uint8_t journal_picture::level_at(std::uint32_t x,
   return static_cast<std::uint8_t>((levels[at] >> shift) & 0x3U);
 }
 
-bool reduce_picture(const journal_bitmap& page, journal_picture& out) {
+bool reduce_picture(const journal_bitmap& page, journal_picture& out,
+                    bool shaded) {
   out.width = 0;
   out.height = 0;
   out.levels.clear();
@@ -176,6 +225,10 @@ bool reduce_picture(const journal_bitmap& page, journal_picture& out) {
     }
   }
 
+  if (shaded) {
+    even_the_paper(tones, shape);
+  }
+
   // 2. The two ends of the range, off the reduced page's own tones. The
   //    scan's paper is a cream and its ink never reaches black, so a
   //    fixed threshold either loses the lightest lines or fills the
@@ -196,17 +249,8 @@ bool reduce_picture(const journal_bitmap& page, journal_picture& out) {
       break;
     }
   }
-  const std::size_t light =
-      tones.size() - std::min(tones.size(), tones.size() / paper_in_parts);
-  std::uint32_t paper = 255;
-  seen = 0;
-  for (std::size_t value = 0; value < histogram.size(); ++value) {
-    seen += histogram[value];
-    if (seen >= light) {
-      paper = static_cast<std::uint32_t>(value);
-      break;
-    }
-  }
+  const std::uint32_t paper =
+      light_end(histogram, tones.size(), paper_in_parts);
 
   // 3. Nearest, no dither. Measured: every dithered candidate turned the
   //    paper into a mesh at this size (`docs/journal.md` §11).
@@ -291,7 +335,7 @@ journal_trouble reduce_entry_pictures(std::span<const std::uint8_t> document,
       journal_picture made;
       made.what = {.kind = fact.kind, .number = fact.number};
       made.nth = nth;
-      if (reduce_picture(piece, made)) {
+      if (reduce_picture(piece, made, art.shaded)) {
         out.push_back(std::move(made));
       } else {
         why = journal_trouble::region_outside;

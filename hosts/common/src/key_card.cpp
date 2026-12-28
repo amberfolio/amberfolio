@@ -35,6 +35,9 @@ constexpr std::string_view pool = "pool";
 constexpr std::string_view curse = "curse";
 constexpr std::string_view blades = "blades";
 constexpr std::string_view pools = "pools";
+constexpr std::string_view champions = "champions";
+constexpr std::string_view knights = "knights";
+constexpr std::string_view queen = "queen";
 constexpr std::string_view no_seam;
 
 // Contexts are in the order a player is likely to want them: where the
@@ -311,8 +314,10 @@ constexpr std::array blades_text_rows{
 // lists turn a page, Escape ends a walk, its overland is walked on a picture
 // and a fight's bar has two rows. modern-controls puts Home and End on its
 // party and its lists, as on the first two games, and Escape on its Yes/No
-// questions. Driven (docs/modern-controls.md) unless docs/hosts.md says a
-// row was read.
+// questions. Death Knights of Krynn is built the same and has the same rows,
+// but for its name line, where an arrow types nothing with no seam's help
+// and Escape accepts, as on Secret. Driven (docs/modern-controls.md) unless
+// docs/hosts.md says a row was read.
 
 constexpr std::array pools_explore_rows{
     key_row{"Up, Down", "at the bar: the previous or next party member"},
@@ -410,6 +415,170 @@ constexpr std::array pools_text_rows{
             "do nothing here, and no longer type digits", "modern-controls"},
 };
 
+// Champions of Krynn's lists, menu, picker and Modify take Pools of
+// Darkness' keys, and its line editor Secret's. Its walks are Secret's, so
+// Escape ends them with modern-controls on, and a fight's bar is one row.
+// Driven (docs/playable-champions.md).
+
+constexpr std::array champions_explore_rows{
+    key_row{"Up, Down", "at the bar: the previous or next party member"},
+    key_row{"Left, Right", "at the bar: step the lit word"},
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk"},
+    key_row{"Up, 8", "walking: step forward one square"},
+    key_row{"Left, Right, 4, 6", "walking: turn a quarter turn left or right"},
+    key_row{"Down, 2", "walking: turn around"},
+    key_row{"Return, E", "walking: back to the bar, Move lit"},
+    key_row{"Esc", "walking: the same", "modern-controls"},
+    key_row{"Home, End", "the previous or next member, walking too",
+            "modern-controls"},
+    key_row{"Tab", "show or hide the map over the party list", "automap"},
+};
+
+constexpr std::array champions_overland_rows{
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk"},
+    key_row{"Up, Right, Down, Left",
+            "walking: one square north, east, south, west"},
+    key_row{"Home, PgUp, End, PgDn", "walking: one square NW, NE, SW, SE"},
+    key_row{"Return, E", "walking: back to the bar, Move lit"},
+    key_row{"Esc", "walking: the same", "modern-controls"},
+    key_row{"E", "at the bar: Encamp"},
+};
+
+constexpr std::array champions_combat_rows{
+    key_row{"Left, Right", "at the bar: step the lit word"},
+    key_row{"M, then the arrows",
+            "move one square a key; the bar counts what is left"},
+    key_row{"Home, PgUp, End, PgDn", "while moving: step NW, NE, SW, SE"},
+    key_row{"Esc", "while moving: the bar, and back where the move began"},
+    key_row{"A", "Aim: N, P choose a target, M a cursor, E leaves"},
+    key_row{"arrows, in Aim's M", "step the cursor one square; Esc leaves it"},
+    key_row{"U, V", "Use: the member's items; View: the sheet"},
+    key_row{"D", "Done: Guard, Delay, Quit the turn, Auto, Speed or Exit"},
+    key_row{"D, then A", "the computer plays this member to the end"},
+    key_row{"N, the fight over", "at Continue Battle: no, take the win"},
+    key_row{"any key", "end a message's pause; that key does no more",
+            "message-pause"},
+};
+
+// The Dark Queen of Krynn is another engine, and its screens are its own: a
+// bar's commands are buttons, the arrows are a move in a fight from the
+// first, a new character is picked on pages of buttons with a pointer the
+// arrows push, and a digit moves nothing. Driven (docs/playable-queen.md),
+// but for the two of Alt, read from the routine that takes them.
+
+constexpr std::array queen_explore_rows{
+    key_row{"the arrows", "Up: a step; Left, Right: a turn; Down: turn round"},
+    key_row{"Home, End", "select the previous or next party member"},
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk",
+            "modern-controls"},
+    key_row{"Return, Esc, E", "while walking: back to the bar, Move lit",
+            "modern-controls"},
+    key_row{"Left, Right", "at the bar: step the lit word; walking, they turn",
+            "modern-controls"},
+    key_row{"Up, Down",
+            "at the bar: previous or next member; walking, they step",
+            "modern-controls"},
+    key_row{"I", "Inv: the things of the story the party carries"},
+    key_row{"Tab", "show or hide the map over the party list", "automap"},
+};
+
+constexpr std::array queen_overland_rows{
+    key_row{"Up, Right, Down, Left", "one step north, east, south, west"},
+    key_row{"Home, PgUp, End, PgDn", "one step NW, NE, SW, SE"},
+    key_row{"E", "Encamp"},
+    key_row{", and .", "step the lit word", "modern-controls"},
+    key_row{"Return", "take the lit word", "modern-controls"},
+};
+
+constexpr std::array queen_bar_rows{
+    key_row{"its first letter", "take that button; lower case works"},
+    key_row{"Left, Right", "step the lit button, except where they move",
+            "modern-controls"},
+    key_row{", and .", "step the lit button everywhere", "modern-controls"},
+    key_row{"Return", "take the lit button", "modern-controls"},
+    key_row{"Y, N", "answer a Yes/No question; Return is yes, Esc is no"},
+    key_row{"Home, End", "the previous or next member, at camp and in a shop"},
+    key_row{"Up, Down", "the same"},
+    key_row{"Esc", "leave camp or a member's sheet; not the party's bar"},
+    key_row{"the selection", "a block, white: the lit button, row or member",
+            "modern-controls"},
+    key_row{"Alt+S, Alt+T", "the sound on or off; the music on or off"},
+};
+
+constexpr std::array queen_menu_rows{
+    key_row{"its white letter",
+            "take that button; a dark one is not to be had"},
+    key_row{"Home, End", "select the previous or next party member"},
+    key_row{"Up, Down", "the same; with modern-controls on, the cursor"},
+    key_row{"the arrows", "move a cursor over the two columns of buttons",
+            "modern-controls"},
+    key_row{"Return", "take the button under the cursor", "modern-controls"},
+    key_row{"1-8 on the number row",
+            "select that party member; the list shows each number",
+            "modern-controls"},
+};
+
+constexpr std::array queen_list_rows{
+    key_row{"Up, Down, Home, End", "the row above or below"},
+    key_row{"PgUp, PgDn", "turn the page, when the list has more than one"},
+    key_row{"its first letter", "take that button of the bar for the lit row"},
+    key_row{"Return", "take the bar's first button, or the lit one"},
+    key_row{"Esc", "leave the list"},
+};
+
+constexpr std::array queen_combat_rows{
+    key_row{"arrows, at the bar", "move or attack at once, one square a key"},
+    key_row{"Home, PgUp, End, PgDn", "the same: NW, NE, SW, SE"},
+    key_row{"D, while moving", "Done: the move stands"},
+    key_row{"U, Esc", "while moving: back where the move began"},
+    key_row{"A", "Aim: N, P a target, T attacks, M a cursor, E leaves"},
+    key_row{"arrows, in Aim's M", "step the cursor one square"},
+    key_row{"U, C, V", "Use an item, Cast a spell, View the member's sheet"},
+    key_row{"G, D, E", "Guard, Delay, or End this member's turn"},
+    key_row{"Q", "Quick: the computer plays this member to the end"},
+    key_row{"Space", "take every member back from the computer"},
+    key_row{", and .", "step the lit button; Return takes it",
+            "modern-controls"},
+    key_row{"any key", "end a message's pause; that key does no more",
+            "message-pause"},
+};
+
+constexpr std::array queen_pages_rows{
+    key_row{"arrows", "push the pointer to the next button that way"},
+    key_row{"Return", "press the button under the pointer"},
+    key_row{"D, E", "Done: on to the character; Exit: no new character"},
+};
+
+constexpr std::array queen_field_rows{
+    key_row{"Up, Down, P, N", "the field above or below: scores, hit points"},
+    key_row{"Right, Left, A, S", "raise or lower it"},
+    key_row{"K, E", "keep the changes, or leave without them"},
+    key_row{", and .", "step the lit button; Return takes it",
+            "modern-controls"},
+};
+
+constexpr std::array queen_text_rows{
+    key_row{"letters, digits", "typed in; lower case shows as capitals"},
+    key_row{"Backspace, Left", "erase the last character"},
+    key_row{"Return", "accept what is typed"},
+    key_row{"Esc", "give up: a new character is not made"},
+};
+
+constexpr std::array queen_journal_rows{
+    key_row{"N", "Notes on the party's bar: open the log", "journal"},
+    key_row{"I", "still Inv, whose place Notes has; and in the log too",
+            "journal"},
+    key_row{"Up, Down", "in the log: the entry above or below", "journal"},
+    key_row{"Return", "open the entry under the cursor", "journal"},
+    key_row{"N, P, PgDn, PgUp", "the next and the previous page", "journal"},
+    key_row{"Left, Right", "with modern-controls on: step the lit button",
+            "journal"},
+    key_row{"Esc, E", "close the entry, then the log", "journal"},
+};
+
 constexpr std::array desktop_rows{
     key_row{"F11", "mute or unmute"},
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
@@ -422,10 +591,9 @@ constexpr std::array desktop_rows{
 };
 
 // A context is one program's, or every program's (the desktop's own keys).
-// The first two games share most of their screens and the other two share
-// none of theirs but the journal's, so a screen of the first two is
-// named once for each, over one list of rows, and an `id` is a program's
-// once: no program is shown two contexts of one id.
+// A screen whose keys two games share is named once for each, over one list
+// of rows, and an `id` is a program's once: no program is shown two contexts
+// of one id.
 constexpr std::array contexts{
     key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
                 explore_rows, card_shell::both, pool},
@@ -435,12 +603,24 @@ constexpr std::array contexts{
                 blades_explore_rows, card_shell::both, blades},
     key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
                 pools_explore_rows, card_shell::both, pools},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                champions_explore_rows, card_shell::both, champions},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                pools_explore_rows, card_shell::both, knights},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                queen_explore_rows, card_shell::both, queen},
     key_context{"wilderness", "Exploring: the wilderness map", wilderness_rows,
                 card_shell::both, pool},
     key_context{"journey", "Exploring: the overland journey", journey_rows,
                 card_shell::both, curse},
     key_context{"overland", "Exploring: the overland map", pools_overland_rows,
                 card_shell::both, pools},
+    key_context{"overland", "Exploring: the overland map",
+                champions_overland_rows, card_shell::both, champions},
+    key_context{"overland", "Exploring: the overland map", pools_overland_rows,
+                card_shell::both, knights},
+    key_context{"overland", "Exploring: the overland map", queen_overland_rows,
+                card_shell::both, queen},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
                 card_shell::both, pool},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
@@ -449,6 +629,12 @@ constexpr std::array contexts{
                 blades_bar_rows, card_shell::both, blades},
     key_context{"bars", "Command bars (the line along the bottom)",
                 pools_bar_rows, card_shell::both, pools},
+    key_context{"bars", "Command bars (the line along the bottom)",
+                pools_bar_rows, card_shell::both, champions},
+    key_context{"bars", "Command bars (the line along the bottom)",
+                pools_bar_rows, card_shell::both, knights},
+    key_context{"bars", "Command bars (the buttons along the bottom)",
+                queen_bar_rows, card_shell::both, queen},
     key_context{"menu", "The main menu (party setup, training halls)",
                 menu_rows, card_shell::both, pool},
     key_context{"menu", "The main menu (party setup, training halls)",
@@ -457,6 +643,12 @@ constexpr std::array contexts{
                 blades_menu_rows, card_shell::both, blades},
     key_context{"menu", "The party menu (party setup, training halls)",
                 pools_menu_rows, card_shell::both, pools},
+    key_context{"menu", "The party menu (party setup, the outpost's hall)",
+                pools_menu_rows, card_shell::both, champions},
+    key_context{"menu", "The party menu (party setup, training halls)",
+                pools_menu_rows, card_shell::both, knights},
+    key_context{"menu", "The party menu (party setup, training halls)",
+                queen_menu_rows, card_shell::both, queen},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
                 list_rows, card_shell::both, pool},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
@@ -465,29 +657,58 @@ constexpr std::array contexts{
                 blades_list_rows, card_shell::both, blades},
     key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
                 pools_list_rows, card_shell::both, pools},
+    key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
+                pools_list_rows, card_shell::both, champions},
+    key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
+                pools_list_rows, card_shell::both, knights},
+    key_context{"lists", "Lists (items, spells, a shop's goods, treasure)",
+                queen_list_rows, card_shell::both, queen},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, pool},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, curse},
     key_context{"picker", "Choosing a party member", pools_picker_rows,
                 card_shell::both, pools},
+    key_context{"picker", "Choosing a party member", pools_picker_rows,
+                card_shell::both, champions},
+    key_context{"picker", "Choosing a party member", pools_picker_rows,
+                card_shell::both, knights},
     key_context{"combat", "Combat", combat_rows, card_shell::both, pool},
     key_context{"combat", "Combat", combat_rows, card_shell::both, curse},
     key_context{"combat", "Combat", blades_combat_rows, card_shell::both,
                 blades},
     key_context{"combat", "Combat", pools_combat_rows, card_shell::both, pools},
+    key_context{"combat", "Combat", champions_combat_rows, card_shell::both,
+                champions},
+    key_context{"combat", "Combat", pools_combat_rows, card_shell::both,
+                knights},
+    key_context{"combat", "Combat", queen_combat_rows, card_shell::both, queen},
+    key_context{"pages", "A new character's pages of buttons", queen_pages_rows,
+                card_shell::both, queen},
     key_context{"scores", "Modify: a new character's scores", score_rows,
                 card_shell::both, pool},
     key_context{"fields", "Modify: a new character's scores and name",
                 field_rows, card_shell::both, curse},
     key_context{"fields", "Modify: a new character's scores and name",
                 pools_field_rows, card_shell::both, pools},
+    key_context{"fields", "Modify: a new character's scores and name",
+                pools_field_rows, card_shell::both, champions},
+    key_context{"fields", "Modify: a new character's scores and name",
+                pools_field_rows, card_shell::both, knights},
+    key_context{"fields", "Modify: a new character's scores", queen_field_rows,
+                card_shell::both, queen},
     key_context{"text", "Typing a name", text_rows, card_shell::both, pool},
     key_context{"text", "Typing a name", text_rows, card_shell::both, curse},
     key_context{"text", "Typing a name or a number", blades_text_rows,
                 card_shell::both, blades},
     key_context{"text", "Typing a name", pools_text_rows, card_shell::both,
                 pools},
+    key_context{"text", "Typing a name or a number", blades_text_rows,
+                card_shell::both, champions},
+    key_context{"text", "Typing a name", blades_text_rows, card_shell::both,
+                knights},
+    key_context{"text", "Typing a name or a number", queen_text_rows,
+                card_shell::both, queen},
     key_context{"journal", "Notes (the journal)", journal_rows,
                 card_shell::both, pool},
     key_context{"journal", "Notes (the journal)", journal_rows,
@@ -496,6 +717,12 @@ constexpr std::array contexts{
                 card_shell::both, blades},
     key_context{"journal", "Notes (the journal)", blades_journal_rows,
                 card_shell::both, pools},
+    key_context{"journal", "Notes (the journal)", blades_journal_rows,
+                card_shell::both, champions},
+    key_context{"journal", "Notes (the journal)", blades_journal_rows,
+                card_shell::both, knights},
+    key_context{"journal", "Notes (the journal)", queen_journal_rows,
+                card_shell::both, queen},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
 };
@@ -515,6 +742,18 @@ struct program_legend {
   std::string_view text;
 };
 
+/// The note of the games that walk in a mode of their own and whose Home and
+/// End do nothing by themselves.
+constexpr std::string_view own_walk_legend =
+    "On the screens that use the arrows, the number row does what the keypad "
+    "does: 8 2 4 6 are Up Down Left Right, so no keypad is needed. Home and "
+    "End do nothing in this game by themselves; with modern-controls on they "
+    "step the party and the lists, as in the other games, and the number "
+    "row's 1 to 8 choose a party member at the party menu's Pick Character. "
+    "With the journal on, Notes takes Area's place on the party's bar, which "
+    "has no room for a word more. A row that names a seam shows only while "
+    "that seam is on.";
+
 constexpr std::array legends{
     program_legend{
         .program = blades,
@@ -527,17 +766,19 @@ constexpr std::array legends{
                 "journal on, Notes takes Area's place on the party's bar, "
                 "which has no room for a word more. A row that names a seam "
                 "shows only while that seam is on."},
+    program_legend{.program = pools, .text = own_walk_legend},
+    program_legend{.program = champions, .text = own_walk_legend},
+    program_legend{.program = knights, .text = own_walk_legend},
     program_legend{
-        .program = pools,
-        .text = "On the screens that use the arrows, the number row does what "
-                "the keypad does: 8 2 4 6 are Up Down Left Right, so no keypad "
-                "is needed. Home and End do nothing in this game by "
-                "themselves; with modern-controls on they step the party and "
-                "the lists, as in the other games, and the number row's 1 to "
-                "8 choose a party member at the party menu's Pick Character. "
-                "With the journal on, Notes takes Area's place on the party's "
-                "bar, which has no room for a word more. A row that names a "
-                "seam shows only while that seam is on."},
+        .program = queen,
+        .text = "The arrows, Home, End, PgUp and PgDn are the whole of it: "
+                "the number row moves nothing in this game. Every button on "
+                "the screen has a white letter, which takes it, and the mouse "
+                "takes them too. With modern-controls on, one button is lit "
+                "and walking is a mode the party's bar starts with Move and "
+                "ends with Exit; the overhead map, Area, gives its place to "
+                "it. A row that names a seam shows only while that seam is "
+                "on."},
 };
 
 [[nodiscard]] std::string_view shell_word(card_shell shell) {

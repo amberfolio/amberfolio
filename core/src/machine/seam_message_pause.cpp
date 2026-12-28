@@ -197,7 +197,9 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
+#include "dark_queen.h"
 #include "seam_builtin.h"
+#include "seam_dark_queen.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -373,9 +375,58 @@ constexpr message_pause_facts pools_message_pause{
     .script_delay_push = 0x1774,
     .approach_is_a_byte = true};
 
-constexpr auto message_pause_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+/// Champions of Krynn. Curse of the Azure Bonds' routines at its own
+/// addresses, compiled as they are there, with the same short millisecond
+/// and the same animation step.
+constexpr message_pause_facts champions_message_pause{
+    .profile = champions_of_krynn,
+    .push_offset = 0x5D68,
+    .pause_return_offset = 0x5D6E,
+    .countdown_offset = 0x98D7,
+    .delay_paragraphs = 0x962,
+    .delay_offset = 0x029C,
+    .script_return_offset = 0x2C3F,
+    .print_append_call = 0x0B32,
+    .print_clear_call = 0x0B5D,
+    .encounter_print_call = 0x2687,
+    .data_print_line = 0x7430,
+    .data_state_block = 0x4B2C,
+    .state_approach_frames = 0x582,
+    .death_return_offsets =
+        {
+            0x106D,  // in a fight
+            0x0E23,  // anywhere else
+        },
+    .animation_return_offset = 0x33FF,
+    .delay_runs_short = true};
+
+/// Death Knights of Krynn. Pools of Darkness' at its own addresses, the
+/// script opcode's own wait and the vertical menu included; the approach's
+/// count is a byte of the other state block.
+constexpr message_pause_facts knights_message_pause{
+    .profile = death_knights_of_krynn,
+    .push_offset = 0x59A3,
+    .pause_return_offset = 0x59A9,
+    .countdown_offset = 0x94E7,
+    .delay_paragraphs = 0x923,
+    .delay_offset = 0x029C,
+    .script_return_offset = 0x1CA0,
+    .print_append_call = 0x0B60,
+    .print_clear_call = 0x0B8B,
+    .encounter_print_call = 0x1119,
+    .data_print_line = 0xC756,
+    .data_state_block = 0x8C31,
+    .state_approach_frames = 0x2C1,
+    .death_return_offsets = {},
+    .animation_return_offset = 0x237A,
+    .delay_runs_short = true,
+    .script_delay_push = 0x1C9A,
+    .approach_is_a_byte = true};
+
+constexpr auto message_pause_binaries = dark_queen::and_this_program(
+    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                               &secret_of_the_silver_blades, &pools_of_darkness,
+                               &champions_of_krynn, &death_knights_of_krynn}));
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -780,13 +831,19 @@ constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> message_pause_programs{
+constexpr std::array<seam_program_points, 6> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = message_pause_points<secret_message_pause>},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = message_pause_points_with_script_wait<pools_message_pause>}}};
+      .points = message_pause_points_with_script_wait<pools_message_pause>},
+     {.fingerprint = champions_of_krynn.fingerprint,
+      .points = message_pause_points<champions_message_pause>},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = message_pause_points_with_script_wait<knights_message_pause>},
+     {.fingerprint = dark_queen::fingerprint,
+      .points = dark_queen::message_pause_points}}};
 
 constexpr seam_definition message_pause_definition{
     .id = "message-pause",

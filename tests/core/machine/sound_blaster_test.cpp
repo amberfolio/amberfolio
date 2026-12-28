@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <vector>
 
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/adlib.h"
@@ -308,6 +309,69 @@ TEST(SoundBlaster, WaitsForAChannelThatIsNotOpenYet) {
   r.out(dma_mask_port, 0x01);
   r.box->run(r.box->time() + length_of(6, 111));
   EXPECT_FALSE(r.card.playing());
+}
+
+// --- A packed block --------------------------------------------------------
+
+/// What the output holds in the middle of each of `count` samples.
+[[nodiscard]] std::vector<int> levels(const rig& r, ticks start,
+                                      unsigned count) {
+  std::vector<int> heard;
+  for (unsigned k = 0; k < count; ++k) {
+    r.box->run(start + length_of(k, 111) + 60);
+    heard.push_back(r.card.level());
+  }
+  return heard;
+}
+
+TEST(SoundBlaster, APackedBlockIsALevelAndThenTwoSamplesAByte) {
+  const rig r;
+  r.reset_dsp();
+  r.say(dsp::speaker_on);
+  r.hook(sound_blaster_irq);
+  r.say(dsp::set_time_constant);
+  r.say(driver_constant);
+  // 80h, then: +3, -1; +5 and the step doubles, +2; -7 and it doubles
+  // again, 0 and it halves; +1, -0.
+  constexpr auto block =
+      std::to_array<std::uint8_t>({0x80, 0x39, 0x52, 0xF0, 0x18});
+  for (std::size_t i = 0; i < block.size(); ++i) {
+    r.box->memory().ram()[0x41000 + i] = block[i];
+  }
+  constexpr auto length = static_cast<unsigned>(block.size());
+  r.program_dma(0x41000, length);
+  r.say(dsp::play_4_bit);
+  r.say(length - 1);
+  r.say(0);
+  const ticks start = r.box->time();
+
+  EXPECT_EQ(levels(r, start, 8),
+            (std::vector<int>{0x83, 0x82, 0x87, 0x8C, 0x7D, 0x7F, 0x82, 0x81}));
+  EXPECT_TRUE(r.card.playing());
+  r.box->run(start + length_of(8, 111) + 100);
+  EXPECT_FALSE(r.card.playing());
+  EXPECT_EQ(r.interrupts(), 1u);
+}
+
+TEST(SoundBlaster, APackedLevelStopsAtTheEndsOfItsByte) {
+  const rig r;
+  r.reset_dsp();
+  r.say(dsp::set_time_constant);
+  r.say(driver_constant);
+  constexpr auto block =
+      std::to_array<std::uint8_t>({0xF8, 0x77, 0x77, 0xFF, 0xFF, 0xFF, 0xFF});
+  for (std::size_t i = 0; i < block.size(); ++i) {
+    r.box->memory().ram()[0x41000 + i] = block[i];
+  }
+  constexpr auto length = static_cast<unsigned>(block.size());
+  r.program_dma(0x41000, length);
+  r.say(dsp::play_4_bit);
+  r.say(length - 1);
+  r.say(0);
+  const std::vector<int> heard = levels(r, r.box->time(), 12);
+  EXPECT_EQ(heard[1], 0xFF);
+  EXPECT_EQ(heard[3], 0xFF);
+  EXPECT_EQ(heard.back(), 0);
 }
 
 // --- Stopping one ---------------------------------------------------------

@@ -157,9 +157,14 @@ struct journal_picture {
 ///     candidate turned the paper into a mesh at this size and the paper
 ///     is most of the picture.
 ///
+/// `shaded` puts one more after the first: the paper of every column, taken
+/// from it and its neighbours, is brought to the lightest column's. It is
+/// for a scan whose page curves down into the spine, where the shadow would
+/// otherwise come out as a tone of the drawing's.
+///
 /// False for a region with no samples in it, which leaves `out` empty.
 [[nodiscard]] bool reduce_picture(const journal_bitmap& page,
-                                  journal_picture& out);
+                                  journal_picture& out, bool shaded = false);
 
 /// A decoder for pages this build does not decode itself.
 ///

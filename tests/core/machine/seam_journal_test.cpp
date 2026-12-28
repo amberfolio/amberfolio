@@ -2076,9 +2076,8 @@ TEST(JournalDefinition, ItIsACommandAndNotAPullAndItNamesTheBaseline) {
   // point at the call's own return can keep it.
   EXPECT_EQ(resident, 6u);
   EXPECT_EQ(overlaid, 4u);
-  ASSERT_EQ(journal->fingerprints.size(), 4u)
-      << "the baseline, Curse of the Azure Bonds (#555), Secret of the "
-         "Silver Blades (#609) and Pools of Darkness";
+  EXPECT_EQ(journal->fingerprints.size(), journal->programs.size() + 1)
+      << "the baseline, and every program with a row of its own";
   EXPECT_EQ(journal->fingerprints.front(),
             known_editions().front().fingerprint);
 }

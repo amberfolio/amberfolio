@@ -254,6 +254,95 @@ TEST(ScreenText, TwoCharactersWithOneBitmapAreAmbiguousNotAGuess) {
   EXPECT_EQ(cell(grid, 1, 0).code, 'K');
 }
 
+// --- Off the grid ------------------------------------------------------------
+
+/// `text` at a pixel and not at a cell.
+void draw_at(std::span<std::uint8_t> pixels, const program_font& font,
+             unsigned x0, unsigned y0, std::string_view text, std::uint8_t ink,
+             std::uint8_t paper) {
+  for (const char ch : text) {
+    for (std::size_t y = 0; y < text_cell_pixels; ++y) {
+      const std::uint8_t bits = font[(index_of(ch) * text_cell_pixels) + y];
+      for (std::size_t x = 0; x < text_cell_pixels; ++x) {
+        pixels[((y0 + y) * frame_width) + x0 + x] =
+            ((bits >> (7 - x)) & 1U) != 0 ? ink : paper;
+      }
+    }
+    x0 += text_cell_pixels;
+  }
+}
+
+[[nodiscard]] text_grid read_everywhere(const frame& pixels,
+                                        const program_font& font) {
+  text_grid grid{};
+  read_text_cells(pixels, font, grid);
+  read_text_off_the_grid(pixels, font, grid);
+  return grid;
+}
+
+TEST(ScreenTextOffTheGrid, ALineIsReadIntoTheNearestCells) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw_at(*pixels, font, 8, 189, "SAVE GAME (4)", 15, 7);
+  draw_at(*pixels, font, 12, 100, "PICK", 12, 7);
+
+  const text_grid grid = read_everywhere(*pixels, font);
+  EXPECT_EQ(read(grid, 1, 24, 13), "SAVE GAME (4)");
+  EXPECT_EQ(cell(grid, 1, 24).ink, 15);
+  EXPECT_EQ(cell(grid, 1, 24).paper, 7);
+  EXPECT_EQ(read(grid, 2, 13, 4), "PICK");
+}
+
+TEST(ScreenTextOffTheGrid, ThePiecesOfItInTheRowsItCrossesAreNotText) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw_at(*pixels, font, 8, 189, "-H-", 15, 7);
+
+  const text_grid grid = read_everywhere(*pixels, font);
+  EXPECT_EQ(read(grid, 1, 24, 3), "-H-");
+  for (unsigned column = 1; column < 4; ++column) {
+    EXPECT_EQ(cell(grid, column, 23).code, cell_not_text) << column;
+  }
+}
+
+TEST(ScreenTextOffTheGrid, TwoLinesACellApartAreTwoLines) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw_at(*pixels, font, 24, 100, "LAWFUL", 7, 1);
+  draw_at(*pixels, font, 24, 108, "NEUTRAL", 7, 1);
+
+  const text_grid grid = read_everywhere(*pixels, font);
+  EXPECT_EQ(read(grid, 3, 13, 6), "LAWFUL");
+  EXPECT_EQ(read(grid, 3, 14, 7), "NEUTRAL");
+}
+
+TEST(ScreenTextOffTheGrid, AMarkOnItsOwnIsAPicture) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw_at(*pixels, font, 40, 51, "--", 7, 1);
+
+  text_grid on_the_grid{};
+  read_text_cells(*pixels, font, on_the_grid);
+  const text_grid grid = read_everywhere(*pixels, font);
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    EXPECT_EQ(grid[i].code, on_the_grid[i].code) << i;
+  }
+}
+
+TEST(ScreenTextOffTheGrid, TextOnTheGridReadsAsItDoesWithout) {
+  const program_font font = make_font();
+  auto pixels = std::make_unique<frame>();
+  draw(*pixels, font, 3, 5, "STR 18(42)", 15, 1);
+  draw(*pixels, font, 0, 24, "AREA  CAST", 15, 1);
+
+  text_grid on_the_grid{};
+  read_text_cells(*pixels, font, on_the_grid);
+  const text_grid grid = read_everywhere(*pixels, font);
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    EXPECT_EQ(grid[i].code, on_the_grid[i].code) << i;
+  }
+}
+
 // --- On a machine ----------------------------------------------------------
 
 /// Where the baseline keeps its font: the data segment as an offset in
@@ -323,6 +412,39 @@ TEST(ScreenTextOnAMachine, AFontNotYetInstalledIsNoText) {
   text_grid grid{};
   EXPECT_EQ(read_screen_text(*r.box, grid), screen_text_trouble::no_font);
   EXPECT_EQ(cell(grid, 0, 0).code, cell_not_text);
+}
+
+/// The Dark Queen of Krynn's font is its own shape: by ASCII from the
+/// space on, twelve rows a glyph, of which these eight are drawn.
+TEST(ScreenTextOnAMachine, ReadsTheDarkQueensFontAndItsButtons) {
+  constexpr std::uint32_t table = 0x322E0 + 0x93DE;
+  constexpr std::array<unsigned, text_cell_pixels> rows_drawn{0, 1, 3, 4,
+                                                              6, 8, 9, 10};
+  rig r;
+  for (const edition& known : known_editions()) {
+    if (known.name == "The Dark Queen of Krynn (DQK.EXE)") {
+      sha256_digest digest;
+      ASSERT_TRUE(parse_digest(known.fingerprint, digest));
+      r.load(digest);
+    }
+  }
+  const program_font font = make_font();
+  const std::span<std::uint8_t> ram = r.box->memory().ram();
+  for (unsigned glyph = 0; glyph < 96; ++glyph) {
+    for (unsigned row = 0; row < text_cell_pixels; ++row) {
+      ram[(std::uint32_t{image_segment} * 16U) + table + (glyph * 12) +
+          rows_drawn[row]] =
+          font[(index_of(static_cast<char>(glyph + ' ')) * text_cell_pixels) +
+               row];
+    }
+  }
+  draw(r.box->display().writable_pixels(), font, 0, 3, "The party", 13, 0);
+  draw_at(r.box->display().writable_pixels(), font, 8, 189, "ENCAMP", 15, 7);
+
+  text_grid grid{};
+  ASSERT_EQ(read_screen_text(*r.box, grid), screen_text_trouble::none);
+  EXPECT_EQ(read(grid, 0, 3, 9), "THE PARTY");
+  EXPECT_EQ(read(grid, 1, 24, 6), "ENCAMP");
 }
 
 TEST(ScreenTextOnAMachine, ReadsTheScreenInTheFontTheProgramInstalled) {

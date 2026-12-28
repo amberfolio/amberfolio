@@ -2,6 +2,7 @@
 
 #include "amberfolio/machine/service_floor.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -111,11 +112,20 @@ void timer_tick_done(service_floor& floor, std::uint8_t /*vector*/) {
 /// AH=00h is a read of what `timer_tick` keeps: the count into CX:DX,
 /// and the midnight flag into AL, cleared by being read, which is the
 /// one way a program learns a day went by. AH is left as it was, as the
-/// PC's own BIOS leaves it. Through the bus for the reason `timer_tick`
-/// gives.
+/// PC's own BIOS leaves it. AH=01h sets the count from CX:DX and clears
+/// the flag, which is how a program that ran the timer at a rate of its
+/// own puts right what it cost the clock. Through the bus for the reason
+/// `timer_tick` gives.
 void time_of_day(service_floor& floor, std::uint8_t /*vector*/) {
   cpu::processor& cpu = floor.box().processor();
   const std::uint16_t ax = cpu.regs()[cpu::reg16::ax];
+  if ((ax >> 8u) == 0x01u) {
+    cpu.write_word(bda::segment, bda::timer_ticks, cpu.regs()[cpu::reg16::dx]);
+    cpu.write_word(bda::segment, offset_past(bda::timer_ticks, 2),
+                   cpu.regs()[cpu::reg16::cx]);
+    cpu.write_byte(bda::segment, bda::timer_rollover, 0);
+    return;
+  }
   if ((ax >> 8u) != 0x00u) {
     floor.box().stop_unimplemented_service(
         cpu::physical_address(cpu.regs()[cpu::sreg::cs], cpu.regs().ip));
@@ -180,11 +190,109 @@ void mouse_driver(service_floor& floor, std::uint8_t vector) {
                       shape);
       return;
     }
-    default:
-      box.stop_unimplemented_service(
-          cpu::physical_address(cpu.regs()[cpu::sreg::cs], cpu.regs().ip));
+    case 0x0007:
+      hand.set_range_x(cpu.regs()[cpu::reg16::cx], cpu.regs()[cpu::reg16::dx]);
       return;
+    case 0x0008:
+      hand.set_range_y(cpu.regs()[cpu::reg16::cx], cpu.regs()[cpu::reg16::dx]);
+      return;
+    case 0x000F:
+      return;
+    case 0x000C: {
+      if (!hand.wired()) {
+        break;
+      }
+      const std::uint16_t mask = cpu.regs()[cpu::reg16::cx];
+      hand.set_handler(mask, cpu.regs()[cpu::sreg::es],
+                       cpu.regs()[cpu::reg16::dx]);
+      if (mask != 0) {
+        // A driver opens its own line.
+        const std::uint8_t closed = box.read_port8(pic::data_port);
+        box.write_port8(pic::data_port, static_cast<std::uint8_t>(
+                                            closed & ~(1u << mouse::irq)));
+      }
+      return;
+    }
+    default:
+      break;
   }
+  box.stop_unimplemented_service(
+      cpu::physical_address(cpu.regs()[cpu::sreg::cs], cpu.regs().ip));
+}
+
+/// What the mouse's interrupt keeps of the program it interrupted, in the
+/// order it goes onto the stack.
+constexpr std::array<cpu::reg16, 7> kept_registers{
+    cpu::reg16::ax, cpu::reg16::bx, cpu::reg16::cx, cpu::reg16::dx,
+    cpu::reg16::si, cpu::reg16::di, cpu::reg16::bp};
+
+void push_word(cpu::processor& cpu, std::uint16_t value) {
+  std::uint16_t& sp = cpu.regs()[cpu::reg16::sp];
+  sp = static_cast<std::uint16_t>(sp - 2u);
+  cpu.write_word(cpu.regs()[cpu::sreg::ss], sp, value);
+}
+
+[[nodiscard]] std::uint16_t pop_word(cpu::processor& cpu) {
+  std::uint16_t& sp = cpu.regs()[cpu::reg16::sp];
+  const std::uint16_t value = cpu.read_word(cpu.regs()[cpu::sreg::ss], sp);
+  sp = static_cast<std::uint16_t>(sp + 2u);
+  return value;
+}
+
+/// The mouse's interrupt, first half (`mouse::irq_vector`): the program's
+/// handler, called far with AX the events, BX the buttons, CX and DX the
+/// position, and SI and DI zero, there being no motion counted here
+/// (mouse.h). Everything the program had is on its own stack meanwhile,
+/// as a driver would leave it.
+void mouse_interrupt(service_floor& floor, std::uint8_t /*vector*/) {
+  cpu::processor& cpu = floor.box().processor();
+  mouse& hand = floor.box().pointer();
+  if (!hand.present()) {
+    floor.box().stop_unimplemented_service(
+        cpu::physical_address(cpu.regs()[cpu::sreg::cs], cpu.regs().ip));
+    return;
+  }
+  if (!hand.has_handler()) {
+    // The program took its handler back with a request on the way.
+    floor.box().write_port8(pic::master_command_port, pic::end_of_interrupt);
+    return;
+  }
+
+  cpu::registers& regs = cpu.regs();
+  for (const cpu::reg16 reg : kept_registers) {
+    push_word(cpu, regs[reg]);
+  }
+  push_word(cpu, regs[cpu::sreg::ds]);
+  push_word(cpu, regs[cpu::sreg::es]);
+
+  regs[cpu::reg16::ax] = hand.take_events();
+  regs[cpu::reg16::bx] = hand.buttons();
+  regs[cpu::reg16::cx] = hand.x();
+  regs[cpu::reg16::dx] = hand.y();
+  regs[cpu::reg16::si] = 0;
+  regs[cpu::reg16::di] = 0;
+  regs[cpu::sreg::ds] = service::stub_segment;
+
+  push_word(cpu, service::stub_segment);
+  push_word(cpu, service::continuation_offset(service::mouse_continuation));
+  regs[cpu::sreg::cs] = hand.handler_segment();
+  regs.ip = hand.handler_offset();
+}
+
+/// And the second, when it has returned.
+void mouse_interrupt_done(service_floor& floor, std::uint8_t /*vector*/) {
+  cpu::processor& cpu = floor.box().processor();
+  cpu::registers& regs = cpu.regs();
+  regs[cpu::sreg::es] = pop_word(cpu);
+  regs[cpu::sreg::ds] = pop_word(cpu);
+  for (std::size_t i = kept_registers.size(); i-- > 0;) {
+    regs[kept_registers[i]] = pop_word(cpu);
+  }
+  // Interrupts off before the line is released: a request behind this one
+  // must wait for the IRET, or it would come back here (docs/machine.md
+  // §3).
+  regs.set_flag(cpu::flag::if_, false);
+  floor.box().write_port8(pic::master_command_port, pic::end_of_interrupt);
 }
 
 }  // namespace
@@ -210,6 +318,9 @@ service_floor::service_floor(machine& box, diagnostics* log) noexcept
   // driver's vector, which is a driver only where there is a mouse.
   provide(service::time_of_day_vector, &time_of_day);
   provide(service::mouse_vector, &mouse_driver);
+  provide(mouse::irq_vector, &mouse_interrupt);
+  provide_continuation(service::mouse_continuation, mouse::irq_vector,
+                       &mouse_interrupt_done);
 }
 
 void service_floor::provide(std::uint8_t vector, service_handler handler) {

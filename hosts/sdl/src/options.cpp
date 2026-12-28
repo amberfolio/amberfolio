@@ -35,6 +35,7 @@ void print_usage() {
   std::fprintf(
       stderr,
       "usage: amberfolio [<dir> [<program.exe>]] [--install DIR] [--headless]"
+      " [--previous-saves FOLDER]"
       " [--scale N] [--verify] [--press KEY@FRAME]\n"
       "                                      [--pull ID@FRAME]\n"
       "                                      [--steps N]"
@@ -298,6 +299,8 @@ void settle_speed(options& opts, machine::machine& box) {
       opts.settings.push_back(std::move(choice));
     } else if (arg == "--install" && i + 1 < argc) {
       opts.install = argv[++i];
+    } else if (arg == "--previous-saves" && i + 1 < argc) {
+      opts.previous_saves = argv[++i];
     } else if (arg == "--vfs-list") {
       opts.list_vfs = true;
     } else if (arg == "--vfs-get" && i + 1 < argc) {

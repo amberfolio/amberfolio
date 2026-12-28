@@ -130,6 +130,7 @@
 #include "disk_reports.h"
 #include "edge_dump.h"
 #include "install.h"
+#include "joined_vfs.h"
 #include "journal_host.h"
 #include "keymap.h"
 #include "launch_config.h"
@@ -204,9 +205,19 @@ int main(int argc, char** argv) try {
   }
   const machine::dos_path& install = placed.directory;
   sdl::mounted_filesystem mounted(host_files, install);
-  machine::filesystem& files =
+  // A sequel is shown the saves of the game before it as well, where it
+  // looks for them (joined_vfs.h). A recording's disk is the copy and nothing
+  // that happens to be beside it, so there only a folder that was named is.
+  const bool recorded = !opts.record_path.empty() || !opts.replay_path.empty();
+  sdl::copy_and_earlier_saves copy(
       install.is_root() ? static_cast<machine::filesystem&>(host_files)
-                        : static_cast<machine::filesystem&>(mounted);
+                        : static_cast<machine::filesystem&>(mounted),
+      opts.previous_saves, recorded ? std::filesystem::path{} : opts.root,
+      install);
+  if (!copy.ok()) {
+    return EXIT_FAILURE;
+  }
+  machine::filesystem& files = copy.files();
 
   stderr_diagnostics log;
   wired_machine wired(&log);
@@ -724,7 +735,7 @@ int main(int argc, char** argv) try {
     // at the instant a person gets the question right. Written then
     // rather than at the end, so that a session which crashes an hour
     // later has still kept it.
-    if (code_wheel.changed()) {
+    if (code_wheel.changed() && sdl::uses_code_wheel_store(opts)) {
       sdl::save_code_wheel_store(opts, code_wheel);
       code_wheel.clear_changed();
       std::fprintf(stderr,
@@ -962,7 +973,7 @@ int main(int argc, char** argv) try {
         // The system's pointer gives way to the program's cursor once
         // the program has one, and comes back for an overlay's rows and
         // keys.
-        screen.show_system_pointer(!box.pointer().shown() ||
+        screen.show_system_pointer(!box.pointer().drawn() ||
                                    furniture.wants_pointer());
       }
     }

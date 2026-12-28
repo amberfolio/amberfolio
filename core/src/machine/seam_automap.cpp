@@ -301,9 +301,12 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
 #include "amberfolio/machine/text_face.h"
+#include "automap_draw.h"
 #include "automap_faces.h"
 #include "automap_overland.h"
+#include "dark_queen.h"
 #include "seam_builtin.h"
+#include "seam_dark_queen.h"
 #include "seam_key_read.h"
 #include "seam_pixels.h"
 
@@ -381,6 +384,12 @@ struct automap_facts {
   /// bank's first code.
   std::uint16_t data_tile_banks;
   std::uint16_t data_bank_first_tile;
+  /// The last tile code each bank answers for, the renderer's own range
+  /// map. A code past the last of these belongs to a bank that holds
+  /// something other than wall tiles, and is refused rather than
+  /// histogramming the wrong picture. Death Knights of Krynn's first bank
+  /// answers for every code: a wall set there is one tile set.
+  std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
 
   /// The area's frame colour and the colour of the ground band in the 3D
   /// view, both EGA palette indices the program computes for itself. The
@@ -709,9 +718,93 @@ constexpr automap_facts pools_automap{
     .screen = seam_pixels::screen_format::byte_a_pixel,
     .data_colours = 0xD21E};
 
-constexpr auto automap_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+// --- Champions of Krynn -----------------------------------------------------
+
+/// The roster drawer's `retf 4`, in the profile's `summary_overlay`. The
+/// roster is drawn whole for every step, so there is no second return.
+constexpr std::uint16_t champions_roster_drawn_return = 0x097F;
+
+/// The second region clear, as on Curse: the same frame, both pages.
+constexpr std::uint16_t champions_text_clear_entry = 0x5D70;
+
+/// The menu-bar routine's own entry, in the profile's `menu_overlay`, as on
+/// Pools of Darkness: the lists and the yes-or-no question call it near.
+constexpr std::uint16_t champions_bar_entry = 0x03E2;
+
+/// The byte that says the program's own move mode is on.
+constexpr std::uint16_t champions_data_move_mode = 0x8858;
+
+/// Champions of Krynn. The renderer's tables are Curse's, at their own
+/// offsets; the keys, the bars and the move mode are Secret's. The overland
+/// is a walked picture that keeps the last map's square, as on Pools of
+/// Darkness.
+constexpr automap_facts champions_automap{
+    .profile = champions_of_krynn,
+    .places = &map_format::champions_of_krynn_places,
+    .data_shape_tiles = 0x6D78,
+    .data_shape_first_slot = 0x0DF4,
+    .data_shape_columns = 0x0DFE,
+    .data_shape_rows = 0x0E08,
+    .data_tile_banks = 0x614A,
+    .data_bank_first_tile = 0x1EC2,
+    .data_frame_colour = 0x6D80,
+    .data_ground_colour = 0x6D83,
+    .roster_call_paragraph = champions_of_krynn.screen_paragraph,
+    .roster_call_offset = champions_of_krynn.roster_draw_offset,
+    .note_bar = &note_moded_bar<champions_of_krynn>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = champions_data_move_mode,
+    .move_bar_return = champions_of_krynn.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8};
+
+// --- Death Knights of Krynn --------------------------------------------------
+
+/// The roster's two returns, the second region clear, the menu-bar
+/// routine's own entry and the move mode's byte, as on Pools of Darkness.
+constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
+constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
+constexpr std::uint16_t knights_text_clear_entry = 0x59AB;
+constexpr std::uint16_t knights_bar_entry = 0x0F1B;
+constexpr std::uint16_t knights_data_move_mode = 0xDB7C;
+
+/// Death Knights of Krynn: Secret of the Silver Blades' renderer tables and
+/// planes, with Pools of Darkness' bars, move mode and overland.
+constexpr automap_facts knights_automap{
+    .profile = death_knights_of_krynn,
+    .places = &map_format::death_knights_of_krynn_places,
+    .data_shape_tiles = 0xC066,
+    .data_shape_first_slot = 0x06C6,
+    .data_shape_columns = 0x06D0,
+    .data_shape_rows = 0x06DA,
+    .data_tile_banks = 0xB450,
+    .data_bank_first_tile = 0x43FA,
+    .bank_last_tile = {0xFF, 0x73, 0xB9, 0xFF},
+    .data_frame_colour = 0xC06E,
+    .data_ground_colour = 0xC071,
+    .roster_call_paragraph = death_knights_of_krynn.screen_paragraph,
+    .roster_call_offset = death_knights_of_krynn.roster_draw_offset,
+    .note_bar = &note_moded_bar<death_knights_of_krynn>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = knights_data_move_mode,
+    .move_bar_return = death_knights_of_krynn.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8};
+
+constexpr auto automap_binaries = dark_queen::and_this_program(
+    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                               &secret_of_the_silver_blades, &pools_of_darkness,
+                               &champions_of_krynn, &death_knights_of_krynn}));
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -722,9 +815,8 @@ constexpr auto automap_binaries = fingerprints_of(
 /// "the font has not been loaded yet" and draws nothing at all. So does
 /// this: a label rasterized out of an empty buffer would be a black
 /// rectangle, and the panel's black already means something.
-constexpr std::uint16_t font_glyphs = 64;
-constexpr std::uint16_t font_glyph_bytes = 8;
-constexpr std::uint16_t font_bytes = font_glyphs * font_glyph_bytes;
+using automap_draw::font_bytes;
+using automap_draw::font_table;
 
 // --- The map's format ------------------------------------------------------
 //
@@ -769,27 +861,23 @@ constexpr std::uint8_t byte_tile_clear = 13;
 constexpr unsigned wall_colours_first = 32;
 constexpr unsigned wall_colours = 112;
 
-/// The last tile code each bank answers for. The renderer's own range
-/// map; a code past the last of these belongs to a bank that holds
-/// something other than wall tiles, and this refuses it rather than
-/// histogramming the wrong picture.
-constexpr std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
+// --- What it is drawn with --------------------------------------------------
 
-// --- The panel's own colours ----------------------------------------------
-//
-// EGA palette indices, chosen the way the proven design chose them and
-// for the same reason: the panel has to read on whatever floor colour the
-// area turns out to have.
-
-constexpr std::uint8_t colour_black = 0;
-constexpr std::uint8_t colour_brown = 6;
-constexpr std::uint8_t colour_grey = 7;
-constexpr std::uint8_t colour_green = 10;
-constexpr std::uint8_t colour_cyan = 11;
-/// A door leaf. Yellow, and the one colour on this panel a wall may not
-/// be: `wall_colour()` shifts a wall out of it.
-constexpr std::uint8_t colour_door = 14;
-constexpr std::uint8_t colour_white = 15;
+using automap_draw::arrow_for;
+using automap_draw::colour_black;
+using automap_draw::colour_brown;
+using automap_draw::colour_cyan;
+using automap_draw::colour_door;
+using automap_draw::colour_green;
+using automap_draw::colour_grey;
+using automap_draw::colour_white;
+using automap_draw::draw_mark;
+using automap_draw::leaf_beside_mark;
+using automap_draw::mark_entrance;
+using automap_draw::mark_exit;
+using automap_draw::panel_pixels;
+using automap_draw::put;
+using automap_draw::stroke;
 
 // ---------------------------------------------------------------------------
 // Reading the machine
@@ -923,7 +1011,7 @@ struct far_pointer {
                                                  cpu::processor& cpu,
                                                  std::uint16_t ds) {
   std::uint16_t generation = 0;
-  for (std::size_t bank = 0; bank < bank_last_tile.size(); ++bank) {
+  for (std::size_t bank = 0; bank < f.bank_last_tile.size(); ++bank) {
     const std::uint16_t segment = cpu.read_word(
         ds, at(f.data_tile_banks, static_cast<std::uint16_t>((bank * 4) + 2)));
     generation = static_cast<std::uint16_t>((generation * 31U) + segment);
@@ -955,14 +1043,14 @@ void histogram_planes(cpu::processor& cpu, std::uint16_t segment,
 void histogram_tile(const automap_facts& f, cpu::processor& cpu,
                     std::uint16_t ds, std::uint16_t code,
                     std::array<std::uint32_t, 16>& counts) {
-  std::size_t bank = bank_last_tile.size();
-  for (std::size_t i = 0; i < bank_last_tile.size(); ++i) {
-    if (code <= bank_last_tile[i]) {
+  std::size_t bank = f.bank_last_tile.size();
+  for (std::size_t i = 0; i < f.bank_last_tile.size(); ++i) {
+    if (code <= f.bank_last_tile[i]) {
       bank = i;
       break;
     }
   }
-  if (bank == bank_last_tile.size()) {
+  if (bank == f.bank_last_tile.size()) {
     // Past the last bank that holds wall tiles. The renderer would send
     // it to the border tile set, which is not this wall's picture.
     return;
@@ -1224,144 +1312,7 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
 // Drawing the panel, into its own buffer
 // ---------------------------------------------------------------------------
 
-using panel_pixels = std::array<std::uint8_t, automap_panel_pixels>;
-
-/// The panel's bounds as signed numbers, because everything that draws
-/// works in offsets that can go negative before they are clipped.
-constexpr int panel_width = static_cast<int>(automap_panel_width);
-constexpr int panel_height = static_cast<int>(automap_panel_height);
-
-void put(panel_pixels& panel, int x, int y, std::uint8_t colour) noexcept {
-  if (x < 0 || y < 0 || x >= panel_width || y >= panel_height) {
-    return;
-  }
-  panel[(static_cast<std::size_t>(y) * automap_panel_width) +
-        static_cast<std::size_t>(x)] = colour;
-}
-
-/// One cell's wall stroke along one lane.
-///
-/// `thick` grows the stroke inward from the cell's edge, `inset` shortens
-/// it at both ends, and `gap` opens a hole in the middle of it. Between
-/// them those three draw all three kinds of border the panel has: a solid
-/// wall is one pixel thick and unbroken, a way through is one pixel thick
-/// with the middle missing and a stub at each end, and a door is a
-/// two-pixel leaf inset by one so it reads as a door *within* the wall
-/// rather than as a differently coloured wall.
-void stroke(panel_pixels& panel, int x0, int y0, unsigned lane, int thick,
-            int inset, int gap, std::uint8_t colour) noexcept {
-  const auto cell = static_cast<int>(automap_cell_pixels);
-  const int first = (cell - gap) / 2;
-  const int last = first + gap;
-  for (int t = 0; t < thick; ++t) {
-    for (int i = inset; i < cell - inset; ++i) {
-      if (gap > 0 && i >= first && i < last) {
-        continue;
-      }
-      switch (lane) {
-        case lane_north:
-          put(panel, x0 + i, y0 + t, colour);
-          break;
-        case lane_south:
-          put(panel, x0 + i, y0 + cell - 1 - t, colour);
-          break;
-        case lane_west:
-          put(panel, x0 + t, y0 + i, colour);
-          break;
-        default:
-          put(panel, x0 + cell - 1 - t, y0 + i, colour);
-          break;
-      }
-    }
-  }
-}
-
-/// The five-by-five marks the panel draws in a cell, one bit per pixel
-/// from bit 4 down. Drawn for this project, like every other glyph in
-/// this tree (font.h): nothing here is anybody else's bitmap.
-constexpr std::array<std::uint8_t, 5> glyph_north{0x04, 0x0E, 0x1F, 0x04, 0x04};
-constexpr std::array<std::uint8_t, 5> glyph_east{0x04, 0x02, 0x1F, 0x02, 0x04};
-constexpr std::array<std::uint8_t, 5> glyph_south{0x04, 0x04, 0x1F, 0x0E, 0x04};
-constexpr std::array<std::uint8_t, 5> glyph_west{0x04, 0x08, 0x1F, 0x08, 0x04};
-constexpr std::array<std::uint8_t, 5> glyph_entrance{0x0E, 0x1F, 0x1B, 0x1B,
-                                                     0x1B};
-constexpr std::array<std::uint8_t, 5> glyph_exit{0x10, 0x18, 0x1C, 0x1E, 0x1F};
-
-[[nodiscard]] const std::array<std::uint8_t, 5>& arrow_for(
-    unsigned facing) noexcept {
-  switch (facing & 7U) {
-    case lane_north:
-      return glyph_north;
-    case lane_east:
-      return glyph_east;
-    case lane_south:
-      return glyph_south;
-    default:
-      return glyph_west;
-  }
-}
-
-/// A mark in a cell: five pixels of black under it first, so it reads as
-/// a mark whatever the floor is, and clear of the one-pixel wall strokes
-/// on all four sides.
-void draw_mark(panel_pixels& panel, int x0, int y0,
-               const std::array<std::uint8_t, 5>& rows,
-               std::uint8_t colour) noexcept {
-  const auto cell = static_cast<int>(automap_cell_pixels);
-  for (int y = 1; y < cell - 1; ++y) {
-    for (int x = 1; x < cell - 1; ++x) {
-      put(panel, x0 + x, y0 + y, colour_black);
-    }
-  }
-  const int inset = (cell - 5) / 2;
-  for (int row = 0; row < 5; ++row) {
-    for (int bit = 0; bit < 5; ++bit) {
-      if (((rows[static_cast<std::size_t>(row)] >> (4 - bit)) & 1U) != 0) {
-        put(panel, x0 + inset + bit, y0 + inset + row, colour);
-      }
-    }
-  }
-}
-
-/// A door's leaf on the party's own square, after the party's mark: the
-/// same two-pixel leaf `stroke()` draws, but under the mark's white, so
-/// the arrow stays whole and the door beside it reads as a door.
-void leaf_beside_mark(panel_pixels& panel, int x0, int y0,
-                      unsigned lane) noexcept {
-  const auto cell = static_cast<int>(automap_cell_pixels);
-  constexpr int leaf_thick = 2;
-  constexpr int leaf_inset = 1;
-  for (int t = 0; t < leaf_thick; ++t) {
-    for (int i = leaf_inset; i < cell - leaf_inset; ++i) {
-      int x = x0 + i;
-      int y = y0 + t;
-      switch (lane) {
-        case lane_north:
-          break;
-        case lane_south:
-          y = y0 + cell - 1 - t;
-          break;
-        case lane_west:
-          x = x0 + t;
-          y = y0 + i;
-          break;
-        default:
-          x = x0 + cell - 1 - t;
-          y = y0 + i;
-          break;
-      }
-      if (x < 0 || y < 0 || x >= panel_width || y >= panel_height) {
-        continue;
-      }
-      const std::size_t at_pixel =
-          (static_cast<std::size_t>(y) * automap_panel_width) +
-          static_cast<std::size_t>(x);
-      if (panel[at_pixel] != colour_white) {
-        panel[at_pixel] = colour_door;
-      }
-    }
-  }
-}
+// With what `automap_draw.h` has: the strokes, the marks and the label.
 
 // ---------------------------------------------------------------------------
 // The zone label (M5-E2b)
@@ -1371,13 +1322,6 @@ void leaf_beside_mark(panel_pixels& panel, int x0, int y0,
 // to the right of the map — says where the party is, because nothing else
 // on this screen does: the program's own status row under the panel shows
 // coordinates, a compass and the clock, and never a place.
-
-using font_table = std::array<std::uint8_t, font_bytes>;
-
-/// The glyph box in the signed numbers everything that draws works in,
-/// which is also where `panel_width` and `panel_height` above are.
-constexpr int glyph_rows = static_cast<int>(font_glyph_bytes);
-constexpr int glyph_columns = 8;
 
 /// The program's own glyphs, copied out of its memory through the bus.
 ///
@@ -1396,178 +1340,8 @@ constexpr int glyph_columns = 8;
   return true;
 }
 
-/// One run of text into the panel, in the program's own glyphs.
-///
-/// Rasterized here, into this seam's own linear buffer, rather than by
-/// calling the program's text primitive: the screen is planar and the
-/// program's, the panel is linear and this seam's, and the panel goes
-/// onto the planes in one piece. The glyphs are the same bytes the
-/// program draws its own menus with, so the label is pixel-identical to
-/// the text around it — which is what "in the game's own font" has to
-/// mean to be worth claiming.
-void draw_text(panel_pixels& panel, int x, int y, std::string_view text,
-               std::uint8_t colour, const font_table& font) noexcept {
-  for (const char ch : text) {
-    auto code = static_cast<std::uint8_t>(ch);
-    if (code >= 0x61 && code <= 0x7A) {
-      code = static_cast<std::uint8_t>(code - 0x20);
-    }
-    const auto glyph = static_cast<std::size_t>(code % font_glyphs) *
-                       static_cast<std::size_t>(font_glyph_bytes);
-    for (int row = 0; row < glyph_rows; ++row) {
-      const std::uint8_t bits = font[glyph + static_cast<std::size_t>(row)];
-      for (int bit = 0; bit < glyph_columns; ++bit) {
-        if (((bits >> (glyph_columns - 1 - bit)) & 1U) != 0) {
-          put(panel, x + bit, y + row, colour);
-        }
-      }
-    }
-    x += glyph_columns;
-  }
-}
-
-using map_format::soft_break;
 using map_format::zone_fallback;
 using map_format::zone_label;
-
-/// How wide a word prints, up to the next space or the end of the label.
-/// Soft-break markers are not characters and cost no column.
-[[nodiscard]] std::size_t word_columns(std::string_view text) noexcept {
-  std::size_t columns = 0;
-  for (const char ch : text) {
-    if (ch == ' ') {
-      break;
-    }
-    if (ch != soft_break) {
-      ++columns;
-    }
-  }
-  return columns;
-}
-
-/// Where the band's first line of text sits, and how far apart the lines
-/// are: an eight-pixel glyph with two pixels of leading. The top matches
-/// the inset the map's own first row of cells has from the panel's edge.
-constexpr int label_top = 8;
-constexpr int label_line_pitch = 10;
-
-/// The label's colour: the yellow the program highlights its own text in.
-/// The same index the door leaves are drawn in, and deliberately so —
-/// this panel has one accent colour and it is the game's.
-constexpr std::uint8_t colour_label = 14;
-
-/// The zone label into the band: greedy word wrap to the band's columns,
-/// each line centred.
-///
-/// A word too long for a whole line on its own is broken at the last soft
-/// break that still leaves room for the hyphen, and the remainder wraps —
-/// so a name marked `WILDER|NESS` sets as `WILDER-` over `NESS`, and one
-/// with a hyphen of its own, `THRI-KREEN`, breaks after it. With no
-/// marker at all, which is the `AREA <n>` fallback and any name nobody
-/// has marked yet, it takes what fits. That is the deliberate answer
-/// rather than an oversight: a new name never vanishes, it just breaks in
-/// an ugly place until somebody puts a marker in it.
-void draw_label(const automap_facts& f, panel_pixels& panel, const sample& now,
-                const map_grid& grid, const font_table& font) noexcept {
-  zone_fallback fallback{};
-  // The place is where the party stands on the loaded grid, which is the
-  // square itself except where a script numbers its own (`sample`).
-  const std::string_view name = zone_label(
-      f.places(), now.disk, now.area, now.geo,
-      {.map = &grid, .x = now.stored_x, .y = now.stored_y, .level = now.level},
-      fallback);
-
-  constexpr auto columns = static_cast<std::size_t>(automap_text_columns);
-  constexpr int band_x = static_cast<int>(automap_band_x);
-  constexpr int band_width =
-      static_cast<int>(automap_panel_width - automap_band_x);
-  std::array<char, columns> line{};
-  std::size_t p = 0;
-  int y = label_top;
-  while (p < name.size() && y + glyph_rows <= panel_height) {
-    std::size_t filled = 0;
-    while (p < name.size() && name[p] == ' ') {
-      ++p;
-    }
-    while (p < name.size()) {
-      const std::size_t width = word_columns(name.substr(p));
-      const std::size_t separator = filled > 0 ? 1U : 0U;
-      if (filled + separator + width <= columns) {
-        if (separator != 0) {
-          line[filled++] = ' ';
-        }
-        for (; p < name.size() && name[p] != ' '; ++p) {
-          if (name[p] != soft_break) {
-            line[filled++] = name[p];
-          }
-        }
-        // Past the space that ended it, so the next pass measures the
-        // next word rather than an empty one and pads the line out with
-        // separators until it runs out of columns.
-        while (p < name.size() && name[p] == ' ') {
-          ++p;
-        }
-        continue;
-      }
-      if (filled > 0) {
-        // It will fit on a line of its own; leave it for the next one.
-        break;
-      }
-
-      // Alone on the line and still too long: break at the last marker
-      // or hyphen that fits, and take what fits where there is none. A
-      // marker adds its hyphen; a hyphen of the name's own ends the line
-      // as it is.
-      std::size_t cut = 0;
-      bool marked = false;
-      bool hyphen = false;
-      std::size_t seen = 0;
-      for (std::size_t q = p; q < name.size() && name[q] != ' '; ++q) {
-        if (name[q] == soft_break) {
-          if (seen + 1 <= columns) {
-            cut = q;
-            marked = true;
-            hyphen = false;
-          }
-          continue;
-        }
-        ++seen;
-        if (name[q] == '-' && seen <= columns) {
-          cut = q + 1;
-          marked = true;
-          hyphen = true;
-        }
-      }
-      if (marked) {
-        for (std::size_t q = p; q < cut; ++q) {
-          if (name[q] != soft_break) {
-            line[filled++] = name[q];
-          }
-        }
-        if (hyphen) {
-          p = cut;
-        } else {
-          line[filled++] = '-';
-          p = cut + 1;
-        }
-      } else {
-        for (; filled < columns && p < name.size() && name[p] != ' '; ++p) {
-          if (name[p] != soft_break) {
-            line[filled++] = name[p];
-          }
-        }
-      }
-      break;
-    }
-
-    draw_text(
-        panel,
-        band_x +
-            ((band_width - (static_cast<int>(filled) * glyph_columns)) / 2),
-        y, std::string_view{line.data(), filled}, colour_label, font);
-    y += label_line_pitch;
-  }
-}
 
 /// The colour a wall face of kind `nibble` is drawn in.
 ///
@@ -1611,8 +1385,9 @@ void learn_appearance(const automap_facts& f, machine& box, std::uint16_t ds,
                       std::uint16_t banks) {
   automap_state& state = box.automap();
   state.begin_appearance(now.area, now.geo, banks);
-  const map_format::door_evidence doors = map_format::door_kinds(
-      f.places(), grid, now.disk, wall_set_of(f, box.processor(), ds));
+  const map_format::door_evidence doors =
+      map_format::door_kinds(f.places(), grid, now.disk, now.area,
+                             wall_set_of(f, box.processor(), ds));
   state.set_door_nibbles(doors.seen, doors.from_table);
 
   std::uint16_t wanted = 0;
@@ -1656,7 +1431,17 @@ void render(const automap_facts& f, automap_state& state,
   // construction (`automap.h`), so nothing below can reach it and nothing
   // here can reach the map.
   if (font != nullptr) {
-    draw_label(f, panel, now, grid, *font);
+    zone_fallback fallback{};
+    // The place is where the party stands on the loaded grid, which is the
+    // square itself except where a script numbers its own (`sample`).
+    automap_draw::draw_label(panel,
+                             zone_label(f.places(), now.disk, now.area, now.geo,
+                                        {.map = &grid,
+                                         .x = now.stored_x,
+                                         .y = now.stored_y,
+                                         .level = now.level},
+                                        fallback),
+                             *font);
   }
 
   const std::uint16_t doors = state.door_nibbles();
@@ -1740,9 +1525,9 @@ void render(const automap_facts& f, automap_state& state,
     const int x0 = static_cast<int>(mx) * cell;
     const int y0 = static_cast<int>(my) * cell;
     if (map.marker_kind[i] == automap_marker::entrance) {
-      draw_mark(panel, x0, y0, glyph_entrance, colour_green);
+      draw_mark(panel, x0, y0, mark_entrance, colour_green);
     } else if (map.marker_kind[i] == automap_marker::exit) {
-      draw_mark(panel, x0, y0, glyph_exit, colour_cyan);
+      draw_mark(panel, x0, y0, mark_exit, colour_cyan);
     }
   }
 
@@ -2459,10 +2244,14 @@ void at_key_pending(machine& box, seam_context& ctx) {
 
   if (!adventuring(F, cpu, ds)) {
     if (F.overland_keeps_the_square) {
-      state.hold_square(
-          cpu.read_byte(ds, F.profile.data_party_x),
-          cpu.read_byte(ds, F.profile.data_party_y),
-          cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel);
+      const std::uint8_t kept_x = cpu.read_byte(ds, F.profile.data_party_x);
+      const std::uint8_t kept_y = cpu.read_byte(ds, F.profile.data_party_y);
+      if (cpu.read_byte(ds, F.profile.data_game_mode) ==
+          F.profile.mode_travel) {
+        state.leave_for_overland(kept_x, kept_y);
+      } else {
+        state.hold_square(kept_x, kept_y, false);
+      }
     }
     return;
   }
@@ -2599,6 +2388,7 @@ void at_key_pending(machine& box, seam_context& ctx) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
+  map_format::hang_walls(F.places(), now.disk, now.area, grid);
 
   if (want_appearance) {
     learn_appearance(F, box, ds, now, grid, banks);
@@ -2946,15 +2736,79 @@ constexpr std::array<seam_point, 8> pools_automap_points{
       .run = &and_say_what_it_holds<pools_automap,
                                     &at_command_bar<pools_automap>>}}};
 
+/// Champions of Krynn's: Curse's seven, at its own addresses, the bar's at
+/// the routine rather than its thunk.
+constexpr std::array<seam_point, 7> champions_automap_points{
+    {{.module = resident_image,
+      .offset = champions_of_krynn.key_pending_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_key_pending<champions_automap>>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.key_read_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_key_read<champions_automap>>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_region_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = champions_text_clear_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = champions_of_krynn.clear_screen_entry,
+      .run = &and_say_what_it_holds<champions_automap, &at_clear_screen>},
+     {.module = champions_of_krynn.summary_overlay,
+      .offset = champions_roster_drawn_return,
+      .run = &and_say_what_it_holds<champions_automap, &at_roster_drawn>},
+     {.module = champions_of_krynn.menu_overlay,
+      .offset = champions_bar_entry,
+      .run = &and_say_what_it_holds<champions_automap,
+                                    &at_command_bar<champions_automap>>}}};
+
+/// Death Knights of Krynn's: the same eight.
+constexpr std::array<seam_point, 8> knights_automap_points{
+    {{.module = resident_image,
+      .offset = death_knights_of_krynn.key_pending_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_pending<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.key_read_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_read<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_region_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = knights_text_clear_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_screen_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_screen>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_drawn_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_row_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.menu_overlay,
+      .offset = knights_bar_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_command_bar<knights_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> automap_programs{
+constexpr std::array<seam_program_points, 6> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
       .points = secret_automap_points},
      {.fingerprint = pools_of_darkness.fingerprint,
-      .points = pools_automap_points}}};
+      .points = pools_automap_points},
+     {.fingerprint = champions_of_krynn.fingerprint,
+      .points = champions_automap_points},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = knights_automap_points},
+     {.fingerprint = dark_queen::fingerprint,
+      .points = dark_queen::automap_points}}};
 
 constexpr seam_definition automap_definition{
     .id = "automap",

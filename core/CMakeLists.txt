@@ -43,8 +43,11 @@ add_library(amberfolio-core STATIC
   src/cpu/processor.cpp
   src/machine/adlib.cpp
   src/machine/automap.cpp
+  src/machine/automap_draw.cpp
   src/machine/automap_faces.cpp
   src/machine/automap_overland.cpp
+  src/machine/dark_queen_map.cpp
+  src/machine/dark_queen_scene.cpp
   src/machine/device.cpp
   src/machine/dma.cpp
   src/machine/dos.cpp
@@ -57,6 +60,7 @@ add_library(amberfolio-core STATIC
   src/machine/font.cpp
   src/machine/int10.cpp
   src/machine/journal.cpp
+  src/machine/journal_reader.cpp
   src/machine/keyboard.cpp
   src/machine/launch.cpp
   src/machine/loader.cpp
@@ -91,6 +95,14 @@ add_library(amberfolio-core STATIC
   src/machine/seam_cheats.cpp
   src/machine/seam_code_wheel.cpp
   src/machine/seam_edit_keys.cpp
+  src/machine/seam_dark_queen_automap.cpp
+  src/machine/seam_dark_queen_blocks.cpp
+  src/machine/seam_dark_queen_controls.cpp
+  src/machine/seam_dark_queen_cheats.cpp
+  src/machine/seam_dark_queen_font.cpp
+  src/machine/seam_dark_queen_journal.cpp
+  src/machine/seam_dark_queen_messages.cpp
+  src/machine/seam_dark_queen_question.cpp
   src/machine/seam_encamp_fix.cpp
   src/machine/seam_explored.cpp
   src/machine/seam_font.cpp

@@ -671,6 +671,16 @@ struct read_font {
   bool two_byte{false};
 };
 
+/// The map of a font whose codes are ASCII as they stand.
+[[nodiscard]] journal_font_map ascii_map() {
+  journal_font_map map;
+  map.mapped.fill(true);
+  for (std::size_t code = 0x20U; code < 0x7FU; ++code) {
+    map.text.at(code).assign(1U, static_cast<char>(code));
+  }
+  return map;
+}
+
 /// One page's content, read, and its fonts' maps.
 struct read_page {
   std::uint16_t number{};
@@ -694,6 +704,12 @@ struct read_page {
     return why;
   }
   for (const journal_text_font& font : page.fonts) {
+    if (font.ascii) {
+      out.fonts.push_back(read_font{.resource = font.resource,
+                                    .map = ascii_map(),
+                                    .ornament = font.ornament});
+      continue;
+    }
     std::vector<std::uint8_t> cmap;
     if (const journal_trouble why =
             decode_stream_at(document, font.offset, font.length, font.filter,
@@ -755,9 +771,11 @@ struct read_page {
   });
 }
 
-/// Everything inside `box` on `page`, as lines top to bottom.
+/// Everything inside `box` on `page`, as lines top to bottom: runs whose
+/// baselines are within `same_line` points of a line's first are its own.
 [[nodiscard]] journal_trouble lines_in(const read_page& page,
                                        const journal_text_box& box,
+                                       double same_line,
                                        std::vector<line>& out) {
   out.clear();
   std::vector<placed_run> kept;
@@ -775,7 +793,6 @@ struct read_page {
   // Top to bottom, and stream order among equals.
   std::ranges::stable_sort(
       kept, [](const placed_run& a, const placed_run& b) { return a.y > b.y; });
-  constexpr double same_line = 0.5;
   for (placed_run& run : kept) {
     if (out.empty() || out.back().y - run.y > same_line) {
       out.push_back(line{.y = run.y, .runs = {}});
@@ -794,8 +811,30 @@ struct read_page {
   return journal_trouble::none;
 }
 
+[[nodiscard]] constexpr bool is_small(char c) noexcept {
+  return c >= 'a' && c <= 'z';
+}
+
+[[nodiscard]] constexpr bool is_letter(char c) noexcept {
+  return is_small(c) || (c >= 'A' && c <= 'Z');
+}
+
+[[nodiscard]] constexpr bool is_word(char c) noexcept {
+  return is_letter(c) || (c >= '0' && c <= '9');
+}
+
+/// Whether a scanner's layer means a space between two runs of a line:
+/// what is read so far, and the run after it.
+[[nodiscard]] bool spaced(std::string_view before, std::string_view after) {
+  return !before.empty() && !after.empty() && is_word(after.front()) &&
+         (is_word(before.back()) || before.back() == ',' ||
+          before.back() == '"');
+}
+
 /// The paragraphs being built, and how the last line ended.
 struct assembly {
+  /// Whether the lines are a scanner's (`journal_edition::scanned_layer`).
+  bool scanned{false};
   std::vector<std::string> paragraphs{};
   /// The last line ended in a hyphen this route dropped, or in one the
   /// writer put there: either way the next line joins with no space.
@@ -808,12 +847,15 @@ struct assembly {
   bool add(const line& one, double margin, bool opens) {
     std::size_t count = one.runs.size();
     bool discretionary = false;
-    if (count > 1U && one.runs[count - 1U].text == "-") {
+    if (!scanned && count > 1U && one.runs[count - 1U].text == "-") {
       discretionary = true;
       --count;
     }
     std::string text;
     for (std::size_t i = 0; i < count; ++i) {
+      if (scanned && spaced(text, one.runs[i].text)) {
+        text.push_back(' ');
+      }
       text += one.runs[i].text;
     }
     if (blank(text)) {
@@ -824,6 +866,10 @@ struct assembly {
       paragraphs.push_back(std::move(text));
     } else {
       std::string& last = paragraphs.back();
+      if (scanned && last.size() > 1U && last.back() == '-' &&
+          is_letter(last[last.size() - 2U]) && is_small(text.front())) {
+        last.pop_back();
+      }
       if (!joins && !last.empty() && last.back() != ' ') {
         last.push_back(' ');
       }
@@ -982,7 +1028,9 @@ journal_trouble read_text_fragments(
   if (fragments.empty()) {
     return journal_trouble::no_such_entry;
   }
-  assembly built;
+  assembly built{.scanned = edition.scanned_layer};
+  const double same_line =
+      edition.scanned_layer ? journal_text_layer_line : journal_text_line;
   read_page page;
   bool have_page = false;
   std::vector<line> lines;
@@ -1002,7 +1050,8 @@ journal_trouble read_text_fragments(
       }
       have_page = true;
     }
-    if (const journal_trouble why = lines_in(page, fragment.box, lines);
+    if (const journal_trouble why =
+            lines_in(page, fragment.box, same_line, lines);
         why != journal_trouble::none) {
       return why;
     }
@@ -1028,6 +1077,30 @@ journal_trouble read_text_fragments(
   return journal_trouble::none;
 }
 
+journal_trouble apply_text_fixes(std::span<const journal_text_fix> fixes,
+                                 std::string& text) {
+  if (fixes.empty()) {
+    return journal_trouble::none;
+  }
+  const std::string_view layer = text;
+  std::string out;
+  out.reserve(text.size());
+  std::size_t done = 0;
+  for (const journal_text_fix& fix : fixes) {
+    if (fix.at < done || fix.at > layer.size() ||
+        !layer.substr(fix.at).starts_with(fix.read)) {
+      text.clear();
+      return journal_trouble::text_mismatch;
+    }
+    out += layer.substr(done, fix.at - done);
+    out += fix.printed;
+    done = fix.at + fix.read.size();
+  }
+  out += layer.substr(done);
+  text = std::move(out);
+  return journal_trouble::none;
+}
+
 journal_trouble read_item_text(std::span<const std::uint8_t> document,
                                const journal_edition& edition,
                                const journal_entry_fact& fact,
@@ -1036,6 +1109,10 @@ journal_trouble read_item_text(std::span<const std::uint8_t> document,
           read_text_fragments(document, edition, fact.text, out);
       why != journal_trouble::none) {
     out.clear();
+    return why;
+  }
+  if (const journal_trouble why = apply_text_fixes(fact.fixes, out);
+      why != journal_trouble::none) {
     return why;
   }
   const sha256_digest digest = sha256(std::span<const std::uint8_t>(

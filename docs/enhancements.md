@@ -29,6 +29,13 @@ shown whole; it has quick steps, for a wait of its own.
 Its two letterings and its white selection block are for the 256 colours
 it is sold set up for: a copy you set up for an EGA shows its own lettering
 and highlights, and everything else is there.
+The three Krynn games, Champions of Krynn, Death Knights of Krynn and The
+Dark Queen of Krynn, each have the automap, the journal, the controls, the
+letterings, the message pause, the cheats and the question asked once. Each
+camp has a Fix of its own, each overland is a picture shown whole (the last
+game's is two), the titles play tunes of their own, and a step waits for no
+sound, so they have no Encamp Fix, explored overlay, fanfare or quick steps,
+and they need neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -44,6 +51,10 @@ past its own call into the copy-protection routine.
 **How you turn it on.** `--seam code-wheel` on the desktop, the toggle on
 the web page.
 
+**In The Dark Queen of Krynn** the question is asked and not checked: both
+stores sell a copy that takes any word. So the toggle's "once" there is once
+asked, whatever was typed.
+
 **Where it is remembered.** A one-line-per-copy text file,
 `code-wheel.txt`, in the per-user data directory (`%APPDATA%\amberfolio\`,
 `~/Library/Application Support/amberfolio/`, `$XDG_DATA_HOME/amberfolio/`)
@@ -54,6 +65,10 @@ file asks again.
 
 **On Pools of Darkness** the question is a word of the printed journal,
 and it is asked once in the same way.
+
+**On Champions of Krynn and Death Knights of Krynn** the question is a word
+of the printed books, and it comes not at the start but at every tenth save
+in camp. Once you have answered it, no save asks again.
 
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.
@@ -191,6 +206,18 @@ names them. It works in the places where the game refuses its own `AREA`
 view as well. On the overland Tab does nothing: the game shows that map
 whole.
 
+**In Champions of Krynn** it is the same again, with the places named as
+the game's own lines name them.
+
+**In Death Knights of Krynn** it is the same again, with the places named
+as the game's own lines name them.
+
+**In The Dark Queen of Krynn** the places are larger than the panel, up to
+forty squares a side, and it shows sixteen squares by twelve of one, the
+party in the middle until the edge of the place comes near. It is up at the
+party's bar and in the walking mode, and gone from any other bar. On the
+overland Tab does nothing: the game shows that map whole.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -204,8 +231,9 @@ comes back when the map does.
 automap's store and its table, so squares walked with only the automap on
 are already clear.
 
-**Where.** Pool of Radiance only. Pools of Darkness shows its whole
-overland from the start, and the other two have none to walk.
+**Where.** Pool of Radiance only. Pools of Darkness and the three Krynn
+games show their whole overland from the start, and the other two have none
+to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -231,10 +259,12 @@ moves the file); the file input on the page.
 
 **What it needs.** An OCR engine: Tesseract, run as a program on the
 desktop, loaded as the pinned `tesseract.js` from the page's own origin on
-the web, never from a CDN. A recognised edition: the table has eight, the
-four games' GOG and Steam journals (`docs/journal.md` §3 is how to add
+the web, never from a CDN. A recognised edition: the table has fourteen, seven
+games' GOG and Steam journals (`docs/journal.md` §3 is how to add
 one); any other PDF is refused with its fingerprint. The
-four Steam journals are typeset as text and are read with no engine at
+Steam journals of Pool of Radiance, Curse of the Azure Bonds, Secret of the
+Silver Blades and Pools of Darkness are typeset as text, and all six of the
+Krynn games' carry a scanner's text; those ten are read with no engine at
 all. Every
 build decodes the pages the pictures are on (`docs/journal.md` §11.4).
 
@@ -275,8 +305,17 @@ is not reachable while the journal is on; the automap is the map. The
 rest is the same: the log, the pages, the pictures and the screen given
 back (`docs/seams.md` §10).
 
-**In Pools of Darkness** it is the same: `NOTES` in `AREA`'s place on the
-party's bar, and not on the overland's.
+**In Pools of Darkness and Champions of Krynn** it is the same: `NOTES` in
+`AREA`'s place on the party's bar, and not on the overland's.
+
+**In Death Knights of Krynn** it is the same as in Pools of Darkness.
+
+**In The Dark Queen of Krynn** `NOTES` stands in `INV`'s place at the end of
+the party's bar, and after `ENCAMP` on the overland's. `INV`, the story's
+things the party carries, is still there: `I` opens it as before, and the
+list of entries has it among its own buttons while there is something to
+show. The pages are drawn in the game's own frame, its buttons and the mouse
+work on them, and a picture is drawn in the game's colours.
 
 ## Modern controls
 
@@ -350,6 +389,33 @@ does not:
 - Every selection is a white block with a margin: a bar's lit word (on
   either of a fight's two rows), a list's row, the current member in the
   party list, and Modify's selected score, hit points and name.
+
+**In Champions of Krynn** it is the same set but for two things. The game
+ignores the arrows in a name by itself, and its fights have one bar; and a
+walk, which it ends only on Return or `E`, ends on Esc too.
+
+**In Death Knights of Krynn** it is the same set but for one thing: the
+game ignores the arrows in a name by itself.
+
+**In The Dark Queen of Krynn** the commands are buttons, and the game lights
+none of them. The toggle:
+
+- lights one button wherever there are any, as a white block; Left and
+  Right step it and Enter takes it, and `,` and `.` step it too, which is
+  how it is done where the arrows move something (a fight, an aim, Modify);
+- lights first what Enter most often means: `Target` at an aim, `Done` after
+  a move, and at the party menu `Begin Adventuring` or, with no party,
+  `Load Saved Game`;
+- makes walking a mode, with `Move` in `Area`'s place on the party's bar and
+  a bar of `Exit` alone while walking; Up and Down at the party's bar pick a
+  member;
+- gives the party menu a cursor the arrows move over its two columns, and
+  the number row's 1 to 8 for its members, whose numbers it shows;
+- draws a list's row and the current member, which the game tells by colour
+  alone, as white blocks with a margin.
+
+The pages where a new character is picked keep the game's own pointer, which
+the arrows push from button to button.
 
 ### The list arrows
 
@@ -672,6 +738,12 @@ steps of a walk a script takes the party on keep their pace. The bar you
 last answered stays on the bottom line until the next one is drawn, as it
 does without the seam, so it stands there as long as the message.
 
+**In Death Knights of Krynn** it is the same as in Pools of Darkness.
+
+**In The Dark Queen of Krynn** it is the same for a fight's lines and for a
+script's. A picture's frames, a shot landing, a figure falling and a count
+that runs in the text box keep their own beat.
+
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to
 10,000 in the panel's steps of 250: `--setting message-pause=2500`, the
@@ -759,7 +831,7 @@ at camp). Each writes through the path the program's own routines use.
 **How you turn them on.** `--seam cheat-…`; the last two are pulled
 (`--pull`, or the button beside the toggle) rather than left on.
 
-**Where.** All four games: they are the first seams a game gets,
+**Where.** Every game: they are the first seams a game gets,
 because driving its fights and camps is what they are for.
 
 **What they are.** Test tooling, not a player feature.

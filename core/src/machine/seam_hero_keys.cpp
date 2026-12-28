@@ -247,11 +247,14 @@ struct hero_keys_facts {
   /// drawn next, down one of two paths); where the two paths meet, before
   /// the armour class; the push of the armour class's column, with the
   /// column (`0x20` to `0x22`) in AX; and the instruction after the
-  /// heading's `AC  HP` has been copied into the drawer's frame.
+  /// heading's `AC  HP` has been copied into the drawer's frame, or, where
+  /// `heading_in_the_frame` is false, the call that prints it from the
+  /// data segment, with nothing in the frame to look at.
   std::uint32_t row_cleared;
   std::uint32_t name_drawn;
   std::uint32_t ac_column_pushed;
   std::uint32_t heading_copied;
+  bool heading_in_the_frame{true};
 
   /// Whether the armour class and its heading move a column right with the
   /// names. Not on Pools of Darkness, whose parties have three-digit hit
@@ -402,6 +405,58 @@ constexpr hero_keys_facts pools_hero_keys{
     .glyph_takes_paper = true,
     .clear_paragraph = 0x142,
     .clear_offset = 0x0217};
+
+/// Champions of Krynn. Secret of the Silver Blades' picker (overlay 20,
+/// `0x36CC`) and party cursor (`0x3334`: Up steps back, from the head to the
+/// tail; Down on, the tail staying; any other key goes to the head) over
+/// Curse of the Azure Bonds' roster: the picker draws the whole list again
+/// for every step, so there is no routine that draws one row.
+constexpr hero_keys_facts champions_hero_keys{
+    .profile = champions_of_krynn,
+    .caller_load_segment_at = champions_of_krynn.view_overlay.load_segment_at,
+    .caller_return = 0x3714,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0,
+    .row_cleared = 0x087E,
+    .name_drawn = 0x08BD,
+    .ac_column_pushed = 0x0901,
+    .heading_copied = 0x0845,
+    .moves_the_armour_class = true,
+    .row_name_next = 0,
+    .row_name_drawn = 0,
+    .row_ac_column_pushed = 0,
+    .row_frame = {},
+    .glyph_paragraph = 0x521,
+    .glyph_offset = 0x01DF,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x128,
+    .clear_offset = 0x07E6};
+
+/// Death Knights of Krynn. Pools of Darkness' picker, cursor and roster at
+/// this program's addresses, with the heading printed out of the data
+/// segment rather than a copy.
+constexpr hero_keys_facts knights_hero_keys{
+    .profile = death_knights_of_krynn,
+    .caller_load_segment_at =
+        death_knights_of_krynn.view_overlay.load_segment_at,
+    .caller_return = 0x3095,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0xA2BA,
+    .row_cleared = 0x0855,
+    .name_drawn = 0x0894,
+    .ac_column_pushed = 0x08D8,
+    .heading_copied = 0x081C,
+    .heading_in_the_frame = false,
+    .moves_the_armour_class = false,
+    .row_name_next = 0x09F0,
+    .row_name_drawn = 0x0A25,
+    .row_ac_column_pushed = 0x0A69,
+    .row_frame = {.column = 9, .row = 0x0A, .member = 4},
+    .glyph_paragraph = 0x4E4,
+    .glyph_offset = 0x01F5,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x10F,
+    .clear_offset = 0x0584};
 
 // --- The menu-bar routine, in the menu overlay (the profile's) -----------
 
@@ -895,8 +950,9 @@ void at_heading_copied(machine& box, seam_context& ctx) {
   };
   // Characters 1-2 and 5-6 printed, 3-4 the gap. A copy already moved has a
   // space first, and is not this shape.
-  if (read(0) != heading_length || read(1) == ' ' || read(2) == ' ' ||
-      read(3) != ' ' || read(4) != ' ' || read(5) == ' ' || read(6) == ' ') {
+  if (F.heading_in_the_frame &&
+      (read(0) != heading_length || read(1) == ' ' || read(2) == ' ' ||
+       read(3) != ' ' || read(4) != ' ' || read(5) == ' ' || read(6) == ' ')) {
     // Not the heading these facts describe, or already moved.
     ctx.decline(seam_reason::point_not_recognized);
     return;
@@ -909,6 +965,7 @@ void at_heading_copied(machine& box, seam_context& ctx) {
     // is drawn whole again (#665).
     hold_for_piece(ctx, held_by_hero_keys, true);
   }
+  static_assert(F.heading_in_the_frame || !F.moves_the_armour_class);
   if constexpr (F.moves_the_armour_class) {
     // The armour class's two characters one column right, into the gap's
     // first space; the hit points' stay where they are.
@@ -996,6 +1053,12 @@ constexpr std::array<seam_point, 6> pools_hero_keys_point_table =
 static_assert(pools_hero_keys_point_table.size() ==
               pools_hero_keys_point_count);
 
+constexpr std::array<seam_point, 5> champions_hero_keys_point_table =
+    hero_keys_points_of<champions_hero_keys>();
+
+constexpr std::array<seam_point, 6> knights_hero_keys_point_table =
+    hero_keys_points_with_row_in_place<knights_hero_keys>();
+
 }  // namespace
 
 std::span<const seam_point> hero_keys_points() noexcept {
@@ -1012,6 +1075,14 @@ std::span<const seam_point> secret_hero_keys_points() noexcept {
 
 std::span<const seam_point> pools_hero_keys_points() noexcept {
   return pools_hero_keys_point_table;
+}
+
+std::span<const seam_point> champions_hero_keys_points() noexcept {
+  return champions_hero_keys_point_table;
+}
+
+std::span<const seam_point> knights_hero_keys_points() noexcept {
+  return knights_hero_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

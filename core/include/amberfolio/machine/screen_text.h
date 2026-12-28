@@ -39,6 +39,11 @@
 // second table, and not one cell matched it that the program's font had
 // not; a second table only adds glyphs for artwork to be mistaken for.
 //
+// The Dark Queen of Krynn, another engine, keeps ninety-six glyphs of
+// twelve rows by their ASCII, and a screen of two hundred lines draws eight
+// of the rows. The read makes the sixty-four glyphs above out of them, its
+// small letters being drawn as its capitals are.
+//
 // Where the font pointer is is a fact about a binary, like a seam's
 // addresses: a program this build has no location for gets no text and a
 // reason, never a guess.
@@ -53,6 +58,13 @@
 // glyph exactly; the other is the paper. A cell of one colour is a blank
 // in that colour. Anything else — three colours or more, or two that draw
 // no glyph — is not text, and says so.
+//
+// **One program draws text off that grid as well**: The Dark Queen of
+// Krynn's buttons are wherever its dialogs put them, any row of pixels and
+// any half cell across. There the frame is read a second time at every such
+// place (`read_text_off_the_grid()`), and a line that is found is given in
+// the nearest cells of the grid. A letter or a digit is a line by itself; a
+// mark counts only on a line with one.
 //
 // Two glyphs can have the same bitmap. When a cell matches more than one
 // character the answer is `cell_ambiguous`, not the first of them: an
@@ -96,7 +108,7 @@ inline constexpr std::uint8_t cell_not_text = 0x00;
 inline constexpr std::uint8_t cell_ambiguous = 0x01;
 
 /// One cell. `code` is the character as ASCII (0x20-0x5F), or one of the
-/// two markers above. `ink` and `paper` are palette indices 0-15; a blank
+/// two markers above. `ink` and `paper` are palette indices; a blank
 /// cell has them equal, and a cell that is not text has them both zero.
 struct text_cell {
   std::uint8_t code{cell_not_text};
@@ -137,6 +149,16 @@ void read_text_cells(std::span<const std::uint8_t> pixels,
                      std::span<const std::uint8_t> program_font, text_grid& out,
                      std::span<const std::uint8_t> drawn_font = {},
                      const frame_cover* covered = nullptr) noexcept;
+
+/// Read what `pixels` has off the grid, a line at any height and at either
+/// half of a cell, into the cells of `out` nearest to it. `out` is what
+/// `read_text_cells()` made of the same frame; the cells such a line lies
+/// across are its and no longer what the grid made of the pieces in them.
+void read_text_off_the_grid(std::span<const std::uint8_t> pixels,
+                            std::span<const std::uint8_t> program_font,
+                            text_grid& out,
+                            std::span<const std::uint8_t> drawn_font = {},
+                            const frame_cover* covered = nullptr) noexcept;
 
 /// The text on `box`'s screen now. Every cell is `cell_not_text` unless
 /// the answer is `none`.

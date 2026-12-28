@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// renderer.h has the design; this is straight planar composition for mode
-// 0Dh and nothing past it — no CRTC, no panning, no split screen, exactly
-// as the issue scopes it.
+// renderer.h has the design; this is straight composition of 320x200 from
+// where the CRTC says the picture starts — no panning, no split screen.
 
 #include "amberfolio/machine/renderer.h"
 
@@ -56,7 +55,7 @@ void renderer::compose_chunky(framebuffer& target,
                              video_->dac_color(static_cast<std::uint8_t>(i)));
   }
   for (std::size_t at = 0; at < pixels.size(); ++at) {
-    pixels[at] = video_->chained_byte(static_cast<std::uint16_t>(at));
+    pixels[at] = video_->color_byte(static_cast<std::uint32_t>(at));
   }
 }
 
@@ -69,7 +68,8 @@ void renderer::compose_planar(framebuffer& target,
 
   for (std::size_t row = 0; row < frame_height; ++row) {
     for (std::size_t byte_col = 0; byte_col < bytes_per_row; ++byte_col) {
-      const std::size_t offset = row * bytes_per_row + byte_col;
+      const std::size_t offset =
+          video_->start_address() + row * bytes_per_row + byte_col;
       const std::array<std::uint8_t, ega::plane_count> plane_bytes{
           video_->plane_byte(0, static_cast<std::uint16_t>(offset)),
           video_->plane_byte(1, static_cast<std::uint16_t>(offset)),

@@ -74,6 +74,13 @@ const edition_requirements& secret_gog() { return row("secret-gog"); }
 /// Pools of Darkness as Steam sells it, and as GOG does (#692).
 const edition_requirements& pools() { return row("pools-steam"); }
 const edition_requirements& pools_gog() { return row("pools-gog"); }
+/// The three Krynn games as Steam sells them, and as GOG does.
+const edition_requirements& champions() { return row("champions-steam"); }
+const edition_requirements& champions_gog() { return row("champions-gog"); }
+const edition_requirements& knights() { return row("knights-steam"); }
+const edition_requirements& knights_gog() { return row("knights-gog"); }
+const edition_requirements& queen() { return row("queen-steam"); }
+const edition_requirements& queen_gog() { return row("queen-gog"); }
 
 /// What a player's POOL.CFG hashes to: whatever their launcher wrote,
 /// which is nothing the table knows.
@@ -128,7 +135,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 8U);
+  ASSERT_EQ(table.size(), 14U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.
@@ -154,7 +161,17 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_EQ(&table[7], &pools_gog());
   EXPECT_NE(pools().fingerprint, secret().fingerprint);
   EXPECT_EQ(pools().fingerprint, pools_gog().fingerprint);
-  EXPECT_EQ(machine::known_editions().size(), 4U);
+  // And the three Krynn games, each in two releases of one program image.
+  EXPECT_EQ(&table[8], &champions());
+  EXPECT_EQ(&table[9], &champions_gog());
+  EXPECT_EQ(champions().fingerprint, champions_gog().fingerprint);
+  EXPECT_EQ(&table[10], &knights());
+  EXPECT_EQ(&table[11], &knights_gog());
+  EXPECT_EQ(knights().fingerprint, knights_gog().fingerprint);
+  EXPECT_EQ(&table[12], &queen());
+  EXPECT_EQ(&table[13], &queen_gog());
+  EXPECT_EQ(queen().fingerprint, queen_gog().fingerprint);
+  EXPECT_EQ(machine::known_editions().size(), 7U);
 }
 
 TEST(EditionFacts, SecretsSteamRowIsItsFortyFilesAndItsConfiguration) {
@@ -223,6 +240,12 @@ TEST(EditionFacts, EachRowStatesWhereItIsInstalled) {
   EXPECT_EQ(secret_gog().install, "\\");
   EXPECT_EQ(pools().install, "\\DARKNESS");
   EXPECT_EQ(pools_gog().install, "\\");
+  EXPECT_EQ(champions().install, "\\COK");
+  EXPECT_EQ(champions_gog().install, "\\");
+  EXPECT_EQ(knights().install, "\\DKK");
+  EXPECT_EQ(knights_gog().install, "\\");
+  EXPECT_EQ(queen().install, "\\DQK");
+  EXPECT_EQ(queen_gog().install, "\\");
   for (const edition_requirements& edition : edition_requirements_table()) {
     ASSERT_THAT(edition.install, Not(IsEmpty())) << edition.id;
     EXPECT_EQ(edition.install.front(), '\\') << edition.id;
@@ -328,8 +351,12 @@ TEST(EditionFacts, TheSavedGamesASellerShipsAreNotArtifacts) {
     for (const edition_artifact& artifact : edition.artifacts) {
       EXPECT_EQ(artifact.name.find('/'), std::string_view::npos)
           << edition.id << ": " << artifact.name;
-      EXPECT_EQ(artifact.name.find('\\'), std::string_view::npos)
-          << edition.id << ": " << artifact.name;
+      // One program keeps its data in directories of its own, and none of
+      // those is where anything is saved.
+      if (artifact.name.find('\\') != std::string_view::npos) {
+        EXPECT_TRUE(artifact.name.starts_with("DISK"))
+            << edition.id << ": " << artifact.name;
+      }
     }
   }
 }
@@ -664,6 +691,46 @@ TEST(EditionMatch, TwoFilesTellPoolsOfDarknesssTwoReleasesApart) {
   }
   const edition_match match = match_edition(changed);
   ASSERT_EQ(match.edition, &pools_gog());
+  EXPECT_TRUE(match.complete());
+}
+
+TEST(EditionMatch, TheConfigurationTellsTheKrynnGamesReleasesApart) {
+  for (const edition_requirements* edition :
+       {&champions(), &champions_gog(), &knights(), &knights_gog(), &queen(),
+        &queen_gog()}) {
+    const edition_match match = match_edition(whole_copy(*edition));
+    ASSERT_EQ(match.edition, edition) << edition->id;
+    EXPECT_TRUE(match.complete()) << edition->id;
+    EXPECT_THAT(match.unclaimed, IsEmpty()) << edition->id;
+  }
+  const auto different = [](const edition_requirements& steam,
+                            const edition_requirements& gog) {
+    std::vector<std::string_view> names;
+    EXPECT_EQ(steam.artifacts.size(), gog.artifacts.size());
+    for (std::size_t i = 0; i < steam.artifacts.size(); ++i) {
+      EXPECT_EQ(steam.artifacts[i].name, gog.artifacts[i].name);
+      if (steam.artifacts[i].fingerprint != gog.artifacts[i].fingerprint) {
+        names.push_back(steam.artifacts[i].name);
+      }
+    }
+    return names;
+  };
+  EXPECT_THAT(different(champions(), champions_gog()),
+              ElementsAre("KRYNN.CFG"));
+  EXPECT_THAT(different(knights(), knights_gog()), ElementsAre("DKK.CFG"));
+  EXPECT_THAT(different(queen(), queen_gog()), ElementsAre("DISK1\\DQK.CFG"));
+
+  // The last game's data is in directories, and its settings are too; a
+  // host may give the file's own name or where it is.
+  std::vector<offered_file> bare = whole_copy(queen());
+  for (offered_file& file : bare) {
+    if (file.name == "DISK1\\DQK.CFG") {
+      file.name = "DQK.CFG";
+      file.digest = digest_of(players_config);
+    }
+  }
+  const edition_match match = match_edition(bare);
+  ASSERT_EQ(match.edition, &queen());
   EXPECT_TRUE(match.complete());
 }
 

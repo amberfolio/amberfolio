@@ -330,8 +330,191 @@ constexpr save_layer pools{
     .files = pools_files,
 };
 
-constexpr std::array<const save_layer*, 4> table{
-    {&baseline, &curse, &secret, &pools}};
+/// Champions of Krynn, with Secret of the Silver Blades' names and no vault.
+constexpr std::array<save_file, 10> champions_files{{
+    {.pattern = "SAVGAM<S>.DAT",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about =
+         "the saved game; the load menu lists the slots whose file is there"},
+    {.pattern = "CHRDAT<S><N>.SAV",
+     .kind = save_file_kind::member,
+     .required = true,
+     .about = "one party member's record, written for every member of the "
+              "party the save was taken from"},
+    {.pattern = "CHRDAT<S><N>.STF",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about =
+         "what that member carries; absent for a member who carries nothing"},
+    {.pattern = "CHRDAT<S><N>.SFX",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about =
+         "the effects that member is under; absent for a member under none"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot <S> "
+              "was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited when "
+              "slot <S> was written"},
+    {.pattern = "KRYNN.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the "
+              "seller's launcher: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.WHO",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose; a member "
+              "removed from the party is written as one"},
+    {.pattern = "<NAME>.STF",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "what that character carries"},
+    {.pattern = "<NAME>.SFX",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "the effects that character is under"},
+}};
+
+constexpr save_layer champions{
+    .fingerprint =
+        "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = champions_files,
+};
+
+/// Death Knights of Krynn. A member is up to four files: the record, the
+/// spells, what is carried and the effects.
+constexpr std::array<save_file, 14> knights_files{{
+    {.pattern = "SAVGAM<S>.PTY",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about =
+         "the saved game; the load menu lists the slots whose file is there"},
+    {.pattern = "CHRDAT<S><N>.GAM",
+     .kind = save_file_kind::member,
+     .required = true,
+     .about = "one party member's record, written for every member of the "
+              "party the save was taken from"},
+    {.pattern = "CHRDAT<S><N>.WIZ",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "the spells that member knows and has in memory; absent for a "
+              "member who casts none"},
+    {.pattern = "CHRDAT<S><N>.JNK",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about =
+         "what that member carries; absent for a member who carries nothing"},
+    {.pattern = "CHRDAT<S><N>.EFF",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about =
+         "the effects that member is under; absent for a member under none"},
+    {.pattern = "VAULT<S>.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party had in the vault when slot <S> was written"},
+    {.pattern = "TMPVAULT.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party being played has in the vault, between one save "
+              "and the next"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot <S> "
+              "was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited when "
+              "slot <S> was written"},
+    {.pattern = "DKK.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the "
+              "seller's launcher: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.PC",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose; a member "
+              "removed from the party is written as one"},
+    {.pattern = "<NAME>.WIZ",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "that character's spells"},
+    {.pattern = "<NAME>.JNK",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "what that character carries"},
+    {.pattern = "<NAME>.EFF",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "the effects that character is under"},
+}};
+
+constexpr save_layer knights{
+    .fingerprint =
+        "91b672327e7a950bcf8f044990156bbe254103c79820a4b07433aee86d3dde40",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = knights_files,
+};
+
+/// The Dark Queen of Krynn: a slot is one file, the party in it.
+constexpr std::array<save_file, 6> queen_files{{
+    {.pattern = "SAVGAM<S>.QSV",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about = "the saved game, the whole party in it; the load menu lists the "
+              "slots whose file is there"},
+    {.pattern = "VAULT<S>.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party had in the vault when slot <S> was written"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot <S> "
+              "was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited when "
+              "slot <S> was written"},
+    {.pattern = "DISK1\\DQK.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the setup "
+              "program beside it: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.QCH",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose, with what it "
+              "carries and knows"},
+}};
+
+constexpr save_layer queen{
+    .fingerprint =
+        "6b0a9ac5c873997087f1f3f626334a71092fe7c8d1e92ce7f72869a59931f837",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = queen_files,
+};
+
+constexpr std::array<const save_layer*, 7> table{
+    {&baseline, &curse, &secret, &pools, &champions, &knights, &queen}};
 
 /// The whole of one component's text. A `dos_name` is canonical and
 /// upper-cased already, so nothing here folds case.
@@ -340,11 +523,37 @@ constexpr std::array<const save_layer*, 4> table{
   return {chars.data(), chars.size()};
 }
 
-/// Whether `path` is directly inside `directory`: one component deeper,
-/// and every component above its leaf the same.
-[[nodiscard]] bool directly_inside(const dos_path& path,
-                                   const dos_path& directory) noexcept {
-  return path.depth() == directory.depth() + 1 && path.parent() == directory;
+/// `path` as spelled from `directory`, which it has to be under: a leaf,
+/// or for a file a program keeps one directory down, that directory and
+/// the leaf. Empty for a path that is anywhere else.
+struct spelled_below {
+  std::array<char, 32> text{};
+  std::size_t size{0};
+  [[nodiscard]] std::string_view view() const noexcept {
+    return {text.data(), size};
+  }
+};
+[[nodiscard]] spelled_below below(const dos_path& path,
+                                  const dos_path& directory) noexcept {
+  spelled_below out;
+  if (path.depth() <= directory.depth() ||
+      path.depth() > directory.depth() + 2) {
+    return out;
+  }
+  for (std::size_t i = 0; i < directory.depth(); ++i) {
+    if (text_of(path.component(i)) != text_of(directory.component(i))) {
+      return out;
+    }
+  }
+  for (std::size_t i = directory.depth(); i < path.depth(); ++i) {
+    if (out.size != 0) {
+      out.text[out.size++] = '\\';
+    }
+    for (const char ch : text_of(path.component(i))) {
+      out.text[out.size++] = ch;
+    }
+  }
+  return out;
 }
 
 /// Whether `pattern` describes `text`, filling in what its placeholders
@@ -435,14 +644,12 @@ save_layer_row match_save_file(const save_layer& layer,
   if (path.is_root()) {
     return {};
   }
-  const std::string_view leaf = text_of(path.leaf());
   for (std::size_t i = 0; i < layer.files.size(); ++i) {
     const save_file& row = layer.files[i];
-    if (!directly_inside(path, places.of(row.anchor))) {
-      continue;
-    }
+    const spelled_below spelled = below(path, places.of(row.anchor));
     save_layer_row found;
-    if (matches(row.pattern, leaf, layer, found)) {
+    if (spelled.size != 0 &&
+        matches(row.pattern, spelled.view(), layer, found)) {
       found.file = &row;
       found.index = i;
       return found;
@@ -497,8 +704,70 @@ const char* save_directory_trouble_name(save_directory_trouble what) noexcept {
   return "none";
 }
 
-save_directory_answer read_save_directory(filesystem& fs,
-                                          const dos_path& current_directory) {
+namespace {
+
+/// Where in a configuration file a directory is said: a line of it, or the
+/// offset of a zero-terminated path, and what goes under that path.
+struct said_at {
+  std::size_t line{0};
+  std::size_t offset{0};
+  std::string_view under{};
+};
+
+/// As much of a configuration file as is ever looked at. The lines wanted
+/// are short and near the top; this is far more than they have ever needed.
+using configuration_bytes = std::array<std::uint8_t, 512>;
+
+/// Line `wanted` of `bytes`, or empty: the file ends before it, or it is an
+/// empty one, or it runs off the end of what was read, which is not read as
+/// if it had ended there. Lines end at LF; a CR before it is part of the
+/// ending, not the line.
+[[nodiscard]] std::span<const std::uint8_t> line_of(
+    std::span<const std::uint8_t> bytes, std::size_t wanted) {
+  std::size_t line = 1;
+  std::size_t begins = 0;
+  std::size_t ends = bytes.size();
+  bool terminated = false;
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    if (bytes[i] != '\n') {
+      continue;
+    }
+    if (line == wanted) {
+      ends = i;
+      terminated = true;
+      break;
+    }
+    ++line;
+    begins = i + 1;
+  }
+  const bool whole_file = bytes.size() < configuration_bytes{}.size();
+  if (line != wanted || (!terminated && !whole_file)) {
+    return {};
+  }
+  if (ends > begins && bytes[ends - 1] == '\r') {
+    --ends;
+  }
+  return bytes.subspan(begins, ends - begins);
+}
+
+/// The path at `offset`, up to its zero, or empty: there is none, or the
+/// file ends in the middle of it.
+[[nodiscard]] std::span<const std::uint8_t> path_at(
+    std::span<const std::uint8_t> bytes, std::size_t offset) {
+  if (offset == 0) {
+    return {};
+  }
+  std::size_t at = offset;
+  while (at < bytes.size() && bytes[at] != 0) {
+    ++at;
+  }
+  return at < bytes.size() ? bytes.subspan(offset, at - offset)
+                           : std::span<const std::uint8_t>{};
+}
+
+[[nodiscard]] save_directory_answer read_directory(
+    filesystem& fs, const dos_path& current_directory,
+    said_at (*where)(const launcher_configuration&)) {
   save_directory_answer answer;
   const found_configuration config =
       find_configuration_in(fs, current_directory);
@@ -507,12 +776,8 @@ save_directory_answer read_save_directory(filesystem& fs,
     return answer;
   }
   answer.configuration = config.layout;
-  const std::size_t save_line = config.layout->save_line;
 
-  // The line wanted is short and near the top; this is far more than the
-  // four lines before its end have ever needed. A line that runs off the
-  // end of it is not read as if it had ended there.
-  std::array<std::uint8_t, 512> bytes{};
+  configuration_bytes bytes{};
   const vfs_result<file_handle> file =
       fs.open(config.path, open_mode::read_only);
   if (!file.ok()) {
@@ -526,42 +791,34 @@ save_directory_answer read_save_directory(filesystem& fs,
     return answer;
   }
 
-  // Lines end at LF; a CR before it is part of the ending, not the line.
-  std::size_t line = 1;
-  std::size_t begins = 0;
-  std::size_t ends = got.value;
-  bool terminated = false;
-  for (std::size_t i = 0; i < got.value; ++i) {
-    if (bytes[i] != '\n') {
-      continue;
-    }
-    if (line == save_line) {
-      ends = i;
-      terminated = true;
-      break;
-    }
-    ++line;
-    begins = i + 1;
-  }
-  const bool whole_file = got.value < bytes.size();
-  if (line != save_line || (!terminated && !whole_file)) {
-    answer.trouble = save_directory_trouble::too_short;
-    return answer;
-  }
-  if (ends > begins && bytes[ends - 1] == '\r') {
-    --ends;
-  }
-  if (ends == begins) {
+  const said_at place = where(*config.layout);
+  const std::span<const std::uint8_t> whole(bytes.data(), got.value);
+  const std::span<const std::uint8_t> said = place.line != 0
+                                                 ? line_of(whole, place.line)
+                                                 : path_at(whole, place.offset);
+  if (said.empty()) {
     answer.trouble = save_directory_trouble::too_short;
     return answer;
   }
 
-  std::array<char, 512> text{};
-  for (std::size_t i = begins; i < ends; ++i) {
-    text[i - begins] = static_cast<char>(bytes[i]);
+  std::array<char, configuration_bytes{}.size()> text{};
+  std::size_t length = 0;
+  const auto put = [&](char ch) {
+    if (length < text.size()) {
+      text[length++] = ch;
+    }
+  };
+  for (const std::uint8_t byte : said) {
+    put(static_cast<char>(byte));
+  }
+  if (!place.under.empty()) {
+    put('\\');
+    for (const char ch : place.under) {
+      put(ch);
+    }
   }
   const vfs_result<dos_path> directory = canonicalize(
-      current_directory, std::span<const char>(text.data(), ends - begins));
+      current_directory, std::span<const char>(text.data(), length));
   if (!directory.ok()) {
     answer.trouble = save_directory_trouble::not_a_path;
     return answer;
@@ -569,6 +826,27 @@ save_directory_answer read_save_directory(filesystem& fs,
   answer.directory = directory.value;
   answer.trouble = save_directory_trouble::none;
   return answer;
+}
+
+}  // namespace
+
+save_directory_answer read_save_directory(filesystem& fs,
+                                          const dos_path& current_directory) {
+  return read_directory(fs, current_directory,
+                        [](const launcher_configuration& layout) {
+                          return said_at{.line = layout.save_line,
+                                         .offset = layout.save_at,
+                                         .under = layout.save_under};
+                        });
+}
+
+save_directory_answer read_earlier_saves_directory(
+    filesystem& fs, const dos_path& current_directory) {
+  return read_directory(fs, current_directory,
+                        [](const launcher_configuration& layout) {
+                          return said_at{.line = layout.earlier_saves_line,
+                                         .offset = layout.earlier_saves_at};
+                        });
 }
 
 bool save_layer_places_of(filesystem& fs, const dos_path& current_directory,

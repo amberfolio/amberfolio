@@ -675,6 +675,42 @@ TEST(SeamFontOnSecret, LeavesWhatIsNotLetteringAndDeclinesWhatIsNotTheRead) {
   EXPECT_EQ(r.box->seams().status("font-sans").fired, fired);
 }
 
+// --- The seam on Champions of Krynn -----------------------------------------
+//
+// Curse of the Azure Bonds' blitter once more.
+
+constexpr copied_row_program champions{
+    .fingerprint =
+        "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956",
+    .dgroup_offset = 0xBC60,
+    .data_font_pointer = 0x6128,
+    .row_copied = 0x5FFD};
+
+TEST(SeamFontOnChampions, SwapsEveryRowOfALetterInEachFace) {
+  const copied_row_rig sans(champions);
+  EXPECT_EQ(sans.points("font-sans").size(), 1U);
+  EXPECT_EQ(sans.read(index_of('7'), 2), sans.program_row(index_of('7'), 2))
+      << "off";
+  sans.enable("font-sans");
+  const copied_row_rig chisel(champions);
+  chisel.enable("font-chisel");
+  for (unsigned row = 0; row < 8; ++row) {
+    EXPECT_EQ(sans.read(index_of('7'), row),
+              text_face::row(face::sans, index_of('7'), row));
+    EXPECT_EQ(chisel.read(index_of('H'), row),
+              text_face::row(face::chisel, index_of('H'), row));
+  }
+}
+
+TEST(SeamFontOnChampions, LeavesWhatIsNotLettering) {
+  const copied_row_rig r(champions);
+  r.enable("font-sans");
+  for (const unsigned index : kept_indices) {
+    EXPECT_EQ(r.read(index, 3), r.program_row(index, 3)) << index;
+  }
+  EXPECT_EQ(r.read(100, 3), 0x81);
+}
+
 // --- The seam on Pools of Darkness ------------------------------------------
 //
 // The same font drawn in mode 13h: the path reads the row out of the font

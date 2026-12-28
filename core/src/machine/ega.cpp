@@ -69,6 +69,8 @@ void ega::reset() {
 
   dac_ = power_on_dac();
   vga_awake_ = false;
+
+  crtc_ = {};
 }
 
 void ega::save_state(state_sink& out) const {
@@ -103,16 +105,23 @@ void ega::save_state(state_sink& out) const {
   for (const auto& plane : planes_) {
     out.bytes(plane);
   }
-  if (!vga_awake_) {
-    return;  // An EGA's bytes, for as long as it is only an EGA.
+  // An EGA's bytes, for as long as it is only an EGA.
+  if (vga_awake_) {
+    for (const auto& color : dac_.colors) {
+      out.bytes(color);
+    }
+    out.u8(dac_.mask);
+    out.u8(dac_.index);
+    out.u8(dac_.channel);
+    out.u8(static_cast<std::uint8_t>(dac_.direction));
   }
-  for (const auto& color : dac_.colors) {
-    out.bytes(color);
+  if (crtc_moved()) {
+    out.u8(crtc_.index);
+    out.u8(crtc_.start_high);
+    out.u8(crtc_.start_low);
+    out.u8(crtc_.underline);
+    out.u8(crtc_.mode);
   }
-  out.u8(dac_.mask);
-  out.u8(dac_.index);
-  out.u8(dac_.channel);
-  out.u8(static_cast<std::uint8_t>(dac_.direction));
 }
 
 std::uint8_t ega::read_memory(std::uint32_t address) {
@@ -167,6 +176,9 @@ std::uint8_t ega::read_port(std::uint16_t port) {
     case dac_write_index_port:
     case dac_data_port:
       return read_dac(port);
+    case crtc_index_port:
+    case crtc_data_port:
+      return read_crtc(port);
     case status_port:
       // The flip-flop reset ega.h's top comment describes, and the two
       // timing bits, computed from where the beam is at this instant of
@@ -206,6 +218,10 @@ void ega::write_port(std::uint16_t port, std::uint8_t value) {
     case dac_write_index_port:
     case dac_data_port:
       write_dac(port, value);
+      return;
+    case crtc_index_port:
+    case crtc_data_port:
+      write_crtc(port, value);
       return;
     default:
       // Covers 3C1h and 3DAh along with every other unclaimed value: 3C1h
@@ -541,6 +557,61 @@ std::uint8_t ega::read_dac(std::uint16_t port) noexcept {
     ++dac_.index;
   }
   return value;
+}
+
+// --- The CRTC (3D4h index / 3D5h data) ----------------------------------
+
+std::uint8_t* ega::crtc_register() noexcept {
+  switch (crtc_.index) {
+    case crtc_start_high_index:
+      return &crtc_.start_high;
+    case crtc_start_low_index:
+      return &crtc_.start_low;
+    case crtc_underline_index:
+      return &crtc_.underline;
+    case crtc_mode_index:
+      return &crtc_.mode;
+    default:
+      return nullptr;
+  }
+}
+
+void ega::write_crtc(std::uint16_t port, std::uint8_t value) {
+  if (port == crtc_index_port) {
+    crtc_.index = value;
+  }
+  std::uint8_t* const reg = crtc_register();
+  if (reg == nullptr) {
+    box_->notice_unclaimed_port_write(port, value);
+    return;
+  }
+  if (port == crtc_index_port) {
+    return;
+  }
+  *reg = value;
+
+  // By bytes in either picture, or by doublewords in the one of 256
+  // colours. The order a mode set writes these in never looks like
+  // anything else on the way.
+  const bool doubleword = (crtc_.underline & crtc_doubleword) != 0;
+  const bool addressed =
+      doubleword ? crtc_.index != crtc_underline_index || shows_256_colors()
+                 : (crtc_.mode & crtc_byte_mode) != 0;
+  if (!addressed || (crtc_.mode & crtc_own_rows) != crtc_own_rows) {
+    halt_now(halt_reason::crtc_addressing, port, value);
+  }
+}
+
+std::uint8_t ega::read_crtc(std::uint16_t port) {
+  if (port == crtc_index_port) {
+    return crtc_.index;
+  }
+  const std::uint8_t* const reg = crtc_register();
+  if (reg == nullptr) {
+    box_->notice_unclaimed_port_read(port);
+    return open_bus_value;
+  }
+  return *reg;
 }
 
 void ega::halt_now(halt_reason reason, std::uint16_t port,

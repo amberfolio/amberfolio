@@ -1311,12 +1311,13 @@ void find_first_fn(service_floor& floor) {
   const auto mask = static_cast<std::uint8_t>(
       floor.box().processor().regs()[reg16::cx] & 0xFFU);
 
-  // The directory is everything up to the last `\` (or a drive's `:`),
+  // The directory is everything up to the last separator (or a drive's `:`),
   // resolved like any other path; the pattern is what follows it.
   const raw_name raw = read_raw_name(floor);
   std::size_t split = 0;
   for (std::size_t i = 0; i < raw.length; ++i) {
-    if (raw.text[i] == '\\' || (i == 1 && raw.text[i] == ':')) {
+    if (raw.text[i] == '\\' || raw.text[i] == '/' ||
+        (i == 1 && raw.text[i] == ':')) {
       split = i + 1;
     }
   }
@@ -1835,6 +1836,27 @@ void exit_status_fn(service_floor& floor) {
   succeed_with(floor, processes->take_exit_status());
 }
 
+/// AH=33h: whether DOS looks for Ctrl-Break at every call or only at the
+/// console's. This one looks at the console's, which is what a program
+/// that turns the wider check off is asking for; one that turns it on is
+/// refused.
+void break_check_fn(service_floor& floor) {
+  cpu::registers& regs = floor.box().processor().regs();
+  switch (regs.get(reg8::al)) {
+    case 0x00:
+      regs.set(reg8::dl, 0);
+      return;
+    case 0x01:
+      if (regs.get(reg8::dl) == 0) {
+        return;
+      }
+      break;
+    default:
+      break;
+  }
+  floor.box().stop_unsupported_request(regs[reg16::ax]);
+}
+
 /// AH=51h and 62h.
 void current_process_fn(service_floor& floor) {
   const process_table* processes = require_processes(floor);
@@ -1942,6 +1964,9 @@ void int21_dispatch(service_floor& floor, std::uint8_t /*vector*/) {
     case 0x31:
       stay_resident(floor, floor.box().processor().regs().get(reg8::al),
                     floor.box().processor().regs()[reg16::dx]);
+      return;
+    case 0x33:
+      break_check_fn(floor);
       return;
     case 0x35:
       get_vector_fn(floor);

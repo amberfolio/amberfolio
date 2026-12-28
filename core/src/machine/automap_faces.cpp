@@ -33,10 +33,14 @@ namespace {
 /// evidence is scattered: five sub-maps of one castle share a wall set and
 /// the shut instances are on three of them, so without it the other two
 /// would call their doors archways.
+///
+/// `rows` is a bit for each of the block's five rows, and, for a block of
+/// two sets, bits 5 to 9 for its second set's: the slot that set fills has
+/// no block number of its own.
 struct door_graphics {
   std::uint8_t disk;
   std::uint16_t block;
-  std::uint8_t rows;
+  std::uint16_t rows;
 };
 
 constexpr std::array<door_graphics, 19> door_table{
@@ -92,6 +96,21 @@ constexpr std::array<door_graphics, 17> curse_door_table{
      {.disk = 5, .block = 12, .rows = 0x18},
      {.disk = 6, .block = 3, .rows = 0x01},
      {.disk = 6, .block = 13, .rows = 0x10}}};
+
+/// Champions of Krynn's door graphics, derived as Curse's are: every shut
+/// face on its sixteen grids, and the wall sets each grid's script loads.
+constexpr std::array<door_graphics, 11> champions_door_table{
+    {{.disk = 1, .block = 1, .rows = 0x0C0},
+     {.disk = 1, .block = 3, .rows = 0x048},
+     {.disk = 2, .block = 5, .rows = 0x048},
+     {.disk = 2, .block = 7, .rows = 0x008},
+     {.disk = 2, .block = 8, .rows = 0x001},
+     {.disk = 2, .block = 19, .rows = 0x038},
+     {.disk = 2, .block = 21, .rows = 0x018},
+     {.disk = 3, .block = 10, .rows = 0x010},
+     {.disk = 3, .block = 11, .rows = 0x008},
+     {.disk = 3, .block = 13, .rows = 0x018},
+     {.disk = 3, .block = 17, .rows = 0x004}}};
 
 /// Is this face a door?
 ///
@@ -348,6 +367,61 @@ constexpr std::array<zone_name, 49> pools_zone_names{
      {.disk = 1, .area = 51, .name = "MOANDER"},
      {.disk = 1, .area = 80, .name = "KALIS|TES' DIMEN|SION"}}};
 
+/// Champions of Krynn's maps, by (disk, area) as Secret's are: the names
+/// are the ones the game's own lines use for each place. Areas 97 and 98
+/// are one city on one grid (`champions_shared_places`), and areas 32 and
+/// 33 two places on one grid, with a map each. Area 16 is the overland, a
+/// picture with no grid.
+constexpr std::array<zone_name, 18> champions_zone_names{
+    {{.disk = 1, .area = 16, .name = "ANSALON"},
+     {.disk = 1, .area = 32, .name = "THROTL"},
+     {.disk = 1, .area = 33, .name = "THROTL TEMPLE"},
+     {.disk = 1, .area = 34, .name = "THROTL CATA|COMBS"},
+     {.disk = 2, .area = 48, .name = "GARGATH"},
+     {.disk = 2, .area = 49, .name = "GARGATH KEEP"},
+     {.disk = 2, .area = 50, .name = "JELEK"},
+     {.disk = 2, .area = 64, .name = "NERAKA"},
+     {.disk = 2, .area = 66, .name = "NERAKA PRISON"},
+     {.disk = 2, .area = 67, .name = "TOMB OF SIR DARGAARD"},
+     {.disk = 2, .area = 68, .name = "SOUTHERN OUTPOST"},
+     {.disk = 3, .area = 80, .name = "SANCTION"},
+     {.disk = 3, .area = 81, .name = "TEMPLE OF HUERZYD"},
+     {.disk = 3, .area = 82, .name = "TEMPLE OF DUER|GHAST"},
+     {.disk = 3, .area = 96, .name = "FLYING CITADEL"},
+     {.disk = 3, .area = 97, .name = "KERNEN"},
+     {.disk = 3, .area = 98, .name = "KERNEN"},
+     {.disk = 3, .area = 99, .name = "OGRE BASE"}}};
+
+/// Death Knights of Krynn's maps, by (disk, area): the disk is the number in
+/// the script file's name. The names are the ones the overland's script asks
+/// about each place by, and the crypts', the ship's and the keep's floors
+/// what their own scripts say. The first is the map the party travels on, a
+/// picture with no grid. Without a row: 83, whose one grid is four small
+/// places (`knights_lair_grids`), 35, the outpost's vault (a menu), and
+/// pages of story.
+constexpr std::array<zone_name, 21> knights_zone_names{
+    {{.disk = 1, .area = 17, .name = "WILDER|NESS"},
+     {.disk = 1, .area = 32, .name = "KALAMAN"},
+     {.disk = 1, .area = 33, .name = "VINGAARD KEEP"},
+     {.disk = 1, .area = 34, .name = "CEKOS"},
+     {.disk = 1, .area = 36, .name = "GARGATH OUTPOST"},
+     {.disk = 2, .area = 48, .name = "HIGH CLER|IST'S TOWER"},
+     {.disk = 2, .area = 49, .name = "TOWER CRYPTS"},
+     {.disk = 2, .area = 50, .name = "MOUNTAIN CAVE"},
+     {.disk = 2, .area = 51, .name = "THROTL KEEP"},
+     {.disk = 2, .area = 64, .name = "CERBERUS GRAVE|YARD"},
+     {.disk = 2, .area = 65, .name = "KUO-TOA SHIP"},
+     {.disk = 2, .area = 66, .name = "QUAZLE"},
+     {.disk = 2, .area = 67, .name = "TUREF"},
+     {.disk = 3, .area = 80, .name = "CERBERUS"},
+     {.disk = 3, .area = 81, .name = "DULCIMER"},
+     {.disk = 3, .area = 82, .name = "VOICE WOOD"},
+     {.disk = 3, .area = 84, .name = "CERBERUS"},
+     {.disk = 3, .area = 96, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 97, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 98, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 99, .name = "DAVE'S CHAL|LENGE"}}};
+
 /// A script that carries on in another script's place: the same grid, the
 /// same squares, entered by walking on. Its map is the other's.
 ///
@@ -387,6 +461,20 @@ constexpr std::array<shared_place, 20> pools_shared_places{
      {.disk = 1, .area = 85, .place = 83},
      {.disk = 1, .area = 86, .place = 81}}};
 
+/// Champions of Krynn's Kernen is a city's script and its keep's, the
+/// second entered by walking on.
+constexpr std::array<shared_place, 1> champions_shared_places{
+    {{.disk = 3, .area = 98, .place = 97}}};
+
+/// Death Knights of Krynn has the town of Cerberus twice, the script before
+/// its trouble and the one after it. Dulcimer, on the same grid, is a town
+/// of its own. The outpost's vault is a script of its own under the bank's
+/// picture, with the outpost's grid and the party's square on it: a visit
+/// is not a way out of the outpost.
+constexpr std::array<shared_place, 2> knights_shared_places{
+    {{.disk = 1, .area = 35, .place = 36},
+     {.disk = 3, .area = 84, .place = 80}}};
+
 /// A script that is a menu under a picture, in the adventuring mode with
 /// the last place's grid still loaded and the party's square on it.
 ///
@@ -400,12 +488,24 @@ struct menu_place {
 constexpr std::array<menu_place, 1> pools_menu_places{
     {{.disk = 1, .area = 27}}};
 
+/// Champions of Krynn's: the overland, the outpost, a script that only
+/// sends the party on, and the opening's pages.
+constexpr std::array<menu_place, 4> champions_menu_places{
+    {{.disk = 1, .area = 16},
+     {.disk = 1, .area = 17},
+     {.disk = 1, .area = 18},
+     {.disk = 1, .area = 36}}};
+
+/// Death Knights of Krynn's is the outpost's vault.
+constexpr std::array<menu_place, 1> knights_menu_places{
+    {{.disk = 1, .area = 35}}};
+
 /// The door graphics of a WALLDEF block that fills every slot (Pools of
-/// Darkness), one bit per wall face, bit 1 the first. No face of that
-/// program's maps is shut, so the rows are the ones whose head-on picture
-/// is a door leaf; a face that is a way through and not one of them is an
-/// opening. Bit 0 is no face: it says the block was measured, for the one
-/// that has no door in it.
+/// Darkness, Death Knights of Krynn), one bit per wall face, bit 1 the
+/// first. No face of those programs' maps is shut, so the rows are the ones
+/// whose head-on picture is a door leaf; a face that is a way through and
+/// not one of them is an opening. Bit 0 is no face: it says the block was
+/// measured, for the one that has no door in it.
 struct whole_set_doors {
   std::uint16_t block;
   std::uint16_t faces;
@@ -418,6 +518,35 @@ constexpr std::array<whole_set_doors, 6> pools_door_table{
      {.block = 4, .faces = 0x0189},    // 3, 7, 8
      {.block = 5, .faces = 0xC831},    // 4, 5, 11, 14, 15
      {.block = 6, .faces = 0x0001}}};  // none
+
+constexpr std::array<whole_set_doors, 7> knights_door_table{
+    {{.block = 1, .faces = 0x6AB1},    // 4, 5, 7, 9, 11, 13, 14
+     {.block = 2, .faces = 0x0039},    // 3, 4, 5
+     {.block = 3, .faces = 0x0211},    // 4, 9
+     {.block = 4, .faces = 0x0015},    // 2, 4
+     {.block = 5, .faces = 0x6AB1},    // the first's, in ruins
+     {.block = 6, .faces = 0x0101},    // 8
+     {.block = 7, .faces = 0x01C9}}};  // 3, 6, 7, 8
+
+/// An area whose faces its wall set alone does not settle.
+struct area_faces {
+  std::uint8_t disk;
+  std::uint8_t area;
+  /// Its doors, in place of its wall set's.
+  std::uint16_t doors;
+  /// Faces that are a way through and look like a wall all the same.
+  std::uint16_t walls;
+};
+
+/// Death Knights of Krynn has two. Kalaman's bazaar is hung with cloth, face
+/// 6: a way through to the grid, a wall to the eye, and to the script a
+/// question. The mountain cave is half the hill's own and half built, and
+/// its script loads one wall set or the other as the party crosses between;
+/// the doors of both, but for face 3, which is a door in the one and the
+/// other's arch.
+constexpr std::array<area_faces, 2> knights_area_faces{
+    {{.disk = 1, .area = 32, .doors = 0x0039, .walls = 0x0040},
+     {.disk = 2, .area = 50, .doors = 0x03D1, .walls = 0}}};
 
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
@@ -461,8 +590,9 @@ struct lair_grid {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
-  /// An empty name is no lair: no wilderness area has more than four.
-  std::array<lair, 8> lairs;
+  /// An empty name is no lair. A place in several parts has a row for each,
+  /// all of one name.
+  std::array<lair, 12> lairs;
 };
 
 constexpr std::array<lair_grid, 3> lair_grids{
@@ -503,6 +633,26 @@ constexpr std::array<lair_grid, 1> pools_lair_grids{
                  {.x = 6, .y = 15, .name = "STOCKADE"},
                  {.x = 5, .y = 7, .name = "SMALL VILLAGE"},
                  {.x = 15, .y = 11, .name = "CROSS|ROADS"}}}}}};
+
+/// Death Knights of Krynn's overland has four of its places on one grid,
+/// script 83's: the ship on two decks, the maze in eight parts joined by
+/// what its script does, and two of one part each.
+constexpr std::array<lair_grid, 1> knights_lair_grids{
+    {{.disk = 3,
+      .area = 83,
+      .geo = 83,
+      .lairs = {{{.x = 7, .y = 5, .name = "BEACHED SHIP"},
+                 {.x = 0, .y = 0, .name = "BEACHED SHIP"},
+                 {.x = 12, .y = 7, .name = "FATHER OF TREES"},
+                 {.x = 15, .y = 15, .name = "FARMING VILLAGE"},
+                 {.x = 6, .y = 15, .name = "GLUTEN'S MAZE"},
+                 {.x = 1, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 3, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 6, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 0, .y = 12, .name = "GLUTEN'S MAZE"},
+                 {.x = 1, .y = 9, .name = "GLUTEN'S MAZE"},
+                 {.x = 4, .y = 12, .name = "GLUTEN'S MAZE"},
+                 {.x = 4, .y = 14, .name = "GLUTEN'S MAZE"}}}}}};
 
 /// Whether a face stops a party: one that exists and is solid. A way
 /// through and a door, shut or not, do not.
@@ -571,6 +721,7 @@ struct place_tables {
   /// Only on a program whose WALLDEF block fills every slot, named in the
   /// first.
   std::span<const whole_set_doors> whole_sets{};
+  std::span<const area_faces> by_area{};
   std::span<const shared_place> shared{};
   std::span<const menu_place> menus{};
 };
@@ -602,6 +753,24 @@ constexpr place_tables pools_of_darkness_tables{.doors = {},
                                                 .whole_sets = pools_door_table,
                                                 .shared = pools_shared_places,
                                                 .menus = pools_menu_places};
+constexpr place_tables champions_of_krynn_tables{
+    .doors = champions_door_table,
+    .zones = champions_zone_names,
+    .sub_maps = {},
+    .lairs = {},
+    .levels = {},
+    .shared = champions_shared_places,
+    .menus = champions_menu_places};
+constexpr place_tables death_knights_of_krynn_tables{
+    .doors = {},
+    .zones = knights_zone_names,
+    .sub_maps = {},
+    .lairs = knights_lair_grids,
+    .levels = {},
+    .whole_sets = knights_door_table,
+    .by_area = knights_area_faces,
+    .shared = knights_shared_places,
+    .menus = knights_menu_places};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -646,6 +815,14 @@ const place_tables& pools_of_darkness_places() noexcept {
   return pools_of_darkness_tables;
 }
 
+const place_tables& champions_of_krynn_places() noexcept {
+  return champions_of_krynn_tables;
+}
+
+const place_tables& death_knights_of_krynn_places() noexcept {
+  return death_knights_of_krynn_tables;
+}
+
 unsigned cell_of(unsigned x, unsigned y) noexcept {
   return ((y & 0x0FU) * automap_map_side) + (x & 0x0FU);
 }
@@ -681,7 +858,7 @@ std::uint16_t block_serving(const wall_set_blocks& blocks,
 }
 
 door_evidence door_kinds(const place_tables& places, const grid& map,
-                         std::uint8_t disk,
+                         std::uint8_t disk, std::uint8_t area,
                          const wall_set_blocks& blocks) noexcept {
   door_evidence evidence;
   for (unsigned y = 0; y < automap_map_side; ++y) {
@@ -696,17 +873,29 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   for (std::uint8_t nibble = 1; nibble <= 15; ++nibble) {
-    const std::uint16_t block = block_serving(blocks, nibble);
+    std::uint16_t block = block_serving(blocks, nibble);
+    auto row = static_cast<unsigned>((nibble - 1U) % wall_faces_per_slot);
+    if (block == wall_set_unknown && nibble > wall_faces_per_slot) {
+      // The slot before may hold a block of two sets, this slot its second.
+      block = block_serving(
+          blocks, static_cast<std::uint8_t>(nibble - wall_faces_per_slot));
+      row += wall_faces_per_slot;
+    }
     if (block == wall_set_unknown) {
       continue;
     }
-    const auto row = static_cast<unsigned>((nibble - 1U) % wall_faces_per_slot);
     for (const door_graphics& known : places.doors) {
       if (known.disk == disk && known.block == block &&
           ((known.rows >> row) & 1U) != 0) {
         evidence.from_table =
             static_cast<std::uint16_t>(evidence.from_table | (1U << nibble));
       }
+    }
+  }
+  for (const area_faces& known : places.by_area) {
+    if (known.disk == disk && known.area == area) {
+      evidence.from_table = known.doors;
+      return evidence;
     }
   }
   for (const whole_set_doors& known : places.whole_sets) {
@@ -716,6 +905,26 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   return evidence;
+}
+
+void hang_walls(const place_tables& places, std::uint8_t disk,
+                std::uint8_t area, grid& map) noexcept {
+  for (const area_faces& known : places.by_area) {
+    if (known.disk != disk || known.area != area || known.walls == 0) {
+      continue;
+    }
+    for (unsigned y = 0; y < automap_map_side; ++y) {
+      for (unsigned x = 0; x < automap_map_side; ++x) {
+        for (const unsigned lane : lanes) {
+          if (((known.walls >> face_of(map, x, y, lane)) & 1U) != 0 &&
+              style_of(map, x, y, lane) == face_passable) {
+            std::uint8_t& styles = map[face_styles + cell_of(x, y)];
+            styles = static_cast<std::uint8_t>(styles & ~(3U << (lane & 6U)));
+          }
+        }
+      }
+    }
+  }
 }
 
 border border_of(const grid& map, unsigned x, unsigned y, unsigned lane,
@@ -825,6 +1034,25 @@ std::size_t sight_from(const grid& map, unsigned x, unsigned y, unsigned facing,
   return count;
 }
 
+std::string_view area_label(std::uint8_t area,
+                            zone_fallback& fallback) noexcept {
+  std::size_t used = 0;
+  for (const char ch : std::string_view{"AREA "}) {
+    fallback[used++] = ch;
+  }
+  std::array<char, 3> digits{};
+  std::size_t count = 0;
+  auto value = static_cast<unsigned>(area);
+  do {
+    digits[count++] = static_cast<char>('0' + (value % 10U));
+    value /= 10U;
+  } while (value != 0);
+  while (count > 0) {
+    fallback[used++] = digits[--count];
+  }
+  return std::string_view{fallback.data(), used};
+}
+
 std::string_view zone_label(const place_tables& places, std::uint8_t disk,
                             std::uint8_t area, std::uint8_t geo,
                             const zone_place& where,
@@ -850,21 +1078,7 @@ std::string_view zone_label(const place_tables& places, std::uint8_t disk,
     }
   }
 
-  std::size_t used = 0;
-  for (const char ch : std::string_view{"AREA "}) {
-    fallback[used++] = ch;
-  }
-  std::array<char, 3> digits{};
-  std::size_t count = 0;
-  auto value = static_cast<unsigned>(area);
-  do {
-    digits[count++] = static_cast<char>('0' + (value % 10U));
-    value /= 10U;
-  } while (value != 0);
-  while (count > 0) {
-    fallback[used++] = digits[--count];
-  }
-  return std::string_view{fallback.data(), used};
+  return area_label(area, fallback);
 }
 
 std::uint8_t place_area(const place_tables& places, std::uint8_t disk,

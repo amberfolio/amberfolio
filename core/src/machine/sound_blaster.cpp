@@ -2,6 +2,7 @@
 
 #include "amberfolio/machine/sound_blaster.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <initializer_list>
 
@@ -26,6 +27,7 @@ static_assert(ticks_per_microsecond_top * std::uint64_t{1'000'000} ==
 constexpr int parameters_of(std::uint8_t command) noexcept {
   switch (command) {
     case dsp::play_8_bit:
+    case dsp::play_4_bit:
       return 2;
     case dsp::set_time_constant:
     case dsp::identify:
@@ -69,6 +71,11 @@ void sound_blaster::clear() noexcept {
   paused_ = false;
   remaining_ = 0;
   fraction_ = 0;
+  packed_ = false;
+  leveled_ = false;
+  half_waits_ = false;
+  packed_byte_ = 0;
+  step_ = 0;
 }
 
 void sound_blaster::save_state(state_sink& out) const {
@@ -91,6 +98,12 @@ void sound_blaster::save_state(state_sink& out) const {
   out.u32(remaining_);
   out.u32(fraction_);
   out.flag(interrupting_);
+  if (packed_) {
+    out.flag(leveled_);
+    out.flag(half_waits_);
+    out.u8(packed_byte_);
+    out.u8(step_);
+  }
 }
 
 void sound_blaster::settle() noexcept {
@@ -186,8 +199,10 @@ void sound_blaster::take_byte(std::uint8_t value) {
 bool sound_blaster::execute() {
   switch (command_) {
     case dsp::play_8_bit:
+    case dsp::play_4_bit:
       start_block(
-          static_cast<std::uint16_t>(parameters_[0] | (parameters_[1] << 8U)));
+          static_cast<std::uint16_t>(parameters_[0] | (parameters_[1] << 8U)),
+          command_ == dsp::play_4_bit);
       return true;
     case dsp::set_time_constant:
       if (parameters_[0] > sound_blaster_fastest) {
@@ -235,11 +250,16 @@ void sound_blaster::say(std::initializer_list<std::uint8_t> bytes) noexcept {
   }
 }
 
-void sound_blaster::start_block(std::uint16_t less_one) {
+void sound_blaster::start_block(std::uint16_t less_one, bool packed) {
   playing_ = true;
   paused_ = false;
   remaining_ = std::uint32_t{less_one} + 1U;
   fraction_ = 0;
+  packed_ = packed;
+  leveled_ = false;
+  half_waits_ = false;
+  packed_byte_ = 0;
+  step_ = 0;
   fetch(box_->time());
 }
 
@@ -251,7 +271,47 @@ ticks sound_blaster::a_sample_after(ticks at) noexcept {
   return at;
 }
 
+void sound_blaster::unpack(std::uint8_t half) noexcept {
+  constexpr std::uint8_t sign = 0x08;
+  constexpr std::uint8_t size_bits = 0x07;
+  constexpr std::uint8_t grows_from = 5;
+  constexpr std::uint8_t largest_step = 3;
+  constexpr int highest = 0xFF;
+
+  const auto size = static_cast<std::uint8_t>(half & size_bits);
+  const int difference = (size << step_) + ((1 << step_) >> 1);
+  const int level =
+      (half & sign) != 0 ? level_ - difference : level_ + difference;
+  level_ = static_cast<std::uint8_t>(std::clamp(level, 0, highest));
+  if (size >= grows_from && step_ < largest_step) {
+    ++step_;
+  } else if (size == 0 && step_ > 0) {
+    --step_;
+  }
+}
+
+void sound_blaster::fetch_packed(ticks at) {
+  if (!leveled_ && dma_->take(level_)) {
+    --remaining_;
+    leveled_ = true;
+  }
+  if (half_waits_) {
+    half_waits_ = false;
+    unpack(packed_byte_ & 0x0FU);
+  } else if (leveled_ && remaining_ != 0 && dma_->take(packed_byte_)) {
+    --remaining_;
+    half_waits_ = true;
+    unpack(packed_byte_ >> 4U);
+  }
+  publish(at);
+  box_->deadlines().arm(*this, a_sample_after(at));
+}
+
 void sound_blaster::fetch(ticks at) {
+  if (packed_) {
+    fetch_packed(at);
+    return;
+  }
   std::uint8_t byte = 0;
   if (dma_->take(byte)) {
     --remaining_;
@@ -262,11 +322,12 @@ void sound_blaster::fetch(ticks at) {
 }
 
 void sound_blaster::on_deadline(ticks due) {
-  if (remaining_ != 0) {
+  if (!spent()) {
     fetch(due);
     return;
   }
   playing_ = false;
+  packed_ = false;
   raise_line();
 }
 

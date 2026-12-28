@@ -514,9 +514,20 @@ point does not match.
 
 The read's facts say *which* module (check them against the overlay
 file's own table); the word says *where it is now*. A real seam carries
-both. An overlaid point with no `load_segment_at` is unfinished.
+both. An overlaid point with no `load_segment_at` is unfinished. The
+one exception is a program whose modules do not move, next.
 
-**All three programs keep that word in the same place.** Secret of the
+**A module with one place, and a flag for being there.** The Dark Queen
+of Krynn is linked by another tool: each of its twelve sections has one
+place of its own in the image, is read whole into it, and shares it with
+whichever other sections overlap it. Its manager keeps a table with a byte
+of flags for each. `seam_module::loaded_flag_at` is that byte's offset in
+the resident image, `loaded_flag_bits` the bits that say the section is
+in, and `linked_paragraph` where it is when it is in. The engine reads
+the byte at every step exactly as it reads the word above: no bit, no
+point. A module states one of the two and never both.
+
+**The other programs keep that word in the same place.** Secret of the
 Silver Blades was built with a later overlay manager: its overlay file
 begins `TPOV` where the first two programs' begins `FBOV`, and its
 modules follow those four bytes with no length between. The record each
@@ -1084,7 +1095,9 @@ to carry.
 | `cheat-wound-party` | the whole party drops to one hit point, **when pulled at camp** (§3a) | the resident image |
 | `font-sans`, `font-chisel` | the program's lettering in a face of the player's choosing; alternatives, one `group` | the resident image |
 
-All are keyed to the baseline edition (§5).
+All are keyed to the baseline edition (§5). The facts of the Krynn games
+are in [`docs/seams-krynn.md`](seams-krynn.md), a section a game, with
+the reason for each seam a game does not get.
 
 ### Answer the code wheel once (#94, #119, #290, #291)
 
@@ -1594,15 +1607,15 @@ a seam's own words are twelve), observation beside the overlay tracker:
 dropped by `reset()`, absent from the serialization, rebuilt by a replay.
 The colour cache and the door tally live there too. **It holds 256
 maps** (`automap_state::max_records`, #653), more than the most a
-playthrough can claim on any of the three programs: under fifty on Pool
+playthrough can claim on any program: under fifty on Pool
 of Radiance (its areas, their in-place swaps and three overland maps),
 about twenty on Curse of the Azure Bonds, and on Secret of the Silver
 Blades the nineteen (disk, area, block) a party stands in and the pages
 of its scripts' numberings, about ninety-five by how far each numbering
 reaches, so about 114; and the mine's eleven levels, each a numbering of
 its own from the lift's `50,50` (#652), up to about 99 more if each stays
-within the three by three pages round it, so at most about 210. A full
-store reuses the oldest-claimed slot. **Host services**:
+within the three by three pages round it, so at most about 210. The Dark
+Queen of Krynn's twenty maps are 74 pages. A full store reuses the oldest-claimed slot. **Host services**:
 `automap_update`, called with the store's serial when a reveal changes
 something. The store is the host's (`hosts/common/.../slot_store.h`,
 shape decided in `machine/automap.h` because the explored overlay reads
@@ -1686,6 +1699,9 @@ definition's `programs`:
 - **The green arch** is the entrance mark (`automap_marker::entrance`):
   the square the party first stood on after its map changed under it.
   Neither a load nor a save makes one.
+  Walking out to an overland that keeps the map's square is a change of
+  map as well (`automap_state::leave_for_overland`): the way out is
+  marked, and the next place on the same grid has a way in of its own.
 - **Names**: a table keyed (disk, area), as Pool of Radiance's, with
   `AREA <n>` for a grid that has no row. The names are the area names of
   GameBanshee's Curse of the Azure Bonds walkthrough
@@ -3352,6 +3368,104 @@ executing from an address no read covered because the manager moved it
 `tests/core/machine/seam_cheats_test.cpp` passed for a month against
 facts that were wrong: **a unit suite checks that the handler does what
 the fact table says, never that the fact table is true.**
+
+### The seams on The Dark Queen of Krynn
+
+The other programs are one engine and share a program profile. This one
+is another program, so its facts are `core/src/machine/dark_queen.h` and
+its handlers files of their own, `seam_dark_queen_*.cpp`; what a seam does
+for a player is the same thing. Addresses here are paragraph:offset from
+the image segment.
+
+- **The message pause.** Every wait is `0DF9:052A`, given milliseconds.
+  `0A62:0960` waits a time from a table by the game speed and is a
+  message's; `0A62:0949` waits the speed times a hundred, a fight's lines
+  through it, and four of its calls are not a message's: a picture's
+  frame, a shot landing, and two beats of a figure falling. A script
+  waits 600 ms at `2033:0A2E`, which the seam lengthens only after a line.
+  A line with no wait between it and what wipes the box is waited on by
+  the seam before the wipe, fifty milliseconds a call of the program's
+  own wait. The setting and the keys are the seam's own on every program.
+- **The cheats.** The damage routine is `077E:17A0`, with the record and
+  the points as arguments; a record's side is a word. The fight ends at
+  its next look at the count of enemies standing, so the pull zeroes that
+  with the records and their places on the field.
+- **The question.** Called once from the main loop and answered 1 for
+  *any* word: both stores sell a copy that asks and does not check. The
+  seam's "once" is therefore once asked, and from then on the call is
+  stepped over with the four bytes and the AL it leaves.
+- **The lettering.** The font is ninety-six ASCII glyphs of twelve rows in
+  the data segment, eight of the rows drawn on this screen. One point, at
+  the row the drawing routine has just loaded (`00D7:218F`).
+- **The automap.** The panel is every other game's, over a map of any
+  size up to forty squares a side (`dark_queen_map.h`): sixteen squares by
+  twelve of it, the party in the middle as far as the map's edge lets it
+  be, with the area's name beside them.
+
+  | fact | The Dark Queen of Krynn |
+  | --- | --- |
+  | the bar's loop | `0BDB:10B2`, every bar, question and list; the word `0x1D0C` is 1 at the party's own |
+  | the key poll | `00D7:0070`, the INT 16h; Tab, and Home, End, Page Up and Page Down while the panel is up, which there only redraw the list |
+  | the party list | columns 11h to 26h of rows 1 to 0Bh; `1F4E:023B` draws it, `1F4E:0065` a row of it, neither while the byte `0xB256` is set |
+  | whatever else wants the cells | clears them through `0A62:09A1` (left, top, right, bottom) |
+  | the map | far pointer `0xCA08`: height, width, three wall sets, then from +8 four planes `0x310` apart |
+  | the party | column, row and facing at `0xC9F0` |
+
+  - **A key is looked for at the interrupt**, not at the top of the loop:
+    each turn of the loop asks several times, and one that comes between
+    two turns would be the program's by the next.
+  - **A wall is what its picture shows.** The map has a wall's number and
+    whether it can be walked through; whether that is a door, an opening, a
+    window or a wall is a table by wall set, from looking at all seventeen
+    sets the maps use. A plain wall the party can walk through is drawn as
+    a wall until it has.
+  - **The store keeps a map a page at a time**, sixteen squares by sixteen,
+    in the rows a script's numbering has on Secret of the Silver Blades
+    (`automap_map_kind::paged`, sidecar version 3).
+  - **The screen is Mode X**, two pages of it, and the panel is written to
+    both (`dark_queen_screen.h`): the program copies between them. While it
+    draws a page it has not shown yet, the word at `0xCA33` naming the
+    hidden one, a block goes on that alone. The
+    sequencer's and the graphics controller's registers are left as found.
+  - **The list comes back** by the program's own two calls, the clear and
+    the draw, under any bar but the party's and when the seam goes off.
+  - **The mouse's pointer is on the page that shows**, over what the program
+    keeps of the screen there. A block drawn while the program waits goes on
+    between its own two calls, `00D7:0141` that takes the pointer off and
+    `12B7:2122` that puts it back (`without_the_pointer()`).
+- **The journal.** What a page says and what a key does to it is every
+  program's (`journal_reader.h`); `seam_dark_queen_journal.cpp` is where
+  this one is asked for it. `Notes` stands in `Inv`'s place on the party's
+  bar, `I` goes on opening the party's things, and the list of entries has
+  `Inv` among its own words while the party has any. On the overland it is
+  after `Encamp`.
+
+  | fact | The Dark Queen of Krynn |
+  | --- | --- |
+  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; no tale is numbered |
+  | a citation in a line | eleven more are a line the script prints: `25A4:1D2D`, the line at `0xB487`, the command in `0xB1C7`, 12h when it wipes the box first. One of them names the journal, not an entry, and ends in the number |
+  | a bar's words | in the buffer `0xA763` with a space between them, at `0BDB:0D36`, before they are compared with the bar on the screen |
+  | the two bars | `0BDB:1AEF` and `0BDB:1BEB`; answered at `0BDB:1BE1` and `0BDB:1E1F`, where Escape does nothing on the first and a word that is not `Encamp` nothing on the second |
+  | leaving a bar | the poll's ends `1AA6:17B3` and `1AA6:17B8`, with the key in `0xA6B2` |
+  | a page's frame | `10B2:03B5`: a line for the title, and twenty rows |
+  | the screen again | `077E:1AD1`, for whatever the party is doing |
+  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` with none of them says so and goes back |
+
+  - **The page's bar is the program's.** While the reader is up the party's
+    bar is made of `Next`, `Prev` and `Exit`, which are words of the aim's
+    list, so its buttons, letters and clicks are the program's own.
+  - **A bar is made again to change its words**, by leaving it with the
+    answer that does nothing. That is also how `Notes` comes to a bar that
+    was waiting when the seam was switched on, and how `Inv` comes back.
+  - **`Notes` ends in the last column.** Its button has no room for its
+    right side, which the seam draws in the last pixel.
+- **The modern controls** are in [`docs/modern-controls.md`](modern-controls.md),
+  "On The Dark Queen of Krynn", with the facts about the program's bars,
+  lists and buttons.
+- **What it has no seam for.** Its camp has a Fix of its own. A step waits
+  fifty milliseconds and no longer, so there is nothing for `quick-steps`
+  to save. The timer fix and the fanfare are about the other programs'
+  sound driver, and the fog about their overland of squares.
 
 ### How a wrong fact was found, in case the next one has to be
 

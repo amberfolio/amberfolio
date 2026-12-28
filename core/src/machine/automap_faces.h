@@ -171,11 +171,24 @@ struct place_tables;
 /// keeps no disk number; its disk is 1.
 [[nodiscard]] const place_tables& pools_of_darkness_places() noexcept;
 
+/// Champions of Krynn's: its maps' names, its door graphics by (disk,
+/// block, row) as Curse's are, and the areas that are pictures or pages.
+[[nodiscard]] const place_tables& champions_of_krynn_places() noexcept;
+
+/// Death Knights of Krynn's: its maps' names, by disk and script block.
+[[nodiscard]] const place_tables& death_knights_of_krynn_places() noexcept;
+
 /// Which wall faces of this map are doors: its own shut faces, and the
-/// table's answer for the wall sets loaded with it.
+/// table's answer for the wall sets loaded with it, or for the area.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,
                                        const grid& map, std::uint8_t disk,
+                                       std::uint8_t area,
                                        const wall_set_blocks& blocks) noexcept;
+
+/// Make solid, in a copy of the map, the ways through that a player sees as
+/// a wall and that the area's script asks about (`area_faces::walls`).
+void hang_walls(const place_tables& places, std::uint8_t disk,
+                std::uint8_t area, grid& map) noexcept;
 
 /// What one border between two cells is, as the panel draws it and the
 /// scene read says it.
@@ -285,8 +298,11 @@ using zone_fallback = std::array<char, zone_fallback_bytes>;
 /// break a word too wide for it. It is not a character of the name.
 inline constexpr char soft_break = '|';
 
-/// The label for a map, or `AREA <n>` where the table has no row, written
-/// into `fallback` so the view always names storage that outlives it.
+/// `AREA <n>`, the label of a map with no name, written into `fallback` so
+/// the view always names storage that outlives it.
+[[nodiscard]] std::string_view area_label(std::uint8_t area,
+                                          zone_fallback& fallback) noexcept;
+
 /// Where the party stands on the loaded map, for a map that holds more
 /// than one place: the wilderness areas' grids are each several lairs,
 /// told apart by the walls between them. No map (the overland) is a
@@ -320,7 +336,8 @@ struct zone_place {
                                      std::uint8_t disk,
                                      std::uint8_t area) noexcept;
 
-/// `geo` is the loaded geometry block, which names the few sub-maps that
+/// The label for a map, or `area_label` where the table has no row. `geo` is
+/// the loaded geometry block, which names the few sub-maps that
 /// are a place of their own; pass zero where there is none (the overland).
 [[nodiscard]] std::string_view zone_label(const place_tables& places,
                                           std::uint8_t disk, std::uint8_t area,

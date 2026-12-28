@@ -24,12 +24,14 @@
 // ourselves would be the same behaviour written twice.
 //
 // What is in scope is the register subset PLAN.md §3 names, and nothing
-// past it. The CRTC, text modes and every resolution but 320x200x16 stay
-// out (PLAN.md §9); rendering to a framebuffer and INT 10h are their own
-// files (renderer.h, int10.h) that read this device rather than becoming
-// part of it. The palette and the attribute controller *are* this file's
-// business, though, and the rest of this comment explains why, alongside
-// the write pipeline the device was first built for.
+// past it. Text modes and every resolution but 320x200 stay out
+// (PLAN.md §9), and of the CRTC there is where the picture starts and how
+// its addresses reach the planes ("The CRTC", below). Rendering to a
+// framebuffer and INT 10h are their own files (renderer.h, int10.h) that
+// read this device rather than becoming part of it. The palette and the
+// attribute controller *are* this file's business, though, and the rest
+// of this comment explains why, alongside the write pipeline the device
+// was first built for.
 //
 //
 // The attribute controller (3C0h/3C1h, and 3DAh for the flip-flop)
@@ -447,7 +449,7 @@ class ega final : public device {
   /// pit.h and speaker.h take theirs, rather than left null and set
   /// later, because a card whose raster sometimes stands still is not a
   /// state any machine has.
-  explicit ega(const machine& box) noexcept : box_(&box) {}
+  explicit ega(machine& box) noexcept : box_(&box) {}
 
   [[nodiscard]] claims claimed() const noexcept override;
   void reset() override;
@@ -539,10 +541,36 @@ class ega final : public device {
   /// Until one has, nothing of this half is in `save_state()`.
   [[nodiscard]] bool vga_awake() const noexcept { return vga_awake_; }
 
-  /// Mode 13h's picture: chain-4 on (sequencer 04h bit 3) and the
-  /// 256-colour shift (graphics 05h bit 6).
+  /// A picture of a byte a pixel: the 256-colour shift (graphics 05h
+  /// bit 6), whichever way the CPU addresses it.
   [[nodiscard]] bool shows_256_colors() const noexcept {
-    return chained() && (mode_ & mode_256_color_shift) != 0;
+    return (mode_ & mode_256_color_shift) != 0;
+  }
+
+  /// Whether chain-4 is on (sequencer 04h bit 3), as mode 13h sets it. A
+  /// program that turns it off keeps mode 13h's picture and gets the
+  /// planes back: four pages of a column in four a plane, copied a whole
+  /// latch at a time.
+  [[nodiscard]] bool chained() const noexcept {
+    return (seq_regs_[sequencer_memory_mode_index] & memory_mode_chain_4) != 0;
+  }
+
+  /// The offset in every plane the picture starts at.
+  [[nodiscard]] std::uint16_t start_address() const noexcept {
+    return static_cast<std::uint16_t>((crtc_.start_high << 8U) |
+                                      crtc_.start_low);
+  }
+
+  /// Pixel `at` of a 256-colour picture, counted along its rows: a plane
+  /// is one column in four, and a step of the CRTC's counter is four
+  /// pixels. How the counter reaches a plane is the CRTC's to say.
+  [[nodiscard]] std::uint8_t color_byte(std::uint32_t at) const noexcept {
+    const auto counter = static_cast<std::uint16_t>(start_address() + at / 4U);
+    const auto offset =
+        (crtc_.underline & crtc_doubleword) != 0
+            ? static_cast<std::uint16_t>((counter << 2U) | (counter >> 14U))
+            : counter;
+    return planes_[at & 3U][offset];
   }
 
   /// The byte at `offset` as chain-4 addressing finds it.
@@ -573,6 +601,9 @@ class ega final : public device {
     /// and 11h (overscan). CRTC-adjacent registers (Mode Control, Color
     /// Plane Enable, Pixel Panning, Color Select) land here.
     attribute_index,
+    /// The CRTC was asked to address the planes in a way this device does
+    /// not draw: by words, or with a CGA's or a Hercules card's row bits.
+    crtc_addressing,
   };
 
   struct halt_record {
@@ -614,6 +645,32 @@ class ega final : public device {
   static constexpr std::uint16_t dac_data_port = 0x3C9;
   static constexpr unsigned dac_entries = 256;
 
+  // The CRTC. Four of its registers are this device's: where the picture
+  // starts, and the two that say how the CRTC's counter becomes an
+  // offset in a plane. What a mode set puts in them is int10.cpp's. A
+  // program that writes any other, a text cursor's among them, is told
+  // what it would be told of a port nobody claims, once.
+  //
+  // They are in `save_state()` while they are not what a mode set leaves:
+  // the picture from the top, and a 256-colour one by doublewords. The
+  // machine of a program that never writes them has nothing to add.
+
+  static constexpr std::uint16_t crtc_index_port = 0x3D4;
+  static constexpr std::uint16_t crtc_data_port = 0x3D5;
+  static constexpr std::uint8_t crtc_start_high_index = 0x0C;
+  static constexpr std::uint8_t crtc_start_low_index = 0x0D;
+  static constexpr std::uint8_t crtc_underline_index = 0x14;
+  static constexpr std::uint8_t crtc_mode_index = 0x17;
+
+  /// Underline Location bit 6: the counter addresses doublewords.
+  static constexpr std::uint8_t crtc_doubleword = 0x40;
+  /// Mode Control bit 6: it addresses bytes. Clear and it addresses words,
+  /// unless the bit above is set.
+  static constexpr std::uint8_t crtc_byte_mode = 0x40;
+  /// Mode Control bits 0 and 1: set for a card that is not pretending to
+  /// have a CGA's or a Hercules card's rows.
+  static constexpr std::uint8_t crtc_own_rows = 0x03;
+
  private:
   /// One port, two roles told apart by the flip-flop — see this file's
   /// top comment. `attribute_data_read_port` is the second, always-data
@@ -634,21 +691,23 @@ class ega final : public device {
                                               .last = attribute_data_read_port};
   static constexpr port_range dac_ports{.first = dac_mask_port,
                                         .last = dac_data_port};
+  static constexpr port_range crtc_ports{.first = crtc_index_port,
+                                         .last = crtc_data_port};
   static constexpr port_range status_ports{.first = status_port,
                                            .last = status_port};
 
   static constexpr std::array<memory_window, 1> windows_{vram_window};
-  static constexpr std::array<port_range, 5> ports_{
-      sequencer_ports, graphics_ports, attribute_ports, dac_ports,
-      status_ports};
+  static constexpr std::array<port_range, 6> ports_{
+      sequencer_ports, graphics_ports, attribute_ports,
+      dac_ports,       crtc_ports,     status_ports};
 
   /// Where the beam is at `box_->time()`, as the two timing bits of the
   /// input status register. See this file's "The raster".
   [[nodiscard]] std::uint8_t status_byte() const noexcept;
 
-  /// The clock the raster is computed against, and the only thing this
-  /// device reads its machine for.
-  const machine* box_;
+  /// The clock the raster is computed against, and where a CRTC register
+  /// this device has not got is said to be missing.
+  machine* box_;
 
   // --- Sequencer (3C4h index / 3C5h data) -----------------------------
 
@@ -717,9 +776,26 @@ class ega final : public device {
   dac_state dac_{power_on_dac()};
   bool vga_awake_{false};
 
-  [[nodiscard]] bool chained() const noexcept {
-    return (seq_regs_[sequencer_memory_mode_index] & memory_mode_chain_4) != 0;
+  struct crtc_state {
+    std::uint8_t index{};
+    std::uint8_t start_high{};
+    std::uint8_t start_low{};
+    std::uint8_t underline{};
+    std::uint8_t mode{crtc_byte_mode | crtc_own_rows};
+  };
+
+  crtc_state crtc_{};
+
+  /// Whether the CRTC shows anything but what a mode set left it showing.
+  [[nodiscard]] bool crtc_moved() const noexcept {
+    return start_address() != 0 ||
+           (shows_256_colors() && (crtc_.underline & crtc_doubleword) == 0);
   }
+
+  /// The register `crtc_.index` names, or null for one that is not here.
+  [[nodiscard]] std::uint8_t* crtc_register() noexcept;
+  void write_crtc(std::uint16_t port, std::uint8_t value);
+  [[nodiscard]] std::uint8_t read_crtc(std::uint16_t port);
 
   void write_dac(std::uint16_t port, std::uint8_t value) noexcept;
   [[nodiscard]] std::uint8_t read_dac(std::uint16_t port) noexcept;

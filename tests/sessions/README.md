@@ -315,23 +315,137 @@ and a `contrast` each with the run it is named after for the map
 selection block draws the first selection on the screen, so that no
 `identical` pair can exist for it here.
 
+### Champions of Krynn
+
+Thirty-four sessions, `champions-*`, on the Steam copy at `--speed 386` and
+`--wall none`, each `disk external`: the two `champions-ending*` on the copy
+with slot H saved in the keep at Kernen (the `champions-kernen` snapshot),
+the rest on the copy with its shipped slots A and B (`champions-pristine`).
+`docs/playable-champions.md` has the legs.
+
+Fourteen have no seam: `champions-boot`, `champions-camp`,
+`champions-look`, `champions-pick`, `champions-modify`, `champions-name`
+(a character made and saved), `champions-fight` (the overland, a fight the
+computer plays to its end, and the story after), `champions-aim`,
+`champions-mouse` (the pointer alone, from the party menu to a fight's
+turn) and `champions-question` (nine saves in camp, the rule book's question
+at the next, and two wrong words); and four pressing keys this program does nothing with, for a pair
+to answer: `champions-walk` (Tab), `champions-keys` (Home, End and
+Escape), `champions-temple` (Home and End) and `champions-notes-keys` (the
+reader's). `champions-ending` is the last two fights, ended by
+`cheat-kill-all` with the party invulnerable, and the story to its last
+page.
+
+The pairs: `champions-boot-quiet` `identical champions-boot` and
+`champions-camp-quiet` `identical champions-camp` (the map, the journal,
+the message pause and the three cheats, none exercised);
+`champions-question-watched` `identical champions-question`; and a
+`contrast` each with the run it is named after for the map
+(`champions-walk-map`, `champions-ending-map`), the question answered
+before (`champions-question-answered`),
+the reader over `tests/visual/champions-reader-store.txt`
+(`champions-notes`), the faces (`champions-boot-font-sans`,
+`champions-boot-font-chisel`), the message pause
+(`champions-fight-pause`), the cheats (`champions-camp-wound`,
+`champions-fight-kill`, `champions-fight-cheat`) and `modern-controls`
+(`champions-keys-controls`, `champions-temple-controls`,
+`champions-pick-heroes`, `champions-modify-block`,
+`champions-name-controls`, `champions-aim-controls`), whose selection
+block draws the first selection on the screen, so that no `identical` pair
+can exist for it here.
+
+On the wasm module a replay of these is given `--install COK`.
+
+### Death Knights of Krynn
+
+Thirty-seven sessions, `knights-*`, on the Steam copy at `--speed 386` and
+`--wall none`, each `disk external`: those in the outpost and on the
+overland map on the copy with slots D and E saved there (the
+`knights-outpost` snapshot), the two `knights-ending*` on the copy with slot
+H saved on the last floor (`knights-dargaard`), the rest on the copy with
+its shipped slots A and B (`knights-pristine`). `docs/playable-knights.md` has the legs.
+
+Sixteen have no seam: `knights-boot`, `knights-camp`, `knights-look`,
+`knights-journey` (the overland map, and a meeting that cannot be fled),
+`knights-temple`, `knights-name`, `knights-fight` (a fight met on the
+overland map, to its end), `knights-spell` (a fireball aimed by hand at the
+party's own square), `knights-aim`, `knights-pick`, `knights-modify`,
+`knights-mouse` and `knights-question` (nine saves in camp, the rule book's
+question at the last, and two wrong words); and three pressing keys this program does nothing with,
+for a pair to answer: `knights-walk` (Tab), `knights-keys` (Home, End and
+Escape) and `knights-notes-keys` (the walk to the scene that cites entry
+40, and the reader's keys). `knights-ending` is the last fight, ended by
+`cheat-kill-all`, and the story's scene to its last page.
+
+The pairs: `knights-boot-quiet` `identical knights-boot` (six seams),
+`knights-camp-quiet` `identical knights-camp` (five),
+`knights-journey-quiet` `identical knights-journey` (four) and
+`knights-question-watched` `identical knights-question`, none exercised;
+and a `contrast` each with the run it is named after for the map
+(`knights-walk-map`, and with `modern-controls` `knights-ending-map`), the
+question answered before (`knights-question-answered`), the reader over
+`tests/visual/knights-reader-store.txt` (`knights-notes`), the faces
+(`knights-boot-font-sans`, `knights-boot-font-chisel`), the message pause
+(`knights-fight-pause`), the cheats (`knights-camp-wound`,
+`knights-fight-kill`, `knights-spell-cheat`) and `modern-controls`
+(`knights-keys-controls`, `knights-temple-controls`,
+`knights-name-controls`, `knights-pick-heroes`, `knights-modify-block`,
+`knights-aim-controls`), which draws on the first screen here as on Pools.
+
+### The Dark Queen of Krynn
+
+Twenty-nine sessions, `queen-*`, on the Steam copy at `--speed 386` and
+`--wall none`, each `disk external`: the four `queen-journey*` on the copy
+with slot E saved on the overland map (the `queen-overland` snapshot), the
+two `queen-ending*` on the copy with slot H saved before the last scene
+(`queen-ending`), the rest on the copy with its shipped slot A
+(`queen-pristine`). `docs/playable-queen.md` and `-queen-story` have the
+legs. `queen-ending` is the last scene to the story's last page, its fight
+ended by `cheat-kill-all`.
+
+Ten have no seam: `queen-journey` (the overland map, a boat, and a city
+declined), `queen-boot`, `queen-camp` (a sheet, a Fix, a rest and a
+save), `queen-create`, `queen-fight` (the way into Caergoth and three
+dragons, to a party that loses) and `queen-mouse` (a member, a sheet and
+its items by the pointer alone); and four pressing keys this program does
+nothing with, for a pair to answer: `queen-walk` (Tab), `queen-keys` (the
+arrows, Return, the comma and the number row), `queen-aim` (the comma, the
+full stop and Return) and `queen-notes-keys` (the reader's).
+
+The pairs: `queen-boot-quiet` `identical queen-boot` (seven seams),
+`queen-camp-quiet` `identical queen-camp` and `queen-journey-quiet`
+`identical queen-journey` (four each), none exercised; and a
+`contrast` each with the run it is named after for the question asked once
+(`queen-boot-asked`), the map (`queen-walk-map`, and with
+`modern-controls` `queen-ending-map`), the reader over
+`tests/visual/queen-reader-store.txt` (`queen-notes`,
+`queen-journey-notes`), the message pause
+(`queen-fight-pause`), the cheats (`queen-camp-wound`, `queen-fight-cheat`,
+`queen-fight-kill`) and `modern-controls` (`queen-keys-controls`,
+`queen-create-controls`, `queen-aim-controls`, `queen-journey-controls`),
+which draws on the first bar.
+
+`queen-boot-font-sans` and `queen-boot-font-chisel` have no relation: the
+program draws text in its first frame, so they differ from `queen-boot` at
+the first checkpoint.
+
 ## The matrix, by seam
 
 | Seam | On and exercised | On and never triggered |
 | --- | --- | --- |
-| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question` |
+| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered`; on Champions `champions-question-answered`; on Death Knights `knights-question-answered`; on Dark Queen `queen-boot-asked` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question`; on Champions `champions-question-watched`; on Dark Queen `queen-boot-quiet` |
 | `encamp-fix` | `camp-fix` | `quiet-encamp` |
 | `roster-fix` (built in, always on) | `roster-add` | none can exist: there is no off. Every other session verifies with it on, `party` reaching it twice |
 | `timer-fix` (built in, always on) | `walk-quick`, at every sound after a skipped wait | none can exist: there is no off. Every session without quick steps verifies with it on: the driver's vector is the BIOS's at every install |
-| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet` |
-| `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet` |
+| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map`; on Champions `champions-walk-map`, `champions-ending-map`; on Death Knights `knights-walk-map`; on Dark Queen `queen-walk-map`, `queen-ending-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`, `knights-journey-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet`, `queen-journey-quiet` |
+| `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes`; on Champions `champions-notes`; on Death Knights `knights-notes`; on Dark Queen `queen-notes`, `queen-journey-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet`; on Champions `champions-camp-quiet` (an `identical`: the overland's bar has no `NOTES`); on Death Knights `knights-boot-quiet`; on Dark Queen `queen-boot-quiet` |
 | `explored` | `wild-trail` | `quiet-explored` |
-| the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet` |
-| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above | on Secret and Pools none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
+| the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound`; on Champions `champions-fight-cheat`, `champions-fight-kill`, `champions-camp-wound`; on Death Knights `knights-spell-cheat`, `knights-fight-kill`, `knights-camp-wound`; on Dark Queen `queen-fight-cheat`, `queen-fight-kill`, `queen-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet` |
+| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above; on Champions `champions-keys-controls`, `champions-temple-controls`, `champions-pick-heroes`, `champions-modify-block`, `champions-name-controls`, `champions-aim-controls`; on Death Knights `knights-keys-controls`, `knights-temple-controls`, `knights-pick-heroes`, `knights-modify-block`, `knights-name-controls`, `knights-aim-controls`, and `knights-notes-keys` with the journal; on Dark Queen `queen-keys-controls`, `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls` | on Secret, Pools and the Krynn games none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
 | `quick-steps` | `walk-quick`; on Pools `pools-walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click; on Pools `pools-camp-quiet` |
-| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet` |
+| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause`; on Champions `champions-fight-pause`; on Death Knights `knights-fight-pause`; on Dark Queen `queen-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet` |
 | `fanfare` | `quiet-fanfare` (a `contrast`); on Curse `curse-quiet-fanfare` (a `contrast`) | none can exist: every boot runs the titles, where it starts. Not in `quiet-all` or `curse-quiet-all` |
-| `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel`; on Pools `pools-boot-font-sans`, `pools-boot-font-chisel` | none can exist; the pair is a `contrast` |
+| `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel`; on Pools `pools-boot-font-sans`, `pools-boot-font-chisel`; on Champions `champions-boot-font-sans`, `champions-boot-font-chisel`; on Death Knights `knights-boot-font-sans`, `knights-boot-font-chisel`; on Dark Queen `queen-boot-font-sans`, `queen-boot-font-chisel` | none can exist; the pair is a `contrast`, on Dark Queen no relation (above) |
 
 **`modern-controls` is in `quiet-all-on-sight` and not in `quiet-all`.**
 `quiet-all` is the claim that seams which draw nothing until used add

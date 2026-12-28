@@ -1791,17 +1791,49 @@ class seam_engine {
     std::uint64_t declined{};
   };
 
+  /// Where the program's own record of a module is, and how to read it:
+  /// the word it keeps the module's segment in, zero while it is out
+  /// (`seam_module::load_segment_at`), or the byte that says whether a
+  /// module that has one place is in it (`seam_module::loaded_flag_at`).
+  struct module_anchor {
+    /// The physical address of the word or the byte, or
+    /// `no_load_segment` for a module the program keeps no record of.
+    std::uint32_t at{no_load_segment};
+    /// The segment of a module that has one place, and the bits of the
+    /// byte that say it is there. Zero bits where `at` is the word.
+    std::uint16_t linked{};
+    std::uint8_t loaded_bits{};
+
+    [[nodiscard]] constexpr bool known() const noexcept {
+      return at != no_load_segment;
+    }
+  };
+
+  /// `module`'s, for the program this engine was told about.
+  [[nodiscard]] module_anchor anchor_of(
+      const seam_module& module) const noexcept;
+
+  /// The segment `anchor`'s module is at, read this instant, or zero while
+  /// it is not loaded.
+  [[nodiscard]] std::uint16_t segment_now(
+      const module_anchor& anchor) const noexcept {
+    const std::uint16_t word = word_at(anchor.at);
+    if (anchor.loaded_bits == 0) {
+      return word;
+    }
+    return (word & anchor.loaded_bits) != 0 ? anchor.linked : std::uint16_t{0};
+  }
+
   struct armed_point {
     /// The physical address the point is on, for a module that stays
-    /// where it was put. Meaningless for a point whose module names a
-    /// load-segment word: that one's address is `anchor`'s contents
+    /// where it was put. Meaningless for a point whose module the program
+    /// keeps a record of: that one's address is the segment `anchor` gives
     /// times sixteen, plus `offset`, worked out afresh at every step.
     /// Meaningless too — and zero — for one that has no address at all.
     std::uint32_t at{};
     std::uint32_t module_base{};
-    /// The physical address of the word the program keeps this module's
-    /// load segment in, or `no_load_segment` for a point that has none.
-    std::uint32_t anchor{no_load_segment};
+    /// The program's own record of the module, or one that is not `known()`.
+    module_anchor anchor{};
     /// The point's offset in its module — kept past arming only because
     /// an anchored point re-derives its address from it.
     std::uint32_t offset{};
@@ -2023,7 +2055,7 @@ class seam_engine {
   void serve_stops(machine& box, std::uint32_t at);
 
   struct anchored_entry {
-    std::uint32_t anchor{};
+    module_anchor anchor{};
     std::uint32_t offset{};
   };
   /// The load-segment points that run a handler, compact and sorted by
@@ -2044,7 +2076,7 @@ class seam_engine {
     for (std::size_t i = anchored_from_[nibble];
          i < anchored_from_[nibble + 1U]; ++i) {
       const anchored_entry& entry = anchored_[i];
-      const std::uint16_t segment = word_at(entry.anchor);
+      const std::uint16_t segment = segment_now(entry.anchor);
       if (segment != 0 &&
           static_cast<std::uint32_t>(segment) * 16U + entry.offset == at) {
         return true;

@@ -134,11 +134,14 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
 
 TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 4U);
+  ASSERT_EQ(programs.size(), 7U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
   EXPECT_EQ(key_card_program(&programs[3]), "pools");
+  EXPECT_EQ(key_card_program(&programs[4]), "champions");
+  EXPECT_EQ(key_card_program(&programs[5]), "knights");
+  EXPECT_EQ(key_card_program(&programs[6]), "queen");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");
@@ -274,6 +277,96 @@ TEST(KeyCard, PoolsOfDarknessIsShownItsOwnScreensAndTheOverland) {
                                         "picker", "text"}));
 }
 
+TEST(KeyCard, ChampionsOfKrynnIsShownItsOwnScreensAndTheOverland) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "champions", everything);
+  for (const std::string_view id :
+       {"explore", "overland", "bars", "menu", "lists", "picker", "combat",
+        "fields", "text", "journal", "desktop"}) {
+    EXPECT_TRUE(has_context(card, id)) << id;
+  }
+  for (const std::string_view id : {"wilderness", "journey", "scores"}) {
+    EXPECT_FALSE(has_context(card, id)) << id;
+  }
+  std::set<std::string_view> named;
+  std::set<std::string_view> where_controls;
+  for (const key_page& page : card) {
+    EXPECT_TRUE(page.context->program == "champions" ||
+                page.context->shell == card_shell::desktop)
+        << page.context->id;
+    for (const key_row* row : page.rows) {
+      if (!row->seam.empty()) {
+        named.insert(row->seam);
+      }
+      if (row->seam == "modern-controls") {
+        where_controls.insert(page.context->id);
+      }
+    }
+  }
+  EXPECT_EQ(named,
+            (std::set<std::string_view>{"automap", "journal", "message-pause",
+                                        "modern-controls"}));
+  // The overland for Escape, whose Home and End walk; not a line being
+  // typed, where the arrows type nothing by themselves.
+  EXPECT_EQ(where_controls,
+            (std::set<std::string_view>{"explore", "overland", "bars", "menu",
+                                        "lists", "picker"}));
+}
+
+TEST(KeyCard, DeathKnightsOfKrynnHasPoolsOfDarknessScreens) {
+  const std::vector<key_page> knights =
+      key_card_for(card_shell::desktop, "knights", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  ASSERT_EQ(knights.size(), pools.size());
+  for (std::size_t i = 0; i < knights.size(); ++i) {
+    const std::string_view id = knights[i].context->id;
+    EXPECT_EQ(id, pools[i].context->id);
+    EXPECT_TRUE(knights[i].context->program == "knights" ||
+                knights[i].context->shell == card_shell::desktop)
+        << id;
+    if (id != "text") {
+      EXPECT_EQ(knights[i].rows, pools[i].rows) << id;
+    }
+    // The name line needs no seam's help with the arrows.
+    for (const key_row* row : knights[i].rows) {
+      EXPECT_FALSE(id == "text" && !row->seam.empty()) << row->keys;
+    }
+  }
+}
+
+TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "queen", everything);
+  for (const std::string_view id :
+       {"explore", "overland", "bars", "menu", "lists", "combat", "pages",
+        "fields", "text", "journal", "desktop"}) {
+    EXPECT_TRUE(has_context(card, id)) << id;
+  }
+  for (const std::string_view id :
+       {"wilderness", "journey", "scores", "picker"}) {
+    EXPECT_FALSE(has_context(card, id)) << id;
+  }
+  std::set<std::string_view> named;
+  for (const key_page& page : card) {
+    EXPECT_TRUE(page.context->program == "queen" ||
+                page.context->shell == card_shell::desktop)
+        << page.context->id;
+    for (const key_row* row : page.rows) {
+      if (!row->seam.empty()) {
+        named.insert(row->seam);
+      }
+      // Its number row is letters like any other, but at the party menu.
+      EXPECT_TRUE(page.context->id == "menu" ||
+                  row->keys.find('8') == std::string_view::npos)
+          << row->keys;
+    }
+  }
+  EXPECT_EQ(named,
+            (std::set<std::string_view>{"automap", "journal", "message-pause",
+                                        "modern-controls"}));
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -286,6 +379,10 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("blades").find("Home"), std::string_view::npos);
   EXPECT_NE(key_card_legend("pools"), key_card_legend());
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
+  EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
+  EXPECT_NE(key_card_legend("queen"), key_card_legend());
+  EXPECT_NE(key_card_legend("queen"), key_card_legend("pools"));
 }
 
 TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {

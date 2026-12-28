@@ -24,6 +24,7 @@ wired_machine::wired_machine(machine::diagnostics* log)
       card(*box),
       dma(*box),
       blaster(*box, irq, dma) {
+  box->pointer().wire(irq);
   box->attach(irq);
   box->attach(timer);
   box->attach(spk);

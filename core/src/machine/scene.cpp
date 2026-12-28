@@ -12,6 +12,8 @@
 #include <span>
 #include <string_view>
 
+#include "amberfolio/cpu/processor.h"
+#include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/machine.h"
@@ -20,6 +22,9 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/sha256.h"
 #include "automap_faces.h"
+#include "dark_queen.h"
+#include "dark_queen_scene.h"
+#include "scene_parts.h"
 #include "seam_builtin.h"
 
 namespace amberfolio::machine {
@@ -35,7 +40,7 @@ namespace {
 // and `docs/explored-overlay.md` §2.
 
 static_assert(scene_view_max == map_format::sight_cells_max);
-static_assert(scene_map_max == automap_map_cells);
+static_assert(scene_map_max >= automap_map_cells);
 
 /// How far into the current area record a read of the profile's members
 /// reaches: the last byte of the word that says the wilderness is drawn in
@@ -411,12 +416,84 @@ constexpr scene_facts pools_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Champions of Krynn. The tactical grid's tables and the aim's two frames
+/// (overlay 14's) are Secret of the Silver Blades' in the same order; the
+/// record is the 409 bytes the program saves.
+///
+/// **The overland is walked** as Pools of Darkness' is, 38 by 15 in eight
+/// directions on a picture, and is up while the area record's word at
+/// `+0x3EE` is 1.
+///
+/// **The status line's square is the stored one**, but two scripts turn
+/// the facing it prints: the word at `+0x3FE` in quarter turns.
+constexpr scene_facts champions_scene{
+    .profile = champions_of_krynn,
+    .places = &map_format::champions_of_krynn_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0x68D1,
+    .data_slot_squares = 0x623F,
+    .data_bodies = 0x69F5,
+    .data_body_count = 0x6A2D,
+    .data_combat_block = 0x6A2E,
+    .data_ground_cost = 0x1EE4,
+    .record_bytes = 0x199,
+    .record_computer = 0x18B,
+    .record_ac = 0x18D,
+    .target_record = 0x14,
+    .target_range = -0x31,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x38,
+    .manual_record = 0x1E,
+    .data_manual_column = 0x71A3,
+    .data_manual_row = 0x71A4,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x3EE,
+    .overland_columns = 38,
+    .overland_rows = 15};
+
+/// Death Knights of Krynn: Pools of Darkness' tables at their own offsets,
+/// with a 216-byte record, and the same overland, 38 by 15. It keeps the
+/// disk an area's files come from.
+constexpr scene_facts knights_scene{
+    .profile = death_knights_of_krynn,
+    .places = &map_format::death_knights_of_krynn_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0xBC1D,
+    .data_slot_squares = 0xB58B,
+    .data_bodies = 0xBD41,
+    .data_body_count = 0xBD79,
+    .data_combat_block = 0xBD7A,
+    .data_ground_cost = 0x4420,
+    .record_bytes = 0xD8,
+    .record_computer = 0xCA,
+    .record_ac = 0xCC,
+    .target_record = 0x14,
+    .target_range = -0x09,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x10,
+    .manual_record = 0x1E,
+    .data_manual_column = 0xC4C9,
+    .data_manual_row = 0xC4CA,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x1F7,
+    .overland_columns = 38,
+    .overland_rows = 15};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
-       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene}) {
+       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
+        &champions_scene, &knights_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
@@ -424,67 +501,10 @@ constexpr scene_facts pools_scene{
   return nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// Reading RAM
-// ---------------------------------------------------------------------------
-
-/// Conventional memory, read as storage and not as bus cycles, so nothing
-/// the program can see moves. Every read is bounded; a read past the end
-/// answers zero, which every guard below treats as "not set up".
-class memory {
- public:
-  memory(std::span<const std::uint8_t> ram, std::uint32_t data_base) noexcept
-      : ram_(ram.first(
-            std::min<std::size_t>(ram.size(), conventional_ram_size))),
-        data_(data_base) {}
-
-  [[nodiscard]] std::uint8_t at(std::uint32_t address) const noexcept {
-    return address < ram_.size() ? ram_[address] : 0;
-  }
-  [[nodiscard]] std::uint16_t word_at(std::uint32_t address) const noexcept {
-    return static_cast<std::uint16_t>(at(address) | (at(address + 1) << 8U));
-  }
-  [[nodiscard]] std::uint8_t data(std::uint16_t offset) const noexcept {
-    return at(data_ + offset);
-  }
-  [[nodiscard]] std::uint16_t data_word(std::uint16_t offset) const noexcept {
-    return word_at(data_ + offset);
-  }
-  /// Where a data-segment offset is in conventional memory.
-  [[nodiscard]] std::uint32_t linear(std::uint16_t offset) const noexcept {
-    return data_ + offset;
-  }
-
-  /// Where the far pointer stored at `address` points, if `reach` bytes
-  /// from there fit in its segment and in conventional memory; zero if not.
-  [[nodiscard]] std::uint32_t far_at(std::uint32_t address,
-                                     std::uint32_t reach) const noexcept {
-    const std::uint16_t off = word_at(address);
-    const std::uint16_t segment = word_at(address + 2);
-    const std::uint32_t base = (std::uint32_t{segment} * 16U) + off;
-    if (segment == 0 || off + reach > 0x10000U || base + reach > ram_.size()) {
-      return 0;
-    }
-    return base;
-  }
-
-  /// Where a far pointer in the data segment points, if `reach` bytes
-  /// from there are inside conventional memory and inside its segment;
-  /// zero, which is never such a place, when they are not. A pointer the
-  /// program has not set up points anywhere.
-  [[nodiscard]] std::uint32_t follow(std::uint16_t offset,
-                                     std::uint32_t reach) const noexcept {
-    return far_at(linear(offset), reach);
-  }
-
- private:
-  std::span<const std::uint8_t> ram_;
-  std::uint32_t data_;
-};
-
 /// A field of the area record at `record`, as wide as the program keeps it.
 [[nodiscard]] std::uint16_t area_field(const program_profile& profile,
-                                       const memory& ram, std::uint32_t record,
+                                       const scene_memory& ram,
+                                       std::uint32_t record,
                                        std::uint16_t field) noexcept {
   return profile.area_fields_are_bytes ? ram.at(record + field)
                                        : ram.word_at(record + field);
@@ -493,13 +513,13 @@ class memory {
 /// The disk the area's files come from: 1 on a program that has one disk
 /// and no number for it.
 [[nodiscard]] std::uint8_t disk_now(const program_profile& profile,
-                                    const memory& ram) noexcept {
+                                    const scene_memory& ram) noexcept {
   return profile.data_disk_number == 0 ? std::uint8_t{1}
                                        : ram.data(profile.data_disk_number);
 }
 
 /// The loaded map, out of the program's buffer at `map_at`.
-[[nodiscard]] map_format::grid read_grid(const memory& ram,
+[[nodiscard]] map_format::grid read_grid(const scene_memory& ram,
                                          std::uint32_t map_at) noexcept {
   map_format::grid grid{};
   for (std::size_t i = 0; i < grid.size(); ++i) {
@@ -523,27 +543,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   map_format::zone_fallback fallback{};
   const std::string_view label = map_format::zone_label(
       f.places(), out.disk, map_area(f, out, geo), geo, where, fallback);
-  std::size_t used = 0;
-  for (const char ch : label) {
-    if (ch != map_format::soft_break && used < out.zone.size()) {
-      out.zone[used++] = ch;
-    }
-  }
-  out.zone_length = static_cast<std::uint8_t>(used);
-}
-
-[[nodiscard]] scene_face face_word(const map_format::border& edge) noexcept {
-  switch (edge.kind) {
-    case map_format::border_kind::open:
-      return scene_face::open;
-    case map_format::border_kind::wall:
-      return scene_face::wall;
-    case map_format::border_kind::passage:
-      return scene_face::opening;
-    case map_format::border_kind::door:
-      break;
-  }
-  return edge.shut ? scene_face::shut : scene_face::door;
+  say_zone(label, out);
 }
 
 [[nodiscard]] scene_square square_at(const map_format::grid& grid, unsigned x,
@@ -562,7 +562,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 // The two screens
 // ---------------------------------------------------------------------------
 
-[[nodiscard]] bool read_explore(const scene_facts& f, const memory& ram,
+[[nodiscard]] bool read_explore(const scene_facts& f, const scene_memory& ram,
                                 const automap_state* kept, scene& out) {
   const program_profile& profile = f.profile;
   if (profile.data_view_kind != 0 &&
@@ -613,13 +613,15 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   out.x = out.stored_x;
   out.y = out.stored_y;
   out.facing = facing;
-  if (profile.area_shown_column != 0 &&
-      area_field(profile, ram, record, profile.area_shown_column) !=
-          shown_none) {
-    // The status line prints a square the area's script gave it, and the
-    // facing byte turned as the script turns its grid (`secret_scene`):
-    // twice the turns while the 3D word is set, as the line's routine adds
-    // them. A turn that lands between two lanes names no facing.
+  const bool numbered =
+      profile.area_shown_column != 0 &&
+      area_field(profile, ram, record, profile.area_shown_column) != shown_none;
+  if (numbered ||
+      (profile.area_shown_column == 0 && profile.area_shown_turn != 0)) {
+    // The status line prints the facing byte turned as the area's script
+    // turns its grid (`secret_scene`, `champions_scene`): twice the turns
+    // while the 3D word is set, as the line's routine adds them. A turn that
+    // lands between two lanes names no facing.
     const unsigned turn =
         area_field(profile, ram, record, profile.area_shown_turn);
     const unsigned lanes_turned =
@@ -629,11 +631,14 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
     if ((lanes_turned & 1U) != 0) {
       return false;
     }
+    out.facing = static_cast<std::uint8_t>(
+        map_format::numbered_lane(facing, (lanes_turned / 2U) & 3U));
+  }
+  if (numbered) {
+    // And a square the script gave it.
     out.numbered = true;
     out.x = ram.at(record + profile.area_shown_column);
     out.y = ram.at(record + profile.area_shown_row);
-    out.facing = static_cast<std::uint8_t>(
-        map_format::numbered_lane(facing, (lanes_turned / 2U) & 3U));
   }
   const std::uint8_t geo = ram.at(record + profile.area_geometry_block);
   // The level, in an area whose script runs several on its grid (#652): part
@@ -644,7 +649,8 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
           ? ram.at(record + profile.area_level)
           : std::uint8_t{0};
 
-  const map_format::grid grid = read_grid(ram, map_at);
+  map_format::grid grid = read_grid(ram, map_at);
+  map_format::hang_walls(f.places(), out.disk, out.area, grid);
   const map_format::zone_place where{
       .map = &grid, .x = out.stored_x, .y = out.stored_y, .level = level};
   name_zone(f, out, geo, where);
@@ -654,7 +660,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
         profile.data_wall_set + ((slot + 1U) * map_format::wall_set_stride)));
   }
   const map_format::door_evidence doors =
-      map_format::door_kinds(f.places(), grid, out.disk, blocks);
+      map_format::door_kinds(f.places(), grid, out.disk, out.area, blocks);
 
   std::array<map_format::sight_cell, map_format::sight_cells_max> seen{};
   const std::size_t count = map_format::sight_from(
@@ -709,7 +715,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   return true;
 }
 
-[[nodiscard]] bool read_travel(const scene_facts& f, const memory& ram,
+[[nodiscard]] bool read_travel(const scene_facts& f, const scene_memory& ram,
                                scene& out) {
   const program_profile& profile = f.profile;
   if (f.data_terrain == 0 || profile.data_view_kind == 0) {
@@ -772,7 +778,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 /// The overland walked on a picture: the square the party's mark is on and
 /// the way it last went. A program with no such overland answers nothing,
 /// and so does a picture that is not one.
-[[nodiscard]] bool read_overland(const scene_facts& f, const memory& ram,
+[[nodiscard]] bool read_overland(const scene_facts& f, const scene_memory& ram,
                                  scene& out) {
   const program_profile& profile = f.profile;
   if (f.area_overland_up == 0) {
@@ -808,7 +814,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 
 /// The overland as a journey: which place the party is at. A program
 /// with no such overland has no places, and answers nothing.
-[[nodiscard]] bool read_journey(const scene_facts& f, const memory& ram,
+[[nodiscard]] bool read_journey(const scene_facts& f, const scene_memory& ram,
                                 scene& out) {
   const program_profile& profile = f.profile;
   if (f.journey_places.empty()) {
@@ -838,7 +844,7 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   return true;
 }
 
-void read_combatant(const scene_facts& f, const memory& ram,
+void read_combatant(const scene_facts& f, const scene_memory& ram,
                     std::uint32_t record, scene_combatant& out) noexcept {
   const program_profile& profile = f.profile;
   const std::uint8_t length = std::min<std::uint8_t>(
@@ -861,8 +867,8 @@ void read_combatant(const scene_facts& f, const memory& ram,
 
 /// Where a figure not on the grid lies: a fallen party member's body,
 /// which the screen draws where it fell.
-void place_body(const scene_facts& f, const memory& ram, std::uint32_t record,
-                scene_combatant& out) noexcept {
+void place_body(const scene_facts& f, const scene_memory& ram,
+                std::uint32_t record, scene_combatant& out) noexcept {
   const std::uint8_t bodies = std::min(ram.data(f.data_body_count), bodies_max);
   for (std::uint8_t i = 0; i < bodies; ++i) {
     const auto body =
@@ -877,18 +883,9 @@ void place_body(const scene_facts& f, const memory& ram, std::uint32_t record,
   }
 }
 
-/// Whether any square of a figure is in the window: a large figure half in
-/// it is drawn half in it.
-[[nodiscard]] bool in_window(const scene& at,
-                             const scene_combatant& who) noexcept {
-  constexpr int side = scene_combat_side;
-  return who.x + who.width > at.window_x && who.x < at.window_x + side &&
-         who.y + who.height > at.window_y && who.y < at.window_y + side;
-}
-
-[[nodiscard]] scene_cell ground_at(const scene_facts& f, const memory& ram,
-                                   std::uint32_t block, unsigned x,
-                                   unsigned y) noexcept {
+[[nodiscard]] scene_cell ground_at(const scene_facts& f,
+                                   const scene_memory& ram, std::uint32_t block,
+                                   unsigned x, unsigned y) noexcept {
   const std::uint8_t ground =
       ram.at(block + block_ground + (y * scene_combat_columns) + x);
   scene_cell cell{.terrain = ground};
@@ -906,53 +903,6 @@ void place_body(const scene_facts& f, const memory& ram, std::uint32_t record,
   return cell;
 }
 
-/// The nearest of `who`'s squares to the nearest of `from`'s, by the aim
-/// bar's measure.
-[[nodiscard]] int range_between(const scene_combatant& from,
-                                const scene_combatant& who) noexcept {
-  int best = -1;
-  for (unsigned i = 0; i < from.width; ++i) {
-    for (unsigned j = 0; j < from.height; ++j) {
-      for (unsigned k = 0; k < who.width; ++k) {
-        for (unsigned l = 0; l < who.height; ++l) {
-          const int r = scene_range(
-              static_cast<int>(from.x + i), static_cast<int>(from.y + j),
-              static_cast<int>(who.x + k), static_cast<int>(who.y + l));
-          best = best < 0 ? r : std::min(best, r);
-        }
-      }
-    }
-  }
-  return best;
-}
-
-/// Each figure's range from the acting one, and the nearest standing
-/// figure on the other side from it.
-void measure_from_actor(scene& out) noexcept {
-  if (out.turn < 0) {
-    return;
-  }
-  const scene_combatant& actor =
-      out.combatants[static_cast<std::size_t>(out.turn)];
-  if (!actor.placed) {
-    return;
-  }
-  const auto turn = static_cast<std::size_t>(out.turn);
-  for (std::size_t i = 0; i < out.combatant_count; ++i) {
-    scene_combatant& who = out.combatants[i];
-    if (i == turn || !who.placed) {
-      continue;
-    }
-    who.range = range_between(actor, who);
-    if (who.side != actor.side && who.standing &&
-        (out.nearest < 0 ||
-         who.range <
-             out.combatants[static_cast<std::size_t>(out.nearest)].range)) {
-      out.nearest = static_cast<int>(i);
-    }
-  }
-}
-
 /// A figure's record and its square on the grid, by slot.
 struct slot_seen {
   std::uint32_t record;
@@ -964,7 +914,7 @@ struct slot_seen {
 /// Where the aim bar is, out of the frame `at` names. Nothing is said
 /// unless the frame holds what its facts describe: a cursor on the grid,
 /// and from target to target, a target that is one of the figures.
-void read_aim(const scene_facts& f, const memory& ram,
+void read_aim(const scene_facts& f, const scene_memory& ram,
               const scene_aim_frame& at, std::span<const slot_seen> slots,
               std::span<const std::uint32_t> listed, scene& out) {
   const std::uint32_t base = std::uint32_t{at.stack_segment} * 16U;
@@ -1031,7 +981,7 @@ void read_aim(const scene_facts& f, const memory& ram,
   out.aim = aim;
 }
 
-[[nodiscard]] bool read_combat(const scene_facts& f, const memory& ram,
+[[nodiscard]] bool read_combat(const scene_facts& f, const scene_memory& ram,
                                const scene_aim_frame* aim, scene& out) {
   const program_profile& profile = f.profile;
   const std::uint32_t block = ram.follow(f.data_combat_block, block_bytes);
@@ -1584,7 +1534,7 @@ scene_trouble read_scene_in(const program_profile& program,
   }
   const scene_facts& f = *facts;
   const program_profile& profile = f.profile;
-  const memory memory_now(ram, data_base);
+  const scene_memory memory_now(ram, data_base);
   if (memory_now.data(profile.data_in_transition) != 0) {
     return scene_trouble::elsewhere;
   }
@@ -1612,21 +1562,30 @@ scene_trouble read_scene(const machine& box, scene& out) noexcept {
   if (!seams.have_program() || !seams.image_resident()) {
     return scene_trouble::no_program;
   }
+  // The explored map is the automap's, and only while it is on is it
+  // being kept: with it off, no cell is "explored" because nothing looked.
+  const automap_state* kept = seams.status("automap").state == seam_state::on
+                                  ? &box.automap()
+                                  : nullptr;
+  if (digest_is(seams.program(), dark_queen::fingerprint)) {
+    const cpu::registers& regs = box.processor().regs();
+    return dark_queen::read_scene(
+        box.memory().ram(), seams.image_base(),
+        {.segment = regs[cpu::sreg::ss], .offset = regs[cpu::reg16::sp]}, kept,
+        out);
+  }
   const scene_facts* facts = scene_facts_for(seams.program());
   if (facts == nullptr) {
     return scene_trouble::wrong_binary;
   }
   const program_profile& profile = facts->profile;
-  // The explored map is the automap's, and only while it is on is it
-  // being kept: with it off, no cell is "explored" because nothing looked.
-  const bool kept = seams.status("automap").state == seam_state::on;
   // The aim bar's frame is noted by `modern-controls`, and only while it is
   // on is anything watching the bar.
   scene_aim_frame aim{};
   const bool aim_kept = aim_watch_now(box, aim);
-  return read_scene_in(
-      profile, box.memory().ram(), seams.image_base() + profile.dgroup_offset(),
-      kept ? &box.automap() : nullptr, aim_kept ? &aim : nullptr, out);
+  return read_scene_in(profile, box.memory().ram(),
+                       seams.image_base() + profile.dgroup_offset(), kept,
+                       aim_kept ? &aim : nullptr, out);
 }
 
 std::size_t scene_json(const scene& from, std::span<char> out) noexcept {
@@ -1676,7 +1635,8 @@ std::size_t scene_json(const scene& from, std::span<char> out) noexcept {
   json.put(',');
   json.key("facing");
   json.string(scene_facing_name(from.facing));
-  if (from.numbered) {
+  if (from.numbered || (from.screen == scene_screen::explore &&
+                        from.facing != from.stored_facing)) {
     // The square on the loaded grid the line's is drawn from, and the
     // party's facing there: what `around` and `view` are of.
     json.put(',');

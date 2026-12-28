@@ -1,10 +1,13 @@
 # Amber Folio — Project Plan
 
-*M0 to M11 are done; no milestone is open. Last revised 2026-12-24.*
+*M0 to M11 are done; M12, the Krynn series, is open. Last revised
+2026-12-28.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
 1.1, Curse of the Azure Bonds as 1.2, Secret of the Silver Blades as
-1.3 and 1.4, and Pools of Darkness as 1.5 (§1, §7).
+1.3 and 1.4, and Pools of Darkness as 1.5 (§1, §7). The Krynn series,
+Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn, is
+next.
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -30,6 +33,7 @@ for it, and 1.1 added the controller layer (M8). **Curse of the Azure
 Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
 M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness**,
 the fourth game and the last of the series, was M11 and shipped as 1.5.
+**The Krynn series**, three games, is M12.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -97,7 +101,8 @@ special handling beyond working DOS file I/O.
   set/reset, data rotate/ALU, read map, write modes, bit mask, latches)
   and the palette registers. For Pools of Darkness the board is a VGA:
   mode 13h, 320×200 at a byte a pixel, and the 256-entry DAC, both
-  asleep until a program asks for them. Output is an indexed framebuffer
+  asleep until a program asks for them; and for The Dark Queen of Krynn
+  the same mode unchained, a pixel a plane in turn over two pages. Output is an indexed framebuffer
   the host presents.
 - **Timer** — 8253 PIT, channels 0 (system tick, delivered as the timer
   interrupt) and 2 (speaker tone).
@@ -110,7 +115,7 @@ special handling beyond working DOS file I/O.
   when their configuration file says Tandy, so every host starts every
   copy that way, the way the Steam release's own launcher does (#404).
   A program that knows the card finds it by itself (#616). Pools of
-  Darkness has a Sound Blaster as well: its digital side, fed by the DMA
+  Darkness and The Dark Queen of Krynn have a Sound Blaster as well: its digital side, fed by the DMA
   controller, for the program's sampled effects. Writes to any other
   sound hardware are ignored (logged, not faked).
 - **Input** — BIOS keyboard services (poll / blocking read) and the
@@ -366,7 +371,7 @@ that line:
 
 Ordered by dependency; each has a crisp exit criterion. Every milestone
 exit is tagged, and a tag is also cut whenever the build is worth
-pinning, so there is always a current, runnable release. M0–M10 are
+pinning, so there is always a current, runnable release. M0–M11 are
 done.
 
 ### Done: Pool of Radiance (M0–M8)
@@ -510,6 +515,49 @@ with a scanned journal, at the same bar.
 - Before a visible seam is done, a person looks at it on the web build
   (#263, #345). The site agrees any ABI change before it ships (#375).
 
+### Open: the Krynn series (M12)
+
+Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn at
+the bar the first four meet (§1): each from Steam and from GOG, boots,
+plays and saves as sold; a session library and its legs, from the opening
+to the end of the story (`docs/playable-champions.md`, `-knights`, `-queen`
+and `-queen-story`); every enhancement that fits each game; the shells per
+game; and a party that goes from each game into the next. *Exit: 1.6.*
+
+**What these games are, measured on the store copies.**
+
+- **Two of them are the engine of Secret of the Silver Blades and Pools of
+  Darkness**, sixteen colours on an EGA, the Tandy chip or the AdLib card,
+  a mouse, and a walked overland. Champions of Krynn is version 1.2 and
+  Death Knights of Krynn 1.10.
+- **The third is another program.** The Dark Queen of Krynn, version 1.1,
+  shares nothing with the other six but the rules: 256 colours in an
+  unchained mode with two pages, buttons for menus, a pointer, dungeons
+  larger than a screen's grid, and an overlay manager of its own kind. Its
+  facts and its seams' handlers are therefore files of their own, behind
+  the same switches and with the same look.
+- **One configuration is a record and not lines** (`docs/hosts.md` §2c),
+  and the two sequels name in theirs where the game before them saved.
+- **All six journals are a scan with a scanner's text layer under it**,
+  which is read out of the document with no OCR (`docs/journal.md` §3b).
+
+**The seams on the Krynn games**:
+
+| Seam | Champions | Death Knights | The Dark Queen |
+|---|---|---|---|
+| debug cheats | Ported. | Ported. | Ported. |
+| `code-wheel` | Ported: a word is asked for at every tenth save in camp, and once is enough. | The same. | Ported: the question is asked once. |
+| screen text, scene, aim, text entry | Ported. | Ported. | Ported; its text is off the grid as well as on it. |
+| `modern-controls` | Ported where the program lacks something, as on Pools of Darkness. | The same. | Ported whole: the program lights no button and steps no list by key. |
+| `font-sans`, `font-chisel` | Ported. | Ported. | Ported, over its own sizes. |
+| `message-pause` | Ported. | Ported. | Ported. |
+| `automap` | Ported. | Ported. | Ported, over maps larger than the panel. |
+| journal | Ported, both stores' editions. | Ported, both. | Ported, both. |
+| `quick-steps` | Not needed: a step waits for no sound. | Not needed. | Not needed. |
+| `explored` | Not needed: the overland is one picture, shown whole. | Not needed. | Not needed: two pictures. |
+| Encamp (F)ix, roster fix, timer fix | Not needed: each camp has its own Fix. | Not needed. | Not needed. |
+| `fanfare` | Not needed: the titles have a tune. | Not needed. | Not needed. |
+
 ## 8. Risks and mitigations
 
 - **Emulation fidelity gaps** (CPU flag corner cases, EGA latch/ALU
@@ -536,19 +584,21 @@ with a scanned journal, at the same bar.
   for (§7, M10), and the shells say how to ask.
 - **The journal's cost is per edition** (#357, #361), though the
   typeset Steam editions need no OCR.
-- **Scope creep toward the rest of the family.** The Savage Frontier and
-  Krynn games share the engine lineage, but they start after M11 ships.
+- **Scope creep toward the rest of the family.** The Savage Frontier
+  games share the engine lineage, but they start after M12 ships.
 
 ## 9. Out of scope
 
 - The amberfolio.org website and hosted player (separate initiative;
   the reference shell here is its future substrate).
-- Gold Box titles past Pools of Darkness. They start after M11.
+- Gold Box titles past the Krynn series. They start after M12.
 - Hillsfar character import into Curse.
 - Putting an earlier game's party where the next game's import reads
   it, in that game's own save directory: Pool of Radiance into Curse,
   Curse into Secret of the Silver Blades, Secret into Pools of Darkness.
-  It will be solved through the web page, not in a milestone here.
+  It will be solved through the web page, not in a milestone here. The
+  Krynn sequels read the earlier copy's own directory, which their
+  launchers show them and the desktop host does too (`docs/hosts.md` §2c).
 - Other audio hardware (the OPL3, Roland), a Sound Blaster for a program
   that is not started with one, a joystick, a mouse for a program that reads one any other
   way than through the seven driver calls §7 names,
@@ -570,7 +620,8 @@ with a scanned journal, at the same bar.
   the repack adds, and every seam is valid on both (`docs/seams.md` §5,
   #396). Curse has its Steam and GOG copies, one v1.3 image in two
   rows, and so has Secret of the Silver Blades, one version 1.30 image
-  in two rows, and Pools of Darkness, one version 1.10 image in two rows.
+  in two rows, and Pools of Darkness, one version 1.10 image in two rows,
+  and the three Krynn games, one image each in two rows.
   Other builds of any of the programs are open.
 - Which **document** editions to fingerprint. The table
   (`machine/document.cpp`) has a code wheel (a fact; it gates nothing
@@ -579,5 +630,6 @@ with a scanned journal, at the same bar.
   collection's is text, read out of the document (#398). Every other
   journal is refused as unrecognized, which is the fail-closed direction.
   Curse has both stores' journals in the table as well, and so have
-  Secret of the Silver Blades and Pools of Darkness. Which re-scans or
+  Secret of the Silver Blades, Pools of Darkness and the three Krynn
+  games. Which re-scans or
   reissues to add is open.

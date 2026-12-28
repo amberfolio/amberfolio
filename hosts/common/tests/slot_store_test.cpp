@@ -675,6 +675,33 @@ TEST(SlotStore, LoadingASlotReplacesTheTableWithThatSlotsOwn) {
       << "B's streets are not in A's map";
 }
 
+TEST(SlotStore, ALoadedPartyDidNotWalkFromWhereTheLastOneStood) {
+  rig r;
+  r.store.enable(true);
+  r.store.attach(*r.box);
+  r.explore(3, 0, 0, 2, 3);
+  r.store.saw(event_of(file_action::create, game_slot_a));
+  r.store.saw(event_of(file_action::close, game_slot_a));
+
+  const auto stand = [&](std::uint8_t area, std::uint8_t x, std::uint8_t y) {
+    for (int look = 0; look < 8; ++look) {
+      static_cast<void>(r.maps().observe(3, area, 0, x, y));
+    }
+  };
+  // On another map, and slot A loaded there.
+  stand(7, 9, 9);
+  ASSERT_TRUE(r.maps().settled());
+  r.store.saw(event_of(file_action::open, game_slot_a));
+  r.store.saw(event_of(file_action::close, game_slot_a));
+  EXPECT_FALSE(r.maps().settled());
+  stand(0, 2, 3);
+  EXPECT_EQ(r.maps().find(3, 7, 0), nullptr)
+      << "slot A's party was never there to leave it";
+  const automap_record* map = r.maps().find(3, 0, 0);
+  ASSERT_NE(map, nullptr);
+  EXPECT_EQ(map->marker_count, 0) << "and it came in by no door";
+}
+
 TEST(SlotStore, ASlotWithNoSnapshotComesBackEmpty) {
   rig r;
   r.store.enable(true);

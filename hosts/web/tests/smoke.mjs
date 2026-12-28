@@ -627,11 +627,12 @@ if (missing.length === 0) {
   // names one is shown for that one only.
   const programs = card.programs ?? [];
   check(
-    programs.length === 4 &&
+    programs.length === 7 &&
       programs[0].word === 'pool' &&
       programs[1].word === 'curse' &&
       programs[2].word === 'blades' &&
-      programs[3].word === 'pools',
+      programs[3].word === 'pools' &&
+      programs.slice(4).map((program) => program.word).join() === 'champions,knights,queen',
     `the key card's programs are ${JSON.stringify(programs)}`,
   );
   check(
@@ -737,6 +738,7 @@ if (missing.length === 0) {
     ['curse', curse],
     ['blades', blades],
     ['pools', pools],
+    ...['champions', 'knights', 'queen'].map((word) => [word, shownFor(word)]),
   ]) {
     // One context of an id for a program: the page keys its DOM on it.
     const ids = shown.map((context) => context.id);

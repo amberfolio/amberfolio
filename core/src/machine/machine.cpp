@@ -676,6 +676,15 @@ void machine::notice_port(notice_kind what, std::uint16_t port,
                 .ip = cpu_.current().start_ip});
 }
 
+void machine::notice_unclaimed_port_read(std::uint16_t port) {
+  notice_port(notice_kind::unclaimed_port_read, port, 0);
+}
+
+void machine::notice_unclaimed_port_write(std::uint16_t port,
+                                          std::uint8_t value) {
+  notice_port(notice_kind::unclaimed_port_write, port, value);
+}
+
 void machine::notice_video_mode(std::uint8_t mode) {
   if (!first_touch(video_modes_noticed_, mode) || log_ == nullptr) {
     return;

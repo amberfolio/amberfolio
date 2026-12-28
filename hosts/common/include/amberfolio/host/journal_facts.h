@@ -245,6 +245,10 @@ struct journal_fragment {
   /// before it to break from, and on an `art` fragment, which has no
   /// prose in it at all.
   bool begins_paragraph{false};
+  /// Whether this is a picture off a page that lay open on the glass, so
+  /// that its paper darkens toward the spine and the reduction has to even
+  /// it out (`reduce_picture`). Off, a picture is reduced as it always was.
+  bool shaded{};
 };
 
 /// One font of an edition that is **text rather than scans** (#398): the
@@ -286,6 +290,13 @@ struct journal_text_font {
   /// uses. A run of an odd number of bytes, or a code of 256 or more, is
   /// `text_unreadable` like any other code the map does not name.
   bool two_byte{false};
+  /// Whether the font's codes are **ASCII as they stand**, with no map
+  /// followed: a scanner's text layer (`journal_edition::scanned_layer`),
+  /// whose font has a `/ToUnicode` map that leaves out most of the codes
+  /// its pages use. The four facts above are nothing for one. A code that
+  /// is not a printable character is a mark the scanner had no letter
+  /// for, and reads as nothing.
+  bool ascii{false};
 };
 
 /// One page of a text edition: where its content stream is, and the
@@ -341,6 +352,25 @@ struct journal_text_fragment {
   /// Meaningless on the first piece of an item, which the suite checks.
   bool begins_paragraph{false};
 };
+
+/// One place where a scanner's text layer does not say what is printed
+/// (`journal_edition::scanned_layer`): at byte `at` of the text the boxes
+/// read as, `read` stands where the page has `printed`.
+///
+/// A letter or a mark and never a word: both are what one confusion is,
+/// a `Q` for a swash `G` or an `m` for an `rn`, and the suite holds them
+/// to `journal_text_fix_max` bytes. Either may be empty, for a mark the
+/// scanner missed or one it made up. A blank line is a paragraph break,
+/// so a break the layer's uneven baselines hide or invent is one of these
+/// too.
+struct journal_text_fix {
+  std::uint16_t at{};
+  std::string_view read{};
+  std::string_view printed{};
+};
+
+/// The most bytes either side of a `journal_text_fix` may have.
+inline constexpr std::size_t journal_text_fix_max = 5;
 
 /// Which of the journal's numbered sections an item is in.
 ///
@@ -415,6 +445,11 @@ struct journal_entry_fact {
   /// different, on any build or either host, is refused with a sentence
   /// rather than stored.
   std::string_view text_sha256{};
+  /// Where the document's text is not what its page has printed, in
+  /// order and none overlapping (`journal_text_fix`). Applied before the
+  /// digest is taken, so the digest is of the corrected text. Empty for
+  /// every edition but one that is a scanner's text layer.
+  std::span<const journal_text_fix> fixes{};
 };
 
 /// One journal edition this build knows the insides of.
@@ -451,6 +486,14 @@ struct journal_edition {
   /// paragraph's lines 11 or 11.5 points apart and everything that opens
   /// one 13.83 or more below the line before it, with nothing between.
   std::uint16_t paragraph_gap{0};
+  /// Whether its text is **a scanner's**: pages of scans, each with the
+  /// words a scanner's software read off it laid over the scan in an
+  /// invisible font. The words are read by the same route as a typeset
+  /// edition's, and its lines are put together by three rules of their
+  /// own (`journal_text.h`), because a scanner's baselines wander, its
+  /// runs stand for the spaces between them, and the hyphen a line was
+  /// broken with is part of the line.
+  bool scanned_layer{false};
 
   /// Whether this edition's words are read out of the document itself,
   /// with no OCR engine anywhere (`journal_text.h`).
@@ -464,6 +507,8 @@ struct journal_edition {
 /// (#585). Secret of the Silver Blades' two: the Steam release's, text
 /// (#609), and the GOG release's, scans (#633). And Pools of Darkness'
 /// two: the Steam release's, text, and the GOG release's, scans (#692).
+/// The three Krynn games' two each, scans with a scanner's text layer
+/// that both stores sell alike but for where its streams are.
 /// Every other journal is reported as an unrecognized edition until
 /// somebody sits down with one, which is the fail-closed direction
 /// `machine/document.cpp` describes for the gate.
