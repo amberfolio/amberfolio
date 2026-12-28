@@ -253,6 +253,22 @@ constexpr aim_watch_facts champions_aim_watch{.profile = champions_of_krynn,
                                               .manual_line = 0x12,
                                               .manual_line_is_far = true};
 
+/// Death Knights of Krynn: overlay 19, Pools of Darkness' two routines with
+/// the same frames, target to target at `0x2BEE` and manual at `0x2F3D`.
+constexpr aim_watch_facts knights_aim_watch{.profile = death_knights_of_krynn,
+                                            .target_decided = 0x2D80,
+                                            .target_returned = 0x2DBE,
+                                            .manual_line_ends = 0x30D5,
+                                            .manual_decided = 0x3283,
+                                            .manual_returned = 0x32D2,
+                                            .target_attack = 0x10,
+                                            .target_bar = 0,
+                                            .manual_attack = 0x1A,
+                                            .manual_line = 0x12,
+                                            .manual_line_is_far = true,
+                                            .data_bar_words = 0xC120,
+                                            .target_word = 3};
+
 struct frame {
   std::uint16_t segment;
   std::uint16_t bp;
@@ -383,6 +399,9 @@ constexpr std::array<seam_point, 5> pools_aim_watch_point_table =
 constexpr std::array<seam_point, 5> champions_aim_watch_point_table =
     aim_watch_points_of<champions_aim_watch>();
 
+constexpr std::array<seam_point, 5> knights_aim_watch_point_table =
+    aim_watch_points_of<knights_aim_watch>();
+
 }  // namespace
 
 std::span<const seam_point> aim_watch_points() noexcept {
@@ -403,6 +422,10 @@ std::span<const seam_point> pools_aim_watch_points() noexcept {
 
 std::span<const seam_point> champions_aim_watch_points() noexcept {
   return champions_aim_watch_point_table;
+}
+
+std::span<const seam_point> knights_aim_watch_points() noexcept {
+  return knights_aim_watch_point_table;
 }
 
 bool aim_watch_now(const machine& box, scene_aim_frame& out) noexcept {

@@ -533,6 +533,26 @@ void step_the_party(machine& box, seam_context& ctx) {
 // camp), the piece selects the member itself, by this program's own cursor
 // rule: it wraps at both ends.
 
+/// One such program's callers of the menu-bar routine, by what its Up and
+/// Down do there.
+struct home_and_end_facts {
+  const program_profile& profile;
+
+  /// Lists and party bars, whose Up and Down step the row or the member,
+  /// and the party-member pickers, whose do too.
+  std::span<const caller> stepping_callers;
+  std::span<const caller> pickers;
+
+  /// Walking, whose Up and Down walk; and the save slot bar, whose are
+  /// thrown away.
+  std::span<const caller> walking;
+  std::span<const caller> save_slots;
+
+  /// Below BP in the menu-bar routine's frame: whether its bar has two
+  /// rows, which Up and Down then move between. Zero where no bar has.
+  std::uint16_t two_rows_below_bp;
+};
+
 constexpr const program_profile& pools = pools_of_darkness;
 
 constexpr std::array<caller, 11> pools_stepping_callers{{
@@ -575,21 +595,6 @@ constexpr std::array<caller, 1> pools_walking{
 constexpr std::array<caller, 1> pools_save_slots{
     {{.load_segment_at = pools.slots_overlay.load_segment_at,
       .return_offset = 0x2A87}}};
-
-/// What the piece needs to know about one such program.
-struct home_and_end_facts {
-  const program_profile& profile;
-  /// The callers that step a list or the selected member on Up and Down.
-  std::span<const caller> stepping_callers;
-  /// The member pickers, which do too.
-  std::span<const caller> pickers;
-  /// The walk's bar, and the save slot bar, where nothing steps the member.
-  std::span<const caller> walking;
-  std::span<const caller> save_slots;
-  /// Below BP in the menu-bar routine's frame: whether its bar has two rows,
-  /// which Up and Down then move between. Zero where no bar has.
-  std::uint16_t two_rows_below_bp;
-};
 
 constexpr home_and_end_facts pools_home_and_end{
     .profile = pools_of_darkness,
@@ -651,6 +656,59 @@ constexpr home_and_end_facts champions_home_and_end{
     .walking = champions_walking,
     .save_slots = champions_save_slots,
     .two_rows_below_bp = 0};
+
+// --- Death Knights of Krynn: Home and End -----------------------------------
+//
+// Pools of Darkness' callers and its cursor's rule, at their own addresses.
+
+constexpr const program_profile& knights = death_knights_of_krynn;
+
+constexpr std::array<caller, 11> knights_stepping_callers{{
+    {.load_segment_at = knights.menu_overlay.load_segment_at,
+     .return_offset = knights.pick_list_bar_return},  // every list
+    {.load_segment_at = knights.adventure_overlay.load_segment_at,
+     .return_offset = knights.view_bar_return},  // the party's bar
+    {.load_segment_at = knights.camp_overlay.load_segment_at,
+     .return_offset = 0x31BE},  // the camp bar
+    {.load_segment_at = knights.camp_overlay.load_segment_at,
+     .return_offset = 0x1AA5},  // camp's Magic bar
+    {.load_segment_at = knights.camp_overlay.load_segment_at,
+     .return_offset = 0x2222},  // camp's Alter bar
+    {.load_segment_at = knights.camp_overlay.load_segment_at,
+     .return_offset = 0x1E06},  // the party-order screen
+    {.load_segment_at = knights.temple_load_segment_at,
+     .return_offset = 0x088C},  // the temple's bar
+    {.load_segment_at = knights.post_combat_load_segment_at,
+     .return_offset = 0x0E40},  // the post-combat Take bar
+    {.load_segment_at = knights.post_combat_load_segment_at,
+     .return_offset = 0x106E},  // the post-combat treasure bar
+    {.load_segment_at = knights.shop_load_segment_at,
+     .return_offset = 0x07EA},  // the shop's bar
+    {.load_segment_at = knights.script_runner_load_segment_at,
+     .return_offset = 0x1699},  // the script prompts
+}};
+
+constexpr std::array<caller, 2> knights_pickers{{
+    {.load_segment_at = knights.view_overlay.load_segment_at,
+     .return_offset = 0x3095},
+    {.load_segment_at = knights.summary_overlay.load_segment_at,
+     .return_offset = 0x3493},
+}};
+
+constexpr std::array<caller, 1> knights_walking{
+    {{.load_segment_at = knights.adventure_overlay.load_segment_at,
+      .return_offset = knights.move_bar_return}}};
+constexpr std::array<caller, 1> knights_save_slots{
+    {{.load_segment_at = knights.slots_overlay.load_segment_at,
+      .return_offset = 0x2834}}};
+
+constexpr home_and_end_facts knights_home_and_end{
+    .profile = death_knights_of_krynn,
+    .stepping_callers = knights_stepping_callers,
+    .pickers = knights_pickers,
+    .walking = knights_walking,
+    .save_slots = knights_save_slots,
+    .two_rows_below_bp = 0x175};
 
 void select_the_member(const program_profile& profile, machine& box,
                        seam_context& ctx, bool back, std::uint16_t key_at) {
@@ -761,10 +819,15 @@ constexpr auto curse_list_arrows_point_table =
 static_assert(curse_list_arrows_point_table.size() ==
               curse_list_arrows_point_count);
 
-constexpr std::array<seam_point, 1> pools_list_arrows_point_table{
-    {{.module = pools.menu_overlay,
-      .offset = pools.menu_key_read_call,
-      .run = &home_and_end<pools_home_and_end>}}};
+template <const home_and_end_facts& F>
+constexpr std::array<seam_point, 1> home_and_end_points_of() {
+  return {{{.module = F.profile.menu_overlay,
+            .offset = F.profile.menu_key_read_call,
+            .run = &home_and_end<F>}}};
+}
+
+constexpr std::array<seam_point, 1> pools_list_arrows_point_table =
+    home_and_end_points_of<pools_home_and_end>();
 static_assert(pools_list_arrows_point_table.size() ==
               pools_list_arrows_point_count);
 
@@ -772,6 +835,9 @@ constexpr std::array<seam_point, 1> champions_list_arrows_point_table{
     {{.module = champions.menu_overlay,
       .offset = champions.menu_key_read_call,
       .run = &home_and_end<champions_home_and_end>}}};
+
+constexpr std::array<seam_point, 1> knights_list_arrows_point_table =
+    home_and_end_points_of<knights_home_and_end>();
 
 }  // namespace
 
@@ -789,6 +855,10 @@ std::span<const seam_point> pools_list_arrows_points() noexcept {
 
 std::span<const seam_point> champions_list_arrows_points() noexcept {
   return champions_list_arrows_point_table;
+}
+
+std::span<const seam_point> knights_list_arrows_points() noexcept {
+  return knights_list_arrows_point_table;
 }
 
 }  // namespace amberfolio::machine

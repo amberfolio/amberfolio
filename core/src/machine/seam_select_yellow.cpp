@@ -620,6 +620,57 @@ constexpr select_yellow_facts champions_select_yellow{
     .data_page_segments = {},
     .fixed_page_segment = 0xA000};
 
+/// Death Knights of Krynn. Pools of Darkness' menus and rosters, the bar's
+/// colours bytes of the data segment and two rows to a bar, on Secret of the
+/// Silver Blades' screen: the blitter (paragraph `0x4E4`, `0x01F5`) and its
+/// EGA path are that program's, so a block is made at the row write.
+constexpr select_yellow_facts knights_select_yellow{
+    .profile = death_knights_of_krynn,
+    .bar_group_call = 0x034D,
+    .bar_letter_call = 0x03A8,
+    .bar_rest_call = 0x03E6,
+    .list_row_call = 0x17A0,
+    .caller_bar = death_knights_of_krynn.menu_local_bar,
+    .caller_bar_length = death_knights_of_krynn.menu_local_bar,
+    .caller_groups = 0x16A,
+    .leaf_index = 3,
+    .longest_bar = 0x51,
+    .data_colour_lo = 0xC148,
+    .data_colour_hi = 0xC14A,
+    .two_row_bars = true,
+    .highlight_on_paper = true,
+    .roster_selected_call = 0x0878,
+    .hit_points_chosen = 0x0BAC,
+    .hit_points_string_call = 0x0BE4,
+    .hit_points_highlighted = 8,
+    .hit_points_local_colour = 0x101,
+    .row_selected_call = 0x0A09,
+    .row_selected_column = 9,
+    .row_selected_row = 0x0A,
+    .score_chosen = 0x0AC5,
+    .score_string_call = 0x0B2A,
+    .percentage_string_call = 0x0BF8,
+    .mark_string_call = 0x0C5A,
+    .name_string_call = 0x2520,
+    .row_writes = {0x5C7E, 0},
+    .row_write_count = 1,
+    .row_register = cpu::reg8::ah,
+    .row_write_depth = 1,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0,
+    .cell_drawn = 0x510E,
+    .rectangle_filled = 0x4FD0,
+    .picture_drawn = 0x36BD,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = true,
+    .string_glyph_return = 0x5222,
+    .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
+    .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
+    .data_page_segments = {},
+    .fixed_page_segment = 0xA000};
+
 // --- The calls a store follows back to --------------------------------------
 
 /// Every call below is a direct far call, five bytes, so the return address
@@ -1971,6 +2022,11 @@ constexpr auto champions_select_yellow_point_table =
 static_assert(champions_select_yellow_point_table.size() ==
               champions_select_yellow_point_count);
 
+constexpr auto knights_select_yellow_point_table =
+    select_yellow_points_of<knights_select_yellow>();
+static_assert(knights_select_yellow_point_table.size() ==
+              knights_select_yellow_point_count);
+
 /// Every margin pixel this machine still holds, back to black through
 /// `Screen`, only where it is still this machine's colour.
 template <typename Screen>
@@ -2025,6 +2081,10 @@ std::span<const seam_point> pools_select_yellow_points() noexcept {
 
 std::span<const seam_point> champions_select_yellow_points() noexcept {
   return champions_select_yellow_point_table;
+}
+
+std::span<const seam_point> knights_select_yellow_points() noexcept {
+  return knights_select_yellow_point_table;
 }
 
 // The seam switched off with a margin on the screen (#655). The program

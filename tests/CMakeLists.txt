@@ -45,6 +45,7 @@ add_executable(amberfolio-core-tests
   core/machine/fingerprint_test.cpp
   core/machine/int10_test.cpp
   core/machine/keyboard_test.cpp
+  core/machine/knights_test.cpp
   core/machine/loader_test.cpp
   core/machine/launcher_view_test.cpp
   core/machine/log_test.cpp

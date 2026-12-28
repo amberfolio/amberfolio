@@ -486,6 +486,10 @@ struct journal_facts {
   /// anything, for the give-back (`give_the_screen_back()`).
   std::uint8_t bar_return_scan{key_space_scan};
   std::uint8_t bar_return_ascii{key_space_ascii};
+
+  /// The word the outer frame is handed. Death Knights of Krynn's reads
+  /// it, one of three shapes, and the reader's box is the first.
+  std::uint16_t outer_frame_word{1};
 };
 
 /// The largest entry number a citation command is given, a byte's.
@@ -683,10 +687,42 @@ constexpr journal_facts champions_journal{.profile = champions_of_krynn,
 /// drawer's return, the automap's point there.
 constexpr std::uint16_t champions_roster_drawn_return = 0x097F;
 
+/// Death Knights of Krynn. Pools of Darkness' citation command, bar and
+/// table of answers at its own addresses. Its outer frame draws one of three
+/// shapes by the word it is handed; zero is the reader's box, the border
+/// round rows 1 to `0x16`.
+constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
+                                        .message_box_entry = 0,
+                                        .box_frame_string_offset = 0,
+                                        .box_frame_string_segment = 0,
+                                        .box_frame_clear = 0,
+                                        .box_clear_is_byte = false,
+                                        .frame_out_flag = 0,
+                                        .outer_frame_entry = 0x10F0,
+                                        .string_takes_background = true,
+                                        .outer_frame_takes_word = true,
+                                        .menu_groups_parsed = 0x0FAB,
+                                        .menu_group_table = 0x16A,
+                                        .bar_word_replaced = 'A',
+                                        .data_overhead_view = 0xC072,
+                                        .read_poll_return = 0x6C94,
+                                        .citation_call = 0x281D,
+                                        .citation_number = 0x103,
+                                        .data_menu_answers = 0xC120,
+                                        .data_menu_out_flag = 0xC0F8,
+                                        .notes_answer = 7,
+                                        .bar_return_scan = 0x01,
+                                        .bar_return_ascii = 0x1B,
+                                        .outer_frame_word = 0};
+
+/// Knights' overlay 25 (the profile's `summary_overlay`): the same two.
+constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
+constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
+
 constexpr auto journal_binaries = dark_queen::and_this_program(
     fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
                                &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn}));
+                               &champions_of_krynn, &death_knights_of_krynn}));
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -1110,7 +1146,7 @@ void answer_the_read_behind(const journal_facts& f, machine& box,
                                   std::uint16_t colour) {
   if (f.outer_frame_entry != 0) {
     const std::array<std::uint16_t, 0> nothing{};
-    const std::array<std::uint16_t, 1> one{1};
+    const std::array<std::uint16_t, 1> one{f.outer_frame_word};
     if (!(f.outer_frame_takes_word
               ? ctx.call_program(image, f.outer_frame_entry, one)
               : ctx.call_program(image, f.outer_frame_entry, nothing))) {
@@ -2453,9 +2489,39 @@ constexpr std::array<seam_point, 8> champions_journal_points{
       .offset = champions_of_krynn.view_bar_return,
       .run = &at_copy_bar_after<champions_journal>}}};
 
+/// On Death Knights of Krynn, the same nine.
+constexpr std::array<seam_point, 9> knights_journal_points{
+    {{.module = resident_image,
+      .offset = death_knights_of_krynn.key_pending_entry,
+      .run = &at_key_pending<knights_journal>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.key_read_entry,
+      .run = &at_key_read<knights_journal>},
+     {.module = death_knights_of_krynn.interpreter_overlay,
+      .offset = knights_journal.citation_call,
+      .run = &at_citation_command<knights_journal>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_region_entry,
+      .run = &at_clear_region},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_screen_entry,
+      .run = &at_clear_screen},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = death_knights_of_krynn.menu_overlay,
+      .offset = knights_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<knights_journal>},
+     {.module = death_knights_of_krynn.adventure_overlay,
+      .offset = death_knights_of_krynn.view_bar_return,
+      .run = &at_copy_bar_after<knights_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 5> journal_programs{
+constexpr std::array<seam_program_points, 6> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2464,6 +2530,8 @@ constexpr std::array<seam_program_points, 5> journal_programs{
       .points = pools_journal_points},
      {.fingerprint = champions_of_krynn.fingerprint,
       .points = champions_journal_points},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = knights_journal_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::journal_points}}};
 

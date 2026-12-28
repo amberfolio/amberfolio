@@ -453,6 +453,8 @@ program loaded yet reads whichever of them is in the current directory.
 | Secret of the Silver Blades, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Pools of Darkness, Steam | `\DARKNESS` | `C:\DARKNESS\SAVE\` | `\DARKNESS\SAVE` |
 | Pools of Darkness, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Death Knights of Krynn, Steam | `\DKK` | `C:\DKK\SAVE\` | `\DKK\SAVE` |
+| Death Knights of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 
 So a host puts the files where the edition row's `install` directory says
 (`data/editions.json`) and makes that directory **current** before the
@@ -2728,6 +2730,15 @@ the picker; a fight's one-row bar, the move and its Escape, Aim and its
 cursor, and the letters under Done. Resting on a reading: PgUp and PgDn in
 a list.
 
+**Death Knights of Krynn's rows** are Pools of Darkness', which its bars,
+lists, walk, overland and fights are, and Secret's for a line of text and
+the journal. Driven on the Steam copy: the party menu's arrows and Return,
+its letters doing nothing; the picker and Modify; the walk's keys; the
+overland's eight directions; Escape leaving camp, a sheet, a list, a walk
+and a fight's move; the fight's two rows, its aim and cursor; and every row
+that names `modern-controls` with it on. Resting on a reading: PgUp and
+PgDn in a list, and Up and Down in a shop.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
@@ -3223,6 +3234,17 @@ A fight (game mode 5, the tactical grid):
   - **Not seen in a run**: a step northeast, southeast or southwest, the
     transition flag set, and manual's cursor out of sight. Unit:
     `SceneOnPools.*`.
+- **On Death Knights of Krynn** the grid, the overland walked on its
+  picture, and a fight, with that program's facts (`knights_scene`, and its
+  profile). `disk` is 1 to 3. The overland is up while the area record's
+  `+0x1F7` says so, and the square is at its `+0xC3` and `+0xC4`. A fight's
+  tables are the figures' records `0xBC1D` and squares `0xB58B`, the fallen
+  `0xBD41` (count `0xBD79`), the block `0xBD7A` and the ground's cost
+  `0x4420`; a record is 216 bytes, whose computer flag is `+0xCA` and
+  armour class `+0xCC`; manual's cursor is at `0xC4C9` and `0xC4CA`. The
+  outpost's vault, a menu, is `null`. Unit: `Knights.TheSceneSaysWhereThePartyIs`,
+  `Knights.TheOverlandIsASquareOfThePicture`,
+  `Knights.AScriptWithNoGridIsNoScene`.
 
 - **On Champions of Krynn** the grid, the overland walked on its picture,
   and a fight, with that program's facts (`champions_scene`, and its
@@ -3288,6 +3310,6 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse` and `champions-mouse` are the games answering it
-(`docs/playable-secret.md`, `docs/playable-pools.md` and
-`docs/playable-champions.md`, "The mouse").
+`pools-mouse`, `champions-mouse` and `knights-mouse` are the games
+answering it (`docs/playable-secret.md`, `docs/playable-pools.md`,
+`docs/playable-champions.md` and `docs/playable-knights.md`, "The mouse").

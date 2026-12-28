@@ -35,6 +35,12 @@ its camp has a Fix of its own, its overland is one picture shown whole, its
 titles play a tune of their own and its walk waits for no sound, so it has
 no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
 needs neither fix.
+Death Knights of Krynn has the automap, the journal, the controls, the
+letterings, the message pause and the cheats. It never asks its question,
+its camp has a Fix of its own, its overland is one picture shown whole, its
+titles play a tune of their own and its walk waits for no sound, so it has
+no code wheel, Encamp Fix, explored overlay, fanfare or quick steps, and it
+needs neither fix.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -200,6 +206,9 @@ whole.
 **In Champions of Krynn** it is the same again, with the places named as
 the game's own lines name them.
 
+**In Death Knights of Krynn** it is the same again, with the places named
+as the game's own lines name them.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -290,6 +299,8 @@ back (`docs/seams.md` §10).
 **In Pools of Darkness and Champions of Krynn** it is the same: `NOTES` in
 `AREA`'s place on the party's bar, and not on the overland's.
 
+**In Death Knights of Krynn** it is the same as in Pools of Darkness.
+
 ## Modern controls
 
 **What it does.** One switch for the keys and the colours a later game would
@@ -366,6 +377,9 @@ does not:
 **In Champions of Krynn** it is the same set but for two things. The game
 ignores the arrows in a name by itself, and its fights have one bar; and a
 walk, which it ends only on Return or `E`, ends on Esc too.
+
+**In Death Knights of Krynn** it is the same set but for one thing: the
+game ignores the arrows in a name by itself.
 
 ### The list arrows
 
@@ -687,6 +701,8 @@ own pause is lengthened for the first wait after a line it printed; the
 steps of a walk a script takes the party on keep their pace. The bar you
 last answered stays on the bottom line until the next one is drawn, as it
 does without the seam, so it stands there as long as the message.
+
+**In Death Knights of Krynn** it is the same as in Pools of Darkness.
 
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to

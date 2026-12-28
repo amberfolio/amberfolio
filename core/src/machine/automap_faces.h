@@ -175,6 +175,9 @@ struct place_tables;
 /// block, row) as Curse's are, and the areas that are pictures or pages.
 [[nodiscard]] const place_tables& champions_of_krynn_places() noexcept;
 
+/// Death Knights of Krynn's: its maps' names, by disk and script block.
+[[nodiscard]] const place_tables& death_knights_of_krynn_places() noexcept;
+
 /// Which wall faces of this map are doors: its own shut faces, and the
 /// table's answer for the wall sets loaded with it.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,

@@ -392,6 +392,36 @@ constexpr std::array<zone_name, 18> champions_zone_names{
      {.disk = 3, .area = 98, .name = "KERNEN"},
      {.disk = 3, .area = 99, .name = "OGRE BASE"}}};
 
+/// Death Knights of Krynn's maps, by (disk, area): the disk is the number in
+/// the script file's name. The names are the ones the overland's script asks
+/// about each place by, and the crypts', the ship's and the keep's floors
+/// what their own scripts say. The first is the map the party travels on, a
+/// picture with no grid. Without a row: 83, whose one grid is four small
+/// places (`knights_lair_grids`), 35, the outpost's vault (a menu), and
+/// pages of story.
+constexpr std::array<zone_name, 21> knights_zone_names{
+    {{.disk = 1, .area = 17, .name = "WILDER|NESS"},
+     {.disk = 1, .area = 32, .name = "KALAMAN"},
+     {.disk = 1, .area = 33, .name = "VINGAARD KEEP"},
+     {.disk = 1, .area = 34, .name = "CEKOS"},
+     {.disk = 1, .area = 36, .name = "GARGATH OUTPOST"},
+     {.disk = 2, .area = 48, .name = "HIGH CLER|IST'S TOWER"},
+     {.disk = 2, .area = 49, .name = "TOWER CRYPTS"},
+     {.disk = 2, .area = 50, .name = "MOUNTAIN CAVE"},
+     {.disk = 2, .area = 51, .name = "THROTL KEEP"},
+     {.disk = 2, .area = 64, .name = "CERBERUS GRAVE|YARD"},
+     {.disk = 2, .area = 65, .name = "KUO-TOA SHIP"},
+     {.disk = 2, .area = 66, .name = "QUAZLE"},
+     {.disk = 2, .area = 67, .name = "TUREF"},
+     {.disk = 3, .area = 80, .name = "CERBERUS"},
+     {.disk = 3, .area = 81, .name = "DULCIMER"},
+     {.disk = 3, .area = 82, .name = "VOICE WOOD"},
+     {.disk = 3, .area = 84, .name = "CERBERUS"},
+     {.disk = 3, .area = 96, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 97, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 98, .name = "DARGAARD KEEP"},
+     {.disk = 3, .area = 99, .name = "DAVE'S CHAL|LENGE"}}};
+
 /// A script that carries on in another script's place: the same grid, the
 /// same squares, entered by walking on. Its map is the other's.
 ///
@@ -436,6 +466,12 @@ constexpr std::array<shared_place, 20> pools_shared_places{
 constexpr std::array<shared_place, 1> champions_shared_places{
     {{.disk = 3, .area = 98, .place = 97}}};
 
+/// Death Knights of Krynn has the town of Cerberus twice, the script before
+/// its trouble and the one after it. Dulcimer, on the same grid, is a town
+/// of its own.
+constexpr std::array<shared_place, 1> knights_shared_places{
+    {{.disk = 3, .area = 84, .place = 80}}};
+
 /// A script that is a menu under a picture, in the adventuring mode with
 /// the last place's grid still loaded and the party's square on it.
 ///
@@ -457,12 +493,16 @@ constexpr std::array<menu_place, 4> champions_menu_places{
      {.disk = 1, .area = 18},
      {.disk = 1, .area = 36}}};
 
+/// Death Knights of Krynn's is the outpost's vault.
+constexpr std::array<menu_place, 1> knights_menu_places{
+    {{.disk = 1, .area = 35}}};
+
 /// The door graphics of a WALLDEF block that fills every slot (Pools of
-/// Darkness), one bit per wall face, bit 1 the first. No face of that
-/// program's maps is shut, so the rows are the ones whose head-on picture
-/// is a door leaf; a face that is a way through and not one of them is an
-/// opening. Bit 0 is no face: it says the block was measured, for the one
-/// that has no door in it.
+/// Darkness, Death Knights of Krynn), one bit per wall face, bit 1 the
+/// first. No face of those programs' maps is shut, so the rows are the ones
+/// whose head-on picture is a door leaf; a face that is a way through and
+/// not one of them is an opening. Bit 0 is no face: it says the block was
+/// measured, for the one that has no door in it.
 struct whole_set_doors {
   std::uint16_t block;
   std::uint16_t faces;
@@ -475,6 +515,15 @@ constexpr std::array<whole_set_doors, 6> pools_door_table{
      {.block = 4, .faces = 0x0189},    // 3, 7, 8
      {.block = 5, .faces = 0xC831},    // 4, 5, 11, 14, 15
      {.block = 6, .faces = 0x0001}}};  // none
+
+constexpr std::array<whole_set_doors, 7> knights_door_table{
+    {{.block = 1, .faces = 0x6AB1},    // 4, 5, 7, 9, 11, 13, 14
+     {.block = 2, .faces = 0x0039},    // 3, 4, 5
+     {.block = 3, .faces = 0x0211},    // 4, 9
+     {.block = 4, .faces = 0x0015},    // 2, 4
+     {.block = 5, .faces = 0x6AB1},    // the first's, in ruins
+     {.block = 6, .faces = 0x0101},    // 8
+     {.block = 7, .faces = 0x01C9}}};  // 3, 6, 7, 8
 
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
@@ -518,8 +567,9 @@ struct lair_grid {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
-  /// An empty name is no lair: no wilderness area has more than four.
-  std::array<lair, 8> lairs;
+  /// An empty name is no lair. A place in several parts has a row for each,
+  /// all of one name.
+  std::array<lair, 12> lairs;
 };
 
 constexpr std::array<lair_grid, 3> lair_grids{
@@ -560,6 +610,26 @@ constexpr std::array<lair_grid, 1> pools_lair_grids{
                  {.x = 6, .y = 15, .name = "STOCKADE"},
                  {.x = 5, .y = 7, .name = "SMALL VILLAGE"},
                  {.x = 15, .y = 11, .name = "CROSS|ROADS"}}}}}};
+
+/// Death Knights of Krynn's overland has four of its places on one grid,
+/// script 83's: the ship on two decks, the maze in eight parts joined by
+/// what its script does, and two of one part each.
+constexpr std::array<lair_grid, 1> knights_lair_grids{
+    {{.disk = 3,
+      .area = 83,
+      .geo = 83,
+      .lairs = {{{.x = 7, .y = 5, .name = "BEACHED SHIP"},
+                 {.x = 0, .y = 0, .name = "BEACHED SHIP"},
+                 {.x = 12, .y = 7, .name = "FATHER OF TREES"},
+                 {.x = 15, .y = 15, .name = "FARMING VILLAGE"},
+                 {.x = 6, .y = 15, .name = "GLUTEN'S MAZE"},
+                 {.x = 1, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 3, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 6, .y = 8, .name = "GLUTEN'S MAZE"},
+                 {.x = 0, .y = 12, .name = "GLUTEN'S MAZE"},
+                 {.x = 1, .y = 9, .name = "GLUTEN'S MAZE"},
+                 {.x = 4, .y = 12, .name = "GLUTEN'S MAZE"},
+                 {.x = 4, .y = 14, .name = "GLUTEN'S MAZE"}}}}}};
 
 /// Whether a face stops a party: one that exists and is solid. A way
 /// through and a door, shut or not, do not.
@@ -667,6 +737,15 @@ constexpr place_tables champions_of_krynn_tables{
     .levels = {},
     .shared = champions_shared_places,
     .menus = champions_menu_places};
+constexpr place_tables death_knights_of_krynn_tables{
+    .doors = {},
+    .zones = knights_zone_names,
+    .sub_maps = {},
+    .lairs = knights_lair_grids,
+    .levels = {},
+    .whole_sets = knights_door_table,
+    .shared = knights_shared_places,
+    .menus = knights_menu_places};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -713,6 +792,10 @@ const place_tables& pools_of_darkness_places() noexcept {
 
 const place_tables& champions_of_krynn_places() noexcept {
   return champions_of_krynn_tables;
+}
+
+const place_tables& death_knights_of_krynn_places() noexcept {
+  return death_knights_of_krynn_tables;
 }
 
 unsigned cell_of(unsigned x, unsigned y) noexcept {

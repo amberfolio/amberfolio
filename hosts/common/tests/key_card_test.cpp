@@ -313,6 +313,28 @@ TEST(KeyCard, ChampionsOfKrynnIsShownItsOwnScreensAndTheOverland) {
                                         "lists", "picker"}));
 }
 
+TEST(KeyCard, DeathKnightsOfKrynnHasPoolsOfDarknessScreens) {
+  const std::vector<key_page> knights =
+      key_card_for(card_shell::desktop, "knights", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  ASSERT_EQ(knights.size(), pools.size());
+  for (std::size_t i = 0; i < knights.size(); ++i) {
+    const std::string_view id = knights[i].context->id;
+    EXPECT_EQ(id, pools[i].context->id);
+    EXPECT_TRUE(knights[i].context->program == "knights" ||
+                knights[i].context->shell == card_shell::desktop)
+        << id;
+    if (id != "text") {
+      EXPECT_EQ(knights[i].rows, pools[i].rows) << id;
+    }
+    // The name line needs no seam's help with the arrows.
+    for (const key_row* row : knights[i].rows) {
+      EXPECT_FALSE(id == "text" && !row->seam.empty()) << row->keys;
+    }
+  }
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -326,6 +348,7 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("pools"), key_card_legend());
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
   EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
 }
 
 TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {

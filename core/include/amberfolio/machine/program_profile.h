@@ -20,10 +20,9 @@
 // for the one that is another engine and has facts of its own shape
 // (core/src/machine/dark_queen.h).
 //
-// **Five programs have a profile**: the baseline edition (edition.h), in
-// full, and Curse of the Azure Bonds, Secret of the Silver Blades, Pools of
-// Darkness and Champions of Krynn, each in the part its seams and reads
-// use. Another program is another
+// **Which programs have a profile** is `program_profiles()`: the baseline
+// edition (edition.h) in full, and each other in the part its seams and
+// reads use. Another program is another
 // instance of this struct, filled in from its own image, with every fact
 // checked twice and confirmed by a driven run; nothing here is ever
 // assumed to carry over.
@@ -1419,6 +1418,200 @@ inline constexpr program_profile champions_of_krynn{
     .record_held = 0x189,
     .record_side = 0x18A,
     .record_hit_points = 0x197,
+};
+
+namespace death_knights_of_krynn_modules {
+
+/// Overlay 2: the title pictures.
+inline constexpr seam_module titles{
+    .file = "GAME.OVR",
+    .file_offset = 218,
+    .length = 1715,
+    .digest =
+        "0139d580759985233737289411400dfd6e322b3eced3068de35d52cc15e6f8c0",
+    .load_segment_at = 0x2D0};
+
+/// Overlay 3: the script interpreter.
+inline constexpr seam_module interpreter{
+    .file = "GAME.OVR",
+    .file_offset = 2077,
+    .length = 12635,
+    .digest =
+        "31a70434f7db3069aaeaa91fc9bfc02e6e6bdcf90a0cb72fb7f8b20ab6ea786f",
+    .load_segment_at = 0x300};
+
+/// Overlay 10: the fight's round loop and its end check.
+inline constexpr seam_module combat{
+    .file = "GAME.OVR",
+    .file_offset = 35593,
+    .length = 5590,
+    .digest =
+        "5afd9d82b5792e8af1de24087b8cbaf457f6056a1450b14fbb6c29af3b58f590",
+    .load_segment_at = 0x4C0};
+
+/// Overlay 19: aiming, attacking and moving in a fight.
+inline constexpr seam_module aim{
+    .file = "GAME.OVR",
+    .file_offset = 126223,
+    .length = 19653,
+    .digest =
+        "33c0b573fe72107193980bcc08583abeab918f8dfe751093905fef64aa5acb33",
+    .load_segment_at = 0x8A0};
+
+/// Overlay 13: the adventure screen's loop and its bars.
+inline constexpr seam_module adventure{
+    .file = "GAME.OVR",
+    .file_offset = 56722,
+    .length = 1942,
+    .digest =
+        "ab2894aef7329cb228556ef6630bc62dcb4c16f042def4389b3eac72fd8242c0",
+    .load_segment_at = 0x550};
+
+/// Overlay 14: the camp and its menus, Fix among them.
+inline constexpr seam_module camp{
+    .file = "GAME.OVR",
+    .file_offset = 58776,
+    .length = 13069,
+    .digest =
+        "41243ff76dd42aa4bb1efca7aba907c00cce50bbe5b97fc867723aeb2fd0c2b4",
+    .load_segment_at = 0x580};
+
+/// Overlay 16: the party menu and the character editor.
+inline constexpr seam_module roster{
+    .file = "GAME.OVR",
+    .file_offset = 86020,
+    .length = 23785,
+    .digest =
+        "2a0b85739ef96c2a9f1d8cf38885594aa1b3716875ee84745eecf77399f95c6b",
+    .load_segment_at = 0x620};
+
+/// Overlay 15: saving and loading.
+inline constexpr seam_module slots{
+    .file = "GAME.OVR",
+    .file_offset = 72349,
+    .length = 12679,
+    .digest =
+        "84260d863a4a04daa424bbf7110862de9c01ef2b6a6248e1d135c81237f7e376",
+    .load_segment_at = 0x5B0};
+
+/// Overlay 20: the character sheet, the item list and the picker.
+inline constexpr seam_module view{
+    .file = "GAME.OVR",
+    .file_offset = 146592,
+    .length = 14070,
+    .digest =
+        "fdb85af1cac9d50153a700c8d339bd04902eedc28282e8c2c76ebbfbf76656b7",
+    .load_segment_at = 0x930};
+
+/// Overlay 25: the roster panel, the screen composer, the status
+/// line and damage.
+inline constexpr seam_module summary{
+    .file = "GAME.OVR",
+    .file_offset = 205207,
+    .length = 15506,
+    .digest =
+        "f3c1a0c3009021acf168becff874dd95030282961ab95ad63a4050d4fe299377",
+    .load_segment_at = 0xD00};
+
+/// Overlay 28: the bar, the option table and the lists.
+inline constexpr seam_module menu{
+    .file = "GAME.OVR",
+    .file_offset = 224509,
+    .length = 8621,
+    .digest =
+        "c0bdede850f4edf2620dfad709995eb043e63e3b086302e2f489034c74592190",
+    .load_segment_at = 0xEA0};
+
+}  // namespace death_knights_of_krynn_modules
+
+/// Death Knights of Krynn: built as Pools of Darkness is, with an area
+/// record of byte fields, an overland walked on two of them, and a bar
+/// routine that answers with a word's number.
+inline constexpr program_profile death_knights_of_krynn{
+    .name = "Death Knights of Krynn",
+    .fingerprint =
+        "91b672327e7a950bcf8f044990156bbe254103c79820a4b07433aee86d3dde40",
+    .dgroup_paragraphs = 0xBCE,
+    .screen_paragraph = 0x00CF,
+    .roster_draw_offset = 0x002F,
+    .screen_composer_offset = 0x00E3,
+    .key_pending_entry = 0x952D,
+    .key_read_entry = 0x953F,
+    .clear_region_entry = 0x1674,
+    .clear_screen_entry = 0x5877,
+    .draw_frame_entry = {},
+    .draw_string_entry = 0x51AA,
+    .command_bar_entry = 0x0EC4,
+    .roster_drawn_return = {},
+    .titles_overlay = death_knights_of_krynn_modules::titles,
+    .interpreter_overlay = death_knights_of_krynn_modules::interpreter,
+    .combat_overlay = death_knights_of_krynn_modules::combat,
+    .aim_overlay = death_knights_of_krynn_modules::aim,
+    .adventure_overlay = death_knights_of_krynn_modules::adventure,
+    .camp_overlay = death_knights_of_krynn_modules::camp,
+    .roster_overlay = death_knights_of_krynn_modules::roster,
+    .slots_overlay = death_knights_of_krynn_modules::slots,
+    .view_overlay = death_knights_of_krynn_modules::view,
+    .menu_overlay = death_knights_of_krynn_modules::menu,
+    .summary_overlay = death_knights_of_krynn_modules::summary,
+    .temple_load_segment_at = 0x390,         // overlay 6
+    .post_combat_load_segment_at = 0x3C0,    // overlay 7
+    .shop_load_segment_at = 0x3F0,           // overlay 8
+    .script_runner_load_segment_at = 0x420,  // overlay 9
+    .rest_load_segment_at = 0x9B0,           // overlay 21
+    .appraise_load_segment_at = 0x9E0,       // overlay 22
+    .death_load_segment_at = 0x1030,         // overlay 33
+    .menu_key_read_call = 0x115D,
+    .menu_local_bar = 0x277,
+    .menu_bar_capacity = 0xFF,
+    .pick_list_bar_return = 0x1E4A,
+    .selection_colour = 0x0F,
+    .area_bar_call = {},
+    .area_bar_return = {},
+    .view_bar_call = 0x02B0,
+    .view_bar_return = 0x02B5,
+    .move_bar_return = 0x0445,
+    .data_game_mode = 0x8C4E,
+    .mode_camp = 2,
+    .mode_travel = 3,
+    .mode_adventure = 4,
+    .mode_combat = 5,
+    .data_view_kind = {},
+    .view_kind_grid = {},
+    .view_kind_first_overland = {},
+    .view_kind_last_overland = {},
+    .data_in_transition = 0x84B5,
+    .data_disk_number = 0x98A2,
+    .data_area_id = 0xDB6C,
+    .data_party_x = 0xC073,
+    .data_party_y = 0xC074,
+    .data_party_facing = 0xC075,
+    .data_wall_set = 0xC074,
+    .data_map_pointer = 0xC06A,
+    .data_area_record = 0x8C2D,
+    .area_fields_are_bytes = true,
+    .area_overland_column = 0xC3,
+    .area_overland_row = 0xC4,
+    .area_geometry_block = 0xC5,
+    .area_shown_in_3d = 0xE6,
+    .area_shown_column = {},
+    .area_shown_row = {},
+    .area_shown_turn = {},
+    .area_level = {},
+    .data_area_bar = {},
+    .data_view_bar = 0x341F,
+    .data_current_member = 0xA2C2,
+    .data_roster_head = 0xA2C6,
+    .data_bar_highlight = 0xC0F7,
+    .data_key_pushback = 0xFB8F,
+    .data_font_pointer = 0xB42E,
+    .data_view_column_bias = {},
+    .data_sound_busy = {},
+    .record_next = 0xB9,
+    .record_status = 0xC7,
+    .record_held = 0xC8,
+    .record_side = 0xC9,
+    .record_hit_points = 0xD6,
 };
 
 /// Every program with a profile.

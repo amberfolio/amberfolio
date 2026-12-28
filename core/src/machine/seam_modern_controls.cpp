@@ -100,10 +100,14 @@ namespace {
 /// but the edit keys; and The Dark Queen of Krynn, whose menus are of another kind and are one source of their own
 /// (seam_dark_queen_controls.cpp). The seam is available on these and on no
 /// other binary.
+/// selection block and the two that observe (#609); and Pools of Darkness
+/// and Death Knights of Krynn, those and what their own keys leave to do.
+/// The seam is available on these
+/// and on no other binary.
 constexpr auto modern_controls_binaries = dark_queen::and_this_program(
     fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
                                &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn}));
+                               &champions_of_krynn, &death_knights_of_krynn}));
 
 constexpr std::size_t point_total =
     list_arrows_point_count + bar_keys_point_count + menu_cursor_point_count +
@@ -198,6 +202,23 @@ struct champions_point_table {
   }
 };
 
+/// Death Knights of Krynn's, in the same order.
+struct knights_point_table {
+  std::array<seam_point, knights_modern_controls_point_count> point{};
+
+  knights_point_table() {
+    std::size_t next = 0;
+    for (const std::span<const seam_point> piece :
+         {knights_list_arrows_points(), knights_bar_keys_points(),
+          knights_hero_keys_points(), knights_select_yellow_points(),
+          knights_text_entry_points(), knights_aim_watch_points()}) {
+      for (const seam_point& each : piece) {
+        point[next++] = each;
+      }
+    }
+  }
+};
+
 /// Switched off with a selection block on the screen (#655): the margin the
 /// selection block painted beside it goes, which the program would never
 /// draw over (seam.h's "A point at a moment", the stop; `select-yellow`
@@ -227,7 +248,8 @@ const seam_definition& modern_controls_seam() noexcept {
   static const secret_point_table secret_points;
   static const pools_point_table pools_points;
   static const champions_point_table champions_points;
-  static const std::array<seam_program_points, 5> programs{
+  static const knights_point_table knights_points;
+  static const std::array<seam_program_points, 6> programs{
       {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
         .points = curse_points.point},
        {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -236,6 +258,8 @@ const seam_definition& modern_controls_seam() noexcept {
         .points = pools_points.point},
        {.fingerprint = champions_of_krynn.fingerprint,
         .points = champions_points.point},
+       {.fingerprint = death_knights_of_krynn.fingerprint,
+        .points = knights_points.point},
        {.fingerprint = dark_queen::fingerprint,
         .points = dark_queen::controls_points}}};
   static const seam_definition definition{
@@ -243,8 +267,8 @@ const seam_definition& modern_controls_seam() noexcept {
       .about =
           "arrows, Enter and Esc work at the game's lists, bars and menus, "
           "walking is a mode the party's bar starts and ends, the main menu "
-          "has a cursor, and a selection is a block (yellow on Pool of "
-          "Radiance; white on the later games, their own highlight)",
+          "has a cursor, and a selection is a block (yellow; on every game "
+          "after Pool of Radiance white, their own highlight)",
       .fingerprints = modern_controls_binaries,
       .points = points.point,
       .programs = programs,

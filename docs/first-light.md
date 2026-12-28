@@ -228,6 +228,26 @@ The boot log carries what the first three games' do not:
 - **`notice absent_driver_called at 00033`**, once, with no mouse, as
   Secret of the Silver Blades has it.
 
+### Death Knights of Krynn
+
+The Steam copy (version 1.10) runs from `C:\DKK`, where its edition row
+(`knights-steam`) puts it, and the GOG copy (`knights-gog`) from the root;
+the program is the same file. `save directory \DKK\SAVE` is read off
+`DKK.CFG`'s fourth line. The edition starts at `386`. With every seam off
+and no key, to where each screen first appears:
+
+| the publisher's | the picture | series title | title | credits | play or demo | the demo |
+|---|---|---|---|---|---|---|
+| 0:05 | 0:11 | 0:17 | 0:22 | 0:42 | 3:35 | 4:05 |
+
+The credits stay up until the titles' tune, on the AdLib card, is over; a
+key goes on at once. Nothing is asked on the way. Keys to the party menu
+are `docs/playable-knights.md`, leg 0.
+
+The boot log carries `absent_driver_called at 00033`, the program asking
+for a mouse (`docs/hosts.md` §14), and two writes to ports 0 and 1, which
+are this machine's to ignore: the sound driver writes them once.
+
 ### Reading the boot log
 
 A healthy run prints a load line, three notices, and no stop:

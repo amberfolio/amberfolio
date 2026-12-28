@@ -110,6 +110,11 @@ constexpr text_entry_facts pools_text_entry{.editor_entry = 0x4F01,
 constexpr text_entry_facts champions_text_entry{.editor_entry = 0x5949,
                                                 .editor_return = 0x5AE6};
 
+/// Death Knights of Krynn: `push bp` at image `0x556D`, the one `retf 0Ah`
+/// at `0x5714`.
+constexpr text_entry_facts knights_text_entry{.editor_entry = 0x556D,
+                                              .editor_return = 0x5714};
+
 void reading_begins(machine& /*box*/, seam_context& ctx) {
   ctx.set_scratch(text_entry_scratch, 1);
 }
@@ -144,6 +149,9 @@ constexpr std::array<seam_point, 2> pools_text_entry_point_table =
 constexpr std::array<seam_point, 2> champions_text_entry_point_table =
     text_entry_points_of<champions_text_entry>();
 
+constexpr std::array<seam_point, 2> knights_text_entry_point_table =
+    text_entry_points_of<knights_text_entry>();
+
 }  // namespace
 
 std::span<const seam_point> text_entry_points() noexcept {
@@ -164,6 +172,10 @@ std::span<const seam_point> pools_text_entry_points() noexcept {
 
 std::span<const seam_point> champions_text_entry_points() noexcept {
   return champions_text_entry_point_table;
+}
+
+std::span<const seam_point> knights_text_entry_points() noexcept {
+  return knights_text_entry_point_table;
 }
 
 text_entry text_entry_now(const machine& box) noexcept {

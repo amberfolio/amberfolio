@@ -650,6 +650,11 @@ arrows (1), bar keys (1), hero keys (5), selection block (12), text entry
 (2), aim watch (5). Its facts are in
 [`docs/seams-krynn.md`](seams-krynn.md).
 
+**On Death Knights of Krynn** the seam has six pieces, twenty-eight points:
+list arrows (1), bar keys (1), hero keys (6), selection block (13), text
+entry (2), aim watch (5). Its facts are in
+[`docs/seams-krynn.md`](seams-krynn.md).
+
 ## The list arrows (#423, #435, #447, #469)
 
 `seam_list_arrows.cpp`. Not a PLAN.md §5 item: a player's request, built

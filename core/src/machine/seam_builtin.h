@@ -168,6 +168,22 @@ champions_select_yellow_points() noexcept;
 champions_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> champions_aim_watch_points() noexcept;
 
+/// Death Knights of Krynn's: Pools of Darkness' without the line editor,
+/// whose arrows type nothing here, and with Secret of the Silver Blades'
+/// selection block.
+inline constexpr std::size_t knights_select_yellow_point_count = 13;
+inline constexpr std::size_t knights_modern_controls_point_count =
+    pools_list_arrows_point_count + bar_keys_point_count +
+    pools_hero_keys_point_count + knights_select_yellow_point_count +
+    text_entry_point_count + aim_watch_point_count;
+[[nodiscard]] std::span<const seam_point> knights_list_arrows_points() noexcept;
+[[nodiscard]] std::span<const seam_point> knights_bar_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> knights_hero_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+knights_select_yellow_points() noexcept;
+[[nodiscard]] std::span<const seam_point> knights_text_entry_points() noexcept;
+[[nodiscard]] std::span<const seam_point> knights_aim_watch_points() noexcept;
+
 /// The seam's own word `text-entry` notes the line editor in: one while the
 /// program is inside it. `move-mode` holds words 0 to 4.
 inline constexpr unsigned text_entry_scratch = 5;

@@ -384,6 +384,12 @@ struct automap_facts {
   /// bank's first code.
   std::uint16_t data_tile_banks;
   std::uint16_t data_bank_first_tile;
+  /// The last tile code each bank answers for, the renderer's own range
+  /// map. A code past the last of these belongs to a bank that holds
+  /// something other than wall tiles, and is refused rather than
+  /// histogramming the wrong picture. Death Knights of Krynn's first bank
+  /// answers for every code: a wall set there is one tile set.
+  std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
 
   /// The area's frame colour and the colour of the ground band in the 3D
   /// view, both EGA palette indices the program computes for itself. The
@@ -757,10 +763,48 @@ constexpr automap_facts champions_automap{
     .overland_keeps_the_square = true,
     .floor_when_unset = 8};
 
+// --- Death Knights of Krynn --------------------------------------------------
+
+/// The roster's two returns, the second region clear, the menu-bar
+/// routine's own entry and the move mode's byte, as on Pools of Darkness.
+constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
+constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
+constexpr std::uint16_t knights_text_clear_entry = 0x59AB;
+constexpr std::uint16_t knights_bar_entry = 0x0F1B;
+constexpr std::uint16_t knights_data_move_mode = 0xDB7C;
+
+/// Death Knights of Krynn: Secret of the Silver Blades' renderer tables and
+/// planes, with Pools of Darkness' bars, move mode and overland.
+constexpr automap_facts knights_automap{
+    .profile = death_knights_of_krynn,
+    .places = &map_format::death_knights_of_krynn_places,
+    .data_shape_tiles = 0xC066,
+    .data_shape_first_slot = 0x06C6,
+    .data_shape_columns = 0x06D0,
+    .data_shape_rows = 0x06DA,
+    .data_tile_banks = 0xB450,
+    .data_bank_first_tile = 0x43FA,
+    .bank_last_tile = {0xFF, 0x73, 0xB9, 0xFF},
+    .data_frame_colour = 0xC06E,
+    .data_ground_colour = 0xC071,
+    .roster_call_paragraph = death_knights_of_krynn.screen_paragraph,
+    .roster_call_offset = death_knights_of_krynn.roster_draw_offset,
+    .note_bar = &note_moded_bar<death_knights_of_krynn>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = knights_data_move_mode,
+    .move_bar_return = death_knights_of_krynn.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8};
+
 constexpr auto automap_binaries = dark_queen::and_this_program(
     fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
                                &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn}));
+                               &champions_of_krynn, &death_knights_of_krynn}));
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -816,12 +860,6 @@ constexpr std::uint16_t plane_tile_bytes = 32;
 constexpr std::uint8_t byte_tile_clear = 13;
 constexpr unsigned wall_colours_first = 32;
 constexpr unsigned wall_colours = 112;
-
-/// The last tile code each bank answers for. The renderer's own range
-/// map; a code past the last of these belongs to a bank that holds
-/// something other than wall tiles, and this refuses it rather than
-/// histogramming the wrong picture.
-constexpr std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
 
 // --- What it is drawn with --------------------------------------------------
 
@@ -973,7 +1011,7 @@ struct far_pointer {
                                                  cpu::processor& cpu,
                                                  std::uint16_t ds) {
   std::uint16_t generation = 0;
-  for (std::size_t bank = 0; bank < bank_last_tile.size(); ++bank) {
+  for (std::size_t bank = 0; bank < f.bank_last_tile.size(); ++bank) {
     const std::uint16_t segment = cpu.read_word(
         ds, at(f.data_tile_banks, static_cast<std::uint16_t>((bank * 4) + 2)));
     generation = static_cast<std::uint16_t>((generation * 31U) + segment);
@@ -1005,14 +1043,14 @@ void histogram_planes(cpu::processor& cpu, std::uint16_t segment,
 void histogram_tile(const automap_facts& f, cpu::processor& cpu,
                     std::uint16_t ds, std::uint16_t code,
                     std::array<std::uint32_t, 16>& counts) {
-  std::size_t bank = bank_last_tile.size();
-  for (std::size_t i = 0; i < bank_last_tile.size(); ++i) {
-    if (code <= bank_last_tile[i]) {
+  std::size_t bank = f.bank_last_tile.size();
+  for (std::size_t i = 0; i < f.bank_last_tile.size(); ++i) {
+    if (code <= f.bank_last_tile[i]) {
       bank = i;
       break;
     }
   }
-  if (bank == bank_last_tile.size()) {
+  if (bank == f.bank_last_tile.size()) {
     // Past the last bank that holds wall tiles. The renderer would send
     // it to the border tile set, which is not this wall's picture.
     return;
@@ -2720,9 +2758,39 @@ constexpr std::array<seam_point, 7> champions_automap_points{
       .run = &and_say_what_it_holds<champions_automap,
                                     &at_command_bar<champions_automap>>}}};
 
+/// Death Knights of Krynn's: the same eight.
+constexpr std::array<seam_point, 8> knights_automap_points{
+    {{.module = resident_image,
+      .offset = death_knights_of_krynn.key_pending_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_pending<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.key_read_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_key_read<knights_automap>>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_region_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = knights_text_clear_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = death_knights_of_krynn.clear_screen_entry,
+      .run = &and_say_what_it_holds<knights_automap, &at_clear_screen>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_drawn_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.summary_overlay,
+      .offset = knights_roster_row_return,
+      .run = &and_say_what_it_holds<knights_automap, &at_roster_drawn>},
+     {.module = death_knights_of_krynn.menu_overlay,
+      .offset = knights_bar_entry,
+      .run = &and_say_what_it_holds<knights_automap,
+                                    &at_command_bar<knights_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 5> automap_programs{
+constexpr std::array<seam_program_points, 6> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2731,6 +2799,8 @@ constexpr std::array<seam_program_points, 5> automap_programs{
       .points = pools_automap_points},
      {.fingerprint = champions_of_krynn.fingerprint,
       .points = champions_automap_points},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = knights_automap_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::automap_points}}};
 
