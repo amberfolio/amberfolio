@@ -179,7 +179,7 @@
 // AH=10h with AL anything but 00h/01h, AH=1Ah with AL anything but 00h,
 // AH=11h AL=30h asking for a cell
 // taller than the 8x8 this machine carries, and any AH outside
-// 00h/02h/05h/06h/08h/09h/0Fh/10h/11h/1Ah are all the same shape: the vector
+// 00h/01h/02h/05h/06h/08h/09h/0Fh/10h/11h/1Ah are all the same shape: the vector
 // *has* a handler, the handler ran, and it looked at what was asked and
 // declined.
 // That is not `stop_reason::unimplemented_service` (service_floor.h) —

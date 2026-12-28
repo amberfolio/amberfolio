@@ -186,6 +186,19 @@ TEST(int10_mode_set, puts_the_picture_back_at_the_top) {
   }
 }
 
+TEST(int10_cursor, keeps_the_shape_where_a_bios_does) {
+  rig r;
+  r.call_int10();
+  r.regs()[cpu::reg16::ax] = 0x0100;
+  r.regs()[cpu::reg16::cx] = 0x0607;
+  r.run();
+  EXPECT_FALSE(r.pc().stopped());
+  const std::uint32_t at =
+      cpu::physical_address(bda::segment, bda::cursor_shape);
+  EXPECT_EQ(r.pc().memory().ram()[at], 0x07);
+  EXPECT_EQ(r.pc().memory().ram()[at + 1], 0x06);
+}
+
 TEST(int10_display, says_it_is_a_vga_with_a_colour_monitor) {
   rig r;
   r.call_int10();

@@ -506,7 +506,7 @@ void set_mode(machine& box) {
 ///
 /// The other half of a real BIOS's job — programming the CRTC's cursor
 /// location registers so the blinking underline moves — has nothing to
-/// do here. This machine has no CRTC (#47), and in mode 0Dh, the one
+/// do here. This machine's CRTC has none, and in mode 0Dh, the one
 /// mode it draws, a real adapter does not display the hardware cursor
 /// either: on the screen this call is invisible on both machines. In
 /// mode 03h it would be visible on a real screen, and why it is not on
@@ -527,10 +527,16 @@ void set_cursor_position(machine& box) {
   set_bda_word(box, bda::cursor_position, regs[cpu::reg16::dx]);
 }
 
-/// AH=05h: select the active display page. There is one page here — mode
-/// 0Dh's 32 KiB fills the planes this device has, and there is no CRTC
-/// start address to point at a second one (ega.h; "no CRTC" is the rule
-/// #47 set). Page 0 is accepted and changes nothing; anything else is
+/// AH=01h: the text cursor's shape, its first and last line in CH and
+/// CL. Kept where a BIOS keeps it, at 40:60, and otherwise as AH=02h:
+/// there is no text cursor on this screen for it to change.
+void set_cursor_shape(machine& box) {
+  set_bda_word(box, bda::cursor_shape, box.processor().regs()[cpu::reg16::cx]);
+}
+
+/// AH=05h: select the active display page. No program here has asked for
+/// a second one; one that flips pages does it with the CRTC's start
+/// address (ega.h). Page 0 is accepted and changes nothing; anything else is
 /// refused rather than quietly treated as page 0, because a program
 /// drawing on a page this machine would never show is worth stopping
 /// for.
@@ -927,6 +933,9 @@ void video_bios(service_floor& floor, std::uint8_t /*vector*/) {
   switch (function) {
     case 0x00:
       set_mode(box);
+      return;
+    case 0x01:
+      set_cursor_shape(box);
       return;
     case 0x02:
       set_cursor_position(box);

@@ -396,6 +396,10 @@ inline constexpr std::uint16_t video_columns = 0x004A;
 /// (int10.h), so only the first pair is ever written.
 inline constexpr std::uint16_t cursor_position = 0x0050;
 
+/// 40:60 — the text cursor's last and first line, as INT 10h AH=01h was
+/// last told.
+inline constexpr std::uint16_t cursor_shape = 0x0060;
+
 /// 40:62 — the active display page. Always 0 here; AH=05h refuses any
 /// other (int10.h).
 inline constexpr std::uint16_t video_active_page = 0x0062;
