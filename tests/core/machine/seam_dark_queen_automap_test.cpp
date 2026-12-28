@@ -10,7 +10,6 @@
 
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
-#include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
@@ -20,161 +19,12 @@
 namespace amberfolio::machine {
 namespace {
 
-using dark_queen_rig::data_segment;
-using dark_queen_rig::live;
-using dark_queen_rig::rig;
-using dark_queen_rig::section_interpreter;
-using dark_queen_rig::stack_top;
+using namespace dark_queen_rig;  // NOLINT(google-build-using-namespace)
 
-constexpr std::uint16_t bar_paragraph = 0x0BDB;
-constexpr std::uint16_t bar_loop = 0x10B2;
-constexpr std::uint16_t poll_paragraph = 0x00D7;
-constexpr std::uint16_t key_poll = 0x0070;
 constexpr std::uint16_t text_paragraph = 0x0A62;
 constexpr std::uint16_t clear_cells = 0x09A1;
 constexpr std::uint16_t roster_paragraph = 0x1F4E;
 constexpr std::uint16_t draw_roster = 0x023B;
-
-constexpr std::uint16_t data_mode = 0xAE57;
-constexpr std::uint16_t data_bar_kind = 0x1D0C;
-constexpr std::uint16_t data_no_roster = 0xB256;
-constexpr std::uint16_t data_video_kind = 0xCA41;
-constexpr std::uint16_t data_shown_page = 0xCB45;
-constexpr std::uint16_t data_hidden_page = 0xCB47;
-constexpr std::uint16_t data_state = 0xB20F;
-constexpr std::uint16_t data_map = 0xCA08;
-constexpr std::uint16_t data_party_x = 0xC9F0;
-constexpr std::uint16_t data_current_member = 0xAD67;
-
-constexpr std::uint16_t state_segment = 0x7400;
-constexpr std::uint16_t map_segment = 0x7500;
-constexpr std::uint16_t plane_bytes = 0x310;
-
-constexpr std::uint16_t key_tab = 0x0F09;
-constexpr std::uint16_t key_home = 0x4700;
-constexpr std::uint16_t key_up = 0x4800;
-
-constexpr std::uint8_t north = 0;
-constexpr std::uint8_t east = 2;
-constexpr std::uint8_t south = 4;
-
-/// The party on the adventuring screen, at its own bar, on map 38: forty
-/// squares by twelve, nothing in it but what the test puts there. Its wall
-/// sets are cobbles, brick and trees.
-struct adventuring : rig {
-  static constexpr unsigned width = 40;
-  static constexpr unsigned height = 12;
-
-  explicit adventuring(std::uint8_t x = 20, std::uint8_t y = 6,
-                       std::uint8_t facing = north)
-      : rig("automap"), video(std::make_unique<ega>(*box)) {
-    box->attach(*video);
-    section_is(section_interpreter, true);
-    put_word(data_segment, data_mode, 4);
-    put_word(data_segment, data_bar_kind, 1);
-    put(data_segment, data_no_roster, 0);
-    put_word(data_segment, data_state, 0);
-    put_word(data_segment, data_state + 2, state_segment);
-    put(state_segment, 0x13, 38);
-    put(state_segment, 0x22, 1);
-    put_word(data_segment, data_map, 0);
-    put_word(data_segment, data_map + 2, map_segment);
-    constexpr std::array<std::uint8_t, 5> head{height, width, 1, 6, 17};
-    for (std::uint16_t i = 0; i < head.size(); ++i) {
-      put(map_segment, i, head[i]);
-    }
-    put_word(data_segment, data_current_member, 0x0010);
-    put_word(data_segment, data_current_member + 2, 0x7000);
-    stand(x, y, facing);
-    mode_x();
-  }
-
-  void mode_x() const {
-    put(data_segment, data_video_kind, 0x0F);
-    put_word(data_segment, data_shown_page, 0xA000);
-    put_word(data_segment, data_hidden_page, 0xA400);
-    box->write_port8(ega::sequencer_index_port, 4);
-    box->write_port8(ega::sequencer_data_port, 0x06);
-    box->write_port8(ega::graphics_index_port, 5);
-    box->write_port8(ega::graphics_data_port, 0x40);
-    box->write_port8(ega::graphics_index_port, 8);
-    box->write_port8(ega::graphics_data_port, 0xFF);
-    box->write_port8(ega::sequencer_index_port, 2);
-    box->write_port8(ega::sequencer_data_port, 0x0F);
-  }
-
-  void stand(std::uint8_t x, std::uint8_t y, std::uint8_t facing) const {
-    put(data_segment, data_party_x, x);
-    put(data_segment, data_party_x + 1, y);
-    put(data_segment, data_party_x + 2, facing);
-  }
-
-  /// Wall `number` on one side of a square, and the same behind it.
-  void wall(unsigned x, unsigned y, std::uint8_t lane, std::uint8_t number,
-            bool passes = false) const {
-    side(x, y, lane, number, passes);
-    const unsigned nx = lane == east ? x + 1 : x;
-    const unsigned ny = lane == north ? y - 1 : lane == south ? y + 1 : y;
-    side(nx, ny, static_cast<std::uint8_t>((lane + 4) & 7), number, passes);
-  }
-
-  /// Several turns of a bar's loop, each of which looks for a key.
-  void wait_at_the_bar(unsigned turns = 4) const {
-    for (unsigned i = 0; i < turns; ++i) {
-      step_at(bar_paragraph, bar_loop);
-      step_at(poll_paragraph, key_poll);
-    }
-  }
-
-  void open_the_panel() const {
-    wait_at_the_bar();
-    type(key_tab);
-    wait_at_the_bar();
-  }
-
-  /// What the page at `segment` has at a pixel.
-  [[nodiscard]] std::uint8_t pixel(unsigned x, unsigned y,
-                                   std::uint16_t segment = 0xA000) const {
-    box->write_port8(ega::graphics_index_port, 4);
-    box->write_port8(ega::graphics_data_port, static_cast<std::uint8_t>(x % 4));
-    return box->processor().read_byte(
-        segment, static_cast<std::uint16_t>((y * 80) + (x / 4)));
-  }
-
-  /// The top left pixel of a square of the window, `column` and `row` in it.
-  [[nodiscard]] static unsigned left_of(unsigned column) {
-    return 136 + (column * 7);
-  }
-  [[nodiscard]] static unsigned top_of(unsigned row) {
-    return 8 + 2 + (row * 7);
-  }
-
-  [[nodiscard]] const automap_state& kept() const { return box->automap(); }
-  [[nodiscard]] bool seen(unsigned x, unsigned y) const {
-    const automap_record* page = kept().find_paged(1, 0, 38, x, y);
-    return page != nullptr && automap_state::seen(*page, x, y);
-  }
-
-  std::unique_ptr<ega> video;
-
- private:
-  void side(unsigned x, unsigned y, std::uint8_t lane, std::uint8_t number,
-            bool passes) const {
-    const auto square = static_cast<std::uint16_t>(8 + (y * width) + x);
-    const auto at =
-        static_cast<std::uint16_t>(square + (lane >= south ? plane_bytes : 0));
-    const std::uint8_t was = byte(map_segment, at);
-    const bool high = lane == north || lane == south;
-    put(map_segment, at,
-        static_cast<std::uint8_t>(high ? (was & 0x0FU) | (number << 4U)
-                                       : (was & 0xF0U) | number));
-    const auto pass = static_cast<std::uint16_t>(square + (3 * plane_bytes));
-    const auto bit = static_cast<std::uint8_t>(1U << lane);
-    put(map_segment, pass,
-        static_cast<std::uint8_t>(passes ? byte(map_segment, pass) | bit
-                                         : byte(map_segment, pass) & ~bit));
-  }
-};
 
 TEST(DarkQueenAutomap, WhatThePartySeesIsRememberedWithThePanelShut) {
   const adventuring r;

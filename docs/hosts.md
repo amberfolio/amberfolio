@@ -2798,7 +2798,8 @@ The overland (game mode 3, view kinds 2 to 4):
  "window":{"x":0,"y":27,"rows":[[{"terrain":2,"move":"open"}, ...5], ...5]}}
 ```
 
-The overland walked on a picture (Pools of Darkness' game mode 3):
+The overland walked on a picture (game mode 3 of Pools of Darkness and of
+The Dark Queen of Krynn):
 
 ```json
 {"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
@@ -2831,10 +2832,13 @@ A fight (game mode 5, the tactical grid):
 - **Coordinates.** x grows east and y south. A square of the grid is 0 to
   15 each way; an overland position is a column 0 to 15 and a row 0 to
   35 of the area. They are the numbers the program's status line prints,
-  and `facing` is the letter it prints. On Pools of Darkness' overland, a
-  picture that prints no numbers, they are the square its mark is on, 0
-  to 37 and 0 to 14, and `facing` is one of eight: `northeast`,
-  `southeast`, `southwest` and `northwest` beside the four.
+  and `facing` is the letter it prints. On an overland that is a picture
+  and prints no numbers (Pools of Darkness, The Dark Queen of Krynn), they
+  are the square its mark is on, 0 to 37 and 0 to 14, and `facing` is one
+  of eight: `northeast`, `southeast`, `southwest` and `northwest` beside
+  the four. The Dark Queen of Krynn's overland is two such pictures, and
+  `zone` says which: `NORTHERN TALADAS` or `SOUTHERN TALADAS`. Its maps are
+  up to forty squares a side, so a square of one is 0 to 39.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which
@@ -2878,8 +2882,8 @@ A fight (game mode 5, the tactical grid):
   for a cell, the byte its move step tests, and two cells with the same
   number are the same terrain. `move` is what that step does with it:
   `open`, `blocked` (never), or `river` (only for a party that can cross
-  one). **`null` where the overland is a picture** (Pools of Darkness):
-  that program asks no table whether a square can be walked, only the
+  one). **`null` where the overland is a picture**:
+  such a program asks no table whether a square can be walked, only the
   area's script once the party is on it.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
   overland is a picture of the region with the party's mark on it, and
@@ -2951,7 +2955,10 @@ A fight (game mode 5, the tactical grid):
   **Absent while `modern-controls` is off**: the program keeps all of it on
   the aiming routine's stack, and only that seam's `aim-watch` piece notes
   where (`docs/seams.md` §10), so absent is "not known" and `null` is "not
-  aiming". Every site build turns the seam on.
+  aiming". Every site build turns the seam on. On The Dark Queen of Krynn
+  it is never absent: the read finds the bar's own call on the program's
+  stack while it waits, and what it is aiming at in the frame above it
+  (`core/src/machine/dark_queen_scene.cpp`).
 - **A step ahead of the picture, for a moment.** The program moves a
   figure, or scrolls the window, in its back buffer first and copies that
   to the screen when it has drawn everything; between the two the read

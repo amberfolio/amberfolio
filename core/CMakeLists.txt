@@ -47,6 +47,7 @@ add_library(amberfolio-core STATIC
   src/machine/automap_faces.cpp
   src/machine/automap_overland.cpp
   src/machine/dark_queen_map.cpp
+  src/machine/dark_queen_scene.cpp
   src/machine/device.cpp
   src/machine/dma.cpp
   src/machine/dos.cpp
