@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// What a fast-forwarding host asks (machine/attention.h, #695): the fight,
+// by each program's own mode and whatever seams are on, and that asking
+// changes nothing. The held line is `message-pause`'s to note, so its two
+// suites hold that half (SeamMessagePause.*, DarkQueenMessagePause.*).
+
+#include "amberfolio/machine/attention.h"
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string_view>
+
+#include "amberfolio/cpu/address.h"
+#include "amberfolio/machine/edition.h"
+#include "amberfolio/machine/loader.h"
+#include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/program_profile.h"
+#include "amberfolio/machine/seam.h"
+#include "amberfolio/machine/state.h"
+#include "amberfolio/sha256.h"
+#include "gtest/gtest.h"
+
+namespace amberfolio::machine {
+namespace {
+
+/// Where each program keeps its mode: the data segment, as paragraphs from
+/// the image, and the byte in it. Restated and not read out of the profiles.
+struct mode_at {
+  std::string_view fingerprint;
+  std::uint16_t paragraph;
+  std::uint16_t offset;
+};
+
+/// In the edition table's order.
+constexpr std::uint8_t mode_adventure = 4;
+constexpr std::uint8_t mode_combat = 5;
+
+struct loaded {
+  explicit loaded(std::string_view fingerprint)
+      : box(std::make_unique<machine>(memory_layout::pc)) {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(fingerprint, digest));
+    box->seams().loaded(digest, image_load_segment);
+  }
+  void put(const mode_at& where, std::uint8_t mode) const {
+    box->memory().ram()[cpu::physical_address(
+        static_cast<std::uint16_t>(image_load_segment + where.paragraph),
+        where.offset)] = mode;
+  }
+  std::unique_ptr<machine> box;
+};
+
+constexpr std::array places{
+    mode_at{.fingerprint = pool_of_radiance.fingerprint,
+            .paragraph = 0xC7C,
+            .offset = 0x49F3},
+    mode_at{.fingerprint = curse_of_the_azure_bonds.fingerprint,
+            .paragraph = curse_of_the_azure_bonds.dgroup_paragraphs,
+            .offset = 0x4FD3},
+    mode_at{.fingerprint = secret_of_the_silver_blades.fingerprint,
+            .paragraph = secret_of_the_silver_blades.dgroup_paragraphs,
+            .offset = 0x67E7},
+    mode_at{.fingerprint = pools_of_darkness.fingerprint,
+            .paragraph = pools_of_darkness.dgroup_paragraphs,
+            .offset = 0x880C},
+    mode_at{.fingerprint = champions_of_krynn.fingerprint,
+            .paragraph = champions_of_krynn.dgroup_paragraphs,
+            .offset = champions_of_krynn.data_game_mode},
+    mode_at{.fingerprint = death_knights_of_krynn.fingerprint,
+            .paragraph = 0xBCE,
+            .offset = 0x8C4E},
+};
+
+TEST(Attention, AFightIsKnownWithEverySeamOff) {
+  for (const mode_at& where : places) {
+    const loaded r(where.fingerprint);
+    r.put(where, mode_adventure);
+    EXPECT_EQ(attention_now(*r.box), attention::none) << where.fingerprint;
+    r.put(where, mode_combat);
+    EXPECT_EQ(attention_now(*r.box), attention::fight) << where.fingerprint;
+  }
+}
+
+TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
+  // The last is The Dark Queen of Krynn, whose mode is a word of its own.
+  EXPECT_EQ(known_editions().size(), places.size() + 1);
+  const mode_at queen{.fingerprint = known_editions().back().fingerprint,
+                      .paragraph = 0x322E,
+                      .offset = 0xAE57};
+  const loaded r(queen.fingerprint);
+  r.put(queen, mode_combat);
+  EXPECT_EQ(attention_now(*r.box), attention::fight);
+}
+
+TEST(Attention, NothingIsSaidOfAProgramNobodyKnows) {
+  const auto empty = std::make_unique<machine>(memory_layout::pc);
+  EXPECT_EQ(attention_now(*empty), attention::none);
+  const loaded stranger(
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+  stranger.put(places[0], mode_combat);
+  EXPECT_EQ(attention_now(*stranger.box), attention::none);
+}
+
+TEST(Attention, AskingIsNotDoing) {
+  const loaded r(places[0].fingerprint);
+  r.put(places[0], mode_combat);
+  const state_hashes before = hash_state(*r.box);
+  static_cast<void>(attention_now(*r.box));
+  EXPECT_EQ(hash_state(*r.box), before);
+}
+
+}  // namespace
+}  // namespace amberfolio::machine

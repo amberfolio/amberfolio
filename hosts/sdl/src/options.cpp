@@ -55,7 +55,8 @@ void print_usage() {
       "                                      [--wall now|none|"
       "YYYY-MM-DD[THH:MM[:SS[.CC]]]]\n"
       "                                      [--speed xt|turbo|at|386]\n"
-      "                                      [--fast N|max]\n"
+      "                                      [--fast N|max]"
+      " [--fast-forward 2-6|off]\n"
       "                                      [--volume 0-100] [--mute]\n"
       "                                      [--mouse]"
       " [--click X,Y@FRAME[:right]]\n"
@@ -441,6 +442,27 @@ void settle_speed(options& opts, machine::machine& box) {
         }
         opts.fast = value;
       }
+    } else if (arg == "--fast-forward" && i + 1 < argc) {
+      // `off` says nothing about the factor, so a remembered one is kept.
+      const char* const what = argv[++i];
+      std::uint64_t factor = 0;
+      if (std::string_view(what) == "off") {
+        opts.fast_forward = false;
+      } else if (parse_count(what, factor) &&
+                 factor >= host::fast_forward::minimum_factor &&
+                 factor <= host::fast_forward::maximum_factor) {
+        opts.fast_forward = true;
+        opts.fast_forward_factor = static_cast<unsigned>(factor);
+        opts.given.fast_forward_factor = true;
+      } else {
+        std::fprintf(stderr,
+                     "amberfolio: --fast-forward wants a whole number from"
+                     " %u to %u, or off\n",
+                     host::fast_forward::minimum_factor,
+                     host::fast_forward::maximum_factor);
+        return opts;
+      }
+      opts.given.fast_forward = true;
     } else if (arg == "--speed" && i + 1 < argc) {
       if (!speed_named(argv[++i], opts.speed)) {
         std::fprintf(stderr,
@@ -509,6 +531,15 @@ void settle_speed(options& opts, machine::machine& box) {
     std::fprintf(stderr,
                  "amberfolio: --volume and --mute need an audio device;"
                  " --headless opens none\n");
+    return opts;
+  }
+
+  // A key to hold needs a window to hold it at, and a headless run is not
+  // paced in the first place.
+  if (opts.headless && opts.given.fast_forward) {
+    std::fprintf(stderr,
+                 "amberfolio: --fast-forward is a key's; --headless opens no"
+                 " window to press it at\n");
     return opts;
   }
 

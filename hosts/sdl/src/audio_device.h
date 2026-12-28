@@ -131,10 +131,18 @@ struct listening_level {
 /// struct the main thread *writes* while the callback may be running. Its
 /// own header says why it is a `std::atomic<float>` and not a lock: the
 /// callback may not wait, and a level is a value rather than a handshake.
+///
+/// `pace` is how many times the wall clock the machine is running
+/// (fast-forward, #695), written by the main thread like the gain. A device
+/// can not be hurried, so the callback pulls that many buffers for each one
+/// it plays and drops the rest: the timeline is where the machine is when
+/// the key comes up, and the capture still has every sample. The main thread
+/// takes the gain to silence while it is above one.
 struct audio_bridge {
   machine::machine* box{};
   std::vector<float> scratch;
   sdl::audio_gain gain{audio_sample_rate};
+  std::atomic<unsigned> pace{1};
   std::atomic<std::uint64_t> callbacks{0};
   std::atomic<std::uint64_t> samples{0};
   std::atomic<std::uint64_t> sounded{0};

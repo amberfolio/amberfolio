@@ -23,6 +23,7 @@
 #include "amberfolio/abi_bridge.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/adlib.h"
+#include "amberfolio/machine/attention.h"
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/dma.h"
 #include "amberfolio/machine/document.h"
@@ -1777,6 +1778,23 @@ uint32_t af_machine_text_entry(const af_machine* handle) {
       break;
   }
   return AF_TEXT_ENTRY_UNKNOWN;
+}
+
+uint32_t af_machine_attention(const af_machine* handle) {
+  const machine* box = box_of(handle);
+  if (box == nullptr) {
+    return AF_ATTENTION_NONE;
+  }
+  using amberfolio::machine::attention;
+  switch (amberfolio::machine::attention_now(*box)) {
+    case attention::message:
+      return AF_ATTENTION_MESSAGE;
+    case attention::fight:
+      return AF_ATTENTION_FIGHT;
+    case attention::none:
+      break;
+  }
+  return AF_ATTENTION_NONE;
 }
 
 uint32_t af_machine_scene_json(const af_machine* handle, char* out,

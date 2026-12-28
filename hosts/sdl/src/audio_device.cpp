@@ -67,6 +67,14 @@ void SDLCALL feed_audio(void* userdata, SDL_AudioStream* stream, int additional,
     }
   }
 
+  // What the machine made while this buffer's worth of wall time went by and
+  // nobody can hear (#695, `audio_bridge::pace`).
+  const unsigned pace = bridge->pace.load(std::memory_order_relaxed);
+  for (unsigned extra = 1; extra < pace; ++extra) {
+    bridge->box->audio().render(out, audio_sample_rate);
+    capture_samples(*bridge, out);
+  }
+
   bridge->callbacks.fetch_add(1, std::memory_order_relaxed);
   bridge->samples.fetch_add(wanted, std::memory_order_relaxed);
   bridge->sounded.fetch_add(sounded, std::memory_order_relaxed);

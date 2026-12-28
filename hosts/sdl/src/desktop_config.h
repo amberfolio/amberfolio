@@ -42,7 +42,7 @@
 // first token of the first line, so a file from a later build is
 // *refused* rather than half-read:
 //
-//     amberfolio-config 2
+//     amberfolio-config 4
 //     game-directory C:\Games\POR
 //     program START.EXE
 //     seam automap
@@ -54,6 +54,8 @@
 //     speed at
 //     scale 3
 //     save-sidecars on
+//     fast-forward on
+//     fast-forward-factor 4
 //
 // One `key value` a line, the value being the whole rest of the line so
 // that a path with spaces in it needs no quoting. `seam` and `setting`
@@ -96,7 +98,10 @@ namespace amberfolio::sdl {
 ///
 /// 3 (#683): the `mouse` key, on the same terms. A 1 or a 2 is a 3 that
 /// plugs no mouse in.
-inline constexpr std::uint32_t desktop_config_version = 3;
+///
+/// 4 (#695): the `fast-forward` and `fast-forward-factor` keys, on the same
+/// terms.
+inline constexpr std::uint32_t desktop_config_version = 4;
 inline constexpr std::uint32_t desktop_config_oldest_version = 1;
 
 /// The first line's keyword — what says a file is one of ours before
@@ -208,6 +213,12 @@ struct desktop_config {
   /// and not this host's: a program that finds a driver runs
   /// differently, so it is off unless the file says on.
   std::optional<bool> mouse;
+
+  /// Whether the fast-forward key does anything, and how many times the
+  /// wall clock it runs at (#695, `amberfolio/host/fast_forward.h`). Two
+  /// keys, so that switching it off keeps the number.
+  std::optional<bool> fast_forward;
+  std::optional<unsigned> fast_forward_factor;
 
   /// Whether this config says anything at all.
   [[nodiscard]] bool empty() const noexcept;

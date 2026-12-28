@@ -11,7 +11,10 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <string>
+
+#include "amberfolio/machine/machine.h"
 
 namespace amberfolio::sdl {
 namespace {
@@ -76,6 +79,21 @@ TEST(CaptureSamples, StopsWhenFullAndSaysSo) {
   EXPECT_EQ(bridge.captured.load(), 4U);
   EXPECT_TRUE(bridge.truncated.load());
   EXPECT_FLOAT_EQ(bridge.capture[3], 0.1F);
+}
+
+TEST(FeedAudio, PullsWhatTheMachineMadeAndPlaysOneBufferOfIt) {
+  // Fast-forward (#695): four times the wall clock is four buffers of the
+  // timeline a callback, all of them captured and one handed to the device.
+  const auto box = std::make_unique<machine::machine>();
+  audio_bridge bridge;
+  bridge.box = box.get();
+  bridge.capture.assign(1000, 0.0F);
+  feed_audio(&bridge, nullptr, 100 * static_cast<int>(sizeof(float)), 0);
+  EXPECT_EQ(bridge.captured.load(), 100U);
+  bridge.pace.store(4);
+  feed_audio(&bridge, nullptr, 100 * static_cast<int>(sizeof(float)), 0);
+  EXPECT_EQ(bridge.captured.load(), 500U);
+  EXPECT_EQ(bridge.samples.load(), 200U);
 }
 
 TEST(CaptureSamples, IsNothingWithoutABuffer) {

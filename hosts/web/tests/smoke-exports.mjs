@@ -121,6 +121,7 @@ export const EXPECTED_EXPORTS = [
   '_af_machine_code_wheel_answered',
   '_af_machine_set_code_wheel_answered',
   '_af_machine_text_entry',
+  '_af_machine_attention',
   '_af_machine_scene_json',
   '_af_machine_save_layer_slots',
   '_af_machine_save_layer_members',

@@ -104,6 +104,7 @@
 #include <vector>
 
 #include "amberfolio/host/code_wheel_store.h"
+#include "amberfolio/host/fast_forward.h"
 #include "amberfolio/host/held_keys.h"
 #include "amberfolio/host/host_services.h"
 #include "amberfolio/host/journal_store.h"
@@ -575,8 +576,23 @@ int main(int argc, char** argv) try {
   // 25% is the same run as one at 100%, down to the last edge.
   sdl::listening_level level{.volume = opts.volume, .muted = opts.muted};
 
-  const auto apply_level = [&bridge, &level]() {
-    bridge.gain.set(level.gain());
+  // Fast-forward (#695, `fast_forward.h`), and the pace it asked for this
+  // slice. A replay has it too: it says how fast the run is watched and is
+  // no part of what the machine did.
+  host::fast_forward ahead;
+  ahead.set_on(opts.fast_forward);
+  ahead.set_factor(opts.fast_forward_factor);
+  unsigned pace = 1;
+  if (ahead.on()) {
+    std::fprintf(stderr, "amberfolio: fast-forward %ux while ` is held\n",
+                 ahead.factor());
+  }
+
+  // Silent while the key is held: a device plays at one speed, so what the
+  // machine makes in less than its own time could only be heard in pieces.
+  const auto apply_level = [&bridge, &level, &pace]() {
+    bridge.pace.store(pace, std::memory_order_relaxed);
+    bridge.gain.set(pace == 1 ? level.gain() : 0.0F);
   };
 
   // Before the device is opened, so that a run asked to start muted has
@@ -663,7 +679,7 @@ int main(int argc, char** argv) try {
   // and where a choice goes. A key the keyboard commits goes out through
   // `post_key` above, so it is counted, recorded and let go of at a focus
   // loss exactly like a key struck at the window.
-  sdl::overlays furniture(box, opts, replaying, post_key,
+  sdl::overlays furniture(box, opts, replaying, ahead, post_key,
                           std::move(document_notice));
 
   // How much of the speaker's timeline one frame of virtual time is
@@ -712,8 +728,10 @@ int main(int argc, char** argv) try {
   // simply sleeps a hair less next time, the same way a real clock
   // recovers from a delayed tick without its second hand ever moving
   // ahead of a second a tick early.
-  const std::chrono::steady_clock::time_point pace_origin =
-      std::chrono::steady_clock::now();
+  //
+  // Fast-forward moves the instant, and only when the pace changes
+  // (`pacing.h`).
+  sdl::frame_schedule schedule(std::chrono::steady_clock::now());
 
   for (;;) {
     // The store, if it has said it moved (M5-E4b, #222). Since M5-C1
@@ -876,6 +894,7 @@ int main(int argc, char** argv) try {
           }
           pointer.release_all();
           furniture.focus_lost();
+          ahead.release();
         } else if (event.type == SDL_EVENT_DROP_FILE) {
           // **The document control** (#384): a file dropped on this
           // window is hashed, presented, and answered for — the desktop's
@@ -928,8 +947,12 @@ int main(int argc, char** argv) try {
           }
         } else if (event.type == SDL_EVENT_KEY_DOWN ||
                    event.type == SDL_EVENT_KEY_UP) {
-          if (!furniture.take_key(event)) {
-            const bool down = event.type == SDL_EVENT_KEY_DOWN;
+          const bool down = event.type == SDL_EVENT_KEY_DOWN;
+          // Fast-forward's key while that is on, and the machine's while it
+          // is not (#695). Never posted, so never recorded.
+          const bool ours = event.key.scancode == sdl::fast_forward_key &&
+                            ahead.key(down, event.key.repeat);
+          if (!ours && !furniture.take_key(event)) {
             const std::uint8_t code = sdl::xt_scancode(event.key.scancode);
             // A replay's keys are the recording's, delivered by the player
             // at the ticks it names. A key struck at the window during one
@@ -976,6 +999,13 @@ int main(int argc, char** argv) try {
         screen.show_system_pointer(!box.pointer().drawn() ||
                                    furniture.wants_pointer());
       }
+    }
+
+    // How fast this slice is watched. The machine is asked what it is doing
+    // and told nothing.
+    if (const unsigned wanted = ahead.rate(box); wanted != pace) {
+      pace = wanted;
+      apply_level();
     }
 
     // Virtual time first, and to a boundary the machine chose. Nothing
@@ -1039,7 +1069,9 @@ int main(int argc, char** argv) try {
     }
 
     if (!opts.headless && opts.fast != 0.0) {
-      sdl::wait_for_frame(pace_origin, frame_ticks, opts.fast, frame_index);
+      sdl::wait_until(schedule.due(frame_ticks,
+                                   opts.fast * static_cast<double>(pace),
+                                   std::chrono::steady_clock::now()));
     }
 
     ++frame_index;
@@ -1108,6 +1140,10 @@ int main(int argc, char** argv) try {
         !sdl::write_rehashed(opts.rehash_path, replay_text, rehashed.lines())) {
       return EXIT_FAILURE;
     }
+  }
+
+  if (ahead.holds() != 0) {
+    std::fprintf(stderr, "amberfolio: fast-forward held=%u\n", ahead.holds());
   }
 
   // And where a recording went, so that the file's name and the tick it

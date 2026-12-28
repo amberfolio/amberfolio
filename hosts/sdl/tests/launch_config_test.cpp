@@ -142,6 +142,13 @@ TEST(ConfigOf, WritesWhatTheRunSettledOn) {
 
   opts.mouse = true;
   EXPECT_EQ(config_of(opts).mouse, true);
+
+  EXPECT_FALSE(config.fast_forward.has_value());
+  EXPECT_FALSE(config.fast_forward_factor.has_value());
+  opts.fast_forward = true;
+  opts.fast_forward_factor = 3;
+  EXPECT_EQ(config_of(opts).fast_forward, true);
+  EXPECT_EQ(config_of(opts).fast_forward_factor, 3U);
 }
 
 TEST(ConfigOf, LeavesOutWhatNobodyNamed) {
@@ -378,7 +385,7 @@ TEST_F(LaunchConfig, RememberWritesTheSettledRunAndForgetEmptiesIt) {
 TEST_F(LaunchConfig, ThePanelRemembersOneNumberOverWhatTheFileHeld) {
   options opts;
   opts.config_path = config_with(
-      "amberfolio-config 3\n"
+      "amberfolio-config 4\n"
       "program START.EXE\n"
       "seam automap\n"
       "setting other 3\n"
@@ -442,7 +449,7 @@ TEST_F(LaunchConfig, ASeamOnItsWayOffIsRememberedOff) {
 
   options opts;
   opts.config_path = config_with(
-      "amberfolio-config 3\n"
+      "amberfolio-config 4\n"
       "program START.EXE\n"
       "seam test-held-panel\n");
   testing::internal::CaptureStderr();
@@ -456,6 +463,51 @@ TEST_F(LaunchConfig, ASeamOnItsWayOffIsRememberedOff) {
   ASSERT_TRUE(back.parse(text).ok());
   EXPECT_FALSE(back.seams.has_value())
       << "the player switched it off, whatever the engine is finishing";
+}
+
+TEST_F(LaunchConfig, ThePanelRemembersFastForwardOverWhatTheFileHeld) {
+  options opts;
+  opts.config_path = config_with(
+      "amberfolio-config 4\n"
+      "program START.EXE\n"
+      "fast-forward on\n");
+  const auto written = [&opts] {
+    desktop_config back;
+    std::ifstream file(opts.config_path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(file)),
+                           std::istreambuf_iterator<char>());
+    EXPECT_TRUE(back.parse(text).ok());
+    EXPECT_EQ(back.program, "START.EXE");
+    return back;
+  };
+  testing::internal::CaptureStderr();
+  host::fast_forward ahead;
+  ahead.set_factor(5);
+  remember_fast_forward(opts, ahead);
+  EXPECT_FALSE(written().fast_forward.has_value());
+  EXPECT_EQ(written().fast_forward_factor, 5U) << "off keeps the number";
+  ahead.set_on(true);
+  remember_fast_forward(opts, ahead);
+  EXPECT_EQ(written().fast_forward, true);
+  static_cast<void>(testing::internal::GetCapturedStderr());
+}
+
+TEST_F(LaunchConfig, SwitchingFastForwardOffHereKeepsTheFilesNumber) {
+  options opts;
+  opts.given.root = opts.given.program = true;
+  opts.root = "games/por";
+  opts.program = "START.EXE";
+  opts.headless = true;
+  opts.given.fast_forward = true;
+  opts.config_path = config_with(
+      "amberfolio-config 4\n"
+      "fast-forward on\n"
+      "fast-forward-factor 6\n");
+  testing::internal::CaptureStderr();
+  ASSERT_TRUE(settle_config(opts));
+  static_cast<void>(testing::internal::GetCapturedStderr());
+  EXPECT_FALSE(opts.fast_forward);
+  EXPECT_EQ(opts.fast_forward_factor, 6U);
 }
 
 TEST_F(LaunchConfig, ThePanelWritesNothingUnderNoConfig) {

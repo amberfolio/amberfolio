@@ -761,6 +761,31 @@ typed, the message pause waits the same length first, and a key ends
 that wait too. Any other line the game replaces with no pause at all is
 not given one.
 
+## Fast-forward
+
+**What it does.** Runs the game faster while you hold `` ` ``, the key
+above Tab: for a long fight, a rest or a walk. Let go and it is at its own
+pace again at once. It is silent while you hold it. Every game has it, and
+nothing in the game changes: a fight fought with the key held is the same
+fight.
+
+It is this emulator's own control and not something added to the game, so
+it is in no list of seams on the desktop's command line and needs no
+particular game loaded.
+
+**How you turn it on.** On the desktop, `--fast-forward 4`, its row at the
+foot of the panel, or `fast-forward on` in the config file. On the web, the
+box under the panel, with a button beside it to hold on a screen that has
+no such key. The factor is 2 to 6 times and 4 to begin with; a computer that cannot
+keep up runs as fast as it can.
+
+**What it will not do.** Run you into a fight: when one starts, the game is
+back at its own pace, and you press the key again to hurry the fight. Nor
+past a line you meant to read, if the message pause is on: a line it holds
+up outside a fight stands as long as it would have. While
+fast-forward is on the game does not get that key; it has no use for it but
+in a name or an answer you type, and off, it is the game's.
+
 ## The fanfare
 
 **What it does.** Plays a short piece on the Tandy sound chip as soon as

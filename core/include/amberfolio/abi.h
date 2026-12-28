@@ -468,8 +468,12 @@ uint32_t af_version(void);
 ///     that draw a byte a pixel. Minor: the index buffer and the palette
 ///     are read as they were, and a program that has sixteen colours uses
 ///     the first sixteen.
+///   * **3.8** — #695, one added entry point and nothing changed:
+///     `af_machine_attention`, whether the program is holding a line up to
+///     be read or fighting, with its three answers `AF_ATTENTION_*`. Minor:
+///     a host that never asks is unaffected.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 7u
+#define AF_ABI_VERSION_MINOR 8u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -1675,6 +1679,29 @@ uint32_t af_machine_set_code_wheel_answered(af_machine* box, int answered);
 
 /// One of the three above, as of the last step boundary.
 uint32_t af_machine_text_entry(const af_machine* box);
+
+// --- What a person would want to be there for (#695) ------------------
+//
+// Whether the program is showing a line it will move on from by itself, or
+// fighting. A host that runs virtual time faster than the wall while a key
+// is held asks this, so that holding the key runs nobody past a message and
+// carries nobody into a fight they meant to steer.
+//
+// It is **observation** (`machine/attention.h`): not machine state, not in
+// the state hash, rebuilt by a replay. The fight is known whatever seams
+// are on; the message is `message-pause`'s to say, and with that seam off
+// nothing does.
+
+/// Neither of the two below, or nothing known: no program, one this build
+/// does not recognize, or a null handle.
+#define AF_ATTENTION_NONE 0u
+/// A line is being held up to be read, outside a fight.
+#define AF_ATTENTION_MESSAGE 1u
+/// The program is in a fight.
+#define AF_ATTENTION_FIGHT 2u
+
+/// One of the three above, as of the last step boundary.
+uint32_t af_machine_attention(const af_machine* box);
 
 // --- The scene (#520) -------------------------------------------------
 //

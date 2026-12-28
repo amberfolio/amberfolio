@@ -2640,6 +2640,23 @@ TEST(AbiTextEntry, SaysUnknownWhenNothingIsWatching) {
       << "no program";
 }
 
+TEST(AbiAttention, SaysAFightAndNothingWithoutAProgram) {
+  EXPECT_EQ(af_machine_attention(nullptr), AF_ATTENTION_NONE);
+  const machine_handle box;
+  EXPECT_EQ(af_machine_attention(box.get()), AF_ATTENTION_NONE);
+  amberfolio::machine::machine* pc = amberfolio::af_machine_unwrap(box.get());
+  ASSERT_NE(pc, nullptr);
+  amberfolio::sha256_digest baseline;
+  ASSERT_TRUE(amberfolio::machine::parse_digest(
+      amberfolio::machine::known_editions().front().fingerprint, baseline));
+  pc->seams().loaded(baseline, amberfolio::machine::image_load_segment);
+  EXPECT_EQ(af_machine_attention(box.get()), AF_ATTENTION_NONE);
+  // The baseline's mode byte, and a fight.
+  pc->memory().ram()[amberfolio::cpu::physical_address(
+      amberfolio::machine::image_load_segment + 0xC7C, 0x49F3)] = 5;
+  EXPECT_EQ(af_machine_attention(box.get()), AF_ATTENTION_FIGHT);
+}
+
 TEST(AbiTextEntry, FollowsTheLineEditorWhileTheControlsAreOn) {
   const machine_handle box;
   amberfolio::machine::machine* pc = amberfolio::af_machine_unwrap(box.get());

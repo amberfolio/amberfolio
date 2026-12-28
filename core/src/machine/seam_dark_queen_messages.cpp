@@ -58,6 +58,7 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
 #include "dark_queen.h"
+#include "seam_builtin.h"
 #include "seam_dark_queen.h"
 
 namespace amberfolio::machine::dark_queen {
@@ -109,7 +110,7 @@ constexpr std::uint32_t key_read = at(0x151E, 0x00E7);
 constexpr std::uint32_t bar_wait = at(0x0BDB, 0x1008);
 constexpr std::uint32_t button_wait = at(0x0BDB, 0x0511);
 
-/// The seam's own words.
+/// The seam's own words. The last two are `message_hold_scratch`'s.
 constexpr unsigned word_unread = 0;
 constexpr unsigned word_script_wait = 1;  // the script's wait is a line's
 constexpr unsigned word_waiting = 2;      // before a wipe, now
@@ -149,12 +150,15 @@ void take_key(cpu::processor& cpu) {
 }
 
 /// Raise the milliseconds on top of the stack to the setting.
-void raise(cpu::processor& cpu, const seam_context& ctx) {
+void raise(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
   const std::uint16_t wanted = ctx.setting();
-  if (stacked(cpu, 0) < wanted) {
+  const std::uint16_t own = stacked(cpu, 0);
+  if (own < wanted) {
     const cpu::registers& regs = cpu.regs();
     cpu.write_word(regs[cpu::sreg::ss], regs[cpu::reg16::sp], wanted);
   }
+  note_message_hold(box, ctx, own < wanted ? wanted : own);
 }
 
 void lengthen_the_speed_pause(machine& box, seam_context& ctx) {
@@ -164,7 +168,7 @@ void lengthen_the_speed_pause(machine& box, seam_context& ctx) {
     return;
   }
   ctx.set_scratch(word_unread, 0);
-  raise(cpu, ctx);
+  raise(box, ctx);
 }
 
 void lengthen_the_fight_pause(machine& box, seam_context& ctx) {
@@ -177,7 +181,7 @@ void lengthen_the_fight_pause(machine& box, seam_context& ctx) {
     return;
   }
   ctx.set_scratch(word_unread, 0);
-  raise(cpu, ctx);
+  raise(box, ctx);
 }
 
 /// The script's wait: a line's when one is unread, and otherwise a step of a
@@ -193,7 +197,7 @@ void lengthen_the_script_wait(machine& box, seam_context& ctx) {
     return;
   }
   ctx.set_scratch(word_unread, 0);
-  raise(cpu, ctx);
+  raise(box, ctx);
 }
 
 /// A turn of the wait's loop: over, if it is a message that is waited on
@@ -232,6 +236,7 @@ void end_on_a_key(machine& box, seam_context& ctx) {
     return;
   }
   take_key(cpu);
+  message_hold_ends(ctx);
   ctx.redirect(regs[cpu::sreg::cs],
                static_cast<std::uint16_t>(regs.ip + (loop_end - loop_top)));
 }
@@ -278,8 +283,10 @@ void wait_before_the_wipe(machine& box, seam_context& ctx) {
     }
     ctx.set_scratch(word_unread, 0);
     remaining = ctx.setting();
+    note_message_hold(box, ctx, remaining);
   } else if (key_waiting(cpu)) {
     take_key(cpu);
+    message_hold_ends(ctx);
     remaining = 0;
   }
   const std::uint16_t part = remaining < slice ? remaining : slice;

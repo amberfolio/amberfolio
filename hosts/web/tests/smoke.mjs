@@ -130,6 +130,15 @@ import {
   pacedAdvance,
   wallClockFields,
   MAX_CATCH_UP_SECONDS,
+  FastForward,
+  FAST_FORWARD_DEFAULT,
+  FAST_FORWARD_KEY,
+  FAST_FORWARD_MAX,
+  FAST_FORWARD_MIN,
+  storedFastForward,
+  AF_ATTENTION_FIGHT,
+  AF_ATTENTION_MESSAGE,
+  AF_ATTENTION_NONE,
   readScreenKeyboard,
   readKeyCard,
   keyCardProgram,
@@ -610,6 +619,7 @@ if (missing.length === 0) {
   );
   check(!none.some((context) => context.id === 'journal'), 'the journal context showed with the seam off');
   check(!none.some((context) => context.shell === 'desktop'), "the desktop's keys were shown to the page");
+  check(none.some((context) => context.shell === 'page'), "the page's own key was not shown to the page");
   // Turn one on and its rows and only its rows arrive.
   const journal = visibleKeyCard(card, 'page', (id) => id === 'journal');
   check(journal.some((context) => context.id === 'journal'), 'the journal context did not show with the seam on');
@@ -2635,6 +2645,10 @@ if (missing.length === 0) {
   check(
     machine.scene() === null,
     'a machine with no program said where the party is',
+  );
+  check(
+    machine.attention() === AF_ATTENTION_NONE,
+    'a machine with no program said it was showing a line or fighting',
   );
 
   const ptr = module._af_web_probe_program_bytes();
@@ -5010,9 +5024,151 @@ if (missing.length === 0 && sessions !== null) {
     );
   }
 
+  // Fast-forward (#695): a rate multiplies what the wall asks for and
+  // leaves the clamp where it was, so the most it is offered at is what
+  // sixty callbacks a second can keep, and a slower page settles below it.
+  const twice = runAt(60, 60, { rate: FAST_FORWARD_MIN });
+  check(
+    twice.clamped === 0 && Math.abs(twice.tick - 2 * ticksPerSecond) < 1,
+    `a second at 60 Hz and twice the pace advanced ${twice.tick} ticks`,
+  );
+  const most = runAt(60, 60, { rate: FAST_FORWARD_MAX });
+  check(
+    Math.abs(most.tick - FAST_FORWARD_MAX * ticksPerSecond) < oneFrame,
+    `a second at 60 Hz and ${FAST_FORWARD_MAX} times the pace advanced ${most.tick} ticks`,
+  );
+  const settled = runAt(30, 30, { rate: FAST_FORWARD_MAX });
+  check(
+    Math.abs(settled.tick - 3 * ticksPerSecond) < 1,
+    `a second at 30 Hz and ${FAST_FORWARD_MAX} times the pace advanced ` +
+      `${settled.tick} ticks; the clamp allows three seconds' worth`,
+  );
+
   console.log(
     'smoke: the page paces virtual time against the wall, not against the display',
   );
+}
+
+// --- Fast-forward (#695) -------------------------------------------------
+//
+// `FastForward` against the rules `hosts/common/tests/fast_forward_test.cpp`
+// holds its C++ twin to, and then the one that matters: a machine run
+// through a held key's callbacks is, at the same tick, the machine that was
+// not.
+{
+  const check = (condition, message) => {
+    if (!condition) problems.push(message);
+  };
+  const quiet = AF_ATTENTION_NONE;
+
+  const ahead = new FastForward();
+  check(!ahead.on && ahead.factor === FAST_FORWARD_DEFAULT, 'fast-forward starts on');
+  check(
+    !ahead.key(true) && ahead.rate(quiet) === 1 && !ahead.key(false),
+    'fast-forward took its key while it was off',
+  );
+  check(
+    scancodeFor(FAST_FORWARD_KEY) === 0x29,
+    "the key is not the machine's own while fast-forward is off",
+  );
+
+  ahead.on = true;
+  check(ahead.key(true) && ahead.key(true, true), 'fast-forward let its key through');
+  check(ahead.held && ahead.rate(quiet) === FAST_FORWARD_DEFAULT, 'a held key did not speed the run up');
+  check(ahead.key(false) && ahead.rate(quiet) === 1, 'the pace outlived the key');
+
+  ahead.key(true);
+  ahead.release();
+  check(
+    ahead.key(true, true) && ahead.rate(quiet) === 1,
+    'a repeat after the page lost the keyboard started fast-forward again',
+  );
+  check(ahead.key(true) && ahead.rate(quiet) > 1, 'a fresh press after a release did nothing');
+
+  ahead.on = false;
+  check(ahead.rate(quiet) === 1, 'the pace outlived the switch');
+  check(ahead.key(false), 'the machine was given the break of a key it never had');
+  check(!ahead.key(true), 'the machine was not given its key back');
+  ahead.on = true;
+  check(
+    !ahead.key(true, true) && !ahead.key(false),
+    'the machine was left holding a key it was given',
+  );
+
+  ahead.key(true);
+  check(ahead.rate(quiet) > 1, 'a held key did not speed the run up');
+  check(
+    ahead.rate(AF_ATTENTION_FIGHT) === 1 && ahead.rate(AF_ATTENTION_FIGHT) === 1,
+    'a fight that started was run through',
+  );
+  ahead.key(true);
+  check(
+    ahead.rate(AF_ATTENTION_FIGHT) > 1 && ahead.rate(quiet) > 1,
+    'a key pressed inside a fight did not hold for it',
+  );
+  check(
+    ahead.rate(AF_ATTENTION_MESSAGE) === 1 && ahead.rate(quiet) > 1,
+    'a held-up line did not keep its time, or ended the hold',
+  );
+
+  ahead.factor = 100;
+  check(ahead.factor === FAST_FORWARD_MAX, 'a factor past the bounds was kept');
+  ahead.factor = 0;
+  check(ahead.factor === FAST_FORWARD_MIN, 'a factor short of the bounds was kept');
+
+  for (const nothing of [null, undefined, true, 4, 'on', [], {}, { on: 'yes', factor: 9 }]) {
+    const stored = storedFastForward(nothing);
+    check(
+      stored.on === false && stored.factor === FAST_FORWARD_DEFAULT,
+      `a record of ${JSON.stringify(nothing)} was read as a choice`,
+    );
+  }
+  const kept = storedFastForward({ on: true, factor: 6 });
+  check(kept.on && kept.factor === 6, 'a kept choice did not come back');
+
+  if (missing.length === 0) {
+    // One module to a machine (abi.h), so two of them: the embedded demo,
+    // paced as the page paces it, to the same tick.
+    const runDemo = async (hold) => {
+      const machine = new Machine((await loadAmberfolio()).module);
+      machine.attachReferenceDevices();
+      machine.reset();
+      loadDemoProgram(machine);
+      const pressed = new FastForward();
+      pressed.on = true;
+      const ticksPerSecond = machine.ticksPerSecond();
+      const end = 2 * ticksPerSecond;
+      let next = machine.time();
+      let callbacks = 0;
+      for (let now = 0; next < end; now += 1000 / 60) {
+        if (hold && callbacks === 5) pressed.key(true);
+        if (hold && callbacks === 20) pressed.key(false);
+        const paced = pacedAdvance({
+          tick: next,
+          since: callbacks === 0 ? null : now - 1000 / 60,
+          now,
+          ticksPerSecond,
+          rate: pressed.rate(machine.attention()),
+        });
+        next = Math.min(paced.tick, end);
+        machine.runUntil(next);
+        callbacks += 1;
+      }
+      return { callbacks, steps: machine.steps(), state: machine.stateHash() };
+    };
+    const plain = await runDemo(false);
+    const held = await runDemo(true);
+    check(
+      held.callbacks < plain.callbacks - 30,
+      `the held run took ${held.callbacks} callbacks and the plain one ${plain.callbacks}`,
+    );
+    check(
+      held.steps === plain.steps && held.state === plain.state,
+      'a run with fast-forward held did not end in the state of one without',
+    );
+  }
+
+  console.log('smoke: fast-forward changes how long a run takes and nothing else');
 }
 
 // --- The date the page tells the machine (#320) --------------------------

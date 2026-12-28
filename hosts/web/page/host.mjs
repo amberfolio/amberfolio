@@ -1679,6 +1679,13 @@ export class Machine {
     return null;
   }
 
+  /// Whether the program is holding a line up to be read or fighting
+  /// (#695): one of `AF_ATTENTION_*`. The fight is known whatever seams are
+  /// on, the line only while `message-pause` is.
+  attention() {
+    return this.module._af_machine_attention(this.handle);
+  }
+
   /// Where the party is and what is around it (#520, #521, #523), parsed:
   /// on the interior screen `{ screen: 'explore', x, y, facing, around,
   /// view, map, ... }`, on the overland `{ screen: 'travel', x, y, facing,
@@ -1916,6 +1923,12 @@ export const MAX_CATCH_UP_SECONDS = 0.1;
 /// is not a positive finite number — a first frame, a clock that went
 /// backwards — advances nothing rather than guessing at one.
 ///
+/// `rate` is how many times the wall clock to run at: 1, or what
+/// `FastForward` answers while its key is held (#695). The clamp is on the
+/// virtual time a callback runs, whatever the rate, because that is what a
+/// callback spends its own time on: a page that cannot keep the rate runs
+/// as fast as it can and owes nothing.
+///
 /// Answers the next absolute tick, the advance it represents, and whether
 /// the clamp was reached, which is a fact about the host worth showing
 /// rather than swallowing.
@@ -1925,6 +1938,7 @@ export function pacedAdvance({
   now,
   ticksPerSecond,
   maxCatchUpSeconds = MAX_CATCH_UP_SECONDS,
+  rate = 1,
 }) {
   const limit =
     Number.isFinite(maxCatchUpSeconds) && maxCatchUpSeconds > 0
@@ -1932,7 +1946,7 @@ export function pacedAdvance({
       : MAX_CATCH_UP_SECONDS * ticksPerSecond;
   const elapsedMs =
     Number.isFinite(since) && Number.isFinite(now) && now > since ? now - since : 0;
-  const wanted = (elapsedMs / 1000) * ticksPerSecond;
+  const wanted = (elapsedMs / 1000) * ticksPerSecond * rate;
   const advance = Math.min(wanted, limit);
   return { tick: tick + advance, advance, clamped: wanted > limit };
 }
@@ -2214,6 +2228,109 @@ export class HeldKeys {
     this.#held.clear();
     return codes;
   }
+}
+
+// --- Fast-forward: a key that runs the game faster while held (#695) ---
+//
+// `amberfolio/host/fast_forward.h`'s twin, rule for rule; the desktop
+// host's is the one with the argument. Only the pace changes, so a run
+// made with the key held is the run it would have been. It is held and not
+// toggled; the program never sees the key while the option is on; a fight
+// that starts under it ends the hold, and a line `message-pause` is holding
+// up keeps its time.
+//
+// Pure, with no module in it, so `tests/smoke.mjs` drives it under node.
+
+/// What the program is doing that a person would want to be there for, as
+/// `Machine.attention()` answers it (abi.h's `AF_ATTENTION_*`).
+export const AF_ATTENTION_NONE = 0;
+export const AF_ATTENTION_MESSAGE = 1;
+export const AF_ATTENTION_FIGHT = 2;
+
+/// The key, by `KeyboardEvent.code`: the one above Tab.
+export const FAST_FORWARD_KEY = 'Backquote';
+/// Times the wall clock. The most is what the clamp above leaves a page at
+/// sixty callbacks a second.
+export const FAST_FORWARD_MIN = 2;
+export const FAST_FORWARD_MAX = 6;
+export const FAST_FORWARD_DEFAULT = 4;
+
+export class FastForward {
+  #on = false;
+  #factor = FAST_FORWARD_DEFAULT;
+  #key = null; // whose the key went down as: 'host', 'machine', or nobody's
+  #held = false;
+  #fresh = false;
+  #fighting = false;
+
+  get on() {
+    return this.#on;
+  }
+
+  set on(value) {
+    this.#on = Boolean(value);
+    if (!this.#on) this.#held = false;
+  }
+
+  get factor() {
+    return this.#factor;
+  }
+
+  /// A factor outside the bounds is brought to the nearer one.
+  set factor(value) {
+    this.#factor = Math.min(FAST_FORWARD_MAX, Math.max(FAST_FORWARD_MIN, value));
+  }
+
+  /// The key went down, came up, or repeated. True when it is this
+  /// option's and the machine is not to have it.
+  key(down, repeat = false) {
+    if (down && !repeat) {
+      this.#key = this.#on ? 'host' : 'machine';
+      this.#held = this.#on;
+      this.#fresh = this.#on;
+      return this.#on;
+    }
+    const ours = this.#key === null ? this.#on : this.#key === 'host';
+    if (!down) this.release();
+    return ours;
+  }
+
+  /// The page has lost the keyboard.
+  release() {
+    this.#key = null;
+    this.#held = false;
+  }
+
+  /// Whether `rate()` needs to be told what the program is doing.
+  get held() {
+    return this.#held;
+  }
+
+  /// Asked once a callback, before the run: 1 or the factor.
+  rate(attention) {
+    if (!this.#held) return 1;
+    const fighting = attention === AF_ATTENTION_FIGHT;
+    if (fighting && !this.#fighting && !this.#fresh) {
+      this.#held = false;
+      return 1;
+    }
+    this.#fresh = false;
+    this.#fighting = fighting;
+    return attention === AF_ATTENTION_MESSAGE ? 1 : this.#factor;
+  }
+}
+
+/// What a page kept of the two controls, `{ on, factor }`. Fail-closed like
+/// every stored choice: anything else is off at the default.
+export function storedFastForward(value) {
+  const factor = value?.factor;
+  return {
+    on: value?.on === true,
+    factor:
+      Number.isInteger(factor) && factor >= FAST_FORWARD_MIN && factor <= FAST_FORWARD_MAX
+        ? factor
+        : FAST_FORWARD_DEFAULT,
+  };
 }
 
 // --- The pointer, between a page's events and the machine (#683) -------

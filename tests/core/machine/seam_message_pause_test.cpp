@@ -22,6 +22,7 @@
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/registers.h"
+#include "amberfolio/machine/attention.h"
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/loader.h"
@@ -436,6 +437,45 @@ TEST(SeamMessagePause, AKeyEndsThePauseAndIsTaken) {
       0x1E61);
 }
 
+TEST(SeamMessagePause, SaysALineIsHeldUpUntilItsTimeOrAKey) {
+  const rig r;
+  EXPECT_EQ(r.pause(speed_one), speed_one);
+  EXPECT_EQ(attention_now(*r.box), attention::none) << "off, nobody says";
+  r.arm();
+  EXPECT_EQ(attention_now(*r.box), attention::none);
+  EXPECT_EQ(r.pause(speed_one), 1500U);
+  EXPECT_EQ(attention_now(*r.box), attention::message);
+  r.type(0x1C0D);
+  EXPECT_EQ(r.count_down(900), 1U);
+  EXPECT_EQ(attention_now(*r.box), attention::none) << "a key ended it";
+
+  EXPECT_EQ(r.pause(speed_nine), speed_nine);
+  EXPECT_EQ(attention_now(*r.box), attention::message)
+      << "the game's own longer pause is one too";
+  ASSERT_EQ(r.box->seams().disable(seam_id), seam_reason::none);
+  EXPECT_EQ(attention_now(*r.box), attention::none);
+}
+
+TEST(SeamMessagePause, AnApproachsBeatIsNoLine) {
+  const rig r;
+  r.arm();
+  r.set_approach(3);
+  static_cast<void>(r.pause(speed_one, script_segment, script_return));
+  EXPECT_EQ(attention_now(*r.box), attention::none);
+}
+
+TEST(SeamMessagePause, SaysSoBeforeTheMenuToo) {
+  const rig r;
+  r.arm();
+  r.print("YOU SPOT A GROUP OF ORCS.");
+  static_cast<void>(r.open_the_menu(1));
+  EXPECT_EQ(attention_now(*r.box), attention::message)
+      << "the test's Delay takes no time, so the moment is still ahead";
+  r.print("YOU SPOT A GROUP OF ORCS.");
+  static_cast<void>(r.open_the_menu(1, 3));
+  EXPECT_EQ(attention_now(*r.box), attention::none);
+}
+
 TEST(SeamMessagePause, NoKeyNoChange) {
   const rig r;
   r.arm();
@@ -778,10 +818,12 @@ TEST(SeamMessagePauseCurse, HoldsThePauseToTheSettingInVirtualTime) {
   const curse_rig r;
   r.arm();
   EXPECT_EQ(r.hold(curse::speed_four), 1500U) << "the count, raised";
+  EXPECT_EQ(attention_now(*r.box), attention::message);
   EXPECT_EQ(r.tick_down(900), 900U) << "not the count's last millisecond";
   EXPECT_EQ(r.tick_down(1), 2U)
       << "the count ran out before the moment: one millisecond more";
   r.elapse(1500);
+  EXPECT_EQ(attention_now(*r.box), attention::none);
   EXPECT_EQ(r.tick_down(1), 1U) << "the moment has come: the count ends it";
 }
 

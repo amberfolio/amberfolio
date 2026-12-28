@@ -247,6 +247,14 @@ void put_setting(std::vector<seam_setting_choice>& into,
   if (opts.mouse) {
     out.mouse = true;
   }
+  // The switch the same way, and the number whenever it is not the default,
+  // so that a run with the key off keeps the one that was chosen for it.
+  if (opts.fast_forward) {
+    out.fast_forward = true;
+  }
+  if (opts.fast_forward_factor != host::fast_forward::default_factor) {
+    out.fast_forward_factor = opts.fast_forward_factor;
+  }
   return out;
 }
 
@@ -283,6 +291,20 @@ void remember_panel_setting(const options& opts, std::string_view id,
   }
   put_setting(*what.settings, {.seam = std::string(id), .value = value});
   write_config(path, what, "setting remembered in");
+}
+
+void remember_fast_forward(const options& opts,
+                           const host::fast_forward& ahead) {
+  std::string path;
+  sdl::desktop_config what;
+  if (!config_for_a_panel_write(opts, path, what)) {
+    return;
+  }
+  // Off is the file that never said, as it is for a seam.
+  what.fast_forward =
+      ahead.on() ? std::optional<bool>{true} : std::optional<bool>{};
+  what.fast_forward_factor = ahead.factor();
+  write_config(path, what, "fast-forward remembered in");
 }
 
 [[nodiscard]] bool nobody_is_at_the_keyboard(const options& opts) {
@@ -394,6 +416,10 @@ void remember_panel_setting(const options& opts, std::string_view id,
         sdl::prefer(opts.given.save_sidecars, from_file.save_sidecars,
                     opts.save_sidecars);
         sdl::prefer(opts.given.mouse, from_file.mouse, opts.mouse);
+        sdl::prefer(opts.given.fast_forward, from_file.fast_forward,
+                    opts.fast_forward);
+        sdl::prefer(opts.given.fast_forward_factor,
+                    from_file.fast_forward_factor, opts.fast_forward_factor);
         std::fprintf(stderr, "amberfolio: config read %s\n", path.c_str());
       }
     }

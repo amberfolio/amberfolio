@@ -528,6 +528,16 @@
 //     so anything past about 1x is producing sound faster than anything
 //     can consume it. `--verify` counts the resyncs.
 //
+//   --fast-forward N|off  a key that runs the game N times faster while it
+//                         is held (#695)
+//
+//     The player's own, where `--fast` is for a run nobody is steering: the
+//     key above Tab, off until it is asked for, from 2 to 6 times and four
+//     when the panel turns it on. Held and not toggled, silent while it is
+//     held, and let go of by a fight that starts
+//     (`amberfolio/host/fast_forward.h`). The config keeps it, the panel
+//     has a row for it, and it changes no run: the key is not posted.
+//
 //   --record FILE    write this run down as a recording
 //   --record-every N take a checkpoint every N frames, not every one
 //   --replay FILE    be the run a recording describes, and check it
@@ -637,6 +647,7 @@
 #include <string_view>
 #include <vector>
 
+#include "amberfolio/host/fast_forward.h"
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
@@ -712,6 +723,8 @@ struct given_on_the_command_line {
   bool scale{false};
   bool save_sidecars{false};
   bool mouse{false};
+  bool fast_forward{false};
+  bool fast_forward_factor{false};
 };
 
 struct options {
@@ -847,6 +860,11 @@ struct options {
   /// unless asked for: a program that finds a driver runs differently
   /// from its first question on. A replay's is the recording's.
   bool mouse{false};
+
+  /// `--fast-forward N|off` (#695): whether the key does anything, and how
+  /// many times the wall clock it runs at.
+  bool fast_forward{false};
+  unsigned fast_forward_factor{host::fast_forward::default_factor};
 
   /// How many seconds of virtual time to run per second of wall time.
   /// Zero means "do not pace at all" — `--fast max`, and what

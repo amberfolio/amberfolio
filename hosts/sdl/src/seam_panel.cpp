@@ -211,6 +211,19 @@ std::vector<panel_row> panel_rows(const machine::seam_engine& seams) {
   return rows;
 }
 
+panel_row fast_forward_row(const host::fast_forward& ahead) {
+  return {.id = std::string(fast_forward_row_id),
+          .about = "` (above Tab) runs the game faster while it is held",
+          .state = ahead.on() ? "on" : "off",
+          .fired = ahead.holds(),
+          .reason = "-",
+          .gate = "-",
+          .reading = "this host's, not a seam",
+          .setting = "speed " + std::to_string(ahead.factor()) + " x",
+          .on = ahead.on(),
+          .available = true};
+}
+
 std::vector<std::string> panel_lines(const std::vector<panel_row>& rows,
                                      std::size_t focus,
                                      const std::vector<std::string>& notice) {

@@ -42,6 +42,7 @@ add_library(amberfolio-core STATIC
   src/cpu/interrupts.cpp
   src/cpu/processor.cpp
   src/machine/adlib.cpp
+  src/machine/attention.cpp
   src/machine/automap.cpp
   src/machine/automap_draw.cpp
   src/machine/automap_faces.cpp

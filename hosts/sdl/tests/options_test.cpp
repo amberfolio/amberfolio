@@ -255,6 +255,27 @@ TEST(Parse, AMouseIsAskedForAndAClickNeedsOne) {
               HasSubstr("--mouse cannot be given with --replay"));
 }
 
+TEST(Parse, FastForwardIsOffUntilItIsGivenAFactor) {
+  EXPECT_FALSE(parse_line({"d", "p"}).fast_forward);
+  const options on = parse_line({"d", "p", "--fast-forward", "3"});
+  EXPECT_TRUE(on.fast_forward);
+  EXPECT_EQ(on.fast_forward_factor, 3U);
+  EXPECT_TRUE(on.given.fast_forward_factor);
+  const options off = parse_line({"d", "p", "--fast-forward", "off"});
+  EXPECT_FALSE(off.fast_forward);
+  EXPECT_TRUE(off.given.fast_forward);
+  EXPECT_FALSE(off.given.fast_forward_factor);
+  for (const char* const factor : {"1", "7", "on", "2.5"}) {
+    EXPECT_THAT(refused({"d", "p", "--fast-forward", factor}),
+                HasSubstr("--fast-forward wants"));
+  }
+  EXPECT_THAT(refused({"d", "p", "--headless", "--fast-forward", "4"}),
+              HasSubstr("--headless opens no window"));
+  // It is how a run is watched, so a replay has it.
+  EXPECT_TRUE(
+      parse_line({"d", "p", "--replay", "a.rec", "--fast-forward", "4"}).valid);
+}
+
 TEST(Parse, AnUnknownOptionIsNamed) {
   EXPECT_THAT(refused({"d", "p", "--bogus"}),
               HasSubstr("unknown option --bogus"));

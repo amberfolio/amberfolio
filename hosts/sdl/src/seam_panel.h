@@ -69,8 +69,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "amberfolio/host/fast_forward.h"
 #include "amberfolio/machine/seam.h"
 #include "glyph_atlas.h"
 
@@ -140,6 +142,12 @@ struct panel_row {
 /// The seams `panel_lists()` lists, in registration order.
 [[nodiscard]] std::vector<panel_row> panel_rows(
     const machine::seam_engine& seams);
+
+/// The row under the seams that is not one (#695): this host's
+/// fast-forward, on or off, how many times it has been held and how many
+/// times the wall clock it runs at.
+inline constexpr std::string_view fast_forward_row_id = "fast-forward";
+[[nodiscard]] panel_row fast_forward_row(const host::fast_forward& ahead);
 
 /// The panel as lines of text: a title, a column header, one line per
 /// seam, the focused seam's description, and last whatever `notice` was

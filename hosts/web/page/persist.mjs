@@ -123,6 +123,11 @@ export const PROGRAM_SETTING = 'program';
 /// browser with no record runs at the machine's own default.
 export const SPEED_SETTING = 'speed';
 
+/// Fast-forward's two controls (#695), as `{ on, factor }`, read back
+/// through `host.mjs`'s `storedFastForward()`. No record is off at the
+/// default factor, and putting both controls back there leaves none.
+export const FAST_FORWARD_SETTING = 'fast-forward';
+
 /// The seams this player turned on in the toggle panel, as an array of
 /// ids (#383). `toggle-panel.mjs`'s `storedSeams()` is what reads it,
 /// and it treats **anything that is not an array of strings as no
