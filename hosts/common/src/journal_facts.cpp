@@ -14,6 +14,7 @@
 #include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/sha256.h"
+#include "journal_facts_krynn.h"
 #include "journal_facts_pools_gog.h"
 #include "journal_facts_pools_steam.h"
 #include "journal_facts_secret_gog.h"
@@ -5766,12 +5767,22 @@ constexpr std::array<journal_entry_fact, 72> secret_entries{{
 constexpr std::string_view pools_of_darkness_program =
     "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69";
 
+/// The programs the three Krynn games run in: START.EXE of Champions of
+/// Krynn and of Death Knights of Krynn, and DQK.EXE of The Dark Queen of
+/// Krynn. Written out here for the reason above.
+constexpr std::string_view champions_program =
+    "e51d88ecef07cffe4a14036de3dbdc6ce7e7ff0db7482f3771d6f99eb7bbb956";
+constexpr std::string_view knights_program =
+    "91b672327e7a950bcf8f044990156bbe254103c79820a4b07433aee86d3dde40";
+constexpr std::string_view queen_program =
+    "6b0a9ac5c873997087f1f3f626334a71092fe7c8d1e92ce7f72869a59931f837";
+
 /// The editions this build knows the insides of.
 ///
 /// Each fingerprint is the same one `machine::known_documents()` carries
 /// for the gate: one artifact seen twice, and the suite checks that the
 /// two agree.
-constexpr std::array<journal_edition, 8> table{{
+constexpr std::array<journal_edition, 14> table{{
     {.fingerprint =
          "67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c",
      .name = "Pool of Radiance Adventurer's Journal, archive release",
@@ -5818,6 +5829,54 @@ constexpr std::array<journal_edition, 8> table{{
      .name = "Pools of Darkness Adventurer's Journal, GOG release",
      .program = pools_of_darkness_program,
      .entries = journal_rows::pools_gog_entries},
+    {.fingerprint =
+         "02ab0d5c19f4fccf30e1f24889b7f9296fa9e28d08850ac4746f7aa925a5db20",
+     .name = "Champions of Krynn Adventurer's Journal, Steam release",
+     .program = champions_program,
+     .entries = journal_rows::champions_steam_entries,
+     .pages = journal_rows::champions_steam_pages,
+     .paragraph_gap = 13,
+     .scanned_layer = true},
+    {.fingerprint =
+         "d67a6ebea82feedd2a2914665374f77331e056032edc551eb2a15c3abeaa9626",
+     .name = "Champions of Krynn Adventurer's Journal, GOG release",
+     .program = champions_program,
+     .entries = journal_rows::champions_gog_entries,
+     .pages = journal_rows::champions_gog_pages,
+     .paragraph_gap = 13,
+     .scanned_layer = true},
+    {.fingerprint =
+         "e1d6f873d47156afb75d19bf9b2273d37b23f884a3e827429fb4928f808c4558",
+     .name = "Death Knights of Krynn Adventurer's Journal, Steam release",
+     .program = knights_program,
+     .entries = journal_rows::knights_steam_entries,
+     .pages = journal_rows::knights_steam_pages,
+     .paragraph_gap = 18,
+     .scanned_layer = true},
+    {.fingerprint =
+         "3c61c6237690c61f9c94c15f1508c8755e64f856786cfe5ad4d7addff6245b8a",
+     .name = "Death Knights of Krynn Adventurer's Journal, GOG release",
+     .program = knights_program,
+     .entries = journal_rows::knights_gog_entries,
+     .pages = journal_rows::knights_gog_pages,
+     .paragraph_gap = 18,
+     .scanned_layer = true},
+    {.fingerprint =
+         "410a89b7dc04264bb92e5777628d178ebc42540250db03cb9f9ba9ff1bb9088e",
+     .name = "The Dark Queen of Krynn Adventurer's Journal, Steam release",
+     .program = queen_program,
+     .entries = journal_rows::queen_steam_entries,
+     .pages = journal_rows::queen_steam_pages,
+     .paragraph_gap = 14,
+     .scanned_layer = true},
+    {.fingerprint =
+         "7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18",
+     .name = "The Dark Queen of Krynn Adventurer's Journal, GOG release",
+     .program = queen_program,
+     .entries = journal_rows::queen_gog_entries,
+     .pages = journal_rows::queen_gog_pages,
+     .paragraph_gap = 14,
+     .scanned_layer = true},
 }};
 
 }  // namespace

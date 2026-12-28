@@ -37,7 +37,7 @@
 namespace amberfolio::host {
 namespace {
 
-TEST(JournalTable, HasTheEightEditionsSomebodySatDownWith) {
+TEST(JournalTable, HasTheFourteenEditionsSomebodySatDownWith) {
   // It was empty until M5-E3b (#214), and the header said why at length:
   // these are facts about a document somebody has to sit down with. The
   // archive edition is first and the tests about scans below read it as
@@ -47,8 +47,9 @@ TEST(JournalTable, HasTheEightEditionsSomebodySatDownWith) {
   // Silver Blades' Steam edition, typeset as text, is fifth (#609);
   // its GOG edition, scans, is sixth (#633); Pools of Darkness' Steam
   // edition, typeset as text, is seventh; and its GOG edition, scans, is
-  // eighth (#692).
-  ASSERT_EQ(known_journals().size(), 8U)
+  // eighth (#692). The three Krynn games' follow, Steam's and then GOG's
+  // of each, all six scans whose words are a scanner's text layer.
+  ASSERT_EQ(known_journals().size(), 14U)
       << "an edition came or went; the rules below are what a row has to"
          " satisfy, and #214, #398, #555, #585, #609, #633 and #692 are where"
          " these came from";
@@ -60,6 +61,10 @@ TEST(JournalTable, HasTheEightEditionsSomebodySatDownWith) {
   EXPECT_FALSE(known_journals()[5].reads_own_text());
   EXPECT_TRUE(known_journals()[6].reads_own_text());
   EXPECT_FALSE(known_journals()[7].reads_own_text());
+  for (std::size_t which = 0; which < known_journals().size(); ++which) {
+    EXPECT_EQ(known_journals()[which].scanned_layer, which >= 8U) << which;
+    EXPECT_TRUE(which < 8U || known_journals()[which].reads_own_text());
+  }
   EXPECT_EQ(known_journals().front().entries.size(), 99U)
       << "the archive release's journal has fifty-eight entries,"
          " twenty-three tales and eighteen proclamations";
@@ -247,6 +252,23 @@ TEST(JournalTable, TheArchiveEditionIsMostlyButNotAlwaysOnePiece) {
   EXPECT_EQ(pieces, 75U);
 }
 
+/// The rules a scanner's layer's corrections have to satisfy: in order and
+/// apart, each a change, and each a letter or a mark. The length is what
+/// keeps a word of the document out of the table.
+void CheckFixes(const journal_edition& edition,
+                const journal_entry_fact& fact) {
+  EXPECT_TRUE(edition.scanned_layer || fact.fixes.empty())
+      << edition.name << ' ' << fact.number << " corrects typeset text";
+  std::size_t done = 0;
+  for (const journal_text_fix& fix : fact.fixes) {
+    EXPECT_GE(fix.at, done) << edition.name << ' ' << fact.number;
+    EXPECT_NE(fix.read, fix.printed) << edition.name << ' ' << fact.number;
+    EXPECT_LE(fix.read.size(), journal_text_fix_max) << fact.number;
+    EXPECT_LE(fix.printed.size(), journal_text_fix_max) << fact.number;
+    done = fix.at + fix.read.size();
+  }
+}
+
 /// The rules a text edition's own facts have to satisfy (#398): pages
 /// whose streams this build can decode and whose fonts are named, and
 /// rows that point at those pages with boxes that are boxes and a digest
@@ -269,8 +291,11 @@ void CheckTextRows(const journal_edition& edition) {
       EXPECT_TRUE(resources.insert(font.resource).second)
           << edition.name << " page " << page.page << " names " << font.resource
           << " twice, and only the first would be read";
-      EXPECT_NE(font.length, 0U);
-      EXPECT_NE(font.decoded, 0U);
+      // An ASCII font has no map to follow, and only a scanner's layer
+      // is set in one.
+      EXPECT_EQ(font.ascii, edition.scanned_layer);
+      EXPECT_EQ(font.length == 0U, font.ascii);
+      EXPECT_EQ(font.decoded == 0U, font.ascii);
       EXPECT_TRUE(journal_filter_decoded(font.filter));
     }
   }
@@ -297,6 +322,7 @@ void CheckTextRows(const journal_edition& edition) {
           << journal_kind_name(fact.kind) << ' ' << fact.number
           << " opens on a paragraph break";
     }
+    CheckFixes(edition, fact);
     for (const journal_text_fragment& piece : fact.text) {
       EXPECT_TRUE(pages.contains(piece.page))
           << journal_kind_name(fact.kind) << ' ' << fact.number
@@ -752,6 +778,137 @@ TEST(JournalTable, PoolsEditionsBoxesReadInOrderAndNoTwoOverlap) {
             << "entry " << fact.number;
       }
       before = &piece;
+    }
+  }
+}
+
+/// What one Krynn game's journal is, in both of its editions.
+struct krynn_shape {
+  std::size_t steam{};
+  std::uint16_t entries{};
+  std::uint16_t missing{};
+  std::uint16_t tales{};
+  std::size_t pages{};
+  std::size_t pieces{};
+  std::vector<std::pair<std::uint16_t, std::size_t>> pictured{};
+};
+
+TEST(JournalTable, TheKrynnEditionsHaveEveryItemTheirBookletsNumber) {
+  const std::vector<krynn_shape> games{
+      {.steam = 8,
+       .entries = 88,
+       .tales = 57,
+       .pages = 12,
+       .pieces = 295,
+       .pictured = {{13, 1},
+                    {18, 1},
+                    {23, 1},
+                    {45, 1},
+                    {62, 1},
+                    {63, 1},
+                    {72, 4},
+                    {81, 1},
+                    {86, 1}}},
+      {.steam = 10,
+       .entries = 66,
+       .missing = 13,
+       .pages = 10,
+       .pieces = 213,
+       .pictured = {{37, 1}, {44, 1}}},
+      {.steam = 12,
+       .entries = 68,
+       .missing = 13,
+       .pages = 9,
+       .pieces = 210,
+       .pictured = {{12, 1}, {25, 1}, {52, 1}, {64, 1}}}};
+  for (const krynn_shape& game : games) {
+    std::vector<std::pair<journal_kind, std::uint16_t>> numbered;
+    for (std::uint16_t n = 1; n <= game.entries; ++n) {
+      if (n != game.missing) {
+        numbered.emplace_back(journal_kind::entry, n);
+      }
+    }
+    for (std::uint16_t n = 1; n <= game.tales; ++n) {
+      numbered.emplace_back(journal_kind::tale, n);
+    }
+    for (const std::size_t which : {game.steam, game.steam + 1U}) {
+      const journal_edition& edition = known_journals()[which];
+      EXPECT_EQ(edition.pages.size(), game.pages) << edition.name;
+      std::vector<std::pair<journal_kind, std::uint16_t>> found;
+      std::vector<std::pair<std::uint16_t, std::size_t>> pictured;
+      std::size_t pieces = 0;
+      for (const journal_entry_fact& fact : edition.entries) {
+        found.emplace_back(fact.kind, fact.number);
+        pieces += fact.text.size();
+        if (!fact.art.empty()) {
+          EXPECT_EQ(fact.kind, journal_kind::entry);
+          pictured.emplace_back(fact.number, fact.art.size());
+        }
+      }
+      EXPECT_EQ(found, numbered) << edition.name;
+      EXPECT_EQ(pieces, game.pieces) << edition.name;
+      EXPECT_EQ(pictured, game.pictured) << edition.name;
+    }
+  }
+}
+
+TEST(JournalTable, TheKrynnEditionsAreOneBookletInTwoFiles) {
+  // Steam's and GOG's documents hold the same streams at other offsets, so
+  // what differs between two editions of a game is where a stream is.
+  for (const std::size_t which :
+       {std::size_t{8}, std::size_t{10}, std::size_t{12}}) {
+    const journal_edition& steam = known_journals()[which];
+    const journal_edition& gog = known_journals()[which + 1U];
+    EXPECT_EQ(steam.program, gog.program);
+    EXPECT_EQ(steam.paragraph_gap, gog.paragraph_gap);
+    ASSERT_EQ(steam.pages.size(), gog.pages.size());
+    for (std::size_t i = 0; i < steam.pages.size(); ++i) {
+      EXPECT_EQ(steam.pages[i].page, gog.pages[i].page);
+      EXPECT_EQ(steam.pages[i].length, gog.pages[i].length);
+      EXPECT_EQ(steam.pages[i].decoded, gog.pages[i].decoded);
+      EXPECT_NE(steam.pages[i].offset, gog.pages[i].offset);
+    }
+    ASSERT_EQ(steam.entries.size(), gog.entries.size());
+    for (std::size_t i = 0; i < steam.entries.size(); ++i) {
+      const journal_entry_fact& one = steam.entries[i];
+      const journal_entry_fact& other = gog.entries[i];
+      EXPECT_EQ(one.text.data(), other.text.data()) << i;
+      EXPECT_EQ(one.fixes.data(), other.fixes.data()) << i;
+      EXPECT_EQ(one.text_sha256, other.text_sha256) << i;
+      ASSERT_EQ(one.art.size(), other.art.size()) << i;
+      for (std::size_t a = 0; a < one.art.size(); ++a) {
+        EXPECT_EQ(one.art[a].page, other.art[a].page);
+        EXPECT_EQ(one.art[a].length, other.art[a].length);
+        EXPECT_NE(one.art[a].offset, other.art[a].offset);
+        EXPECT_EQ(one.art[a].region.left, other.art[a].region.left);
+        EXPECT_EQ(one.art[a].region.top, other.art[a].region.top);
+      }
+    }
+  }
+}
+
+TEST(JournalTable, NoTwoBoxesOfAKrynnEditionOverlap) {
+  // A run is in the one box its origin is in, so two that overlap would
+  // give one line to two items.
+  for (const std::size_t which :
+       {std::size_t{8}, std::size_t{10}, std::size_t{12}}) {
+    std::vector<const journal_text_fragment*> pieces;
+    for (const journal_entry_fact& fact : known_journals()[which].entries) {
+      for (const journal_text_fragment& piece : fact.text) {
+        pieces.push_back(&piece);
+      }
+    }
+    for (std::size_t i = 0; i < pieces.size(); ++i) {
+      for (std::size_t j = i + 1U; j < pieces.size(); ++j) {
+        const journal_text_fragment& a = *pieces[i];
+        const journal_text_fragment& b = *pieces[j];
+        EXPECT_TRUE(a.page != b.page || a.box.right <= b.box.left ||
+                    b.box.right <= a.box.left || a.box.top <= b.box.bottom ||
+                    b.box.top <= a.box.bottom)
+            << known_journals()[which].name << " page " << a.page << ' '
+            << a.box.left << ',' << a.box.bottom << " and " << b.box.left << ','
+            << b.box.bottom;
+      }
     }
   }
 }
