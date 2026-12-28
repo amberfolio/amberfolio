@@ -23,6 +23,7 @@
 #include "amberfolio/host/journal_probe.h"
 #include "amberfolio/host/journal_store.h"
 #include "amberfolio/host/journal_text_probe.h"
+#include "amberfolio/sha256.h"
 #include "gtest/gtest.h"
 
 namespace amberfolio::host {
@@ -403,6 +404,125 @@ TEST(JournalText, RunsArePlacedByTheirOrigin) {
   EXPECT_EQ(read_text_runs(bytes("BT (never closed Tj ET"), none),
             journal_trouble::text_unreadable);
   EXPECT_TRUE(none.empty());
+}
+
+/// An edition that is one page of a scanner's text layer: an unfiltered
+/// content stream the size of the document, in one font whose codes are
+/// ASCII. The words are this file's own.
+struct layer_page {
+  std::array<journal_text_font, 1> font{{{.resource = "L", .ascii = true}}};
+  std::array<journal_text_page, 1> page{};
+  std::array<journal_text_fragment, 1> box{
+      {{.page = 1,
+        .box = {.left = 50, .bottom = 0, .right = 250, .top = 800}}}};
+  journal_edition edition{};
+  std::string_view content;
+
+  explicit layer_page(std::string_view of) : content(of) {
+    const auto size = static_cast<std::uint32_t>(of.size());
+    page[0] = {.page = 1,
+               .offset = 0,
+               .length = size,
+               .decoded = size,
+               .filter = journal_filter::none,
+               .fonts = font};
+    edition.pages = page;
+    edition.paragraph_gap = 13;
+    edition.scanned_layer = true;
+  }
+
+  [[nodiscard]] std::string read() const {
+    std::string text;
+    EXPECT_EQ(read_text_fragments(bytes(content), edition, box, text),
+              journal_trouble::none);
+    return text;
+  }
+};
+
+TEST(JournalTextLayer, ALineIsItsRunsHoweverTheBaselineWanders) {
+  // Runs up to seven points under a line's highest are on it, left to
+  // right; the next line is ten under.
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (amber) Tj"
+      " 1 0 0 1 120 696.5 Tm (leaves) Tj 1 0 0 1 90 703 Tm (folio) Tj"
+      " 1 0 0 1 51 690 Tm (turn) Tj ET");
+  EXPECT_EQ(page.read(), "amber folio leaves turn");
+  // The same page read as a typeset one: a baseline is a line there.
+  layer_page typeset = page;
+  typeset.edition.pages = typeset.page;
+  typeset.page[0].fonts = typeset.font;
+  typeset.edition.scanned_layer = false;
+  EXPECT_NE(typeset.read(), page.read());
+}
+
+TEST(JournalTextLayer, ARunBoundaryBetweenWordsIsASpace) {
+  // Between two letters or digits, and after a comma or a double quote;
+  // nowhere else, because there the layer wrote the space or meant none.
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (one,) Tj 1 0 0 1 70 700 Tm (2) Tj"
+      " 1 0 0 1 80 700 Tm (th) Tj 1 0 0 1 90 700 Tm (') Tj"
+      " 1 0 0 1 95 700 Tm (s ) Tj 1 0 0 1 99 700 Tm (end) Tj"
+      " 1 0 0 1 120 700 Tm (.) Tj ET");
+  EXPECT_EQ(page.read(), "one, 2 th's end.");
+}
+
+TEST(JournalTextLayer, AWordBrokenAtALinesEndIsJoined) {
+  // A letter, the hyphen, and a small letter under it: broken there. A
+  // hyphen before a capital, or alone after a space, was printed.
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (parch-) Tj 1 0 0 1 50 690 Tm (ment of"
+      " the half-) Tj 1 0 0 1 50 680 Tm (Amber folk -) Tj"
+      " 1 0 0 1 50 670 Tm (all) Tj ET");
+  EXPECT_EQ(page.read(), "parchment of the half-Amber folk -all");
+}
+
+TEST(JournalTextLayer, AMarkTheScannerHadNoLetterForReadsAsNothing) {
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (a\200b\tc) Tj"
+      " 1 0 0 1 50 660 Tm (\t) Tj 1 0 0 1 50 655 Tm (d) Tj ET");
+  // And a run that is nothing is no part of a line, though it may be where
+  // the line is.
+  EXPECT_EQ(page.read(), "abc\n\nd");
+}
+
+TEST(JournalTextLayer, AFixIsAppliedWhereItsReadingStands) {
+  using fixes = std::vector<journal_text_fix>;
+  std::string text = "arnber  leaf\n\nturns";
+  EXPECT_EQ(apply_text_fixes(fixes{{.at = 1, .read = "rn", .printed = "m"},
+                                   {.at = 7, .read = " "},
+                                   {.at = 12, .read = "\n\n", .printed = " "},
+                                   {.at = 19, .printed = "."}},
+                             text),
+            journal_trouble::none);
+  EXPECT_EQ(text, "amber leaf turns.");
+
+  for (const fixes& wrong : {fixes{{.at = 0, .read = "x", .printed = "y"}},
+                             fixes{{.at = 40, .printed = "y"}},
+                             fixes{{.at = 2, .read = "be", .printed = "y"},
+                                   {.at = 3, .read = "e", .printed = "z"}}}) {
+    text = "amber";
+    EXPECT_EQ(apply_text_fixes(wrong, text), journal_trouble::text_mismatch);
+    EXPECT_TRUE(text.empty());
+  }
+}
+
+TEST(JournalTextLayer, AnItemsDigestIsOfItsCorrectedText) {
+  const layer_page page("BT /L 9 Tf 1 0 0 1 50 700 Tm (arnber) Tj ET");
+  const std::vector<journal_text_fix> fixes{
+      {.at = 1, .read = "rn", .printed = "m"}};
+  std::array<char, sha256_digest::text_length + 1U> digest{};
+  ASSERT_EQ(format_hex(sha256(bytes("amber")), digest),
+            sha256_digest::text_length);
+  journal_entry_fact fact{
+      .number = 1, .text = page.box, .text_sha256 = digest.data()};
+  std::string text;
+  EXPECT_EQ(read_item_text(bytes(page.content), page.edition, fact, text),
+            journal_trouble::text_mismatch);
+  EXPECT_TRUE(text.empty());
+  fact.fixes = fixes;
+  EXPECT_EQ(read_item_text(bytes(page.content), page.edition, fact, text),
+            journal_trouble::none);
+  EXPECT_EQ(text, "amber");
 }
 
 }  // namespace

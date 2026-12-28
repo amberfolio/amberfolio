@@ -87,6 +87,25 @@
 //      glyphs and would otherwise draw a substitute where the page has a
 //      `T`.
 //
+// **A scanner's text layer** (`journal_edition::scanned_layer`) is the
+// same route with these differences:
+//
+//   * its font's codes are ASCII and no map is followed
+//     (`journal_text_font::ascii`);
+//   * a line is runs whose baselines are within
+//     `journal_text_layer_line` points of its highest, because the
+//     scanner places each run where it saw it;
+//   * two runs of a line with a letter or a digit on both sides of the
+//     boundary, or a comma or a double quote before it, have a space
+//     between them: the layer starts a new run there instead of writing
+//     one;
+//   * the hyphen a word was broken with is the last character of the
+//     line's last run, so it is dropped when a letter is before it and a
+//     small letter opens the next line, and kept otherwise;
+//   * what the layer misreads is put right by the row's own list
+//     (`journal_entry_fact::fixes`), each entry of which is checked
+//     against the text it replaces.
+//
 // And then the digest (`journal_entry_fact::text_sha256`): an item whose
 // text is a byte different from the one the table was measured against is
 // `text_mismatch`, and nothing is stored for it.
@@ -113,6 +132,13 @@ namespace amberfolio::host {
 /// threshold from two to seven reads it the same way; three is the middle
 /// of what is safe on both sides.
 inline constexpr double journal_text_indent = 3.0;
+
+/// How far below a line's highest baseline a run of it may be, in points:
+/// in a typeset document, and in a scanner's text layer. The layers
+/// measured set their lines ten or more points apart, and the furthest
+/// two runs of one line are seven.
+inline constexpr double journal_text_line = 0.5;
+inline constexpr double journal_text_layer_line = 7.0;
 
 /// What one font's codes below 256 read as: each code's UTF-8, and
 /// whether the font's map said anything about it at all. A simple font
@@ -149,13 +175,19 @@ struct journal_text_run {
     std::span<const std::uint8_t> content, std::vector<journal_text_run>& out);
 
 /// The text of `fragments` of `edition`, by steps 1 to 6 above, and
-/// **without** the digest check. What the measuring of a new edition
+/// **without** a row's fixes or the digest check. What the measuring of a new edition
 /// wants, and what `read_item_text()` checks.
 [[nodiscard]] journal_trouble read_text_fragments(
     std::span<const std::uint8_t> document, const journal_edition& edition,
     std::span<const journal_text_fragment> fragments, std::string& out);
 
-/// One item's text, checked against its row's digest.
+/// `fixes` applied to `text`, in order. `text_mismatch`, with `text`
+/// cleared, for one that is out of order, past the end, or not over what
+/// it says it replaces.
+[[nodiscard]] journal_trouble apply_text_fixes(
+    std::span<const journal_text_fix> fixes, std::string& text);
+
+/// One item's text, its fixes applied, checked against its row's digest.
 ///
 /// `no_such_entry` for a row with no text fragments; `text_mismatch`,
 /// with `out` cleared, for text the digest does not name.
