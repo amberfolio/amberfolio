@@ -381,6 +381,12 @@ struct automap_facts {
   /// bank's first code.
   std::uint16_t data_tile_banks;
   std::uint16_t data_bank_first_tile;
+  /// The last tile code each bank answers for, the renderer's own range
+  /// map. A code past the last of these belongs to a bank that holds
+  /// something other than wall tiles, and is refused rather than
+  /// histogramming the wrong picture. Death Knights of Krynn's first bank
+  /// answers for every code: a wall set there is one tile set.
+  std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
 
   /// The area's frame colour and the colour of the ground band in the 3D
   /// view, both EGA palette indices the program computes for itself. The
@@ -730,6 +736,7 @@ constexpr automap_facts knights_automap{
     .data_shape_rows = 0x06DA,
     .data_tile_banks = 0xB450,
     .data_bank_first_tile = 0x43FA,
+    .bank_last_tile = {0xFF, 0x73, 0xB9, 0xFF},
     .data_frame_colour = 0xC06E,
     .data_ground_colour = 0xC071,
     .roster_call_paragraph = death_knights_of_krynn.screen_paragraph,
@@ -805,12 +812,6 @@ constexpr std::uint16_t plane_tile_bytes = 32;
 constexpr std::uint8_t byte_tile_clear = 13;
 constexpr unsigned wall_colours_first = 32;
 constexpr unsigned wall_colours = 112;
-
-/// The last tile code each bank answers for. The renderer's own range
-/// map; a code past the last of these belongs to a bank that holds
-/// something other than wall tiles, and this refuses it rather than
-/// histogramming the wrong picture.
-constexpr std::array<std::uint16_t, 4> bank_last_tile{0x2D, 0x73, 0xB9, 0xFF};
 
 // --- The panel's own colours ----------------------------------------------
 //
@@ -960,7 +961,7 @@ struct far_pointer {
                                                  cpu::processor& cpu,
                                                  std::uint16_t ds) {
   std::uint16_t generation = 0;
-  for (std::size_t bank = 0; bank < bank_last_tile.size(); ++bank) {
+  for (std::size_t bank = 0; bank < f.bank_last_tile.size(); ++bank) {
     const std::uint16_t segment = cpu.read_word(
         ds, at(f.data_tile_banks, static_cast<std::uint16_t>((bank * 4) + 2)));
     generation = static_cast<std::uint16_t>((generation * 31U) + segment);
@@ -992,14 +993,14 @@ void histogram_planes(cpu::processor& cpu, std::uint16_t segment,
 void histogram_tile(const automap_facts& f, cpu::processor& cpu,
                     std::uint16_t ds, std::uint16_t code,
                     std::array<std::uint32_t, 16>& counts) {
-  std::size_t bank = bank_last_tile.size();
-  for (std::size_t i = 0; i < bank_last_tile.size(); ++i) {
-    if (code <= bank_last_tile[i]) {
+  std::size_t bank = f.bank_last_tile.size();
+  for (std::size_t i = 0; i < f.bank_last_tile.size(); ++i) {
+    if (code <= f.bank_last_tile[i]) {
       bank = i;
       break;
     }
   }
-  if (bank == bank_last_tile.size()) {
+  if (bank == f.bank_last_tile.size()) {
     // Past the last bank that holds wall tiles. The renderer would send
     // it to the border tile set, which is not this wall's picture.
     return;

@@ -291,6 +291,14 @@ struct knights_rig {
     return s;
   }
 
+  [[nodiscard]] std::string json() const {
+    scene now{};
+    (void)read_scene(*box, now);
+    std::string text(scene_json(now, {}) + 1, '\0');
+    text.resize(scene_json(now, text));
+    return text;
+  }
+
   std::unique_ptr<machine> box;
   std::unique_ptr<ega> video;
   mutable scene_trouble last{scene_trouble::none};
@@ -350,6 +358,37 @@ TEST(Knights, AScriptWithNoGridIsNoScene) {
   const knights_rig r;
   r.grid(7, 9, east, 1, 36, 0);
   EXPECT_EQ(r.read().screen, scene_screen::none);
+  // The outpost's vault: a menu, with the outpost's grid still in memory.
+  r.grid(7, 9, east, 1, 35, 36);
+  EXPECT_EQ(r.read().screen, scene_screen::none);
+}
+
+TEST(Knights, APlaceIsNamed) {
+  const knights_rig r;
+  r.grid(7, 9, east, 1, 36, 36);
+  EXPECT_NE(r.json().find(R"("zone":"GARGATH OUTPOST")"), std::string::npos)
+      << r.json();
+  // The town after its trouble is another script, and the one map.
+  r.grid(7, 9, east, 3, 84, 80);
+  EXPECT_NE(r.json().find(R"("zone":"CERBERUS")"), std::string::npos)
+      << r.json();
+  r.grid(7, 9, east, 3, 81, 80);
+  EXPECT_NE(r.json().find(R"("zone":"DULCIMER")"), std::string::npos)
+      << r.json();
+}
+
+TEST(Knights, APlaceOfTheSharedGridIsNamedByItsWalls) {
+  // Four of the overland's places are script 83's one grid.
+  const knights_rig r;
+  r.grid(12, 7, north, 3, 83, 83);
+  EXPECT_NE(r.json().find(R"("zone":"AREA 83")"), std::string::npos)
+      << "no walls, so every entrance: " << r.json();
+  // A solid face on each side of the party's square.
+  constexpr std::uint16_t cell = (7 * 16) + 12;
+  r.put_byte(map_segment, cell, 0x11);
+  r.put_byte(map_segment, 0x100 + cell, 0x11);
+  EXPECT_NE(r.json().find(R"("zone":"FATHER OF TREES")"), std::string::npos)
+      << r.json();
 }
 
 TEST(Knights, TheOverlandIsASquareOfThePicture) {
