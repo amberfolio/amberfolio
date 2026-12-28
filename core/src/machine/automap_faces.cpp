@@ -602,6 +602,8 @@ constexpr place_tables pools_of_darkness_tables{.doors = {},
                                                 .whole_sets = pools_door_table,
                                                 .shared = pools_shared_places,
                                                 .menus = pools_menu_places};
+constexpr place_tables death_knights_of_krynn_tables{
+    .doors = {}, .zones = {}, .sub_maps = {}, .lairs = {}, .levels = {}};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -644,6 +646,10 @@ const place_tables& secret_of_the_silver_blades_places() noexcept {
 
 const place_tables& pools_of_darkness_places() noexcept {
   return pools_of_darkness_tables;
+}
+
+const place_tables& death_knights_of_krynn_places() noexcept {
+  return death_knights_of_krynn_tables;
 }
 
 unsigned cell_of(unsigned x, unsigned y) noexcept {

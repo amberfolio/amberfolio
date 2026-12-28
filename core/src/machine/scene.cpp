@@ -411,12 +411,45 @@ constexpr scene_facts pools_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Death Knights of Krynn: Pools of Darkness' tables at their own offsets,
+/// with a 216-byte record, and the same overland, 38 by 15. It keeps the
+/// disk an area's files come from.
+constexpr scene_facts knights_scene{
+    .profile = death_knights_of_krynn,
+    .places = &map_format::death_knights_of_krynn_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0xBC1D,
+    .data_slot_squares = 0xB58B,
+    .data_bodies = 0xBD41,
+    .data_body_count = 0xBD79,
+    .data_combat_block = 0xBD7A,
+    .data_ground_cost = 0x4420,
+    .record_bytes = 0xD8,
+    .record_computer = 0xCA,
+    .record_ac = 0xCC,
+    .target_record = 0x14,
+    .target_range = -0x09,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x10,
+    .manual_record = 0x1E,
+    .data_manual_column = 0xC4C9,
+    .data_manual_row = 0xC4CA,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x1F7,
+    .overland_columns = 38,
+    .overland_rows = 15};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
-       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene}) {
+       {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
+        &knights_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
