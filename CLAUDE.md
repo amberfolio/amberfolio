@@ -9,12 +9,13 @@ Gold Box CRPGs ran on (real-mode 8086, EGA, PC speaker; for the last of
 them mode 13h and a Sound Blaster), for
 Windows/macOS/Linux (64-bit) and WebAssembly. v1 was Pool of Radiance
 and 1.2 added Curse of the Azure Bonds, 1.3 Secret of the Silver Blades,
-1.5 Pools of Darkness at the same bar; the Krynn series is M12
+1.5 Pools of Darkness and 1.6 the three Krynn games at the same bar;
+no milestone is open past it
 (PLAN.md §7). **PLAN.md is the plan of record**: scope, architecture,
 milestones and settled decisions live there. Don't re-litigate them.
 
-**Status.** M0–M11 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.5.1` is the current tag. Every one of the four games
+**Status.** M0–M12 are done, `v1.0.0` is the release PLAN.md §1's gate
+defines, and `v1.6.0` is the current tag. Every one of the seven games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
@@ -56,7 +57,9 @@ Darkness is a run of several programs a batch file
 starts (`docs/machine.md` §8); its seams are drawn a byte a pixel: #691.
 Champions of Krynn and Death Knights of Krynn are rows in the same tables;
 The Dark Queen of Krynn is another program, with files of its own
-(`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches.
+(`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches: #694.
+Fast-forward is a host's and no seam's: a key that runs the game faster
+while it is held, off by default (`docs/hosts.md` §15): #695.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the

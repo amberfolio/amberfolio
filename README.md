@@ -10,9 +10,14 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.5.** `v1.5.1` is the current release. It plays the four
-games of the Pool of Radiance series, Pools of Darkness, which came with
-1.5, the last of them: its
+**Status: 1.6.** `v1.6.0` is the current release, the first that plays
+the Krynn series as well: Champions of Krynn, Death Knights of Krynn and
+The Dark Queen of Krynn, their Steam and GOG copies with the controls,
+the lettering, the message pause, the automap and the journal (both
+editions), and a party that goes from each into the next. In every game,
+a key held down runs it faster, when that is switched on.
+Of the four games of the Pool of Radiance series, Pools of Darkness came
+with 1.5: its
 Steam and GOG copies boot, play and save in 256 colours with their Sound
 Blaster, with the code wheel, the controls, the lettering, the message
 pause, quick steps, the automap and the journal (both editions). Secret
@@ -28,11 +33,6 @@ in the browser: *Answer the code wheel once*, the Encamp Fix, the
 automap, the journal, fog of war on the overworld, and the debug cheats.
 *Modern controls* is one more: arrows, Enter, Esc and the number keys
 work where a player expects them, with a key card in both shells.
-The Krynn series is what 1.6 will be, and is in the source tree now:
-Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn,
-their Steam and GOG copies at the same bar as the four above, with the
-controls, the lettering, the message pause, the automap and the journal
-(both editions), and a party that goes from each into the next.
 The 8086 core passes all 323 files of the
 [SingleStepTests/8088](https://github.com/SingleStepTests/8088) v2 set in
 CI on every push. A release carries the web build; the desktop host is
