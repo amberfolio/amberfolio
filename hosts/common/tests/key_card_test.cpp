@@ -277,6 +277,42 @@ TEST(KeyCard, PoolsOfDarknessIsShownItsOwnScreensAndTheOverland) {
                                         "picker", "text"}));
 }
 
+TEST(KeyCard, ChampionsOfKrynnIsShownItsOwnScreensAndTheOverland) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "champions", everything);
+  for (const std::string_view id :
+       {"explore", "overland", "bars", "menu", "lists", "picker", "combat",
+        "fields", "text", "journal", "desktop"}) {
+    EXPECT_TRUE(has_context(card, id)) << id;
+  }
+  for (const std::string_view id : {"wilderness", "journey", "scores"}) {
+    EXPECT_FALSE(has_context(card, id)) << id;
+  }
+  std::set<std::string_view> named;
+  std::set<std::string_view> where_controls;
+  for (const key_page& page : card) {
+    EXPECT_TRUE(page.context->program == "champions" ||
+                page.context->shell == card_shell::desktop)
+        << page.context->id;
+    for (const key_row* row : page.rows) {
+      if (!row->seam.empty()) {
+        named.insert(row->seam);
+      }
+      if (row->seam == "modern-controls") {
+        where_controls.insert(page.context->id);
+      }
+    }
+  }
+  EXPECT_EQ(named,
+            (std::set<std::string_view>{"automap", "journal", "message-pause",
+                                        "modern-controls"}));
+  // The overland for Escape, whose Home and End walk; not a line being
+  // typed, where the arrows type nothing by themselves.
+  EXPECT_EQ(where_controls,
+            (std::set<std::string_view>{"explore", "overland", "bars", "menu",
+                                        "lists", "picker"}));
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -289,6 +325,7 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("blades").find("Home"), std::string_view::npos);
   EXPECT_NE(key_card_legend("pools"), key_card_legend());
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
+  EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
 }
 
 TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {
