@@ -44,6 +44,12 @@ the third leaves for DOS with the game unsaved.
 | the call stepped over | overlay 17 `+0x2D41`, a `PUSH CS` and a near call |
 | where the camp goes on | overlay 17 `+0x2D4E`, as after a right answer, before the count is set back |
 
+- **Driven** on the Steam copy, saved nine times in camp: the tenth asks,
+  takes a wrong word and asks again, latches at the right one and goes on
+  to its slots; the next tenth is not asked. Three wrong ones end the
+  program with code 0. Test:
+  `ChampionsCodeWheel.TheSavesQuestionIsAskedOnceAndSteppedOverAfter`.
+
 ### The automap panel
 
 `champions_automap`. The renderer's tables are Curse's, the bars and the

@@ -185,14 +185,110 @@ Each asks its question at the square; `Y` goes in.
 | Gargath | `14,3` | 48, the keep 49 | `8,15`, north, at a gate with a menu |
 | Jelek | `12,7` | 50 | `2,15`, north |
 | Neraka | `17,8` | 64, the prison 66 | `0,0`, east |
-| the tomb of Sir Dargaard | `11,3` | 67 | not entered |
-| the southern outpost | `15,11` | 17; script 68 is a grid of it for later in the story | a menu |
+| the tomb of Sir Dargaard | `11,3` | 67 | `7,7`, north |
+| the southern outpost | `15,11` | 17; 68 once the second outpost has given entry 86 | a menu; `15,8`, west |
 | Sanction | `10,13` | 80, two temples 81 and 82 | `10,0`, south, citing entry 69 |
-| the ogre base | `16,3` | 99 | not entered |
+| the ogre base | `16,3` | 99 | `15,8`, west |
 | Kernen | `31,3` | 97, its keep 98 | not entered |
 
 All of them were walked to from leg 3. A step on a grid is a minute of
 game time.
+
+## Legs 8 to 18: the story, as far as the southern outpost
+
+From leg 4, in the order they were played. The runs had `automap`,
+`journal`, `modern-controls` and `message-pause` on throughout,
+`font-chisel` in the ogre base and Jelek and `font-sans` in Neraka and the
+southern outpost. A square is the status line's. Fights were ended by
+`cheat-kill-all` under `cheat-invulnerable` but for the caravan's and the
+one at Throtl's gate, which the computer won for the party with `Q` and no
+cheat, the second in some 19,600 frames with a member at no hit points;
+three of camp's `FIX` made it whole.
+
+A place's script asks with a bar, and the answers here are its words. Each
+place's way out to the overland is its way in unless a line says otherwise.
+
+| leg | place | in at | what ends it |
+|---|---|---|---|
+| 8 | the outpost, 17 | a menu | the Commandant's first order |
+| 9 | Throtl, 32 | `7,15` | the temple's door, `8,6` |
+| 10 | its temple, 33, and catacombs, 34 | `8,6`; `0,0` | the white dragons, `1,9` |
+| 11 | the second outpost, 17, and Gargath, 48 | a menu; `8,15` | the hidden way to the keep, `3,0` |
+| 12 | Gargath Keep, 49 | `11,15` | the tower's top, `0,15` |
+| 13 | the tomb of Sir Dargaard, 67 | `7,7` | the crypt, `13,15` |
+| 14 | the ogre base, 99 | `15,8` | the ogres' leader in his office, `6,8` |
+| 15 | Jelek, 50 | `2,15` | the rose bush, `2,2`, and the graves' house, `2,1` |
+| 16 | Neraka, 64 | `15,7` with a guide, `0,0` without | the stairs down, `8,14` |
+| 17 | its prison, 66 | `8,0` | the passage up, `0,9` |
+| 18 | the southern outpost, 68 | `15,8` | the barracks, `3,6` |
+
+**8, the outpost.** After the caravan the Commandant sends the party to
+Throtl. The bar's tales are the journal's tavern tales; the hall trains a
+member who has the experience, and a caster picks a spell off its list.
+Every later visit brings the next order, and a Knight pays a tithe of what
+he carries at each.
+
+**9, Throtl.** `7,12` is entry 38. A soldier at `4,0`, entry 35, comes along
+and turns on the party at `2,6`; the kender at `2,3`, entry 82, comes along
+too, and the knight at `2,6` is entries 67 and 7. By `6,10` to `6,11`,
+entries 73 and 9, they leave again. The cleric at `2,15` has the key, and
+the door behind it glows at `7,6` east and `12,8` north.
+
+**10, the temple and the catacombs.** The temple stands on Throtl's own
+grid. Its approach is at `8,7`; the altar at `12,7` breaks the wards, and
+`15,7` is entry 10. The stairs are `9,0`, north. The catacombs' status line
+prints no square and the panel stands on the stored one; the ways through
+its edges are `15,0` to `0,1`, `15,1` to `0,3` and `0,8` to `15,4`. Out to
+the overland by `0,9`, west.
+
+**11, Gargath.** The outpost at `13,5` sends the party here. The gate asks
+who speaks, and a guide leads from `8,14` to `11,12`: entries 48, 26 and 43.
+The inn is `8,10`, the tavern `5,12`, the soldiers `11,10`; the officers at
+`13,6` ask for a unit's number, which is typed. The keep is behind a hidden
+wall: `8,7`, `8,5`, `9,2`, `8,1`, `5,0`, then `3,0`, north.
+
+**12, Gargath Keep.** The hall is `5,9`, a prisoner at `1,1` is entry 42. The
+winding stairs go `6,10`, `0,12`, `2,12`, `4,12`, `0,14`, `0,15`, and the
+dragons at the top end it. Out by `11,15`, south.
+
+**13, the tomb.** The second outpost's order, entry 18. Three tests, in any
+order, and **the treasure rooms, `1,3`, `2,1` and `5,3`, are left alone**:
+one thing taken and the party is without honor, met by guards at every
+door for good. Battle is `1,8` to `1,12`, always `ATTACK`. Honor is `9,4` to
+`9,2`: `ALL THREE` at `10,4`, `RIGHT` at `14,3` and the sword taken from the
+treasure's list, then given away at `9,2`. Fear is `9,8` to `14,5`: `Y` at
+each of three rings of fire, with a Knight. Then `11,12` lets the party
+pass, a Knight answers at `12,13` and `9,13`, and the crypt is `13,15`.
+
+**14, the ogre base.** `8,13` is the manor's gate, the old ogre at `8,12` is
+entry 24 and gives the sign that `GREET` uses on a patrol. A letter is found
+at `12,11` after its guards. With it, `GREET` and then `TELL ABOUT ASSASSINS`
+in the hall at `8,7` splits the ogres; `6,8` is entry 32 and puts the party
+out on the overland. `ATTACK` in the hall ends the place too, without the
+entry.
+
+**15, Jelek.** A guide joins at the gate, entries 47, 76 and 45. The inn is
+`1,13`, the ale house `3,12`, the armoury `4,14`, the magic shop `6,12`. At
+`10,14` the guide shows what he is; the thief after that fight is entry 59.
+The graveyard is entered at `11,5`; `13,5` is entry 28 and `12,7` entry 71.
+`13,0` leads to a safe rest at `15,3`. The rose at `2,2` wakes black
+dragons.
+
+**16, Neraka.** At the second outpost the Commandant's successor speaks, and
+at his door the guide asks to go at once. Of the town only the south matters:
+`13,8`, the base's gate, then `10,13`, `8,11`, the papers at `11,9`, entry 77,
+and `8,14`, entry 49, whose stairs lead down.
+
+**17, the prison.** `12,2` is entry 56 and `11,6` entry 74, with a task: the
+cells at `13,5`, `13,10`, `11,10`, `10,10`, `10,13`, `11,13` and `14,13`, and
+word of it at `15,8`. Then the barracks, `6,12`, and the green dragons,
+`3,14`. **Before the cells are open every way out asks twice**, and leaving
+ends them.
+
+**18, the southern outpost.** Entry 86 names it. The guards walk the party
+from the gate to `4,8`, entry 12, and out again; the squares and the facing
+are the script's. `ATTACK` at `5,8`, then the office at `3,8` and the
+barracks at `3,6`, entries 22 and 4. The tavern is `11,6`, the inn `8,6`.
 
 ## Other screens driven
 
