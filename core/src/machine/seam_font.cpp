@@ -175,9 +175,17 @@ constexpr font_facts pools_font{.profile = pools_of_darkness,
                                 .index_above_bp = 0,
                                 .row_loaded_offset = 0x59D0};
 
-constexpr auto font_binaries = fingerprints_of(
-    std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-               &secret_of_the_silver_blades, &pools_of_darkness});
+/// Death Knights of Krynn: Secret of the Silver Blades' blitter and its 177
+/// glyphs, at this program's offsets.
+constexpr font_facts knights_font{.profile = death_knights_of_krynn,
+                                  .buffer_glyphs = 177,
+                                  .row_fetched_offsets = {},
+                                  .row_copied_offset = 0x5C7C,
+                                  .index_above_bp = 4};
+
+constexpr auto font_binaries = fingerprints_of(std::array{
+    &pool_of_radiance, &curse_of_the_azure_bonds, &secret_of_the_silver_blades,
+    &pools_of_darkness, &death_knights_of_krynn});
 
 /// Swap the row in DL for `Which`'s, if the glyph is one it replaces.
 template <const font_facts& F, text_face::face Which>
@@ -324,7 +332,7 @@ constexpr std::array<seam_point, 1> loaded_row_points{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 3> sans_programs{
+constexpr std::array<seam_program_points, 4> sans_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::sans>>},
@@ -333,8 +341,12 @@ constexpr std::array<seam_program_points, 3> sans_programs{
           secret_font, &swap_copied_row<secret_font, text_face::face::sans>>},
      {.fingerprint = pools_of_darkness.fingerprint,
       .points = loaded_row_points<
-          pools_font, &swap_loaded_row<pools_font, text_face::face::sans>>}}};
-constexpr std::array<seam_program_points, 3> chisel_programs{
+          pools_font, &swap_loaded_row<pools_font, text_face::face::sans>>},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = copied_row_points<
+          knights_font,
+          &swap_copied_row<knights_font, text_face::face::sans>>}}};
+constexpr std::array<seam_program_points, 4> chisel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::chisel>>},
@@ -343,7 +355,11 @@ constexpr std::array<seam_program_points, 3> chisel_programs{
           secret_font, &swap_copied_row<secret_font, text_face::face::chisel>>},
      {.fingerprint = pools_of_darkness.fingerprint,
       .points = loaded_row_points<
-          pools_font, &swap_loaded_row<pools_font, text_face::face::chisel>>}}};
+          pools_font, &swap_loaded_row<pools_font, text_face::face::chisel>>},
+     {.fingerprint = death_knights_of_krynn.fingerprint,
+      .points = copied_row_points<
+          knights_font,
+          &swap_copied_row<knights_font, text_face::face::chisel>>}}};
 
 /// The group the faces share: at most one is on.
 constexpr std::string_view font_group = "font";
