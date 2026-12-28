@@ -887,7 +887,7 @@ void at_answer(machine& box, seam_context& ctx) {
                ctx.scratch(notes_on_the_bar) != 0 &&
                ctx.scratch(wants_inventory) == 0) {
       state.set_reader(journal_reader_mode::listing);
-    } else {
+    } else if (why != left_to_be_made_again) {
       return;
     }
     answer_nothing(cpu, ds);

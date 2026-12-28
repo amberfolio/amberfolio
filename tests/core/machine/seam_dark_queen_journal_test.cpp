@@ -437,8 +437,24 @@ TEST(DarkQueenJournal, SwitchedOnAtABarThatWaitsItHasItMadeAgainOnce) {
   r.wait();
   EXPECT_EQ(r.regs().ip, poll_returns + 1);
   r.answer(escape, true);
+  EXPECT_EQ(r.answered(), escape);
+  EXPECT_TRUE(r.answered_with_a_key());
   r.wait();
   EXPECT_EQ(r.regs().ip, poll + 1);
+}
+
+TEST(DarkQueenJournal, SwitchedOnAtTheOverlandsBarNoKeyIsAnswered) {
+  // The overland's loop goes on over an unknown word, as `Notes` there is.
+  const at_the_bar r;
+  r.put_word(data_segment, data_mode, 3);
+  r.put_word(data_segment, data_bar_kind, kind_directions);
+  r.no_pairs();
+  r.pair_is(0, word_encamp, 'E');
+  r.wait();
+  ASSERT_EQ(r.regs().ip, poll_returns + 1);
+  r.answer(escape, true, overland_bar_answer);
+  EXPECT_EQ(r.answered(), 0U);
+  EXPECT_FALSE(r.answered_with_a_key());
 }
 
 }  // namespace
