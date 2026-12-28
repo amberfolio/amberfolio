@@ -95,6 +95,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | --- | --- |
 | `--headless` | no window, no audio device; `--verify`, `--fast`, `--volume` and `--mute` are refused with it. |
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
+| `--previous-saves FOLDER` | the folder whose files a sequel sees where it looks for the saves of the game before it (§2c). Without it, that folder beside the copy's, if there is one. |
 | `--scale N` | integer scale of the window. |
 | `--verify` | §1. |
 | `--mouse` | plug a mouse into the machine (#683, §14): the window's pointer and its left and right buttons are the program's. Off by default; `mouse on` in the config file is the same. Works headless, where `--click` is its hand. Refused with `--replay`, whose recording says which machine it was made on. |
@@ -118,10 +119,10 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, `xt` for every other. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness and the three Krynn games, `xt` for the first three. Not a fast-forward. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
-| `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). |
+| `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
 | `--journal PATH`, `--journal-store PATH`, `--journal-ocr PATH\|none`, `--journal-probe`, `--cite-all-journal` | ingest a journal; where its text lives; which OCR engine; add the synthetic probe edition; cite every entry onto the `Notes` log (`docs/journal.md`). |
 | `--volume 0-100`, `--mute` | how loudly to play it (§4); a run at 25% is the same run as one at 100%, to the last edge. |
 | `--config PATH`, `--no-config`, `--remember`, `--forget-config` | the settings file (§2a): where it is, ignore it, write this run's settings into it, empty it. |
@@ -438,8 +439,8 @@ Bonds is laid out the same way at `C:\CURSE`, with `CURSE.CFG`.
 Which configuration file a program reads, and which of its lines names
 the sound device and which the save directory, is a fact about the
 program (`launcher_configuration`, `machine/edition.h`): line 2 and line
-4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`
-and of `POOL4.CFG` for the save directory. A reader with no
+4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
+`POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
 
 | edition | where it sits | save line | saves and sidecars in |
@@ -453,8 +454,34 @@ program loaded yet reads whichever of them is in the current directory.
 | Secret of the Silver Blades, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Pools of Darkness, Steam | `\DARKNESS` | `C:\DARKNESS\SAVE\` | `\DARKNESS\SAVE` |
 | Pools of Darkness, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Champions of Krynn, Steam | `\COK` | `C:\COK\SAVE\` | `\COK\SAVE` |
+| Champions of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | Death Knights of Krynn, Steam | `\DKK` | `C:\DKK\SAVE\` | `\DKK\SAVE` |
 | Death Knights of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| The Dark Queen of Krynn, Steam | `\DQK` | `C:\DQK` | `\DQK\SAVE` |
+| The Dark Queen of Krynn, GOG | `\` | `C:` | `\SAVE` |
+
+The Dark Queen's file is a record of bytes and not lines: `DISK1\DQK.CFG`
+has the directory the game is in 78 bytes from its start, ended by a zero,
+and the program saves in `SAVE` under that.
+
+**The Krynn sequels are told where the game before them saved**
+(`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on their party
+menus loads a party from there:
+
+| program | where its file says it | Steam | GOG |
+| --- | --- | --- | --- |
+| Death Knights of Krynn | line 5 of `DKK.CFG` | `C:\COK\SAVE\` | `C:\SAVE_CH\` |
+| The Dark Queen of Krynn | `DISK1\DQK.CFG`, 12 bytes in | `C:\DKK\SAVE` | `C:\SAVE_KN` |
+
+GOG has that folder in the copy. Steam ships it beside the copy's own,
+`GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts `GAME`. The
+desktop host is pointed at `GAME\DQK` and shows the program the other as
+well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves \DKK\SAVE,
+from …` in the log. `--previous-saves` names any other folder in its place.
+A recording or a replay has only a folder that is named, since its disk is
+the copy and nothing beside it. Bringing a party into the earlier series'
+games is not in this (PLAN.md §9).
 
 So a host puts the files where the edition row's `install` directory says
 (`data/editions.json`) and makes that directory **current** before the
@@ -2507,7 +2534,9 @@ and that reading counts only when it is one character or a blank. Nothing about 
   line found there is given in the nearest cells
   (`read_text_off_the_grid()`). A line counts only with a letter or a
   digit in it. Its font is ninety-six glyphs of twelve rows, eight of them
-  drawn, and the read makes the sixty-four out of those.
+  drawn, and the read makes the sixty-four out of those. The journal's
+  `Notes` on its party bar ends in the last column, under the side of its
+  button, and is read as `NOTE`.
 
 It is a read, like the framebuffer: taken between runs, computed on the
 spot, not machine state, in no hash and no recording.
@@ -2560,7 +2589,7 @@ file.
 
 **A program is shown its own card** (#556, #610). A context or a row may
 name a program, by `key_card_program()`'s word for an edition (`edition::word`: `pool`, `curse`, `blades`, `pools`,
-`champions`), and is then shown only while that program runs; one that names
+`champions`, `knights`, `queen`), and is then shown only while that program runs; one that names
 none is true of every program, and only the desktop's own keys name
 none. A screen the first two games share is in the table once for each
 of them, over one list of rows, so a context's `id` is unique within a
@@ -2568,15 +2597,17 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other, and Pools of Darkness and Champions
-of Krynn ten each, the overland among them, with Secret's rows for the
-journal (below). With no
+six contexts of its own and no other; Pools of Darkness, Champions of
+Krynn and Death Knights of Krynn have ten each, the overland among them,
+with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
+its own rows throughout (all below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
-and Secret of the Silver Blades' is its own, as is the one Pools of
-Darkness and Champions of Krynn share),
+and Secret of the Silver Blades' and The Dark Queen of Krynn's are their
+own, as is the one Pools of Darkness, Champions of Krynn and Death Knights
+of Krynn share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2739,12 +2770,26 @@ and a fight's move; the fight's two rows, its aim and cursor; and every row
 that names `modern-controls` with it on. Resting on a reading: PgUp and
 PgDn in a list, and Up and Down in a shop.
 
+**The Dark Queen of Krynn's rows** are its own on every screen, because it
+is another engine. Driven on the Steam copy, off unless one is named: the
+walk's four arrows; Home, End, Up and Down stepping the member at camp and
+at the party menu; Escape leaving camp, a sheet and a list, and doing
+nothing at the party's bar; the overland's directions and its `E`; an item
+list's rows, and Return taking `Rdy`; a fight's arrows moving at once, `D`,
+and Escape in a move putting the figure back; Aim's letters; the pages of a
+new character, whose pointer the arrows push from button to button and
+Return presses; Modify's Up and Down, its Left and Right, and Escape; a
+name's letters, with Left rubbing one out and Escape giving the character
+up; and every row that names a seam with it on. Resting on a reading: Alt
+with S and with T, PgUp and PgDn in a list, and Space in a fight.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
 name, a script's free-text answer, a script's number prompt, or the code
 word at the copy-protection challenge. All four go through the program's
-one line editor (`docs/seams.md` §10, "The edit keys"). A page that paints
+one line editor (`docs/seams.md` §10, "The edit keys"); The Dark Queen of
+Krynn has a second, for a number, which counts as well. A page that paints
 a keyboard of its own polls this once a frame, puts the keyboard up when it
 turns true and takes it down when it turns false, and never works the same
 thing out from the screen.
@@ -3259,10 +3304,10 @@ A fight (game mode 5, the tactical grid):
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
-a person asks: Secret of the Silver Blades, Pools of Darkness and
-Champions of Krynn read one, the first two games do not, and a program that finds a driver is a
-different run from its first question on. `docs/machine.md` §5 has the driver and the cursor; this is
-the host's half.
+a person asks: Pool of Radiance and Curse of the Azure Bonds do not read
+one, the other five games do, and a program that finds a driver is a
+different run from its first question on. `docs/machine.md` §5 has the
+driver and the cursor; this is the host's half.
 
 **What a host owes** is three things, all through `machine::pointer()`
 or the ABI's five calls (`abi.h`, 3.6):
@@ -3310,6 +3355,6 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse`, `champions-mouse` and `knights-mouse` are the games
-answering it (`docs/playable-secret.md`, `docs/playable-pools.md`,
-`docs/playable-champions.md` and `docs/playable-knights.md`, "The mouse").
+`pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
+the games answering it (`docs/playable-secret.md`, `-pools`,
+`-champions`, `-knights` and `-queen`, "The mouse").

@@ -340,6 +340,12 @@ struct save_directory_answer {
 [[nodiscard]] save_directory_answer read_save_directory(
     filesystem& fs, const dos_path& current_directory);
 
+/// The directory this program looks in for the saves of the game before it,
+/// out of the same file and by the same rules. `too_short` as well for a
+/// program whose file has no place for one.
+[[nodiscard]] save_directory_answer read_earlier_saves_directory(
+    filesystem& fs, const dos_path& current_directory);
+
 /// `places` for `fs` as a program started in `current_directory` would
 /// see it, or false — and `places` untouched — when
 /// `read_save_directory()` could not say. The one call a host makes

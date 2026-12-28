@@ -9,8 +9,11 @@
 // --------------------------------------
 //
 // **An entry is cited by a command of a script's**, whose number it has in
-// AX at section 6's `25A4:32CA`, and which prints one sentence with it.
-// Nothing in the narration cites one.
+// AX at section 6's `25A4:32CA`, and which prints one sentence with it; or
+// by a line a script prints as any other, eleven of them, which name the
+// entry in their own words. A line is at `data_line`, a string that ends in
+// a zero, once `25A4:1D2D` is reached, and the command that prints it is in
+// `data_command`: `command_print_anew` wipes the box first.
 //
 // **A bar is made of two things**: a list of words, one string whose words
 // begin with a capital, and a table of which of them are on it
@@ -101,6 +104,7 @@ using journal_reader::list_line;
 
 constexpr std::uint16_t script_commands = 0x25A4;
 constexpr std::uint16_t entry_cited = 0x32CA;
+constexpr std::uint16_t line_ready = 0x1D2D;
 
 constexpr std::uint16_t words_chosen = 0x0D36;
 constexpr std::uint16_t button_drawn = 0x020E;
@@ -123,6 +127,12 @@ constexpr unsigned bar_text_room = 80;
 constexpr std::uint16_t data_bar_is_new = 0xA6B5;
 /// The key a bar was left with, a word.
 constexpr std::uint16_t data_bar_key = 0xA6B2;
+
+/// The line a script prints, and the command it prints it with.
+constexpr std::uint16_t data_line = 0xB487;
+constexpr unsigned longest_line = 0xFF;
+constexpr std::uint16_t data_command = 0xB1C7;
+constexpr std::uint8_t command_print_anew = 0x12;
 
 constexpr std::uint8_t word_encamp = 4;
 constexpr std::uint8_t word_inventory = 7;
@@ -518,6 +528,12 @@ void hold_what_is_out(const machine& box, seam_context& ctx) {
 
 // ---- The points -----------------------------------------------------------
 
+void put_on_the_list(machine& box, seam_context& ctx, journal_citation what) {
+  const wall_time when = box.wall().at(box.time());
+  box.journal().note_seen(what, when.month, when.day, when.hour, when.minute);
+  journal_reader::tell_the_host_the_log_moved(box, ctx);
+}
+
 /// A script's command is about to print which entry it is, the number in AX.
 void at_citation(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
@@ -526,10 +542,64 @@ void at_citation(machine& box, seam_context& ctx) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
-  const wall_time when = box.wall().at(box.time());
-  box.journal().note_seen({.kind = journal_kind::entry, .number = number},
-                          when.month, when.day, when.hour, when.minute);
-  journal_reader::tell_the_host_the_log_moved(box, ctx);
+  put_on_the_list(box, ctx, {.kind = journal_kind::entry, .number = number});
+}
+
+/// The entry of a line that names the journal and no entry, and ends in a
+/// number: zero for any other line.
+[[nodiscard]] std::uint16_t number_the_journal_ends_in(std::string_view line) {
+  const std::size_t journal = line.find("JOURNAL");
+  std::size_t end = line.size();
+  const auto digit = [](char character) {
+    return character >= '0' && character <= '9';
+  };
+  while (end > 0 && !digit(line[end - 1])) {
+    --end;
+  }
+  std::size_t first = end;
+  unsigned number = 0;
+  for (unsigned tens = 1; first > 0 && digit(line[first - 1]) && tens <= 100;
+       tens *= 10) {
+    number += tens * static_cast<unsigned>(line[--first] - '0');
+  }
+  constexpr std::size_t only_punctuation = 2;
+  return journal == std::string_view::npos || first < journal ||
+                 line.size() - end > only_punctuation || number > largest_entry
+             ? 0
+             : static_cast<std::uint16_t>(number);
+}
+
+/// A line is about to be printed in the text box.
+void at_line(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  if (!in_dgroup(cpu, ctx)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const std::uint16_t ds = dgroup(ctx);
+  journal_state& state = box.journal();
+  if (cpu.read_byte(ds, data_command) == command_print_anew) {
+    state.forget_citation();
+  }
+  std::array<char, longest_line> text{};
+  std::size_t length = 0;
+  while (length < text.size()) {
+    const std::uint8_t character =
+        cpu.read_byte(ds, static_cast<std::uint16_t>(data_line + length));
+    if (character == 0) {
+      break;
+    }
+    text[length++] = static_cast<char>(character);
+  }
+  const std::string_view line{text.data(), length};
+  journal_citation cited = state.note_drawn_text(line);
+  if (!cited) {
+    cited = {.kind = journal_kind::entry,
+             .number = number_the_journal_ends_in(line)};
+  }
+  if (cited) {
+    put_on_the_list(box, ctx, cited);
+  }
 }
 
 /// One of the party's two bars is about to be made, its list of words an
@@ -577,9 +647,9 @@ void put_the_items_on(machine& box, std::uint16_t ds) {
   const bar_word_set words = bar_words_now(box.journal());
   const unsigned length = length_of_bar(cpu, ds);
   const unsigned pair = pair_of(cpu, ds, no_word);
-  if (std::find(words.id.begin(), words.id.begin() + words.count,
-                journal_reader::bar_word_items) ==
-          words.id.begin() + words.count ||
+  const auto on_the_bar = std::span(words.id).first(words.count);
+  if (std::ranges::find(on_the_bar, journal_reader::bar_word_items) ==
+          on_the_bar.end() ||
       length < exit_word.size() || pair == word_pairs) {
     return;
   }
@@ -871,6 +941,9 @@ const std::array<seam_point, journal_point_count> journal_points{
     {{.module = adventure,
       .offset = at(adventure, script_commands, entry_cited),
       .run = &at_citation},
+     {.module = adventure,
+      .offset = at(adventure, script_commands, line_ready),
+      .run = &at_line},
      {.module = resident_image,
       .offset = at(bars_paragraph, partys_bar_entry),
       .run = &at_bar},

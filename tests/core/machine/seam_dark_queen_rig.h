@@ -44,6 +44,7 @@ inline constexpr std::uint32_t section_flags = 7;
 inline constexpr unsigned section_combat = 0;
 inline constexpr unsigned section_interpreter = 3;
 inline constexpr unsigned section_adventure = 6;
+inline constexpr unsigned section_sheet = 11;
 
 /// Where the test keeps its stack, in the program's one data segment, and
 /// its records.
@@ -217,8 +218,8 @@ struct adventuring : rig {
     put_word(data_segment, data_map, 0);
     put_word(data_segment, data_map + 2, map_segment);
     constexpr std::array<std::uint8_t, 5> head{height, width, 1, 6, 17};
-    for (std::uint16_t i = 0; i < head.size(); ++i) {
-      put(map_segment, i, head[i]);
+    for (std::size_t i = 0; i < head.size(); ++i) {
+      put(map_segment, static_cast<std::uint16_t>(i), head[i]);
     }
     put_word(data_segment, data_current_member, 0x0010);
     put_word(data_segment, data_current_member + 2, 0x7000);

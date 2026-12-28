@@ -222,8 +222,8 @@ constexpr std::size_t max_name_text = amberfolio::machine::max_host_path_text;
 /// becomes a `dos_path`, for every door in the VFS surface (abi.h's
 /// "Names are normalized in core").
 ///
-/// The `/`-to-`\` fold lives in `machine::canonicalize_host_path()`,
-/// and used to live here. It moved when M5-D2 (#170) gave the SDL host
+/// That `/` separates as `\` does is `machine::canonicalize()`'s rule,
+/// and used to be one here. It moved when M5-D2 (#170) gave the SDL host
 /// paths of its own to resolve: a rule with one implementation and one
 /// caller is a rule, and the same rule written out again in a second
 /// host is two answers waiting to differ — which is the whole argument

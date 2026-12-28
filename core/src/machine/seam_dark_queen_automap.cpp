@@ -48,6 +48,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
@@ -80,11 +81,6 @@ constexpr std::uint16_t clear_cells = 0x09A1;
 constexpr std::uint16_t roster_paragraph = 0x1F4E;
 constexpr std::uint16_t draw_roster = 0x023B;
 constexpr std::uint16_t draw_roster_row = 0x0065;
-
-/// Not zero while the party list's place is somebody else's.
-constexpr std::uint16_t data_no_roster = 0xB256;
-/// In the game-state block: the overland's own screen has no list.
-constexpr std::uint16_t state_overland = 0x24;
 
 /// The party list's cells, inside its frame.
 constexpr std::uint16_t first_column = 0x11;
@@ -134,12 +130,6 @@ struct sample {
   std::uint8_t facing{};
 };
 
-[[nodiscard]] std::uint8_t state_byte(cpu::processor& cpu, std::uint16_t ds,
-                                      std::uint16_t offset) {
-  const far_pointer state = pointer_at(cpu, ds, data_state);
-  return state.sound() ? cpu.read_byte(state.segment, state.plus(offset)) : 0;
-}
-
 /// The party's own bar, on the adventuring screen, on a map it is inside,
 /// with the party list beside it.
 [[nodiscard]] bool at_the_partys_bar(cpu::processor& cpu, std::uint16_t ds) {
@@ -153,8 +143,7 @@ struct sample {
 [[nodiscard]] bool has_a_roster(cpu::processor& cpu, std::uint16_t ds) {
   const std::uint16_t mode = cpu.read_word(ds, data_mode);
   return mode != mode_party_menu && mode != mode_combat &&
-         cpu.read_byte(ds, data_no_roster) == 0 &&
-         (mode != mode_overland || state_byte(cpu, ds, state_overland) != 1);
+         draws_the_party(cpu, ds);
 }
 
 [[nodiscard]] bool loaded(cpu::processor& cpu, const seam_context& ctx,
@@ -270,8 +259,8 @@ void render(automap_state& state, const map& on, const sample& now,
   const auto cell = static_cast<int>(automap_cell_pixels);
   const int left = window_start(now.x, on.width, window_columns);
   const int top = window_start(now.y, on.height, window_rows);
-  for (int row = 0; row < static_cast<int>(window_rows); ++row) {
-    for (int column = 0; column < static_cast<int>(window_columns); ++column) {
+  for (int row = 0; std::cmp_less(row, window_rows); ++row) {
+    for (int column = 0; std::cmp_less(column, window_columns); ++column) {
       const int mx = left + column;
       const int my = top + row;
       if (!on.has(mx, my)) {

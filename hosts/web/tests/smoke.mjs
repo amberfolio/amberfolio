@@ -738,7 +738,7 @@ if (missing.length === 0) {
     ['curse', curse],
     ['blades', blades],
     ['pools', pools],
-    ['champions', shownFor('champions')],
+    ...['champions', 'knights', 'queen'].map((word) => [word, shownFor(word)]),
   ]) {
     // One context of an id for a program: the page keys its DOM on it.
     const ids = shown.map((context) => context.id);

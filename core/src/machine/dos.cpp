@@ -1311,12 +1311,13 @@ void find_first_fn(service_floor& floor) {
   const auto mask = static_cast<std::uint8_t>(
       floor.box().processor().regs()[reg16::cx] & 0xFFU);
 
-  // The directory is everything up to the last `\` (or a drive's `:`),
+  // The directory is everything up to the last separator (or a drive's `:`),
   // resolved like any other path; the pattern is what follows it.
   const raw_name raw = read_raw_name(floor);
   std::size_t split = 0;
   for (std::size_t i = 0; i < raw.length; ++i) {
-    if (raw.text[i] == '\\' || (i == 1 && raw.text[i] == ':')) {
+    if (raw.text[i] == '\\' || raw.text[i] == '/' ||
+        (i == 1 && raw.text[i] == ':')) {
       split = i + 1;
     }
   }

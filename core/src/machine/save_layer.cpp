@@ -704,8 +704,70 @@ const char* save_directory_trouble_name(save_directory_trouble what) noexcept {
   return "none";
 }
 
-save_directory_answer read_save_directory(filesystem& fs,
-                                          const dos_path& current_directory) {
+namespace {
+
+/// Where in a configuration file a directory is said: a line of it, or the
+/// offset of a zero-terminated path, and what goes under that path.
+struct said_at {
+  std::size_t line{0};
+  std::size_t offset{0};
+  std::string_view under{};
+};
+
+/// As much of a configuration file as is ever looked at. The lines wanted
+/// are short and near the top; this is far more than they have ever needed.
+using configuration_bytes = std::array<std::uint8_t, 512>;
+
+/// Line `wanted` of `bytes`, or empty: the file ends before it, or it is an
+/// empty one, or it runs off the end of what was read, which is not read as
+/// if it had ended there. Lines end at LF; a CR before it is part of the
+/// ending, not the line.
+[[nodiscard]] std::span<const std::uint8_t> line_of(
+    std::span<const std::uint8_t> bytes, std::size_t wanted) {
+  std::size_t line = 1;
+  std::size_t begins = 0;
+  std::size_t ends = bytes.size();
+  bool terminated = false;
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    if (bytes[i] != '\n') {
+      continue;
+    }
+    if (line == wanted) {
+      ends = i;
+      terminated = true;
+      break;
+    }
+    ++line;
+    begins = i + 1;
+  }
+  const bool whole_file = bytes.size() < configuration_bytes{}.size();
+  if (line != wanted || (!terminated && !whole_file)) {
+    return {};
+  }
+  if (ends > begins && bytes[ends - 1] == '\r') {
+    --ends;
+  }
+  return bytes.subspan(begins, ends - begins);
+}
+
+/// The path at `offset`, up to its zero, or empty: there is none, or the
+/// file ends in the middle of it.
+[[nodiscard]] std::span<const std::uint8_t> path_at(
+    std::span<const std::uint8_t> bytes, std::size_t offset) {
+  if (offset == 0) {
+    return {};
+  }
+  std::size_t at = offset;
+  while (at < bytes.size() && bytes[at] != 0) {
+    ++at;
+  }
+  return at < bytes.size() ? bytes.subspan(offset, at - offset)
+                           : std::span<const std::uint8_t>{};
+}
+
+[[nodiscard]] save_directory_answer read_directory(
+    filesystem& fs, const dos_path& current_directory,
+    said_at (*where)(const launcher_configuration&)) {
   save_directory_answer answer;
   const found_configuration config =
       find_configuration_in(fs, current_directory);
@@ -714,13 +776,8 @@ save_directory_answer read_save_directory(filesystem& fs,
     return answer;
   }
   answer.configuration = config.layout;
-  const std::size_t save_line = config.layout->save_line;
-  const std::size_t save_at = config.layout->save_at;
 
-  // The line wanted is short and near the top; this is far more than the
-  // four lines before its end have ever needed. A line that runs off the
-  // end of it is not read as if it had ended there.
-  std::array<std::uint8_t, 512> bytes{};
+  configuration_bytes bytes{};
   const vfs_result<file_handle> file =
       fs.open(config.path, open_mode::read_only);
   if (!file.ok()) {
@@ -734,74 +791,34 @@ save_directory_answer read_save_directory(filesystem& fs,
     return answer;
   }
 
-  if (save_line == 0) {
-    // Not lines: a path at an offset, up to its zero.
-    std::array<char, bytes.size()> path{};
-    std::size_t length = 0;
-    const auto put = [&](std::string_view more) {
-      for (const char ch : more) {
-        if (length < path.size()) {
-          path[length++] = ch;
-        }
-      }
-    };
-    std::size_t at = save_at;
-    while (at < got.value && bytes[at] != 0) {
-      path[length++] = static_cast<char>(bytes[at++]);
-    }
-    if (save_at == 0 || at == save_at || at >= got.value) {
-      answer.trouble = save_directory_trouble::too_short;
-      return answer;
-    }
-    put("\\");
-    put(config.layout->save_under);
-    const vfs_result<dos_path> directory = canonicalize(
-        current_directory, std::span<const char>(path.data(), length));
-    if (!directory.ok()) {
-      answer.trouble = save_directory_trouble::not_a_path;
-      return answer;
-    }
-    answer.directory = directory.value;
-    answer.trouble = save_directory_trouble::none;
-    return answer;
-  }
-
-  // Lines end at LF; a CR before it is part of the ending, not the line.
-  std::size_t line = 1;
-  std::size_t begins = 0;
-  std::size_t ends = got.value;
-  bool terminated = false;
-  for (std::size_t i = 0; i < got.value; ++i) {
-    if (bytes[i] != '\n') {
-      continue;
-    }
-    if (line == save_line) {
-      ends = i;
-      terminated = true;
-      break;
-    }
-    ++line;
-    begins = i + 1;
-  }
-  const bool whole_file = got.value < bytes.size();
-  if (line != save_line || (!terminated && !whole_file)) {
-    answer.trouble = save_directory_trouble::too_short;
-    return answer;
-  }
-  if (ends > begins && bytes[ends - 1] == '\r') {
-    --ends;
-  }
-  if (ends == begins) {
+  const said_at place = where(*config.layout);
+  const std::span<const std::uint8_t> whole(bytes.data(), got.value);
+  const std::span<const std::uint8_t> said = place.line != 0
+                                                 ? line_of(whole, place.line)
+                                                 : path_at(whole, place.offset);
+  if (said.empty()) {
     answer.trouble = save_directory_trouble::too_short;
     return answer;
   }
 
-  std::array<char, 512> text{};
-  for (std::size_t i = begins; i < ends; ++i) {
-    text[i - begins] = static_cast<char>(bytes[i]);
+  std::array<char, configuration_bytes{}.size()> text{};
+  std::size_t length = 0;
+  const auto put = [&](char ch) {
+    if (length < text.size()) {
+      text[length++] = ch;
+    }
+  };
+  for (const std::uint8_t byte : said) {
+    put(static_cast<char>(byte));
+  }
+  if (!place.under.empty()) {
+    put('\\');
+    for (const char ch : place.under) {
+      put(ch);
+    }
   }
   const vfs_result<dos_path> directory = canonicalize(
-      current_directory, std::span<const char>(text.data(), ends - begins));
+      current_directory, std::span<const char>(text.data(), length));
   if (!directory.ok()) {
     answer.trouble = save_directory_trouble::not_a_path;
     return answer;
@@ -809,6 +826,27 @@ save_directory_answer read_save_directory(filesystem& fs,
   answer.directory = directory.value;
   answer.trouble = save_directory_trouble::none;
   return answer;
+}
+
+}  // namespace
+
+save_directory_answer read_save_directory(filesystem& fs,
+                                          const dos_path& current_directory) {
+  return read_directory(fs, current_directory,
+                        [](const launcher_configuration& layout) {
+                          return said_at{.line = layout.save_line,
+                                         .offset = layout.save_at,
+                                         .under = layout.save_under};
+                        });
+}
+
+save_directory_answer read_earlier_saves_directory(
+    filesystem& fs, const dos_path& current_directory) {
+  return read_directory(fs, current_directory,
+                        [](const launcher_configuration& layout) {
+                          return said_at{.line = layout.earlier_saves_line,
+                                         .offset = layout.earlier_saves_at};
+                        });
 }
 
 bool save_layer_places_of(filesystem& fs, const dos_path& current_directory,

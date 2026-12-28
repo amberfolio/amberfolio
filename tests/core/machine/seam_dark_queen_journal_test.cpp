@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/journal.h"
@@ -26,6 +27,11 @@ using namespace dark_queen_rig;  // NOLINT(google-build-using-namespace)
 
 constexpr std::uint16_t script_paragraph = 0x25A4;
 constexpr std::uint16_t entry_cited = 0x32CA;
+constexpr std::uint16_t line_ready = 0x1D2D;
+constexpr std::uint16_t data_line = 0xB487;
+constexpr std::uint16_t data_command = 0xB1C7;
+constexpr std::uint8_t print_on = 0x11;
+constexpr std::uint8_t print_anew = 0x12;
 
 constexpr std::uint16_t partys_bar_entry = 0x1AEF;
 constexpr std::uint16_t partys_bar_made = 0x1B2D;
@@ -99,8 +105,22 @@ struct at_the_bar : adventuring {
     step();
   }
 
-  void text_is(std::string_view text) const {
-    std::uint16_t at = data_bar_text;
+  /// A script prints `line`, with the command that wipes the box or not.
+  void print(std::string_view line, std::uint8_t command = print_anew) const {
+    string_is(data_line, line);
+    put(data_segment, data_command, command);
+    step_at(script_paragraph, line_ready);
+  }
+  [[nodiscard]] std::vector<std::uint16_t> cited() const {
+    std::vector<std::uint16_t> out;
+    for (const journal_seen_row& row : journal().seen()) {
+      out.push_back(row.what.number);
+    }
+    return out;
+  }
+
+  void text_is(std::string_view text) const { string_is(data_bar_text, text); }
+  void string_is(std::uint16_t at, std::string_view text) const {
     for (const char character : text) {
       put(data_segment, at++, static_cast<std::uint8_t>(character));
     }
@@ -148,7 +168,7 @@ struct at_the_bar : adventuring {
     step_at(items_paragraph, poll);
   }
   /// The key as the poll then has it.
-  std::uint16_t press(std::uint16_t key) const {
+  [[nodiscard]] std::uint16_t press(std::uint16_t key) const {
     push(std::array<std::uint16_t, 3>{caller_frame, back_in_bar_loop,
                                       live(bar_paragraph)});
     stand_on(items_paragraph, poll_has_a_key);
@@ -171,7 +191,7 @@ struct at_the_bar : adventuring {
   }
 
   /// The bar is asked for: the list of words it is given.
-  std::uint16_t bar_begins() const {
+  [[nodiscard]] std::uint16_t bar_begins() const {
     push(std::array<std::uint16_t, 6>{0, 0, 0, 0, party_list_offset,
                                       data_segment});
     step_at(bar_paragraph, partys_bar_entry);
@@ -197,6 +217,33 @@ TEST(DarkQueenJournal, AScriptsCommandPutsItsEntryOnTheList) {
   r.cite(0);
   r.cite(0x100);
   EXPECT_EQ(r.journal().seen().size(), 1U) << "no numbers of an entry";
+}
+
+TEST(DarkQueenJournal, ALineAScriptPrintsPutsItsEntryOnTheList) {
+  const at_the_bar r;
+  r.print("The day is written down as journal entry 12.");
+  r.print("You keep it as journal entry # 5.");
+  EXPECT_EQ(r.cited(), (std::vector<std::uint16_t>{5, 12}));
+}
+
+TEST(DarkQueenJournal, ALineIsReadAcrossTwoCommandsAndNotAcrossAWipe) {
+  const at_the_bar r;
+  r.print("What she says is journal entry");
+  r.print(" 21.", print_on);
+  EXPECT_EQ(r.cited(), (std::vector<std::uint16_t>{21}));
+  r.print("There is no entry");
+  r.print("9 of them stand here.");
+  EXPECT_EQ(r.cited(), (std::vector<std::uint16_t>{21}));
+}
+
+TEST(DarkQueenJournal, ALineThatEndsInANumberOfTheJournalNamesIt) {
+  const at_the_bar r;
+  r.print("You copy it into your JOURNAL and number the page 33.");
+  EXPECT_EQ(r.cited(), (std::vector<std::uint16_t>{33}));
+  r.print("There are 40 more.");
+  r.print("The JOURNAL has 40 leaves and a clasp.");
+  r.print("The JOURNAL weighs 4000.");
+  EXPECT_EQ(r.cited(), (std::vector<std::uint16_t>{33}));
 }
 
 TEST(DarkQueenJournal, NotesIsInThePlaceOfInvOnThePartysBar) {

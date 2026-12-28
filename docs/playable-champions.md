@@ -24,9 +24,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
 ```
 
 No `--install`: the Steam copy is recognized and laid out at `\COK`, and
-the GOG copy at the root (`docs/hosts.md` §2c). `--speed 386` has to be
-said: this edition starts at `xt`, where the titles alone take two minutes.
-Sixty frames to the virtual second, 19,886 ticks to the frame.
+the GOG copy at the root (`docs/hosts.md` §2c). Sixty frames to the
+virtual second, 19,886 ticks to the frame.
 
 The legs are on a fresh copy of the Steam disk with its shipped slots A
 and B. The GOG copy ships slot A alone; legs 0 to 4 and the save and load of

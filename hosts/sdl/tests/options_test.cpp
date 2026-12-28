@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "amberfolio/machine/clock.h"
+#include "user_files.h"
 
 namespace amberfolio::sdl {
 namespace {
@@ -43,6 +44,15 @@ using ::testing::IsEmpty;
   const std::string said = testing::internal::GetCapturedStderr();
   EXPECT_FALSE(opts.valid) << said;
   return said;
+}
+
+TEST(Replay, LeavesAPlayersCodeWheelAnswersAloneUnlessTheyAreNamed) {
+  EXPECT_TRUE(uses_code_wheel_store(parse_line({"disk", "START.EXE"})));
+  EXPECT_FALSE(uses_code_wheel_store(
+      parse_line({"disk", "START.EXE", "--replay", "a.rec"})));
+  EXPECT_TRUE(uses_code_wheel_store(
+      parse_line({"disk", "START.EXE", "--replay", "a.rec",
+                  "--code-wheel-store", "answers.txt"})));
 }
 
 TEST(ParseCount, ReadsADecimalAndNothingElse) {

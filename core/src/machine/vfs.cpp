@@ -42,6 +42,11 @@ namespace {
   return (c >= 'a' && c <= 'z') ? static_cast<char>(c - 'a' + 'A') : c;
 }
 
+/// DOS's file calls take either; only its command line makes `/` a switch.
+[[nodiscard]] constexpr bool separates(char c) noexcept {
+  return c == '\\' || c == '/';
+}
+
 }  // namespace
 
 vfs_result<dos_name> dos_name::parse(std::span<const char> raw) noexcept {
@@ -103,14 +108,14 @@ vfs_result<dos_path> canonicalize(const dos_path& current_directory,
 
   // A leading "\" makes this absolute, from the root, whether or not a
   // drive prefix preceded it — "\GAME" and "C:\GAME" mean the same thing.
-  if (i < raw.size() && raw[i] == '\\') {
+  if (i < raw.size() && separates(raw[i])) {
     result = dos_path{};
     ++i;
   }
 
   while (i < raw.size()) {
     const std::size_t start = i;
-    while (i < raw.size() && raw[i] != '\\') {
+    while (i < raw.size() && !separates(raw[i])) {
       ++i;
     }
     const std::size_t len = i - start;
@@ -149,12 +154,7 @@ vfs_result<dos_path> canonicalize_host_path(
   if (raw.size() > max_host_path_text) {
     return {.error = vfs_error::path_not_found};
   }
-  std::array<char, max_host_path_text> folded{};
-  for (std::size_t i = 0; i < raw.size(); ++i) {
-    folded[i] = raw[i] == '/' ? '\\' : raw[i];
-  }
-  return canonicalize(dos_path{},
-                      std::span<const char>(folded.data(), raw.size()));
+  return canonicalize(dos_path{}, raw);
 }
 
 // --- Search patterns (#553) ---------------------------------------------

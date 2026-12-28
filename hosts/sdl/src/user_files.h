@@ -67,8 +67,14 @@ namespace amberfolio::sdl {
 /// nobody has been asked yet.
 void load_code_wheel_store(const options& opts, host::code_wheel_store& store);
 
+/// Whether this run reads and writes that store. A replay does only with one
+/// that was named: what it verifies is the same on every machine, whatever
+/// has been answered there, and a player's file is not a replay's to write.
+[[nodiscard]] bool uses_code_wheel_store(const options& opts);
+
 /// Write it back. Called when the store says it moved — which happens at
-/// most once a run, at the instant somebody answers the question.
+/// most once a run, at the instant somebody answers the question — in a run
+/// that uses it.
 void save_code_wheel_store(const options& opts,
                            const host::code_wheel_store& store);
 

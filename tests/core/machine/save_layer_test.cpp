@@ -656,6 +656,33 @@ TEST_F(SaveDirectory, ReadsTheDarkQueensPathOutOfARecordOfBytes) {
       << "a path the file ends in the middle of";
 }
 
+TEST_F(SaveDirectory, SaysWhereTheGameBeforeSaved) {
+  // Death Knights of Krynn's fifth line, and the path the Dark Queen's
+  // record has before its own: whole, with nothing under it.
+  put("DKK\\DKK.CFG",
+      "E\r\nT\r\nM\r\nC:\\DKK\\SAVE\\\r\nC:\\COK\\SAVE\\\r\nF\r\n");
+  const save_directory_answer knights =
+      read_earlier_saves_directory(fs, path_of("DKK"));
+  ASSERT_TRUE(knights.ok());
+  EXPECT_EQ(knights.directory, path_of("COK\\SAVE"));
+
+  std::string record(144, '\0');
+  record.replace(12, 11, "C:\\DKK\\SAVE");
+  record.replace(78, 6, "C:\\DQK");
+  put("DQK\\DISK1\\DQK.CFG", record);
+  const save_directory_answer queen =
+      read_earlier_saves_directory(fs, path_of("DQK"));
+  ASSERT_TRUE(queen.ok());
+  EXPECT_EQ(queen.directory, path_of("DKK\\SAVE"));
+
+  // A program whose file has no place for it, and no file at all.
+  put("COK\\KRYNN.CFG", "E\r\nT\r\nM\r\nC:\\COK\\SAVE\\\r\nF\r\n0\r\n");
+  EXPECT_EQ(read_earlier_saves_directory(fs, path_of("COK")).trouble,
+            save_directory_trouble::too_short);
+  EXPECT_EQ(read_earlier_saves_directory(fs, dos_path{}).trouble,
+            save_directory_trouble::no_config);
+}
+
 TEST_F(SaveDirectory, ARelativeLineIsRelativeToTheStartingDirectory) {
   // As the program's own open of it would be: no drive, no leading
   // separator, and the directory it started in is where it lands.

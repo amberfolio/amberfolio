@@ -51,6 +51,7 @@ add_executable(amberfolio-sdl
   # (#472). In the unit-test target: it is the rule, and it can be read
   # without a window.
   src/launch_config.cpp
+  src/joined_vfs.cpp
   src/keymap.cpp
   # The key card's lines (#427), the toggle panel's second view -- its own
   # unit for seam_panel.cpp's reason.
@@ -621,8 +622,10 @@ if(AMBERFOLIO_BUILD_TESTS)
     src/audio_gain.cpp
     src/crash_report.cpp
     src/desktop_config.cpp
+    src/directory_vfs.cpp
     src/document_control.cpp
     src/install.cpp
+    src/joined_vfs.cpp
     src/key_card_view.cpp
     src/keymap.cpp
     src/launch_config.cpp
@@ -645,6 +648,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/desktop_config_test.cpp
     tests/document_control_test.cpp
     tests/install_test.cpp
+    tests/joined_vfs_test.cpp
     tests/journal_store_files_test.cpp
     tests/key_card_view_test.cpp
     tests/keymap_test.cpp

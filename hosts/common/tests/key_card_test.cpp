@@ -335,6 +335,38 @@ TEST(KeyCard, DeathKnightsOfKrynnHasPoolsOfDarknessScreens) {
   }
 }
 
+TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "queen", everything);
+  for (const std::string_view id :
+       {"explore", "overland", "bars", "menu", "lists", "combat", "pages",
+        "fields", "text", "journal", "desktop"}) {
+    EXPECT_TRUE(has_context(card, id)) << id;
+  }
+  for (const std::string_view id :
+       {"wilderness", "journey", "scores", "picker"}) {
+    EXPECT_FALSE(has_context(card, id)) << id;
+  }
+  std::set<std::string_view> named;
+  for (const key_page& page : card) {
+    EXPECT_TRUE(page.context->program == "queen" ||
+                page.context->shell == card_shell::desktop)
+        << page.context->id;
+    for (const key_row* row : page.rows) {
+      if (!row->seam.empty()) {
+        named.insert(row->seam);
+      }
+      // Its number row is letters like any other, but at the party menu.
+      EXPECT_TRUE(page.context->id == "menu" ||
+                  row->keys.find('8') == std::string_view::npos)
+          << row->keys;
+    }
+  }
+  EXPECT_EQ(named,
+            (std::set<std::string_view>{"automap", "journal", "message-pause",
+                                        "modern-controls"}));
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -349,6 +381,8 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
   EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
   EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
+  EXPECT_NE(key_card_legend("queen"), key_card_legend());
+  EXPECT_NE(key_card_legend("queen"), key_card_legend("pools"));
 }
 
 TEST(KeyCard, EveryScreenBothProgramsHaveHasRowsForEach) {

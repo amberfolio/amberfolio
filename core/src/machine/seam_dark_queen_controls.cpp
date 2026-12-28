@@ -116,6 +116,12 @@ constexpr std::uint16_t member_stepped_to = 0x0755;
 constexpr std::uint16_t line_begins = 0x0001;
 constexpr std::uint16_t line_ends = 0x03B1;
 
+/// The reader of a number, which a sheet, a vault and a shop's pool ask how
+/// much with: its first instruction and its one return.
+constexpr std::uint16_t number_reader = 0x2B3A;
+constexpr std::uint16_t number_begins = 0x2586;
+constexpr std::uint16_t number_ends = 0x2768;
+
 // ---- What it is done with -------------------------------------------------
 
 /// The party's words, by number.
@@ -606,9 +612,7 @@ void at_partys_answer(machine& box, seam_context& ctx) {
     }
     return;
   }
-  if (a_key && answer == key_escape) {
-    ctx.set_scratch(walking, 0);
-  } else if (!a_key && answer == word_exit) {
+  if (answer == (a_key ? key_escape : word_exit)) {
     ctx.set_scratch(walking, 0);
   }
 }
@@ -715,6 +719,12 @@ const std::array<seam_point, controls_point_count> controls_points{
      {.module = resident_image,
       .offset = at(lists_paragraph, show_list),
       .run = &at_list},
+     {.module = resident_image,
+      .offset = at(scroll_paragraph, scroll),
+      .run = &at_scroll},
+     {.module = resident_image,
+      .offset = at(lists_paragraph, rows_to_draw),
+      .run = &at_scrolled},
      {.module = interpreter,
       .offset = at(interpreter, roster_paragraph, draw_roster),
       .run = &at_roster_drawn,
@@ -735,6 +745,12 @@ const std::array<seam_point, controls_point_count> controls_points{
       .run = &at_line_begins},
      {.module = interpreter,
       .offset = at(interpreter, line_editor, line_ends),
+      .run = &at_line_ends},
+     {.module = sheet,
+      .offset = at(sheet, number_reader, number_begins),
+      .run = &at_line_begins},
+     {.module = sheet,
+      .offset = at(sheet, number_reader, number_ends),
       .run = &at_line_ends}}};
 
 }  // namespace amberfolio::machine::dark_queen

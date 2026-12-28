@@ -527,7 +527,7 @@ in, and `linked_paragraph` where it is when it is in. The engine reads
 the byte at every step exactly as it reads the word above: no bit, no
 point. A module states one of the two and never both.
 
-**All three programs keep that word in the same place.** Secret of the
+**The other programs keep that word in the same place.** Secret of the
 Silver Blades was built with a later overlay manager: its overlay file
 begins `TPOV` where the first two programs' begins `FBOV`, and its
 modules follow those four bytes with no length between. The record each
@@ -1607,15 +1607,15 @@ a seam's own words are twelve), observation beside the overlay tracker:
 dropped by `reset()`, absent from the serialization, rebuilt by a replay.
 The colour cache and the door tally live there too. **It holds 256
 maps** (`automap_state::max_records`, #653), more than the most a
-playthrough can claim on any of the three programs: under fifty on Pool
+playthrough can claim on any program: under fifty on Pool
 of Radiance (its areas, their in-place swaps and three overland maps),
 about twenty on Curse of the Azure Bonds, and on Secret of the Silver
 Blades the nineteen (disk, area, block) a party stands in and the pages
 of its scripts' numberings, about ninety-five by how far each numbering
 reaches, so about 114; and the mine's eleven levels, each a numbering of
 its own from the lift's `50,50` (#652), up to about 99 more if each stays
-within the three by three pages round it, so at most about 210. A full
-store reuses the oldest-claimed slot. **Host services**:
+within the three by three pages round it, so at most about 210. The Dark
+Queen of Krynn's twenty maps are 74 pages. A full store reuses the oldest-claimed slot. **Host services**:
 `automap_update`, called with the store's serial when a reveal changes
 something. The store is the host's (`hosts/common/.../slot_store.h`,
 shape decided in `machine/automap.h` because the explored overlay reads
@@ -3423,7 +3423,9 @@ the image segment.
     in the rows a script's numbering has on Secret of the Silver Blades
     (`automap_map_kind::paged`, sidecar version 3).
   - **The screen is Mode X**, two pages of it, and the panel is written to
-    both (`dark_queen_screen.h`): the program copies between them. The
+    both (`dark_queen_screen.h`): the program copies between them. While it
+    draws a page it has not shown yet, the word at `0xCA33` naming the
+    hidden one, a block goes on that alone. The
     sequencer's and the graphics controller's registers are left as found.
   - **The list comes back** by the program's own two calls, the clear and
     the draw, under any bar but the party's and when the seam goes off.
@@ -3440,13 +3442,14 @@ the image segment.
 
   | fact | The Dark Queen of Krynn |
   | --- | --- |
-  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; nothing in the narration cites one, and no tale is numbered |
+  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; no tale is numbered |
+  | a citation in a line | eleven more are a line the script prints: `25A4:1D2D`, the line at `0xB487`, the command in `0xB1C7`, 12h when it wipes the box first. One of them names the journal, not an entry, and ends in the number |
   | a bar's words | in the buffer `0xA763` with a space between them, at `0BDB:0D36`, before they are compared with the bar on the screen |
   | the two bars | `0BDB:1AEF` and `0BDB:1BEB`; answered at `0BDB:1BE1` and `0BDB:1E1F`, where Escape does nothing on the first and a word that is not `Encamp` nothing on the second |
   | leaving a bar | the poll's ends `1AA6:17B3` and `1AA6:17B8`, with the key in `0xA6B2` |
   | a page's frame | `10B2:03B5`: a line for the title, and twenty rows |
   | the screen again | `077E:1AD1`, for whatever the party is doing |
-  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` does nothing when there are none |
+  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` with none of them says so and goes back |
 
   - **The page's bar is the program's.** While the reader is up the party's
     bar is made of `Next`, `Prev` and `Exit`, which are words of the aim's

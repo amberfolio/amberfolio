@@ -565,6 +565,88 @@ TEST(DarkQueenControls, AListsSelectedRowIsBlackOnWhiteAndNoOther) {
   }
 }
 
+TEST(DarkQueenControls, ABlockOnAScreenNotShownYetIsOnThatScreenAlone) {
+  constexpr std::uint16_t data_drawn_page = 0xCA33;
+  constexpr std::uint16_t shown = 0xA000;
+  constexpr std::uint16_t hidden_page = 0xA400;
+  constexpr unsigned column = 2 * 8;
+  constexpr unsigned over_the_row = (5 * 8) - 1;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  for (const std::uint16_t drawn_on : {hidden_page, shown}) {
+    r.put_word(data_segment, data_drawn_page, drawn_on);
+    r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, 5, 0x0B,
+                                         8, 0, 0, 0x0100, data_segment});
+    r.step_at(text_paragraph, set_text);
+    EXPECT_EQ(r.pixel(column, over_the_row, hidden_page), 0x0F);
+    EXPECT_EQ(r.pixel(column, over_the_row, shown),
+              drawn_on == shown ? 0x0F : 0);
+  }
+}
+
+TEST(DarkQueenControls, TheOverlandsPictureKeepsNothingOfThePartysBlock) {
+  constexpr std::uint16_t roster_paragraph = 0x1F4E;
+  constexpr std::uint16_t draw_roster = 0x023B;
+  constexpr unsigned column = 0x11 * 8;
+  constexpr unsigned over_the_row = (4 * 8) - 1;
+  constexpr std::uint8_t paper = 0x17;
+  constexpr std::uint8_t picture = 0x1D;
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  for (const bool on_the_overland : {false, true}) {
+    r.put_word(data_segment, data_mode, 4);
+    r.put(state_segment, 0x24, 0);
+    r.push(std::array<std::uint16_t, 10>{0, live(roster_paragraph), 0x11, 4,
+                                         0x0B, 0, 0, 0, 0x0100, data_segment});
+    r.step_at(text_paragraph, set_text);
+    ASSERT_EQ(r.pixel(column, over_the_row), 0x0F);
+    if (on_the_overland) {
+      r.put_word(data_segment, data_mode, 3);
+      r.put(state_segment, 0x24, 1);
+      r.put_pixel(column, over_the_row, picture, 0xA000);
+    }
+    r.step_at(roster_paragraph, draw_roster);
+    EXPECT_EQ(r.pixel(column, over_the_row), on_the_overland ? picture : paper);
+  }
+}
+
+TEST(DarkQueenControls, AMarginGoesWithItsRowWhenTheListScrolls) {
+  constexpr std::uint16_t scroll_paragraph = 0x15A7;
+  constexpr std::uint16_t scroll = 0x0006;
+  constexpr std::uint16_t rows_to_draw = 0x0397;
+  constexpr std::uint16_t zero = 0x1F40;
+  constexpr unsigned column = 2 * 8;
+  const auto over = [](unsigned row) { return (row * 8) - 1; };
+  const adventuring r(20, 6, north, "modern-controls");
+  r.arm();
+  r.put(data_segment, 0x0100, 'A');
+  // Rows 5 to 14 of the screen, row 9 selected; two rows up, and then so far
+  // that the row is out of the list.
+  r.push(std::array<std::uint16_t, 10>{0, live(lists_paragraph), 2, 9, 0x0B, 8,
+                                       0, 0, 0x0100, data_segment});
+  r.step_at(text_paragraph, set_text);
+  ASSERT_EQ(r.pixel(column, over(9)), 0x0F);
+  const auto move_up = [&r](std::uint16_t rows) {
+    r.push(std::array<std::uint16_t, 9>{
+        0, live(lists_paragraph), zero + (5 * 4), zero + 4, zero + (15 * 4),
+        zero + (37 * 4), static_cast<std::uint16_t>(zero + (rows * 4)), zero,
+        8});
+    r.step_at(scroll_paragraph, scroll);
+  };
+  move_up(2);
+  EXPECT_NE(r.pixel(column, over(9)), 0x0F);
+  EXPECT_NE(r.pixel(column, over(7)), 0x0F);
+  r.step_at(lists_paragraph, rows_to_draw);
+  EXPECT_EQ(r.pixel(column, over(7)), 0x0F);
+
+  move_up(3);
+  r.step_at(lists_paragraph, rows_to_draw);
+  EXPECT_NE(r.pixel(column, over(7)), 0x0F);
+  EXPECT_NE(r.pixel(column, over(4)), 0x0F);
+}
+
 // ---------------------------------------------------------------------------
 // Switched off, and a line of text
 // ---------------------------------------------------------------------------
@@ -588,6 +670,19 @@ TEST(DarkQueenControls, ALineOfTextIsAskedForFromItsFirstLookToItsLast) {
   r.step_at(line_paragraph, 0x0001);
   EXPECT_EQ(text_entry_now(*r.box), text_entry::reading);
   r.step_at(line_paragraph, 0x03B1);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
+}
+
+TEST(DarkQueenControls, ANumberIsALineOfTextToo) {
+  // The sheet's own reader of how much to drop, in another section.
+  constexpr std::uint16_t number_paragraph = 0x2B3A;
+  const at_a_choice r;
+  r.step_at(number_paragraph, 0x2586);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
+  r.section_is(section_sheet, true);
+  r.step_at(number_paragraph, 0x2586);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::reading);
+  r.step_at(number_paragraph, 0x2768);
   EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
 }
 
