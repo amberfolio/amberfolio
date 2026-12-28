@@ -43,7 +43,9 @@
 // calling the program's own wait fifty milliseconds at a time, so that a
 // key can be looked for between two of them. A line is unread from when it
 // is printed until the program waits a message's pause or for a player: a
-// key read, or a bar.
+// key read, or a bar. A line with no letter in it says nothing to read: one
+// script counts by the ten to over fourteen thousand, a wipe between every
+// two figures.
 
 #include <array>
 #include <cstdint>
@@ -234,6 +236,11 @@ void end_on_a_key(machine& box, seam_context& ctx) {
                static_cast<std::uint16_t>(regs.ip + (loop_end - loop_top)));
 }
 
+[[nodiscard]] constexpr bool is_letter(std::uint8_t character) {
+  const auto capital = static_cast<std::uint8_t>(character & 0xDFU);
+  return capital >= 'A' && capital <= 'Z';
+}
+
 void note_a_printed_line(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   if (!in_dgroup(cpu, ctx)) {
@@ -246,7 +253,7 @@ void note_a_printed_line(machine& box, seam_context& ctx) {
     if (character == 0) {
       return;
     }
-    if (character != ' ') {
+    if (is_letter(character)) {
       ctx.set_scratch(word_unread, 1);
       return;
     }
