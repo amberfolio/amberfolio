@@ -461,8 +461,9 @@ struct lair_grid {
   std::uint8_t disk;
   std::uint8_t area;
   std::uint8_t geo;
-  /// An empty name is no lair: no wilderness area has more than four.
-  std::array<lair, 8> lairs;
+  /// An empty name is no lair. A place in several parts has a row for each,
+  /// all of one name.
+  std::array<lair, 12> lairs;
 };
 
 constexpr std::array<lair_grid, 3> lair_grids{
