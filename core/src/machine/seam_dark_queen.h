@@ -21,7 +21,7 @@ inline constexpr std::size_t controls_point_count = 13;
 extern const std::array<seam_point, controls_point_count> controls_points;
 
 /// seam_dark_queen_journal.cpp.
-inline constexpr std::size_t journal_point_count = 11;
+inline constexpr std::size_t journal_point_count = 12;
 extern const std::array<seam_point, journal_point_count> journal_points;
 
 /// seam_dark_queen_messages.cpp.

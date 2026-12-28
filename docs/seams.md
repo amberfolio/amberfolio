@@ -3437,7 +3437,8 @@ the image segment.
 
   | fact | The Dark Queen of Krynn |
   | --- | --- |
-  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; nothing in the narration cites one, and no tale is numbered |
+  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; no tale is numbered |
+  | a citation in a line | eleven more are a line the script prints: `25A4:1D2D`, the line at `0xB487`, the command in `0xB1C7`, 12h when it wipes the box first. One of them names the journal, not an entry, and ends in the number |
   | a bar's words | in the buffer `0xA763` with a space between them, at `0BDB:0D36`, before they are compared with the bar on the screen |
   | the two bars | `0BDB:1AEF` and `0BDB:1BEB`; answered at `0BDB:1BE1` and `0BDB:1E1F`, where Escape does nothing on the first and a word that is not `Encamp` nothing on the second |
   | leaving a bar | the poll's ends `1AA6:17B3` and `1AA6:17B8`, with the key in `0xA6B2` |
