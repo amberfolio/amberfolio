@@ -468,9 +468,12 @@ constexpr std::array<shared_place, 1> champions_shared_places{
 
 /// Death Knights of Krynn has the town of Cerberus twice, the script before
 /// its trouble and the one after it. Dulcimer, on the same grid, is a town
-/// of its own.
-constexpr std::array<shared_place, 1> knights_shared_places{
-    {{.disk = 3, .area = 84, .place = 80}}};
+/// of its own. The outpost's vault is a script of its own under the bank's
+/// picture, with the outpost's grid and the party's square on it: a visit
+/// is not a way out of the outpost.
+constexpr std::array<shared_place, 2> knights_shared_places{
+    {{.disk = 1, .area = 35, .place = 36},
+     {.disk = 3, .area = 84, .place = 80}}};
 
 /// A script that is a menu under a picture, in the adventuring mode with
 /// the last place's grid still loaded and the party's square on it.

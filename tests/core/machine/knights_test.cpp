@@ -428,6 +428,24 @@ TEST(Knights, TabOpensTheMapAtThePartysBar) {
   EXPECT_NE(r.box->automap().find(1, 36, 36), nullptr);
 }
 
+TEST(Knights, AVisitToTheVaultIsNotAWayOutOfTheOutpost) {
+  constexpr std::uint16_t key_pending = 0x952D;
+  const knights_rig r;
+  r.on("automap");
+  r.lay_party(1, 0);
+  for (const std::uint8_t area : {std::uint8_t{36}, std::uint8_t{35},  //
+                                  std::uint8_t{36}}) {
+    r.grid(7, 5, north, 1, area, 36);
+    for (unsigned i = 0; i < 6; ++i) {
+      r.arrive(image_load_segment, key_pending);
+    }
+  }
+  EXPECT_EQ(r.box->automap().find(1, 35, 36), nullptr);
+  const automap_record* outpost = r.box->automap().find(1, 36, 36);
+  ASSERT_NE(outpost, nullptr);
+  EXPECT_NE(automap_state::marker_at(*outpost, 7, 5), automap_marker::exit);
+}
+
 // --- The journal -------------------------------------------------------------
 
 /// The menu-bar routine has cut `bar` into groups, one a capital, for the

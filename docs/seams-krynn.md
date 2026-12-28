@@ -230,7 +230,8 @@ bars, the move mode and the overland are Pools'.
   the maze is eight parts the script joins.
 - **Cerberus is two scripts**, 80 and 84, on one map. Dulcimer, 81, has
   the same grid and is a town of its own.
-- **The outpost's vault, 35, is a menu** and has no map.
+- **The outpost's vault, 35, is a menu** on the outpost's grid. It is the
+  outpost to the panel, so a visit marks no way out.
 - **On the overland Tab does nothing**: the picture is the map.
 - **Driven** in the outpost and at Throtl Keep, and on the GOG copy in the
   outpost, where a save wrote the map beside it and the next run read it.
