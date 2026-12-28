@@ -2549,9 +2549,8 @@ shell keeps a second copy, so a change to the card is a change to that
 file.
 
 **A program is shown its own card** (#556, #610). A context or a row may
-name a program, by `key_card_program()`'s word for an edition (the stem
-of its configuration file in lower case: `pool`, `curse`, `blades`,
-`pools`), and is then shown only while that program runs; one that names
+name a program, by `key_card_program()`'s word for an edition (`edition::word`: `pool`, `curse`, `blades`, `pools`,
+`champions`), and is then shown only while that program runs; one that names
 none is true of every program, and only the desktop's own keys name
 none. A screen the first two games share is in the table once for each
 of them, over one list of rows, so a context's `id` is unique within a
@@ -2559,13 +2558,15 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other, and Pools of Darkness ten, its
-overland among them, with Secret's rows for the journal (below). With no
+six contexts of its own and no other, and Pools of Darkness and Champions
+of Krynn ten each, the overland among them, with Secret's rows for the
+journal (below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
-and Secret of the Silver Blades' and Pools of Darkness' are their own),
+and Secret of the Silver Blades' is its own, as is the one Pools of
+Darkness and Champions of Krynn share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2709,6 +2710,16 @@ Modify's arrows, its name field, `K`, `E` and Escape; and every row that
 names `modern-controls` with it on. Resting on a reading: Up and Down in a
 shop, PgUp and PgDn in a list, and the letters of a bar nobody opened.
 
+**Champions of Krynn's rows** are its own for the walk, the overland and a
+fight, Pools of Darkness' for the party menu, the bars, the lists, the
+picker and Modify, and Secret's for a line of text and the journal. Driven
+on the Steam copy, off unless one is named: the walk's `M`, the arrows and
+`8 2 4 6`, its end on Return and `E`, and on Escape with `modern-controls`;
+the overland's eight directions; Escape leaving camp, a sheet, a list and
+the picker; a fight's one-row bar, the move and its Escape, Aim and its
+cursor, and the letters under Done. Resting on a reading: PgUp and PgDn in
+a list.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
@@ -2790,7 +2801,8 @@ The overland (game mode 3, view kinds 2 to 4):
  "window":{"x":0,"y":27,"rows":[[{"terrain":2,"move":"open"}, ...5], ...5]}}
 ```
 
-The overland walked on a picture (Pools of Darkness' game mode 3):
+The overland walked on a picture (game mode 3 of Pools of Darkness and
+of Champions of Krynn):
 
 ```json
 {"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
@@ -2870,7 +2882,8 @@ A fight (game mode 5, the tactical grid):
   for a cell, the byte its move step tests, and two cells with the same
   number are the same terrain. `move` is what that step does with it:
   `open`, `blocked` (never), or `river` (only for a party that can cross
-  one). **`null` where the overland is a picture** (Pools of Darkness):
+  one). **`null` where the overland is a picture** (Pools of
+  Darkness, Champions of Krynn):
   that program asks no table whether a square can be walked, only the
   area's script once the party is on it.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
@@ -3197,11 +3210,21 @@ A fight (game mode 5, the tactical grid):
     transition flag set, and manual's cursor out of sight. Unit:
     `SceneOnPools.*`.
 
+- **On Champions of Krynn** the grid, the overland walked on its picture,
+  and a fight, with that program's facts (`champions_scene`, and its
+  profile). The square is the one the program keeps, and the facing the
+  one its line prints: two scripts turn it (the area record's `+0x3FE`).
+  A fight's tables are in Secret of the Silver Blades' order: the figures'
+  records `0x68D1` and squares `0x623F`, the fallen `0x69F5` (count
+  `0x6A2D`), the block `0x6A2E`, the ground's cost `0x1EE4`; a record is
+  409 bytes, whose computer flag is `+0x18B` and armour class `+0x18D`.
+  Unit: `ChampionsScene.*`.
+
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
-a person asks: Secret of the Silver Blades and Pools of Darkness read
-one, the first two games do not, and a program that finds a driver is a
+a person asks: Secret of the Silver Blades, Pools of Darkness and
+Champions of Krynn read one, the first two games do not, and a program that finds a driver is a
 different run from its first question on. `docs/machine.md` §5 has the driver and the cursor; this is
 the host's half.
 
@@ -3250,6 +3273,7 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 `pointer_feed_test.cpp` and its
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
-host (`sdl-host-verifies-a-mouse-session`). `secret-mouse` and
-`pools-mouse` are the games answering it (`docs/playable-secret.md` and
-`docs/playable-pools.md`, "The mouse").
+host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
+`pools-mouse` and `champions-mouse` are the games answering it
+(`docs/playable-secret.md`, `docs/playable-pools.md` and
+`docs/playable-champions.md`, "The mouse").
