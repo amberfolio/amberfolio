@@ -56,8 +56,9 @@ namespace {
 /// with its pictures placed as images; the GOG release's arrived with
 /// #692, page scans of the same booklet.
 ///
-/// **The three Krynn journals**: page scans in both stores' copies, the
-/// same scans in each, in files that differ around them.
+/// **The three Krynn games' journals**, two each: the booklets scanned,
+/// with a scanner's text layer over the pages. The two stores' documents
+/// have the same pages and are different files.
 constexpr std::array<document_edition, 16> table{{
     {.fingerprint =
          "0db301aeac4d2ec1e63b409ca6d3c9d39c63381d6712ff2ce7edc0528c6586fd",

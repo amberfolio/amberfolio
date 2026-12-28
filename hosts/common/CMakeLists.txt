@@ -169,11 +169,14 @@ add_library(amberfolio-host-services STATIC
   # desktop ingestion and a browser one is which OCR engine is on the far
   # side of journal_ocr.h.
   src/journal_facts.cpp
-  # Three editions' rows, each in a unit of its own for the content guard's
-  # size cap (#633).
+  # Editions' rows in units of their own for the content guard's size cap
+  # (#633): three editions one each, and the three Krynn games one a game.
   src/journal_facts_secret_gog.cpp
   src/journal_facts_pools_steam.cpp
   src/journal_facts_pools_gog.cpp
+  src/journal_facts_champions.cpp
+  src/journal_facts_knights.cpp
+  src/journal_facts_queen.cpp
   src/journal_extract.cpp
   src/journal_store.cpp
   src/journal_ingest.cpp

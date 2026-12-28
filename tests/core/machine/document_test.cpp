@@ -105,8 +105,8 @@ TEST(DocumentTable, KnowsOneDocumentOfEachKindPerReleaseItHasSeen) {
   // (#555) and the GOG release's (#585); and Secret of the Silver Blades'
   // two, the Steam release's (#609) and the GOG release's (#633); and
   // Pools of Darkness' two, the Steam release's and the GOG release's
-  // (#692); and two for each of the three Krynn games. No wheel is beside
-  // those twelve, because nothing has been gated
+  // (#692); and the three Krynn games' two each. No wheel is beside those
+  // twelve, because nothing has been gated
   // on a wheel since #290. The count is what catches a row added without a thought
   // about which kind it is.
   std::size_t wheels = 0;

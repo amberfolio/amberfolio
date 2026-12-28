@@ -2390,12 +2390,13 @@ desktop's rebuilds the rows from the engine anyway.
 
 ### The documents this build recognises
 
-Ten (`machine/document.cpp`). Pool of Radiance has four, two releases'
+Sixteen (`machine/document.cpp`). Pool of Radiance has four, two releases'
 worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
 Azure Bonds has two journals, on both of its rows for the same reason,
-and so have Secret of the Silver Blades and Pools of Darkness:
+and so have Secret of the Silver Blades, Pools of Darkness and the three
+Krynn games:
 
 | document | kind | sha256 |
 | --- | --- | --- |
@@ -2409,13 +2410,21 @@ and so have Secret of the Silver Blades and Pools of Darkness:
 | Secret of the Silver Blades, the GOG release's Adventurer's Journal (PDF) | journal | `f26c9062…a9a48a74` |
 | Pools of Darkness, the Steam release's Adventurer's Journal (PDF) | journal | `3e628656…7ba70e` |
 | Pools of Darkness, the GOG release's Adventurer's Journal (PDF) | journal | `6677dc33…32f2e8` |
+| Champions of Krynn, the Steam release's Adventurer's Journal (PDF) | journal | `02ab0d5c…a5db20` |
+| Champions of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `d67a6ebe…aa9626` |
+| Death Knights of Krynn, the Steam release's Adventurer's Journal (PDF) | journal | `e1d6f873…8c4558` |
+| Death Knights of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `3c61c623…245b8a` |
+| The Dark Queen of Krynn, the Steam release's Adventurer's Journal (PDF) | journal | `410a89b7…b9088e` |
+| The Dark Queen of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `7b67f41b…cd46c18` |
 
 A code wheel is a fact that gates nothing (#290). Every journal is
-read, by one of two routes (`docs/journal.md` §3): each GOG release's
-pages are scans and go through an OCR engine; **each Steam release's are
-text and are read out of the document with no engine at all** (#398,
-`docs/journal.md` §3a). So on the page a player who picks a Steam
-journal fetches no OCR engine and nothing from `vendor/tesseract/`:
+read, by one of two routes (`docs/journal.md` §3). For Pool of Radiance,
+Curse, Secret and Pools of Darkness each GOG release's pages are scans and
+go through an OCR engine, and **each Steam release's are text and are read
+out of the document with no engine at all** (#398, `docs/journal.md` §3a).
+The Krynn games' six are read with no engine too, out of the text layer
+their scans carry (§3b there). So on the page a player who picks one of
+those ten fetches no OCR engine and nothing from `vendor/tesseract/`:
 `ingestJournal()` asks the module `af_web_journal_reads_own_text()` first
 and calls its engine loader only for a scanned edition. Both land in the
 same store format, version 5, whose `engine` line then says `document

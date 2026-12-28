@@ -7,7 +7,7 @@ PLAN.md §5 item 2.*
 This document is the half underneath the reader: locating each entry's
 scan inside the player's own PDF, decoding it, reading it once with an
 OCR engine — or, for an edition typeset as text, reading the text out of
-the document with no engine at all (§3a) — reducing the entries that are
+the document with no engine at all (§3a, §3b) — reducing the entries that are
 drawings (§11), and keeping all of it on the player's machine. The reader itself is M5-E4 (#175), a seam
 (`docs/seams.md` §10); §9 is where the two halves meet.
 
@@ -46,11 +46,12 @@ amberfolio <dir> <program.exe> --journal J.pdf --journal-ocr none
 
 - `--journal` presents the document the way `--document` does, so a
   journal-gated seam arms, then reads inside it. An edition typeset as
-  text (§3a) needs no engine: the host says `journal text read from the
+  text (§3a) or with a scanner's text layer (§3b) needs no engine: the host says `journal text read from the
   document itself - no OCR engine needed` and looks for none.
 - The store goes to the file of the game the edition is the journal of,
-  `journal-pool.txt`, `journal-curse.txt`, `journal-blades.txt` or
-  `journal-pools.txt`, under the per-user data directory (SDL's `SDL_GetPrefPath`);
+  `journal-pool.txt`, `journal-curse.txt`, `journal-blades.txt`,
+  `journal-pools.txt`, `journal-champions.txt`, `journal-knights.txt` or
+  `journal-queen.txt`, under the per-user data directory (SDL's `SDL_GetPrefPath`);
   `--journal-store` says otherwise (§6).
 - An ingestion that goes wrong is one printed sentence; the run continues.
 - In a browser: the dev page's **read your own journal** file input. Both
@@ -64,7 +65,7 @@ amberfolio <dir> <program.exe> --seam journal
 
 ## 3. Adding an edition
 
-Eight editions are in the table:
+Fourteen editions are in the table:
 
 | edition | fingerprint | its words are | pieces | pictures |
 | --- | --- | --- | --- | --- |
@@ -76,6 +77,12 @@ Eight editions are in the table:
 | Secret of the Silver Blades, the GOG release's (#633) | `f26c9062…a9a48a74` | scans, `/DCTDecode` (§4a), read by an engine | 72 items in 220 pieces | 19 on the same 19 entries |
 | Pools of Darkness, the Steam release's | `3e628656…7ba70e` | text, read out of the document (§3a) | 99 items in 117 pieces | 6 on 6 entries |
 | Pools of Darkness, the GOG release's (#692) | `6677dc33…32f2e8` | scans, `/DCTDecode` (§4a), read by an engine | 99 items in 321 pieces | 6 on the same 6 entries |
+| Champions of Krynn, the Steam release's | `02ab0d5c…a5db20` | a scanner's text layer, read out of the document (§3b) | 145 items in 295 pieces | 12 on 9 entries |
+| Champions of Krynn, the GOG release's | `d67a6ebe…aa9626` | the same | the same | the same |
+| Death Knights of Krynn, the Steam release's | `e1d6f873…8c4558` | a scanner's text layer (§3b) | 65 items in 213 pieces | 2 on 2 entries |
+| Death Knights of Krynn, the GOG release's | `3c61c623…245b8a` | the same | the same | the same |
+| The Dark Queen of Krynn, the Steam release's | `410a89b7…b9088e` | a scanner's text layer (§3b) | 67 items in 210 pieces | 4 on 4 entries |
+| The Dark Queen of Krynn, the GOG release's | `7b67f41b…cd46c18` | the same | the same | the same |
 
 Curse's journal has two numbered sections, fifty-nine entries and
 sixty-two tavern tales. Its two editions have the same 121 items by the
@@ -104,8 +111,15 @@ edition six of the 18
 boundaries between an entry's pieces are paragraph breaks rather than
 continuations (§5); the Steam edition measures that itself (§3a).
 
+**The three Krynn games' booklets** are thirty-two scans each, the
+game's rules and its journal in one. Champions of Krynn's has eighty-eight
+entries and fifty-seven tavern tales, on pages 15 to 26. Death Knights of
+Krynn's has sixty-five entries, 1 to 66 with **no entry 13**, on pages 19
+to 28, and The Dark Queen of Krynn's sixty-seven, 1 to 68 with no entry 13
+either, on pages 18 to 26; neither has another numbered section.
+
 The rest of this section is a **scanned** edition's row; §3a is a text
-edition's.
+edition's, and §3b a scanner's text layer's.
 
 An edition is data in two places:
 
@@ -123,7 +137,9 @@ An edition is data in two places:
    (§11.1). Three editions' rows, Secret of the Silver Blades' GOG
    journal's and Pools of Darkness' two, are in
    `journal_facts_secret_gog.cpp`, `journal_facts_pools_steam.cpp` and
-   `journal_facts_pools_gog.cpp` beside it, because with them
+   `journal_facts_pools_gog.cpp` beside it, and the Krynn games' in
+   `journal_facts_champions.cpp`, `journal_facts_knights.cpp` and
+   `journal_facts_queen.cpp`, because with them
    `journal_facts.cpp` would be over the content guard's 256 KiB cap;
    the table names them through those units' headers.
 
@@ -502,6 +518,75 @@ folios.
 `entries=99 extracted=99 recognized=99`, `pictures=14/14`, and the same
 store fingerprint from the desktop host and the wasm module. The longest
 item is under two kilobytes, inside the reader's four.
+
+## 3b. A scanner's text layer
+
+The three Krynn games' booklets are scans, and over each scan the document
+carries the words a scanner's software read off it, in an invisible font.
+The text route reads that layer, so none of the six needs an OCR engine;
+the pictures come off the scans as every edition's do.
+
+**Why the layer and not an engine.** Both were read over every item and
+compared with the corrected text, spaces and hyphens left out. The engine
+is Tesseract 5.5.1 handed each column at three times its size, with `|`
+counted as an `I`:
+
+| booklet | characters | layer as it stands | engine |
+| --- | --- | --- | --- |
+| Champions of Krynn | 37,205 | 0.22% | 0.34% |
+| Death Knights of Krynn | 28,895 | 0.17% | 0.25% |
+| The Dark Queen of Krynn | 30,246 | 0.17% | 0.41% |
+
+That is the body. The layer's one systematic fault is Champions' printed
+checkbox, which it reads as a letter or two before the heading. What it
+misreads is the same on every player's machine, so the table puts it
+right; an engine's misreadings are its own.
+
+**The facts.** The edition is a text edition (§3a) with
+`journal_edition::scanned_layer` set. Its one font, `OPSUFont0`, has a
+`/ToUnicode` map that leaves out most of the codes its pages use, and the
+codes are ASCII as they stand, so the font's row says `ascii` and names no
+map. Steam's and GOG's documents hold the same streams at other offsets:
+a game's boxes, fixes, digests and picture rectangles are one table, and
+each store has its offsets (`journal_facts_krynn.h`).
+
+**The rules** that differ from §3a's:
+
+- **A line is runs within seven points of its highest.** The scanner puts
+  each run where it saw it, on pages that are askew; two runs of one line
+  are up to seven points apart, and lines ten or more.
+- **A run boundary can be a space.** The layer begins a new run in place
+  of some spaces, so two runs with a letter or digit on both sides, or a
+  comma or a double quote before the boundary, are joined with one.
+- **The hyphen a word was broken with** ends the line's last run. It is
+  dropped where a letter is before it and a small letter opens the next
+  line, and kept otherwise.
+- **A code that is not a printable character** reads as nothing. There
+  are two, both marks of the scan.
+- **Paragraphs** are indents and gaps, §3a's rules: `paragraph_gap` is 13,
+  18 and 14. A heading is a piece of its own, as a scan's is.
+- **Fixes** (`journal_entry_fact::fixes`): where the layer is not what the
+  page has printed, a row says at which byte of the assembled text, what
+  the layer has there, and what is printed. Each is a letter or a mark
+  and never a word, five bytes at most on either side, which the suite
+  holds. A fix that is not over what it says it replaces is
+  `text_mismatch`. A paragraph break that the wandering baselines hide or
+  make up is one of these too. There are 229, 90 and 47.
+
+The digest is of the corrected text.
+
+**Measuring** is §3a's method over the layer's runs, and three things more.
+The corrections were found by comparing every item, word by word, with an
+engine's reading of the same column, and each difference was settled on
+the scan; what is misprinted in the booklet is kept as printed. A dash is
+read as a hyphen between two spaces. The columns are cut at 205, 400 and
+595 points.
+
+**Matter outside the grid**: the section titles; Death Knights' portraits
+with a line quoted beside them, on pages 20, 22, 23 and 26; the lettering
+of the maps, which is in the layer too and in no box; and the sections
+before and after the journal, which share a sheet with it on Champions'
+page 15 and Death Knights' page 28.
 
 ## 4. What the extractor decodes, and what it refuses
 
@@ -896,6 +981,7 @@ taken from the text the generator meant, not from the route's output.
 The rules of #609 are read off runs it sets outside its items' boxes, as
 the refusals are: a composite font's, two bytes to a code, and three
 lines of which the last is set apart.
+The rules of §3b are tested on content streams the suite writes itself.
 `hosts/common/tests/journal_text_test.cpp` reads it and refuses a font
 and a code the facts do not name, a digest that does not match, and a
 stream that is not where the table says; step 8 of
@@ -1050,6 +1136,16 @@ the store, and entry 36's shows entry 38 set in its notch (§11.1). In
 the game, on the GOG copy with `journal` on, over the page's store and
 `--cite-all-journal`, entry 5 opens as its heading and title and then
 its map.
+
+**By hand, the Krynn games' six documents** (§3b), through the desktop
+host: `entries=145 extracted=145 recognized=145` and `pictures=12/12` for
+both of Champions', 65 and `2/2` for both of Death Knights', 67 and `4/4`
+for both of The Dark Queen's. The two stores of a game differ in the line
+that names the edition and nowhere else. The longest item is under two
+kilobytes. All eighteen pictures were looked at decoded out of the store.
+The module under node, with the page's own `journal.mjs` and an engine
+loader that throws if it is called, makes the same six stores by
+`fingerprint()`. Not done: an entry opened in a game.
 
 **By hand, the Steam edition** (§3a): every item through the desktop host
 and through the module under node with the page's own `journal.mjs`, one
@@ -1317,6 +1413,17 @@ holds its own heading and title and entry 40's, and entry 45's its own
 and entry 47's, so those words are drawn in the picture. Not in the
 table, as in the Steam edition: the pictures on the booklet's other
 pages.
+
+The Krynn games' pictures are rectangles of the page scans, each the
+bounding box of its ink with its key and labels inside. Champions of
+Krynn has twelve on entries 13, 18, 23, 45, 62, 63, 72, 81 and 86; entry
+72 is a tower of eleven floors in four pictures, three rows of floors and
+the key. Death Knights of Krynn has two, on entries 37 and 44. The Dark
+Queen of Krynn has four, on entries 12, 25, 52 and 64; 12 and 52 are
+drawings of writing, and their words are in the picture and not in the
+entry's text. Not in the table: the drawings above Champions' tales, Death
+Knights' portraits, the band across the head of every page, and the
+pictures on the booklets' other pages.
 
 The Steam edition's fourteen are the same drawings on the same entries,
 each an image of its own. Entry 37's first two maps are one image there,
