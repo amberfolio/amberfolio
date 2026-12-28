@@ -3446,7 +3446,7 @@ the image segment.
   | leaving a bar | the poll's ends `1AA6:17B3` and `1AA6:17B8`, with the key in `0xA6B2` |
   | a page's frame | `10B2:03B5`: a line for the title, and twenty rows |
   | the screen again | `077E:1AD1`, for whatever the party is doing |
-  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` does nothing when there are none |
+  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` with none of them says so and goes back |
 
   - **The page's bar is the program's.** While the reader is up the party's
     bar is made of `Next`, `Prev` and `Exit`, which are words of the aim's
