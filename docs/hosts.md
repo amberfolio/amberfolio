@@ -2788,7 +2788,8 @@ with S and with T, PgUp and PgDn in a list, and Space in a fight.
 Whether the program is reading a line of text right now: a new character's
 name, a script's free-text answer, a script's number prompt, or the code
 word at the copy-protection challenge. All four go through the program's
-one line editor (`docs/seams.md` §10, "The edit keys"). A page that paints
+one line editor (`docs/seams.md` §10, "The edit keys"); The Dark Queen of
+Krynn has a second, for a number, which counts as well. A page that paints
 a keyboard of its own polls this once a frame, puts the keyboard up when it
 turns true and takes it down when it turns false, and never works the same
 thing out from the screen.

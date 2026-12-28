@@ -116,6 +116,12 @@ constexpr std::uint16_t member_stepped_to = 0x0755;
 constexpr std::uint16_t line_begins = 0x0001;
 constexpr std::uint16_t line_ends = 0x03B1;
 
+/// The reader of a number, which a sheet, a vault and a shop's pool ask how
+/// much with: its first instruction and its one return.
+constexpr std::uint16_t number_reader = 0x2B3A;
+constexpr std::uint16_t number_begins = 0x2586;
+constexpr std::uint16_t number_ends = 0x2768;
+
 // ---- What it is done with -------------------------------------------------
 
 /// The party's words, by number.
@@ -733,6 +739,12 @@ const std::array<seam_point, controls_point_count> controls_points{
       .run = &at_line_begins},
      {.module = interpreter,
       .offset = at(interpreter, line_editor, line_ends),
+      .run = &at_line_ends},
+     {.module = sheet,
+      .offset = at(sheet, number_reader, number_begins),
+      .run = &at_line_begins},
+     {.module = sheet,
+      .offset = at(sheet, number_reader, number_ends),
       .run = &at_line_ends}}};
 
 }  // namespace amberfolio::machine::dark_queen

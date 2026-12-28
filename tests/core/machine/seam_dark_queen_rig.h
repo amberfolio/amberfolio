@@ -44,6 +44,7 @@ inline constexpr std::uint32_t section_flags = 7;
 inline constexpr unsigned section_combat = 0;
 inline constexpr unsigned section_interpreter = 3;
 inline constexpr unsigned section_adventure = 6;
+inline constexpr unsigned section_sheet = 11;
 
 /// Where the test keeps its stack, in the program's one data segment, and
 /// its records.

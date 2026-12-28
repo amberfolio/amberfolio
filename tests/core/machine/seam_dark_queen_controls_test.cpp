@@ -611,5 +611,18 @@ TEST(DarkQueenControls, ALineOfTextIsAskedForFromItsFirstLookToItsLast) {
   EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
 }
 
+TEST(DarkQueenControls, ANumberIsALineOfTextToo) {
+  // The sheet's own reader of how much to drop, in another section.
+  constexpr std::uint16_t number_paragraph = 0x2B3A;
+  const at_a_choice r;
+  r.step_at(number_paragraph, 0x2586);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
+  r.section_is(section_sheet, true);
+  r.step_at(number_paragraph, 0x2586);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::reading);
+  r.step_at(number_paragraph, 0x2768);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

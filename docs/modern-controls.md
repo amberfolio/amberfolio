@@ -2416,6 +2416,7 @@ load it is `Begin Adventuring` again.
 | the overhead view | on while `0xCA07` is not zero |
 | the party's step | `1F4E:067C`, about to store the member at `1F4E:0755` |
 | the line editor | `255D:0001` to `255D:03B1` |
+| the reader of a number, how much to drop or to deposit | `2B3A:2586` to `2B3A:2768` |
 
 - **The lit word is the program's flag**, 40h, which it sets itself on the
   one button of a wait for Return. The colours are then made black on white
@@ -2449,9 +2450,9 @@ load it is `Begin Adventuring` again.
 - **No aim watch.** A host's scene finds the aim bar's call on the stack
   (`docs/hosts.md` §12), with or without the seam.
 
-**Points**: thirteen, six of them in the section with the party list and the
-line editor, which is out while a fight's is in; the other seven are in the
-resident image.
+**Points**: fifteen, six of them in the section with the party list and the
+line editor, which is out while a fight's is in, and two in the character
+sheet's; the other seven are in the resident image.
 **State**: ten words, configuration that an enable starts at zero.
 **Fidelity**: as on every program; the first word lit is the title's `Play`, so
 the pair on this program is a `contrast` alone.
