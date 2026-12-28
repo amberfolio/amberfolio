@@ -267,7 +267,8 @@
       footer a {
         color: #e0a33c;
       }
-    </style>
+      #fast-forward-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+</style>
   </head>
   <body>
     <h1>Amber Folio — dev page</h1>
@@ -380,6 +381,25 @@
         <span id="edition"></span>
       </div>
       <div id="seams"></div>
+      <!-- Fast-forward (#695): this page's own and not a seam's, so under
+           the table and not in it. Held, never toggled; the button is the
+           key for a screen that has none. -->
+      <div class="controls">
+        <label>
+          <input id="fast-forward" type="checkbox" />
+          fast-forward while <kbd>`</kbd> (above Tab) is held
+        </label>
+        <label>
+          <select id="fast-forward-factor">
+            <option value="2">2 times</option>
+            <option value="3">3 times</option>
+            <option value="4" selected>4 times</option>
+            <option value="5">5 times</option>
+            <option value="6">6 times</option>
+          </select>
+        </label>
+        <button id="fast-forward-hold" type="button" disabled>hold to run faster</button>
+      </div>
       <p class="note">
         Files are read in your browser and never leave it. A file whose
         name is not a legal DOS 8.3 name is refused by the emulator's own

@@ -63,6 +63,10 @@ import {
   AF_RUN_END_HOST_QUIT,
   pacedAdvance,
   MAX_CATCH_UP_SECONDS,
+  FastForward,
+  FAST_FORWARD_DEFAULT,
+  FAST_FORWARD_KEY,
+  storedFastForward,
   wallClockFields,
   readScreenKeyboard,
   readKeyCard,
@@ -117,6 +121,7 @@ import {
   SETTINGS_STORE,
   PROGRAM_SETTING,
   SPEED_SETTING,
+  FAST_FORWARD_SETTING,
   SEAMS_SETTING,
   SEAM_SETTINGS_SETTING,
 } from './persist.mjs';
@@ -169,6 +174,9 @@ const KEYCARD_ID = 'keycard';
 const SPEED_SELECT_ID = 'speed';
 const VOLUME_INPUT_ID = 'volume';
 const MUTE_CHECKBOX_ID = 'mute';
+const FAST_FORWARD_ID = 'fast-forward';
+const FAST_FORWARD_FACTOR_ID = 'fast-forward-factor';
+const FAST_FORWARD_HOLD_ID = 'fast-forward-hold';
 const MOUSE_CHECKBOX_ID = 'mouse';
 const HEALTH_ID = 'health';
 const DOCUMENT_INPUT_ID = 'document';
@@ -427,6 +435,11 @@ export function runDevPage() {
       speedChosen = true;
     }
   });
+
+  // Fast-forward (#695), under the toggle panel: its switch and its factor,
+  // and a button to hold for a person with no key to hold. All three are
+  // this page's own; the machine is never told (`FastForward`, host.mjs).
+  const ahead = wireFastForward(keptReady);
 
   // The edition table (#207), fetched once, when a copy first arrives:
   // where a recognized copy sits and which of its files boots it are in
@@ -986,6 +999,7 @@ export function runDevPage() {
         healthEl,
         volumeInput,
         muteCheckbox,
+        ahead,
         stepBudget: 0,
         message:
           'running - the machine draws a pattern, plays a tone, and echoes ' +
@@ -1884,6 +1898,7 @@ export function runDevPage() {
         refreshSeams: refreshBoth,
         volumeInput,
         muteCheckbox,
+        ahead,
         writeBack: armWriteBack(box),
         stepBudget: Number.isFinite(budget) && budget > 0 ? budget : 0,
         message: `running ${program} - the console below is what it says and ` +
@@ -2578,6 +2593,57 @@ function wireScreenKeyboard(machine, postKey) {
   };
 }
 
+/// Fast-forward's controls on the page (#695), and the `FastForward` they
+/// work. A choice made here is remembered in this browser; with none, it is
+/// off. `keptReady` is when the database can be asked.
+function wireFastForward(keptReady) {
+  const ahead = new FastForward();
+  const box = el(FAST_FORWARD_ID);
+  const factor = el(FAST_FORWARD_FACTOR_ID);
+  const hold = el(FAST_FORWARD_HOLD_ID);
+
+  const apply = () => {
+    if (box) ahead.on = box.checked;
+    if (factor) ahead.factor = Number(factor.value);
+    if (hold) hold.disabled = !ahead.on;
+  };
+  let chosen = false;
+  const onChange = () => {
+    chosen = true;
+    apply();
+    const plain = !ahead.on && ahead.factor === FAST_FORWARD_DEFAULT;
+    void rememberSetting(
+      FAST_FORWARD_SETTING,
+      plain ? null : { on: ahead.on, factor: ahead.factor },
+    );
+  };
+  box?.addEventListener('change', onChange);
+  factor?.addEventListener('change', onChange);
+  apply();
+  void keptReady.then(async () => {
+    const stored = storedFastForward(await readSetting(FAST_FORWARD_SETTING));
+    if (chosen) return; // somebody was quicker than the database
+    if (box) box.checked = stored.on;
+    if (factor) factor.value = String(stored.factor);
+    apply();
+  });
+
+  if (hold) {
+    // A finger is a key that can slide off: the capture keeps the release
+    // coming here, and a cancelled touch is one too.
+    hold.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      hold.setPointerCapture?.(event.pointerId);
+      ahead.key(true);
+    });
+    for (const up of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      hold.addEventListener(up, () => ahead.release());
+    }
+    hold.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+  return ahead;
+}
+
 async function run(
   machine,
   {
@@ -2588,6 +2654,8 @@ async function run(
     refreshSeams,
     volumeInput,
     muteCheckbox,
+    // Fast-forward (#695), whose controls outlive a run.
+    ahead,
     stepBudget,
     message,
     // What to call when the disk may have moved (#381), or null when
@@ -2656,6 +2724,15 @@ async function run(
   const keyboard = wireScreenKeyboard(machine, postKey);
   const takenByKeyboard = new Set();
   const onKey = (down) => (event) => {
+    // Fast-forward's key while that is on, and the machine's while it is
+    // not (#695). A Mac sends no key-up for a key let go of under Command,
+    // so Command lets go of it.
+    const ours = event.code === FAST_FORWARD_KEY && ahead.key(down, event.repeat);
+    if (event.metaKey) ahead.release();
+    if (ours) {
+      event.preventDefault();
+      return;
+    }
     const scancode = scancodeFor(event.code);
     if (scancode === undefined) return;
     event.preventDefault();
@@ -2731,6 +2808,7 @@ async function run(
   const releaseHeld = () => {
     for (const scancode of held.releaseAll()) postKey(scancode, false);
     pointer?.releaseAll();
+    ahead.release();
   };
   const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') releaseHeld();
@@ -2792,8 +2870,13 @@ async function run(
   // Nothing here is machine state: a run at 25% is the same run as one
   // at 100%, down to the last edge in the list and the last bit of the
   // frame.
+  //
+  // And silent while fast-forward is held (#695): the device plays at one
+  // speed, so what the machine makes in less than its own time could only be
+  // heard in pieces.
+  let pace = 1;
   const sendGain = () => {
-    const muted = muteCheckbox ? muteCheckbox.checked : false;
+    const muted = pace !== 1 || (muteCheckbox ? muteCheckbox.checked : false);
     const volume = volumeInput ? Number(volumeInput.value) / 100 : 1;
     speakerNode.port.postMessage({ gain: muted ? 0 : volume });
   };
@@ -2971,6 +3054,14 @@ async function run(
       return;
     }
 
+    // How many times the wall clock this callback runs at (#695). The
+    // machine is asked what it is doing and told nothing.
+    const wanted = ahead.held ? ahead.rate(machine.attention()) : 1;
+    if (wanted !== pace) {
+      pace = wanted;
+      sendGain();
+    }
+
     // Where elapsed wall time says to run to, and how much of it that is.
     // The first callback anchors the clock and advances nothing; a
     // clamped one is counted and the excess is dropped rather than owed.
@@ -2979,10 +3070,13 @@ async function run(
       since: lastTimestamp,
       now: timestamp,
       ticksPerSecond,
+      rate: pace,
     });
     lastTimestamp = timestamp;
     next = paced.tick;
-    if (paced.clamped) {
+    // Not at a pace somebody asked for past what this page can do: that is
+    // the pace settling and not the page falling behind.
+    if (paced.clamped && pace === 1) {
       stalls += 1;
       if (stalls === 1) {
         appendConsole(
@@ -3053,8 +3147,12 @@ async function run(
     // no worse than the underrun the worklet already plays as silence.
     const audioFrames = Math.round((paced.advance / ticksPerSecond) * AUDIO_SAMPLE_RATE);
     if (audioFrames > 0) {
+      // Rendered whole either way, so that the timeline is where the
+      // machine is when fast-forward is let go of; what is handed over is
+      // the wall time's worth, which nobody hears while it is held.
       const { samples } = machine.renderAudio(audioFrames, AUDIO_SAMPLE_RATE);
-      speakerNode.port.postMessage(samples, [samples.buffer]);
+      const played = pace === 1 ? samples : samples.slice(0, Math.round(audioFrames / pace));
+      speakerNode.port.postMessage(played, [played.buffer]);
     }
 
     // Every half second of *virtual* time, which is what this cadence

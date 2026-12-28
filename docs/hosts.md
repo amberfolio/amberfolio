@@ -93,7 +93,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 
 | option | what it is for |
 | --- | --- |
-| `--headless` | no window, no audio device; `--verify`, `--fast`, `--volume` and `--mute` are refused with it. |
+| `--headless` | no window, no audio device; `--verify`, `--fast`, `--fast-forward`, `--volume` and `--mute` are refused with it. |
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
 | `--previous-saves FOLDER` | the folder whose files a sequel sees where it looks for the saves of the game before it (§2c). Without it, that folder beside the copy's, if there is one. |
 | `--scale N` | integer scale of the window. |
@@ -121,6 +121,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
 | `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness and the three Krynn games, `xt` for the first three. Not a fast-forward. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
+| `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster while it is held (§15). `off` for this run, whatever the config file says. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
 | `--journal PATH`, `--journal-store PATH`, `--journal-ocr PATH\|none`, `--journal-probe`, `--cite-all-journal` | ingest a journal; where its text lives; which OCR engine; add the synthetic probe edition; cite every entry onto the `Notes` log (`docs/journal.md`). |
@@ -139,6 +140,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | **Menu** | the same three steps, mouse or no mouse |
 | **middle mouse button** | step the on-screen keyboard on: hidden, then each layout in turn, then hidden again (#377, §7) |
 | **left mouse button** | press the on-screen key under the pointer, while it is up. On a machine with a mouse, the machine's wherever no overlay is under it |
+| **`` ` ``** (above Tab) | run the game faster while it is held, **with fast-forward on** (§15); the machine's key as usual when it is off |
 | **the four arrows, Return** | move the on-screen keyboard's focus and commit, **while it is up**; they reach the machine as usual when it is not |
 
 An 83-key XT board has no scan code for any of the first three or for
@@ -149,10 +151,10 @@ button is a control the game can never want back. On a machine with one
 never taken, which is why the panel has the Menu key as well, and the
 left is taken only when it lands on a panel row, the key card or a
 painted key. The middle button is no button of the machine's two and
-stays the keyboard's. The arrows and Return are the one
-exception to the rule, and they are borrowed rather than taken — only
-while the keyboard is up, which is a state a person put it in and can step
-out of. Rejected: the
+stays the keyboard's. The arrows, Return and `` ` `` are the
+exceptions to the rule, and they are borrowed rather than taken — only
+while the keyboard is up, or fast-forward on, which is a state a person
+put it in and can step out of. Rejected: the
 keypad's `/` and Enter, which sit inside the game's movement cluster.
 **Tab** (automap) is claimed by a seam inside
 the machine, only while the seam is on (`docs/seams.md` §10). F11 and F12
@@ -274,7 +276,7 @@ PATH` points at another file, which is what the checks in
 person's own.
 
 ```
-amberfolio-config 3
+amberfolio-config 4
 game-directory C:\Games\POR
 program START.EXE
 seam automap
@@ -287,6 +289,8 @@ speed at
 scale 3
 save-sidecars on
 mouse on
+fast-forward on
+fast-forward-factor 4
 ```
 
 One `key value` a line, the value being the whole rest of the line so a
@@ -294,7 +298,8 @@ path with spaces needs no quoting; `seam` and `setting` are the
 repeatable keys, `setting` naming a seam and its number and each seam at
 most once; every key is optional. The version is the first line's second
 token, so a file from a later build is refused rather than half-read;
-this build writes 3 and still reads 2 and 1: a 2 is a 3 with no `mouse`
+this build writes 4 and still reads 3, 2 and 1: a 3 is a 4 with neither
+`fast-forward` line (§15), a 2 a 3 with no `mouse`
 line (#683, written only when there is a mouse), and a 1 a 2 with no
 `setting`. `speed` is written only when somebody chose one, so that a file
 that says nothing leaves each program at its edition's; and `speed xt`, which
@@ -326,7 +331,8 @@ for in so many words is not a driving script's flag.
 
 **The one exception is a toggle in the panel** (§8, #383), which writes
 the `seam` lines and nothing else about the run; a number set there
-writes that seam's `setting` line and nothing else. The rule above is about
+writes that seam's `setting` line and nothing else, and fast-forward's row
+there writes its two lines. The rule above is about
 a *flag*, and the reason it exists is that a script's `--seam` may not be
 a player's choice. A click or a Return in a panel is nobody but a player.
 
@@ -789,7 +795,8 @@ Four properties hold on both, each a test:
 
 `--dump`'s WAV is captured before the gain, so a muted run still dumps its
 tone; `--verify`'s `sounded` count is after it, so a muted run reports
-`sounded 0`. The report line carries `volume=muted`, or the level, only
+`sounded 0`. Both hosts are silent while fast-forward is held (§15), by the
+same gain, and the WAV holds that stretch whole. The report line carries `volume=muted`, or the level, only
 when it is not unity.
 
 ## 4a. The Tandy chip (#404)
@@ -1263,7 +1270,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.7): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.8): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1308,7 +1315,8 @@ and `af_machine_post_mouse_button`, and `af_machine_mouse_cursor_shown`.
 A page that never plugs one in has the machine it had. 3.7 adds
 `af_machine_edition_speed`, the speed the loaded program's edition starts
 at (§5), and the palette is 256 entries long, for a program that draws a
-byte a pixel.
+byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
+fighting or holding a line up to be read (§15).
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -1541,8 +1549,11 @@ elapsed real time says virtual time should be. A frame is drawn when
   clamp is dropped, not banked.** Virtual time falls behind and stays
   behind, which is what makes a browser that cannot keep up settle rather
   than diverge. The readout adds `stalls=N` when it has happened.
-- Rejected: a fast-forward control on this page; if one is added it is off
-  by default.
+- **Fast-forward is a `rate` on the same function** (§15): it multiplies
+  the elapsed time and leaves the clamp alone, so a page at sixty callbacks
+  a second reaches six times the wall clock and one that cannot keep up
+  settles at what it can. A clamped callback while it is held is not a
+  stall. Off by default.
 - `hosts/web/tests/smoke.mjs` drives `pacedAdvance()` with a synthetic
   clock: 100 callbacks at 240 Hz advance the same virtual time as 25 at
   60 Hz, plus the clamp, a first callback, a backwards clock and the
@@ -2327,6 +2338,8 @@ check.
   shown**. The keyboard already claims all four arrows and Return
   (§7), and two overlays fighting over one key is worse for a player
   than one of them waiting for the other to be stepped off.
+- The last row is fast-forward's (§15), which is the host's and no
+  seam's: it toggles and steps its factor as a seam's row does.
 - Drawn after `--verify`'s read-back, for §7's reason. While it is up the
   frame is presented every frame and the rows are rebuilt from the engine
   at every paint, so `fired` is a live number rather than one taken
@@ -2350,6 +2363,9 @@ numbers moved off their initial, read fail-closed like `seams`
 (`storedSeamSettings()`), and set again at every boot after the seams.
 A remembered value this build refuses is dropped. Core keeps the value
 across a reset, so a reset needs nothing re-applied.
+
+Fast-forward's switch, factor and hold button (§15) are under the table,
+kept under the `fast-forward` key as `{ "on": true, "factor": 4 }`.
 
 ---
 
@@ -2592,8 +2608,8 @@ file.
 **A program is shown its own card** (#556, #610). A context or a row may
 name a program, by `key_card_program()`'s word for an edition (`edition::word`: `pool`, `curse`, `blades`, `pools`,
 `champions`, `knights`, `queen`), and is then shown only while that program runs; one that names
-none is true of every program, and only the desktop's own keys name
-none. A screen the first two games share is in the table once for each
+none is true of every program, and only the desktop's own keys and the
+page's name none, each shown by its own host. A screen the first two games share is in the table once for each
 of them, over one list of rows, so a context's `id` is unique within a
 program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
@@ -3360,3 +3376,59 @@ host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
 `pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
 the games answering it (`docs/playable-secret.md`, `-pools`,
 `-champions`, `-knights` and `-queen`, "The mouse").
+
+---
+
+## 15. Fast-forward (#695)
+
+Holding `` ` ``, the key above Tab, runs the game faster, for a long fight,
+a rest or a walk. It is the host's and no seam's: only the pace changes, so
+nothing inside the machine can tell, and a run made with it held ends in
+the state of one made without. `host::fast_forward`
+(`hosts/common/include/amberfolio/host/fast_forward.h`) is the rules, and
+`FastForward` in `page/host.mjs` the same ones for a page.
+
+| | desktop | browser |
+| --- | --- | --- |
+| switched on by | `--fast-forward N`, `fast-forward on` in the config file, its row in the panel (§8) | a checkbox under the panel |
+| factor | the same flag, `fast-forward-factor`, the number on that row | a select beside it |
+| held by | the key | the key, or the *hold to run faster* button, for a finger |
+| paced in | `frame_schedule` (`hosts/sdl/src/pacing.h`) | `pacedAdvance()`'s `rate` (§5) |
+| checked by | `sdl-host-fast-forward-changes-no-run`, `fast_forward_test.cpp`, `pacing_test.cpp` | `hosts/web/tests/smoke.mjs` |
+
+- **Off by default**, and while it is off the key is the machine's.
+- **Held, not toggled.** The pace is the wall clock's again the moment the
+  key goes up or the window or tab loses the keyboard, and a repeat of a
+  key held across that does not start it again.
+- **The machine never gets the key** while the option is on: it is in no
+  recording. Whoever took a press takes its release, so switching the
+  option under a held key strands nothing. The on-screen keyboard's own
+  `` ` `` is the machine's, always.
+- **The factor is 2 to 6, and 4 unless chosen.** The wasm build runs the
+  seven games at ten to twelve times real time at `386` on a desktop
+  computer; six is what the page's clamp leaves at sixty callbacks a
+  second (§5).
+- **Silent while it is held.** The device plays at one speed, so the sound
+  of four seconds in one could only be heard in pieces. The timeline is
+  read to the end all the same, and the sound is where the game is when the
+  key goes up.
+- **A fight that starts ends the hold.** It goes at the game's own pace
+  until the key is pressed again, and a press inside a fight holds for that
+  fight.
+- **A line `message-pause` holds up keeps its time**, outside a fight: the
+  pace is the wall clock's until the line's time is over or a key ends it,
+  and then the hold goes on. In a fight the lines are part of what is being
+  hurried. With that seam off the program's own pauses go by with the rest,
+  since nothing marks them.
+
+**What the program is doing** is a read a host makes before each slice:
+
+| call | answers |
+|---|---|
+| `af_machine_attention(box)` | `AF_ATTENTION_NONE` (0), `AF_ATTENTION_MESSAGE` (1) or `AF_ATTENTION_FIGHT` (2) |
+| `Machine.attention()` (`page/host.mjs`) | the same three |
+
+The fight is the program's own mode, on every game this build knows and
+whatever seams are on. The line is `message-pause`'s own note of when its
+hold ends (`machine/attention.h`), so it is known only while that seam is
+on. It is an observation: in no hash and no serialization.

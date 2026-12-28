@@ -2667,6 +2667,10 @@ back on, which stops the driver and the sound with it.
   maintainer heard as a weird change on the first build.
 - **Refuses** a DS that is not the data segment at either point, and a
   BP that is not the routine's frame (`BP == SP` at the `push ax`).
+- **The hold is noted** in the seam's words 10 and 11, when it ends in
+  units of 256 ticks, and cleared when a key ends it: what a host's
+  fast-forward asks so that the line keeps its time (`docs/hosts.md` §15).
+  Every program's version of the seam does the same.
 - **`fired`** counts every millisecond of every `Delay` while the seam is
   on, because the countdown point is reached at each of them and acts
   only at the pause's own; a large number is the seam watching, as the
