@@ -2404,7 +2404,7 @@ load it is `Begin Adventuring` again.
 | the flags | 01h greyed, 02h hidden, 40h the whole word in the first letter's colour, 80h drawn |
 | a button's handler | `0BDB:008E`; the colours are in DI at `0BDB:01A5`, the paper in the high four bits |
 | the poll | `1AA6:15E3`, called by the bars' loop (back at `0BDB:10BF`) and the pages' (back at `1AA6:15C3`); the key read is in AX at `1AA6:1714`; `1AA6:17B0` answers that nothing was chosen |
-| a key | its ASCII, or 100h and the keypad's digit |
+| a key | its ASCII, or 100h and a direction, clockwise from 1 for up and to the right: 102h is Right, 108h Up |
 | what kind of bar | `0x1D0C`: 1 the party's own, 4 a fight's and the overland's, 5 an aim by hand, 9 the party menu, 0Ah `Modify`, 0Bh a move in a fight |
 | the aim's words | far pointer `0x3EF2`: its bar is of the ordinary kind and is told by them |
 | the party's own bar | `0BDB:1AEF`, its answer in AL at `0BDB:1BE1` and whether that is a key in `0xC2F5`; its words' numbers are in pairs from `0xAF15` |
@@ -2437,6 +2437,8 @@ load it is `Begin Adventuring` again.
   (`seam_context::hold_for_points`) until the loop's next turn, which is
   within a frame at any bar, puts the flags back and has the program draw
   its party list.
+- **The journal's reader has the bar while it is up** (`docs/seams.md` §10).
+  It takes the keys itself, by the rules above, and says which word is lit.
 - **No edit keys.** An extended key at a line of text only beeps there, and
   Left is a backspace.
 - **No aim watch.** A host's scene finds the aim bar's call on the stack

@@ -55,17 +55,58 @@ TEST(DarkQueenAutomap, TabDrawsThePanelOnBothPagesAndTakesTheKey) {
   }
 }
 
+/// Has a routine of the program's go round on its first instruction, so that
+/// a step ends in it.
+void stay_at(const rig& r, std::uint16_t paragraph, std::uint16_t offset) {
+  r.put(live(paragraph), offset, 0xEB);
+  r.put(live(paragraph), static_cast<std::uint16_t>(offset + 1), 0xFE);
+}
+
+TEST(DarkQueenAutomap, ThePointerIsOffTheScreenWhileThePanelGoesOn) {
+  const adventuring r;
+  r.arm();
+  r.wait_at_the_bar();
+  r.type(key_tab);
+  r.step_at(poll_paragraph, key_poll);
+  stay_at(r, hide_pointer_paragraph, hide_pointer);
+  stay_at(r, show_pointer_paragraph, show_pointer);
+  r.step_at(bar_paragraph, bar_loop);
+  ASSERT_EQ(r.regs()[cpu::sreg::cs], live(hide_pointer_paragraph));
+  ASSERT_EQ(r.regs().ip, hide_pointer);
+  EXPECT_FALSE(r.kept().panel_on_screen());
+  r.put(live(hide_pointer_paragraph), hide_pointer, far_return);
+  r.step();
+  ASSERT_EQ(r.regs()[cpu::sreg::cs], live(show_pointer_paragraph));
+  ASSERT_EQ(r.regs().ip, show_pointer);
+  EXPECT_TRUE(r.kept().panel_on_screen());
+}
+
+TEST(DarkQueenAutomap, SwitchedOffWithThePointerOffItPutsThePointerBack) {
+  const adventuring r;
+  r.arm();
+  r.wait_at_the_bar();
+  r.type(key_tab);
+  r.step_at(poll_paragraph, key_poll);
+  stay_at(r, hide_pointer_paragraph, hide_pointer);
+  stay_at(r, show_pointer_paragraph, show_pointer);
+  r.step_at(bar_paragraph, bar_loop);
+  ASSERT_EQ(r.box->seams().disable(r.id), seam_reason::none);
+  r.put(live(hide_pointer_paragraph), hide_pointer, far_return);
+  r.step();
+  ASSERT_EQ(r.regs()[cpu::sreg::cs], live(show_pointer_paragraph));
+  EXPECT_FALSE(r.kept().panel_on_screen());
+  r.put(live(show_pointer_paragraph), show_pointer, far_return);
+  r.step();
+  EXPECT_FALSE(r.box->seams().armed(r.id));
+}
+
 /// The first of the program's calls that puts the party list back: its
 /// cells cleared, and then the list for the selected member.
 /// `act` is the step that asks for them.
 template <typename Act>
 void expect_the_roster_back(const adventuring& r, Act act) {
-  const auto stay_at = [&r](std::uint16_t paragraph, std::uint16_t offset) {
-    r.put(live(paragraph), offset, 0xEB);
-    r.put(live(paragraph), static_cast<std::uint16_t>(offset + 1), 0xFE);
-  };
-  stay_at(text_paragraph, clear_cells);
-  stay_at(roster_paragraph, draw_roster);
+  stay_at(r, text_paragraph, clear_cells);
+  stay_at(r, roster_paragraph, draw_roster);
   act();
   const auto argument = [&r](unsigned i) {
     return r.word(data_segment, static_cast<std::uint16_t>(
@@ -77,7 +118,6 @@ void expect_the_roster_back(const adventuring& r, Act act) {
   EXPECT_EQ(argument(1), 0x01U) << "top";
   EXPECT_EQ(argument(2), 0x26U) << "right";
   EXPECT_EQ(argument(3), 0x0BU) << "bottom";
-  constexpr std::uint8_t far_return = 0xCB;
   r.put(live(text_paragraph), clear_cells, far_return);
   r.box->step();
   r.box->step();

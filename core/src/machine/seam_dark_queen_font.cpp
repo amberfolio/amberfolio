@@ -26,6 +26,7 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/text_face.h"
 #include "dark_queen.h"
+#include "dark_queen_lettering.h"
 #include "seam_dark_queen.h"
 
 namespace amberfolio::machine::dark_queen {
@@ -37,20 +38,6 @@ constexpr std::uint32_t row_loaded = at(0x00D7, 0x218F);
 constexpr std::uint16_t frame_buffer = 0x0A;
 /// In the caller's: the glyph, a character less a space, signed.
 constexpr std::uint16_t caller_glyph = 0x0A;
-
-/// The face's glyph (text_face.h: a character in upper case, modulo
-/// sixty-four) for the program's `glyph`, or none.
-[[nodiscard]] unsigned face_glyph(std::uint8_t glyph) noexcept {
-  constexpr unsigned capitals_end = 0x40;  // past the last bracket
-  constexpr unsigned small_a = 'a' - ' ';
-  constexpr unsigned small_z = 'z' - ' ';
-  constexpr unsigned small_to_capital = 'a' - 'A';
-  if (glyph >= small_a && glyph <= small_z) {
-    return (glyph + unsigned{' '} - small_to_capital) % text_face::glyph_count;
-  }
-  return glyph < capitals_end ? (glyph + unsigned{' '}) % text_face::glyph_count
-                              : text_face::glyph_count;
-}
 
 template <text_face::face Which>
 void swap_row(machine& box, seam_context& ctx) {

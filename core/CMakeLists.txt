@@ -60,6 +60,7 @@ add_library(amberfolio-core STATIC
   src/machine/font.cpp
   src/machine/int10.cpp
   src/machine/journal.cpp
+  src/machine/journal_reader.cpp
   src/machine/keyboard.cpp
   src/machine/launch.cpp
   src/machine/loader.cpp
@@ -99,6 +100,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_dark_queen_controls.cpp
   src/machine/seam_dark_queen_cheats.cpp
   src/machine/seam_dark_queen_font.cpp
+  src/machine/seam_dark_queen_journal.cpp
   src/machine/seam_dark_queen_messages.cpp
   src/machine/seam_dark_queen_question.cpp
   src/machine/seam_encamp_fix.cpp

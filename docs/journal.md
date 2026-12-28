@@ -27,7 +27,7 @@ is CONTRIBUTING.md's rule for the game binary.
 | The engine | `hosts/common/.../journal_ocr.h` | One virtual call. The desktop runs the player's own Tesseract; the browser drives tesseract.js. |
 | The text route | `hosts/common/.../journal_text.h` | For an edition typeset as text: follows each page's content stream and its font's `/ToUnicode` map by offset, reads the runs inside an item's boxes, and checks the result against the item's digest (§3a). No engine. |
 | The store | `hosts/common/.../journal_store.h` | Section and number to text, with what the engine read and what a person corrected kept apart. |
-| The reader | `core/.../machine/seam_journal.cpp` | The seam that shows an entry in the game (§9). |
+| The reader | `core/.../machine/journal_reader.cpp`, `seam_journal.cpp`, `seam_dark_queen_journal.cpp` | What a page holds and what a key does to it, for every program; and the seam that shows it in the game (§9), for the programs of one engine and for The Dark Queen of Krynn. |
 
 The first seven are the ingestion and run once. `journal_ingest.h` is the
 order they go in. `journal_probe.h` and `journal_text_probe.h` are the
@@ -1438,7 +1438,7 @@ GOG edition's.
 pixels** at (8, 24) on the 320x200 screen. A picture is reduced to that
 box once, at ingestion, and drawn whole.
 `machine::journal_art_width`/`_height` are declared in core and
-`static_assert`ed against the frame in `seam_journal.cpp`.
+`static_assert`ed against the frame in `journal_reader.h`.
 
 **The fit** allows for the display: a pixel of the 320x200 mode is a
 fifth taller than wide on a 4:3 screen, so a square drawing comes out
@@ -1556,13 +1556,14 @@ level-to-index ramp; the packed levels are walked in place.
 
 - **A picture is a page of the entry** after its text pages: `NEXT` walks
   from the caption into the drawing and `PREV` back. `reader_pages` in
-  `seam_journal.cpp` is how many pages of text and how many pictures.
+  `journal_reader.h` is how many pages of text and how many pictures.
 - **A refusal is a page too.** An entry can have pictures and no text, so
   `NOTHING WAS READ` is page one of two rather than the whole entry.
 - **It is drawn whole**, in the box it was reduced to.
-- **`art_ramp`** in `seam_journal.cpp`, ink first: the program's bright,
+- **`art_ramp`** in `journal_reader.h`, ink first: the program's bright,
   its grey, its dark grey, and black, because the reader draws on a black
-  ground and paper is the ground.
+  ground and paper is the ground. The Dark Queen of Krynn's ground is its
+  frame's own colour, and its ramp ends there.
 - **It crosses on its own host service, `journal_art`**, into a buffer in
   `journal_state` on `automap.h`'s terms: twelve kilobytes of
   observation. The argument packs the citation and which picture, in the

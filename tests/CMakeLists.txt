@@ -86,6 +86,7 @@ add_executable(amberfolio-core-tests
   core/machine/dark_queen_scene_test.cpp
   core/machine/seam_dark_queen_automap_test.cpp
   core/machine/seam_dark_queen_controls_test.cpp
+  core/machine/seam_dark_queen_journal_test.cpp
   core/machine/seam_dark_queen_test.cpp
   core/machine/seam_fanfare_test.cpp
   core/machine/seam_fanfare_curse_test.cpp

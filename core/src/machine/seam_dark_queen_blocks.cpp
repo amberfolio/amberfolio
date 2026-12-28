@@ -18,6 +18,7 @@
 // list is drawn from its top. A list that is drawn whole for the first time
 // begins on a screen of its own, and forgets.
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -139,12 +140,15 @@ void at_button_text(machine& box, seam_context& ctx) {
       cell;
   constexpr unsigned screen_width = 320;
   constexpr unsigned screen_height = 200;
-  if (x == 0 || x + width >= screen_width || y + 1U + cell > screen_height ||
+  if (x == 0 || x + width > screen_width || y + 1U + cell > screen_height ||
       !draws_in_mode_x(cpu, ds)) {
     return;
   }
   put_pixels(box, ds,
-             {.x = x - 1U, .y = y, .width = width + 2U, .height = cell + 1U},
+             {.x = x - 1U,
+              .y = y,
+              .width = std::min(width + 2U, screen_width + 1U - x),
+              .height = cell + 1U},
              [](unsigned /*x*/, unsigned /*y*/) { return block_paper; });
 }
 

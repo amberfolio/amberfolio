@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // What the two sources of the modern controls on The Dark Queen of Krynn
-// share: the item table's facts, which seam_dark_queen_controls.cpp states,
-// the seam's own words, and the handlers that draw
+// share: the seam's own words and the handlers that draw
 // (seam_dark_queen_blocks.cpp), for the one table of points.
 
 #pragma once
@@ -11,30 +10,12 @@
 
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/seam.h"
+#include "dark_queen_menus.h"  // IWYU pragma: export
 
 namespace amberfolio::machine::dark_queen {
 
-// ---- An item --------------------------------------------------------------
-
-inline constexpr std::uint16_t item_text = 0x0C;  // a far pointer
-inline constexpr std::uint16_t item_row = 0x10;
-inline constexpr std::uint16_t item_column = 0x12;
-inline constexpr std::uint16_t item_flags = 0x1C;
-inline constexpr std::uint16_t item_key = 0x1D;
-inline constexpr std::uint8_t item_unlit = 0x01;
-inline constexpr std::uint8_t item_hidden = 0x02;
-inline constexpr std::uint8_t item_whole = 0x40;
-inline constexpr std::uint8_t item_drawn = 0x80;
-
-/// Whether an item's key is a word's letter: the wait for Return's button
-/// has a key that is none.
-[[nodiscard]] constexpr bool is_a_words_letter(std::uint8_t key) noexcept {
-  return (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9');
-}
-
 // ---- The routines the two watch -------------------------------------------
 
-inline constexpr std::uint16_t bars_paragraph = 0x0BDB;
 inline constexpr std::uint16_t lists_paragraph = 0x0B05;
 inline constexpr std::uint16_t text_paragraph = 0x0A62;
 inline constexpr std::uint16_t roster_paragraph = 0x1F4E;

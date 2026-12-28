@@ -3424,6 +3424,35 @@ the image segment.
     sequencer's and the graphics controller's registers are left as found.
   - **The list comes back** by the program's own two calls, the clear and
     the draw, under any bar but the party's and when the seam goes off.
+  - **The mouse's pointer is on the page that shows**, over what the program
+    keeps of the screen there. A block drawn while the program waits goes on
+    between its own two calls, `00D7:0141` that takes the pointer off and
+    `12B7:2122` that puts it back (`without_the_pointer()`).
+- **The journal.** What a page says and what a key does to it is every
+  program's (`journal_reader.h`); `seam_dark_queen_journal.cpp` is where
+  this one is asked for it. `Notes` stands in `Inv`'s place on the party's
+  bar, `I` goes on opening the party's things, and the list of entries has
+  `Inv` among its own words while the party has any. On the overland it is
+  after `Encamp`.
+
+  | fact | The Dark Queen of Krynn |
+  | --- | --- |
+  | a citation | `25A4:32CA`, a script's command 1Fh, the entry's number in AX; nothing in the narration cites one, and no tale is numbered |
+  | a bar's words | in the buffer `0xA763` with a space between them, at `0BDB:0D36`, before they are compared with the bar on the screen |
+  | the two bars | `0BDB:1AEF` and `0BDB:1BEB`; answered at `0BDB:1BE1` and `0BDB:1E1F`, where Escape does nothing on the first and a word that is not `Encamp` nothing on the second |
+  | leaving a bar | the poll's ends `1AA6:17B3` and `1AA6:17B8`, with the key in `0xA6B2` |
+  | a page's frame | `10B2:03B5`: a line for the title, and twenty rows |
+  | the screen again | `077E:1AD1`, for whatever the party is doing |
+  | the party's things | forty bytes from +6Fh of the state block, not zero for one it has; `Inv` does nothing when there are none |
+
+  - **The page's bar is the program's.** While the reader is up the party's
+    bar is made of `Next`, `Prev` and `Exit`, which are words of the aim's
+    list, so its buttons, letters and clicks are the program's own.
+  - **A bar is made again to change its words**, by leaving it with the
+    answer that does nothing. That is also how `Notes` comes to a bar that
+    was waiting when the seam was switched on, and how `Inv` comes back.
+  - **`Notes` ends in the last column.** Its button has no room for its
+    right side, which the seam draws in the last pixel.
 - **The modern controls** are in [`docs/modern-controls.md`](modern-controls.md),
   "On The Dark Queen of Krynn", with the facts about the program's bars,
   lists and buttons.

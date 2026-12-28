@@ -61,6 +61,7 @@
 #include "automap_faces.h"
 #include "dark_queen.h"
 #include "dark_queen_map.h"
+#include "dark_queen_menus.h"
 #include "dark_queen_screen.h"
 #include "seam_dark_queen.h"
 
@@ -71,7 +72,7 @@ using map_format::border;
 using map_format::border_kind;
 using map_format::lanes;
 
-constexpr std::uint32_t bar_loop = at(0x0BDB, 0x10B2);
+constexpr std::uint32_t bar_loop = at(bars_paragraph, 0x10B2);
 constexpr std::uint32_t key_poll = at(0x00D7, 0x0070);
 
 constexpr std::uint16_t text_paragraph = 0x0A62;
@@ -80,9 +81,6 @@ constexpr std::uint16_t roster_paragraph = 0x1F4E;
 constexpr std::uint16_t draw_roster = 0x023B;
 constexpr std::uint16_t draw_roster_row = 0x0065;
 
-/// What kind of bar is waiting, a word, and whose it is.
-constexpr std::uint16_t data_bar_kind = 0x1D0C;
-constexpr std::uint16_t partys_bar = 1;
 /// Not zero while the party list's place is somebody else's.
 constexpr std::uint16_t data_no_roster = 0xB256;
 /// In the game-state block: the overland's own screen has no list.
@@ -114,6 +112,9 @@ constexpr int window_top =
 /// The floor under a square the party has seen: darker than any wall.
 constexpr std::uint8_t colour_floor = 8;
 
+/// The seam's own word (`without_the_pointer()`).
+constexpr unsigned pointer_is_off = 0;
+
 /// This program keeps no disk number, and one map is under several scripts,
 /// so the map's own number is the whole of its identity.
 constexpr std::uint8_t only_disk = 1;
@@ -143,7 +144,7 @@ struct sample {
 /// with the party list beside it.
 [[nodiscard]] bool at_the_partys_bar(cpu::processor& cpu, std::uint16_t ds) {
   return cpu.read_word(ds, data_mode) == mode_adventure &&
-         cpu.read_word(ds, data_bar_kind) == partys_bar &&
+         cpu.read_word(ds, data_bar_kind) == kind_party &&
          cpu.read_byte(ds, data_no_roster) == 0 &&
          state_byte(cpu, ds, state_first_person) != 0;
 }
@@ -345,6 +346,9 @@ void at_bar(machine& box, seam_context& ctx) {
   }
   const std::uint16_t ds = dgroup(ctx);
   automap_state& state = box.automap();
+  if (ctx.stopping() && put_the_pointer_back(ctx, pointer_is_off)) {
+    return;
+  }
   if (!at_the_partys_bar(cpu, ds) || ctx.stopping()) {
     if (state.panel_on_screen()) {
       static_cast<void>(give_the_roster_back(box, ctx, ds));
@@ -418,15 +422,17 @@ void at_bar(machine& box, seam_context& ctx) {
   if (!want_draw) {
     return;
   }
-  automap_draw::font_table font = usual_font(
-      [&](std::uint16_t offset) { return cpu.read_byte(ds, offset); });
-  text_face::apply(face, font);
-  render(state, on, now, font);
-  put_pixels(box, ds, panel_place, [&state](unsigned x, unsigned y) {
-    return state.pixels()[(std::size_t{y} * automap_panel_width) + x];
+  without_the_pointer(ctx, pointer_is_off, [&] {
+    automap_draw::font_table font = usual_font(
+        [&](std::uint16_t offset) { return cpu.read_byte(ds, offset); });
+    text_face::apply(face, font);
+    render(state, on, now, font);
+    put_pixels(box, ds, panel_place, [&state](unsigned x, unsigned y) {
+      return state.pixels()[(std::size_t{y} * automap_panel_width) + x];
+    });
+    state.set_panel_on_screen(true);
+    state.set_drawn_signature(drawn);
   });
-  state.set_panel_on_screen(true);
-  state.set_drawn_signature(drawn);
 }
 
 /// The program is about to ask the BIOS whether a key is waiting. What a key
@@ -480,7 +486,8 @@ void at_roster(machine& box, seam_context& /*ctx*/) {
 template <seam_handler H>
 void and_say_what_it_holds(machine& box, seam_context& ctx) {
   H(box, ctx);
-  ctx.hold_for_points(box.automap().panel_on_screen());
+  ctx.hold_for_points(box.automap().panel_on_screen() ||
+                      ctx.scratch(pointer_is_off) != 0);
 }
 
 }  // namespace

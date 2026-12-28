@@ -6,6 +6,11 @@
 // It goes on both of the program's pages (dark_queen.h). The shown one is
 // what a player sees; the hidden one may be a copy the program has begun to
 // draw on already, and shows next.
+//
+// **The mouse's pointer is on the shown one**, drawn by the program over
+// what it has kept of the screen there and puts back when the pointer moves.
+// So where nothing else is being drawn, the pointer is taken off the screen
+// before a block goes on and put back after it (`without_the_pointer()`).
 
 #pragma once
 
@@ -16,8 +21,10 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/machine/ega.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/text_face.h"
 #include "dark_queen.h"
+#include "dark_queen_lettering.h"
 #include "seam_pixels.h"
 
 namespace amberfolio::machine::dark_queen {
@@ -132,24 +139,50 @@ void put_pixels(machine& box, std::uint16_t ds, const rect& where,
   }
 }
 
+/// Put back the pointer `without_the_pointer()` took off, if it is off.
+/// Whether it was.
+inline bool put_the_pointer_back(seam_context& ctx, unsigned slot) {
+  constexpr std::uint16_t show_paragraph = 0x12B7;
+  constexpr std::uint16_t show = 0x2122;
+  if (ctx.scratch(slot) == 0) {
+    return false;
+  }
+  ctx.set_scratch(slot, 0);
+  return ctx.call_program(live(ctx, show_paragraph), show, {});
+}
+
+/// `draw()` with the pointer off the screen, at a point that is offered again
+/// after a call into the program (`seam_context::call_program`): the first
+/// time the pointer is taken off, by the program's own routine, and the
+/// second it is drawn and the pointer put back. `slot` is a word of the
+/// seam's own that says which it is, and while it is not zero the seam holds
+/// something (`seam_context::hold_for_points`): one that is switched off
+/// between the two puts the pointer back and draws nothing.
+template <typename Draw>
+void without_the_pointer(seam_context& ctx, unsigned slot, Draw draw) {
+  constexpr std::uint16_t hide_paragraph = 0x00D7;
+  constexpr std::uint16_t hide = 0x0141;
+  if (ctx.scratch(slot) == 0 &&
+      ctx.call_program(live(ctx, hide_paragraph), hide, {})) {
+    ctx.set_scratch(slot, 1);
+    return;
+  }
+  draw();
+  static_cast<void>(put_the_pointer_back(ctx, slot));
+}
+
 /// One character at a cell, in the lettering in use: the program's own font,
 /// or a text face over it (text_face.h).
 inline void put_character(machine& box, std::uint16_t ds, text_face::face face,
                           char character, unsigned column, unsigned row,
                           std::uint8_t ink, std::uint8_t paper) {
-  constexpr unsigned cell = 8;
-  cpu::processor& cpu = box.processor();
-  std::array<std::uint8_t, 512> font = usual_font(
-      [&](std::uint16_t offset) { return cpu.read_byte(ds, offset); });
-  text_face::apply(face, font);
-  const std::size_t glyph =
-      (static_cast<unsigned char>(character) % text_face::glyph_count) *
-      std::size_t{cell};
+  constexpr unsigned cell = lettering::cell;
+  const lettering letters(box.processor(), ds, face);
   put_pixels(
       box, ds,
       {.x = column * cell, .y = row * cell, .width = cell, .height = cell},
       [&](unsigned x, unsigned y) {
-        return ((font[glyph + y] << x) & 0x80U) != 0 ? ink : paper;
+        return letters.ink(character, x, y) ? ink : paper;
       });
 }
 

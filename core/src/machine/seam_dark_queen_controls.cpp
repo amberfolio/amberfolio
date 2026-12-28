@@ -20,8 +20,8 @@
 // waits at a bar, `1AA6:1586` at a page of buttons, the party menu's among
 // them. A word at `data_bar_kind` says what kind of bar it is.
 //
-// A key is a character, or 100h and the digit of the keypad it stands for:
-// 108h is Up.
+// A key is a character, or 100h and a direction, clockwise from 1: 108h is
+// Up.
 //
 // **What the keys do.** A letter takes the button that begins with it. At a
 // bar no button is lit and Return takes none, but for a list's first word;
@@ -65,10 +65,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
+#include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/seam.h"
@@ -76,6 +78,7 @@
 #include "dark_queen.h"
 #include "dark_queen_controls.h"
 #include "dark_queen_screen.h"
+#include "journal_reader.h"
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 
@@ -84,17 +87,9 @@ namespace {
 
 // ---- Where it is done -----------------------------------------------------
 
-constexpr std::uint16_t items = 0x1AA6;
 constexpr std::uint16_t line_editor = 0x255D;
 
-/// The poll: its first instruction, before anything is drawn; the one after
-/// it has read a key, in AX; and the one that answers that nothing was
-/// chosen.
-constexpr std::uint16_t poll = 0x15E3;
-constexpr std::uint16_t poll_has_a_key = 0x1714;
-constexpr std::uint16_t poll_chose_nothing = 0x17B0;
-/// What it returns to, in the two loops.
-constexpr std::uint16_t back_in_bar_loop = 0x10BF;
+/// What the poll returns to, in the loop that waits at a page of buttons.
 constexpr std::uint16_t back_in_page_loop = 0x15C3;
 /// What the bar's loop returns to, where the caller was given the words.
 constexpr std::uint16_t back_in_bar_input = 0x1214;
@@ -105,9 +100,6 @@ constexpr std::uint16_t back_in_list = 0x20E8;
 constexpr std::uint16_t button_handler = 0x008E;
 constexpr std::uint16_t button_text = 0x01A5;
 
-/// The party's own bar: its first instruction, and its answer, in AL.
-constexpr std::uint16_t partys_bar_entry = 0x1AEF;
-constexpr std::uint16_t partys_bar_answer = 0x1BE1;
 constexpr std::uint16_t partys_bar_returns = 0x1BEA;
 
 constexpr std::uint16_t set_text = 0x0046;
@@ -126,47 +118,18 @@ constexpr std::uint16_t line_ends = 0x03B1;
 
 // ---- What it is done with -------------------------------------------------
 
-constexpr std::uint16_t data_items = 0xDAC7;
-constexpr std::uint16_t data_item_count = 0xDAC0;
-constexpr unsigned most_items = 80;
-constexpr std::uint16_t item_bytes = 32;
-constexpr std::uint16_t data_bar_kind = 0x1D0C;
-constexpr std::uint16_t kind_party = 1;
-constexpr std::uint16_t kind_fight = 4;  // and the overland
-constexpr std::uint16_t kind_manual_aim = 5;
-constexpr std::uint16_t kind_party_menu = 9;
-constexpr std::uint16_t kind_modify = 0x0A;
-constexpr std::uint16_t kind_fight_move = 0x0B;
-
-/// The words of a bar, by number: twenty pairs of a number and the letter
-/// the program finds for it, the unused ones FFh.
-constexpr std::uint16_t data_words = 0xAF15;
-constexpr unsigned word_pairs = 20;
-constexpr std::uint8_t no_word = 0xFF;
+/// The party's words, by number.
 constexpr std::uint8_t word_move = 0;
 constexpr std::uint8_t word_area = 1;
 /// A list of one word, `Exit`, which nothing in the program asks for. Its
 /// number is `Move`'s, and an answer that does nothing.
 constexpr std::uint16_t data_just_exit = 0x3EE6;
 constexpr std::uint8_t word_exit = 0;
-/// The aim's words.
-constexpr std::uint16_t data_aim_words = 0x3EF2;
-/// One when the answer is a key and not a word's number.
-constexpr std::uint16_t data_answer_is_a_key = 0xC2F5;
 /// Not zero while the map is where the view should be.
 constexpr std::uint16_t data_overhead_view = 0xCA07;
 
 /// The party menu: its buttons, which are the table's first items.
 constexpr unsigned party_menu_buttons = 12;
-
-constexpr std::uint16_t key_return = 0x0D;
-constexpr std::uint16_t key_escape = 0x1B;
-constexpr std::uint16_t key_down = 0x104;
-constexpr std::uint16_t key_end = 0x105;
-constexpr std::uint16_t key_left = 0x106;
-constexpr std::uint16_t key_right = 0x102;
-constexpr std::uint16_t key_home = 0x107;
-constexpr std::uint16_t key_up = 0x108;
 
 constexpr std::uint8_t first_member_row = 4;
 constexpr std::uint8_t plain_ink = 7;
@@ -355,7 +318,7 @@ enum class waiting_at : std::uint8_t {
   if (of.count() == 0) {
     return waiting_at::nothing;
   }
-  if (returns_to.segment == live(ctx, items) &&
+  if (returns_to.segment == live(ctx, items_paragraph) &&
       returns_to.offset == back_in_page_loop) {
     unsigned buttons = 0;
     while (buttons < of.count() && of.is_button(buttons)) {
@@ -377,7 +340,7 @@ enum class waiting_at : std::uint8_t {
     case kind_party:
       return ctx.scratch(walking) != 0 ? waiting_at::party_walking
                                        : waiting_at::party_choosing;
-    case kind_fight:
+    case kind_directions:
     case kind_manual_aim:
     case kind_modify:
     case kind_fight_move:
@@ -390,11 +353,11 @@ enum class waiting_at : std::uint8_t {
   if (cpu.read_word(ds, data_mode) == mode_combat &&
       cpu.read_word(ds, static_cast<std::uint16_t>(frame + 2U)) ==
           back_in_bar_input) {
-    constexpr std::uint16_t argument_words = 0x0A;
+    constexpr std::uint16_t frame_words = 0x0A;
     const std::uint16_t input = cpu.read_word(ds, frame);
     const std::uint16_t bar = cpu.read_word(ds, input);
     const far_pointer words =
-        pointer_at(cpu, ds, static_cast<std::uint16_t>(bar + argument_words));
+        pointer_at(cpu, ds, static_cast<std::uint16_t>(bar + frame_words));
     const far_pointer aim = pointer_at(cpu, ds, data_aim_words);
     if (words.segment == aim.segment && words.offset == aim.offset) {
       return waiting_at::bar_of_moves;
@@ -431,6 +394,27 @@ enum class waiting_at : std::uint8_t {
   return better ? better : first;
 }
 
+/// The journal's reader is on the party's bar, with words and a highlight of
+/// its own (journal_reader.h): the word it says is lit, or none.
+void light_the_readers(choices& of, const journal_state& reader) {
+  std::optional<unsigned> wanted;
+  if (journal_reader::bar_is_taken_up(reader)) {
+    const journal_reader::bar_word_set words =
+        journal_reader::bar_words_now(reader);
+    const std::string_view word =
+        words.word[journal_reader::lit_word(words, reader.bar_word())];
+    wanted = of.with_letter(static_cast<std::uint8_t>(word.front()));
+  }
+  if (of.lit() == wanted) {
+    return;
+  }
+  if (wanted) {
+    of.light(*wanted);
+  } else {
+    of.put_out();
+  }
+}
+
 // ---- The points -----------------------------------------------------------
 
 /// The poll begins: nothing of this turn is drawn yet.
@@ -453,6 +437,12 @@ void at_poll(machine& box, seam_context& ctx) {
     take_the_blocks_back(
         box, ctx, at == waiting_at::bar && loop_returns_to == back_in_list);
     ctx.hold_for_points(false);
+    return;
+  }
+
+  if (box.journal().reader_open()) {
+    light_the_readers(of, box.journal());
+    ctx.hold_for_points(true);
     return;
   }
 
@@ -481,7 +471,8 @@ void at_poll(machine& box, seam_context& ctx) {
 void at_key(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
-  if (ctx.stopping() || !in_dgroup(cpu, ctx)) {
+  // The journal's reader does its own keys (seam_dark_queen_journal.cpp).
+  if (ctx.stopping() || !in_dgroup(cpu, ctx) || box.journal().reader_open()) {
     return;
   }
   const std::uint16_t ds = dgroup(ctx);
@@ -500,7 +491,7 @@ void at_key(machine& box, seam_context& ctx) {
 
   std::uint16_t key = regs[cpu::reg16::ax];
   const auto nothing_was_chosen = [&] {
-    ctx.redirect(live(ctx, items), poll_chose_nothing);
+    ctx.redirect(live(ctx, items_paragraph), poll_chose_nothing);
   };
   const auto step_to = [&](unsigned item) {
     of.light(item);
@@ -568,7 +559,7 @@ void at_key(machine& box, seam_context& ctx) {
 /// top of the stack and the words' numbers in the table.
 void at_partys_bar(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
-  if (ctx.stopping() || !in_dgroup(cpu, ctx)) {
+  if (ctx.stopping() || !in_dgroup(cpu, ctx) || box.journal().reader_open()) {
     return;
   }
   const std::uint16_t ds = dgroup(ctx);
@@ -590,7 +581,6 @@ void at_partys_bar(machine& box, seam_context& ctx) {
     }
     return;
   }
-  constexpr std::uint16_t argument_words = 8;
   const auto argument =
       static_cast<std::uint16_t>(cpu.regs()[cpu::reg16::sp] + argument_words);
   const far_pointer words = pointer_at(cpu, ds, data_just_exit);
@@ -605,7 +595,7 @@ void at_partys_bar(machine& box, seam_context& ctx) {
 /// The party's own bar has its answer, in AL: a word's number, or a key.
 void at_partys_answer(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
-  if (ctx.stopping() || !in_dgroup(cpu, ctx)) {
+  if (ctx.stopping() || !in_dgroup(cpu, ctx) || box.journal().reader_open()) {
     return;
   }
   const bool a_key = cpu.read_byte(dgroup(ctx), data_answer_is_a_key) != 0;
@@ -703,9 +693,11 @@ void at_line_ends(machine& /*box*/, seam_context& ctx) {
 }  // namespace
 
 const std::array<seam_point, controls_point_count> controls_points{
-    {{.module = resident_image, .offset = at(items, poll), .run = &at_poll},
+    {{.module = resident_image,
+      .offset = at(items_paragraph, poll),
+      .run = &at_poll},
      {.module = resident_image,
-      .offset = at(items, poll_has_a_key),
+      .offset = at(items_paragraph, poll_has_a_key),
       .run = &at_key},
      {.module = resident_image,
       .offset = at(bars_paragraph, button_text),

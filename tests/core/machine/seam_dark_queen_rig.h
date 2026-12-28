@@ -56,6 +56,14 @@ inline constexpr std::uint16_t record_bytes = 0x200;
   return static_cast<std::uint16_t>(image_load_segment + paragraph);
 }
 
+/// The program's routines that take the mouse's pointer off the screen and
+/// put it back, which are nothing here but a return.
+inline constexpr std::uint16_t hide_pointer_paragraph = 0x00D7;
+inline constexpr std::uint16_t hide_pointer = 0x0141;
+inline constexpr std::uint16_t show_pointer_paragraph = 0x12B7;
+inline constexpr std::uint16_t show_pointer = 0x2122;
+inline constexpr std::uint8_t far_return = 0xCB;
+
 struct rig {
   explicit rig(std::string_view seam)
       : box(std::make_unique<machine>(memory_layout::pc)), id(seam) {
@@ -68,6 +76,8 @@ struct rig {
     box->seams().loaded(program, image_load_segment);
     put_word(bda::segment, bda::keyboard_buffer_head, bda::keyboard_buffer);
     put_word(bda::segment, bda::keyboard_buffer_tail, bda::keyboard_buffer);
+    put(live(hide_pointer_paragraph), hide_pointer, far_return);
+    put(live(show_pointer_paragraph), show_pointer, far_return);
   }
 
   void arm() const { ASSERT_EQ(box->seams().enable(id), seam_reason::none); }
@@ -112,7 +122,8 @@ struct rig {
     return word(data_segment, static_cast<std::uint16_t>(stack_top + by));
   }
 
-  /// Stand on `paragraph`:`offset`; `step()` runs what is there.
+  /// Stand on `paragraph`:`offset`; `step()` runs what is there, and the
+  /// program's calls a seam asks for there that have only a return in them.
   void stand_on(std::uint16_t paragraph, std::uint16_t offset,
                 std::uint8_t instruction = 0xF4,
                 std::uint16_t ds = data_segment) const {
@@ -130,7 +141,13 @@ struct rig {
   void step_at(std::uint16_t paragraph, std::uint16_t offset,
                std::uint16_t ds = data_segment) const {
     stand_on(paragraph, offset, 0xF4, ds);
-    box->step();
+    step();
+  }
+  void step() const {
+    do {
+      box->step();
+    } while (regs()[cpu::sreg::cs] == service::stub_segment &&
+             regs().ip == service::call_return_offset);
   }
   [[nodiscard]] cpu::registers& regs() const { return box->processor().regs(); }
 
@@ -185,8 +202,9 @@ struct adventuring : rig {
   static constexpr unsigned height = 12;
 
   explicit adventuring(std::uint8_t x = 20, std::uint8_t y = 6,
-                       std::uint8_t facing = north)
-      : rig("automap"), video(std::make_unique<ega>(*box)) {
+                       std::uint8_t facing = north,
+                       std::string_view seam = "automap")
+      : rig(seam), video(std::make_unique<ega>(*box)) {
     box->attach(*video);
     section_is(section_interpreter, true);
     put_word(data_segment, data_mode, 4);
@@ -258,6 +276,16 @@ struct adventuring : rig {
     box->write_port8(ega::graphics_data_port, static_cast<std::uint8_t>(x % 4));
     return box->processor().read_byte(
         segment, static_cast<std::uint16_t>((y * 80) + (x / 4)));
+  }
+
+  void put_pixel(unsigned x, unsigned y, std::uint8_t colour,
+                 std::uint16_t segment) const {
+    box->write_port8(ega::sequencer_index_port, 2);
+    box->write_port8(ega::sequencer_data_port,
+                     static_cast<std::uint8_t>(1U << (x % 4)));
+    box->processor().write_byte(
+        segment, static_cast<std::uint16_t>((y * 80) + (x / 4)), colour);
+    box->write_port8(ega::sequencer_data_port, 0x0F);
   }
 
   /// The top left pixel of a square of the window, `column` and `row` in it.
