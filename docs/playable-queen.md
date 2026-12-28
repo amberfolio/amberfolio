@@ -5,7 +5,8 @@ titles into the game, leg by leg: the keystrokes, what the run shows, and
 the traps. `docs/playable.md` is the same for Pool of Radiance and has the
 method in full. This program is no relation of the other six: another
 engine, with buttons for menus and a pointer (`docs/seams.md` §10 has its
-facts). Nothing in this repository can run any of it (PLAN.md §6).
+facts). `docs/playable-queen-story.md` goes on from here to the story's last
+screen. Nothing in this repository can run any of it (PLAN.md §6).
 
 ---
 
