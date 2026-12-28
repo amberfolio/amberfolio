@@ -158,7 +158,10 @@ class EarlierSaves : public ::testing::Test {
   }
 
   std::filesystem::path top_ =
-      std::filesystem::temp_directory_path() / "amberfolio-joined-vfs-test";
+      std::filesystem::temp_directory_path() /
+      ("amberfolio-joined-vfs-" +
+       std::string(
+           ::testing::UnitTest::GetInstance()->current_test_info()->name()));
   std::filesystem::path copy_ = top_ / "GAME" / "DQK";
   std::filesystem::path saves_ = top_ / "GAME" / "DKK" / "SAVE";
 };
