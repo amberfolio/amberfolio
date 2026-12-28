@@ -460,6 +460,18 @@ bool automap_state::observe(automap_map_kind kind, std::uint8_t disk,
   return true;
 }
 
+void automap_state::leave_for_overland(std::uint8_t x,
+                                       std::uint8_t y) noexcept {
+  if (settled_ && settled_kind_ != automap_map_kind::overland) {
+    mark(record_at(settled_kind_, settled_disk_, settled_area_, settled_geo_,
+                   settled_x_, settled_y_, settled_level_),
+         settled_x_, settled_y_, automap_marker::exit);
+    unsettle();
+    forget_arrived_map();
+  }
+  hold_square(x, y);
+}
+
 void automap_state::unsettle() noexcept {
   settled_ = false;
   settled_disk_ = 0;

@@ -256,7 +256,9 @@ bars, the move mode and the overland are Pools'.
 - **Four places are on one grid**, script 83's: the beached ship on two
   decks, the farming village, the Father of Trees and Gluten's Maze. Each
   is named and drawn by the walls round the party (`knights_lair_grids`);
-  the maze is eight parts the script joins.
+  the maze is eight parts the script joins. Each is come to from its own
+  square of the overland, with its own way in. Test:
+  `AutomapState.AMapComeBackToFromAnOverlandHasItsOwnWayIn`.
 - **Cerberus is two scripts**, 80 and 84, on one map. Dulcimer, 81, has
   the same grid and is a town of its own.
 - **The outpost's vault, 35, is a menu** on the outpost's grid. It is the

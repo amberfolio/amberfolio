@@ -599,6 +599,37 @@ TEST(AutomapState, TheCellLeftIsNotANewMapsUntilThePartyIsPlaced) {
   EXPECT_TRUE(again.observe(automap_map_kind::grid, 1, 33, 33, 3, 0, true));
 }
 
+TEST(AutomapState, AMapComeBackToFromAnOverlandHasItsOwnWayIn) {
+  // One grid holds several places, each entered from its own square of the
+  // overland, and the party comes to the second on the square it left the
+  // first by.
+  automap_state state;
+  const auto look = [&](std::uint8_t x, std::uint8_t y) {
+    return state.observe(automap_map_kind::grid, 3, 83, 83, x, y,
+                         /*placed=*/state.arrived_on(3, 83, 83, 0));
+  };
+  for (int i = 0; i < 3; ++i) {
+    look(6, 15);
+  }
+  state.set_arrived_map(3, 83, 83, 0);
+  ASSERT_TRUE(look(6, 14));
+
+  for (int i = 0; i < 3; ++i) {
+    state.leave_for_overland(6, 14);
+  }
+  EXPECT_FALSE(state.settled());
+  for (int i = 0; i < 6; ++i) {
+    EXPECT_FALSE(look(6, 14));
+  }
+  EXPECT_FALSE(look(12, 7));
+  EXPECT_FALSE(look(12, 7));
+  EXPECT_TRUE(look(12, 7));
+  const automap_record* map = state.find(3, 83, 83);
+  ASSERT_NE(map, nullptr);
+  EXPECT_EQ(automap_state::marker_at(*map, 6, 14), automap_marker::exit);
+  EXPECT_EQ(automap_state::marker_at(*map, 12, 7), automap_marker::entrance);
+}
+
 TEST(AutomapState, TheStatusRowIsNotThePanels) {
   // The program clears its status row as the clock ticks. A panel that
   // called that "something took my cells" would flicker once a minute.

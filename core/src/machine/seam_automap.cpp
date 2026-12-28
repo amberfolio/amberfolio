@@ -2244,10 +2244,14 @@ void at_key_pending(machine& box, seam_context& ctx) {
 
   if (!adventuring(F, cpu, ds)) {
     if (F.overland_keeps_the_square) {
-      state.hold_square(
-          cpu.read_byte(ds, F.profile.data_party_x),
-          cpu.read_byte(ds, F.profile.data_party_y),
-          cpu.read_byte(ds, F.profile.data_game_mode) == F.profile.mode_travel);
+      const std::uint8_t kept_x = cpu.read_byte(ds, F.profile.data_party_x);
+      const std::uint8_t kept_y = cpu.read_byte(ds, F.profile.data_party_y);
+      if (cpu.read_byte(ds, F.profile.data_game_mode) ==
+          F.profile.mode_travel) {
+        state.leave_for_overland(kept_x, kept_y);
+      } else {
+        state.hold_square(kept_x, kept_y, false);
+      }
     }
     return;
   }

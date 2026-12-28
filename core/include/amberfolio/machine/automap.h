@@ -1090,6 +1090,12 @@ class automap_state {
     }
   }
 
+  /// The party has walked out onto an overland that keeps (`x`, `y`), the
+  /// square of the map it left. That is the end of the map as a change of
+  /// map is: the way out is marked, and the same map come back to has to
+  /// place the party again before its square is believed.
+  void leave_for_overland(std::uint8_t x, std::uint8_t y) noexcept;
+
   /// The overland's form: keyed (disk, area), no geometry block, and the
   /// row may be up to 35.
   bool observe_overland(std::uint8_t disk, std::uint8_t area, std::uint8_t x,
