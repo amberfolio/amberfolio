@@ -2309,7 +2309,7 @@ constexpr std::array<krynn_stream, 7> steam_scans{{
     {.page = 23, .offset = 5715968, .length = 243875},
     {.page = 24, .offset = 5963242, .length = 207097},
 }};
-constexpr auto steam_art = on_scans(drawings, steam_scans);
+constexpr auto steam_art = on_scans(drawings, steam_scans, true);
 constexpr std::array<krynn_stream, 7> gog_scans{{
     {.page = 16, .offset = 3682187, .length = 204578},
     {.page = 17, .offset = 3891320, .length = 249152},
@@ -2319,7 +2319,7 @@ constexpr std::array<krynn_stream, 7> gog_scans{{
     {.page = 23, .offset = 5363836, .length = 243875},
     {.page = 24, .offset = 5610795, .length = 207097},
 }};
-constexpr auto gog_art = on_scans(drawings, gog_scans);
+constexpr auto gog_art = on_scans(drawings, gog_scans, true);
 
 }  // namespace
 

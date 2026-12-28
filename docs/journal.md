@@ -1490,6 +1490,12 @@ The reduction, in `journal_picture.h`:
    point would lose one end.
 3. **Nearest quantization** to `journal_art_levels`.
 
+One more step comes after the first for a picture whose row says `shaded`:
+the paper of each column, the lightest quarter of it and six columns on
+either side, is brought to the lightest column's. The scans of Champions of
+Krynn's journal have the shadow of its spine in eight of the twelve drawings,
+up to a fifth of the paper's tone, which is a level of its own without this.
+
 Integer arithmetic throughout, and since #345 one decoder in front of it
 on every target (§11.4), so a store's `fingerprint()` is stable across
 builds and across hosts: two ingestions of one document report the same

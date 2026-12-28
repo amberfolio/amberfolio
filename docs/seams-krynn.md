@@ -44,6 +44,12 @@ the third leaves for DOS with the game unsaved.
 | the call stepped over | overlay 17 `+0x2D41`, a `PUSH CS` and a near call |
 | where the camp goes on | overlay 17 `+0x2D4E`, as after a right answer, before the count is set back |
 
+- **Driven** on the Steam copy, saved nine times in camp: the tenth asks,
+  takes a wrong word and asks again, latches at the right one and goes on
+  to its slots; the next tenth is not asked. Three wrong ones end the
+  program with code 0. Test:
+  `ChampionsCodeWheel.TheSavesQuestionIsAskedOnceAndSteppedOverAfter`.
+
 ### The automap panel
 
 `champions_automap`. The renderer's tables are Curse's, the bars and the
@@ -190,9 +196,8 @@ no move mode and no edit keys.
 - **The block is white**, the program's own highlight.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, the
   character lists, a name, camp and its bars, the save bar, a sheet, items,
-  the shop, the temple, walking, the overland, a fight's bars and the aim.
-  Reached by no driven run with the seam on: the party-order screen and
-  the treasure's bars. Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
+  the shop, the temple, walking, the overland, a fight's bars, the aim, the
+  camp's party order and the treasure's bars. Tests: `ChampionsControls.*`, `ChampionsSeams.*`, `ChampionsScene.*`.
 
 ## Death Knights of Krynn
 

@@ -317,25 +317,32 @@ selection block draws the first selection on the screen, so that no
 
 ### Champions of Krynn
 
-Twenty-nine sessions, `champions-*`, on the Steam copy with its shipped
-slots A and B (the `champions-pristine` snapshot) at `--speed 386` and
-`--wall none`, each `disk external`. `docs/playable-champions.md` has the
-legs.
+Thirty-four sessions, `champions-*`, on the Steam copy at `--speed 386` and
+`--wall none`, each `disk external`: the two `champions-ending*` on the copy
+with slot H saved in the keep at Kernen (the `champions-kernen` snapshot),
+the rest on the copy with its shipped slots A and B (`champions-pristine`).
+`docs/playable-champions.md` has the legs.
 
-Thirteen have no seam: `champions-boot`, `champions-camp`,
+Fourteen have no seam: `champions-boot`, `champions-camp`,
 `champions-look`, `champions-pick`, `champions-modify`, `champions-name`
 (a character made and saved), `champions-fight` (the overland, a fight the
-computer plays to its end, and the story after), `champions-aim` and
+computer plays to its end, and the story after), `champions-aim`,
 `champions-mouse` (the pointer alone, from the party menu to a fight's
-turn); and four pressing keys this program does nothing with, for a pair
+turn) and `champions-question` (nine saves in camp, the rule book's question
+at the next, and two wrong words); and four pressing keys this program does nothing with, for a pair
 to answer: `champions-walk` (Tab), `champions-keys` (Home, End and
 Escape), `champions-temple` (Home and End) and `champions-notes-keys` (the
-reader's).
+reader's). `champions-ending` is the last two fights, ended by
+`cheat-kill-all` with the party invulnerable, and the story to its last
+page.
 
 The pairs: `champions-boot-quiet` `identical champions-boot` and
 `champions-camp-quiet` `identical champions-camp` (the map, the journal,
-the message pause and the three cheats, none exercised); and a `contrast`
-each with the run it is named after for the map (`champions-walk-map`),
+the message pause and the three cheats, none exercised);
+`champions-question-watched` `identical champions-question`; and a
+`contrast` each with the run it is named after for the map
+(`champions-walk-map`, `champions-ending-map`), the question answered
+before (`champions-question-answered`),
 the reader over `tests/visual/champions-reader-store.txt`
 (`champions-notes`), the faces (`champions-boot-font-sans`,
 `champions-boot-font-chisel`), the message pause
@@ -422,11 +429,11 @@ the first checkpoint.
 
 | Seam | On and exercised | On and never triggered |
 | --- | --- | --- |
-| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered`; on Death Knights `knights-question-answered`; on Dark Queen `queen-boot-asked` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question`; on Dark Queen `queen-boot-quiet` |
+| `code-wheel` | every game session but the boot pair: the challenge is answered before the run and the seam steps over the boot's call to the check; on Curse `curse-boot-answered`; on Pools `pools-question-answered`; on Champions `champions-question-answered`; on Death Knights `knights-question-answered`; on Dark Queen `queen-boot-asked` | `boot-wheel`, on and unanswered: it watches 144 times and triggers nothing; on Curse `curse-boot-wheel`, and `curse-quiet-all`, where the letter that answers the challenge latches nothing; on Pools `pools-question`; on Champions `champions-question-watched`; on Dark Queen `queen-boot-quiet` |
 | `encamp-fix` | `camp-fix` | `quiet-encamp` |
 | `roster-fix` (built in, always on) | `roster-add` | none can exist: there is no off. Every other session verifies with it on, `party` reaching it twice |
 | `timer-fix` (built in, always on) | `walk-quick`, at every sound after a skipped wait | none can exist: there is no off. Every session without quick steps verifies with it on: the driver's vector is the BIOS's at every install |
-| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map`; on Champions `champions-walk-map`; on Death Knights `knights-walk-map`; on Dark Queen `queen-walk-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`, `knights-journey-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet`, `queen-journey-quiet` |
+| `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map`; on Champions `champions-walk-map`, `champions-ending-map`; on Death Knights `knights-walk-map`; on Dark Queen `queen-walk-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`, `knights-journey-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet`, `queen-journey-quiet` |
 | `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes`; on Champions `champions-notes`; on Death Knights `knights-notes`; on Dark Queen `queen-notes`, `queen-journey-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet`; on Champions `champions-camp-quiet` (an `identical`: the overland's bar has no `NOTES`); on Death Knights `knights-boot-quiet`; on Dark Queen `queen-boot-quiet` |
 | `explored` | `wild-trail` | `quiet-explored` |
 | the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound`; on Champions `champions-fight-cheat`, `champions-fight-kill`, `champions-camp-wound`; on Death Knights `knights-spell-cheat`, `knights-fight-kill`, `knights-camp-wound`; on Dark Queen `queen-fight-cheat`, `queen-fight-kill`, `queen-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet` |

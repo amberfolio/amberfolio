@@ -118,6 +118,37 @@ TEST(JournalPictureReduce, TheBytesAreTheShapeTheyClaim) {
   EXPECT_EQ(made.level_at(0, made.height), machine::journal_art_paper);
 }
 
+TEST(JournalPictureReduce, AShadedPageIsPaperToItsEdgeAndKeepsItsLines) {
+  // Paper that falls from 0xF0 to 0x90 over the left third, with a line
+  // drawn across it and a wall down it.
+  journal_bitmap page = Flat(300, 150, 0xF0);
+  for (std::uint32_t y = 0; y < 150; ++y) {
+    for (std::uint32_t x = 0; x < 300; ++x) {
+      const std::uint32_t paper =
+          x < 100 ? 0x90U + ((x * 0x60U) / 100U) : 0xF0U;
+      const bool line = (y >= 70 && y < 74) || (x >= 20 && x < 24);
+      page.pixels[(static_cast<std::size_t>(y) * 300U) + x] =
+          static_cast<std::uint8_t>(line ? paper / 4U : paper);
+    }
+  }
+  journal_picture as_it_is;
+  ASSERT_TRUE(reduce_picture(page, as_it_is));
+  journal_picture evened;
+  ASSERT_TRUE(reduce_picture(page, evened, true));
+  ASSERT_EQ(evened.width, as_it_is.width);
+  const std::uint32_t row = evened.height / 4;
+  EXPECT_NE(as_it_is.level_at(4, row), machine::journal_art_paper);
+  EXPECT_EQ(evened.level_at(4, row), machine::journal_art_paper);
+  EXPECT_EQ(evened.level_at(evened.width - 4, row), machine::journal_art_paper);
+  EXPECT_EQ(evened.level_at((22U * evened.width) / 300U, row),
+            machine::journal_art_ink);
+  for (const std::uint32_t x : {4U, evened.width / 2U, evened.width - 4U}) {
+    EXPECT_EQ(evened.level_at(x, (72U * evened.height) / 150U),
+              machine::journal_art_ink)
+        << "at " << x;
+  }
+}
+
 TEST(JournalPictureReduce, EveryPixelIsOneOfTheLevels) {
   journal_bitmap ramp = Flat(64, 8, 0);
   for (std::uint32_t y = 0; y < 8; ++y) {
