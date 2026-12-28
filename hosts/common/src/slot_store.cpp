@@ -221,6 +221,10 @@ void slot_store::saw(const machine::file_event& event) {
         // the previous party's would draw streets this one has never
         // seen and cite entries it has never been sent to.
         box_->automap().forget_records();
+        // Nor did this party walk from where the last one stood: left
+        // believed, that square would be marked as the way out of its map,
+        // or as the other side of a door, in the map just read.
+        box_->automap().unsettle();
         read_automap_from(automap_slot_path(letter));
         if (journal_ != nullptr) {
           journal_->forget_seen();
