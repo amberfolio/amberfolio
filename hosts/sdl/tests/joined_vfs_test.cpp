@@ -193,7 +193,8 @@ TEST_F(EarlierSaves, AreJoinedToACopyThatNamesADirectoryForThem) {
   EXPECT_EQ(text_of(copy.files(), "DKK\\SAVE\\SAVGAMA.PTY"), "party");
 
   // Its own directory, or its own saves, are not given up for a folder.
-  for (const std::string_view own : {"C:\\", "C:\\DKQ\\", "C:\\DKQ\\SAVE\\"}) {
+  for (const std::string_view own :
+       {R"(C:\)", R"(C:\DKQ\)", R"(C:\DKQ\SAVE\)"}) {
     ASSERT_EQ(game->unlink(path_of("DKK.CFG")), vfs_error::none);
     put(*game, "DKK.CFG",
         "E\nT\nM\nC:\\DKQ\\SAVE\\\n" + std::string(own) + "\nF\n");
