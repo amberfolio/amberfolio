@@ -392,7 +392,8 @@ class dos_path {
 ///
 /// `.` is a no-op component and `..` removes one component, both
 /// including at the root, where `..` leaves the path at the root exactly
-/// as real DOS does (there is nothing above `C:\` to ascend to). Repeated
+/// as real DOS does (there is nothing above `C:\` to ascend to). `/` is a
+/// separator wherever `\` is, as it is to DOS's own file calls. Repeated
 /// or trailing `\` collapse away rather than producing an empty
 /// component — `A\\B` and `A\B\` both mean what `A\B` means.
 ///
@@ -413,7 +414,7 @@ inline constexpr std::size_t max_host_path_text =
     (dos_path::max_depth * (dos_name::max_length + 1)) + 2;
 
 /// `canonicalize()` for a path a **host** hands over, against the root:
-/// the same rule, plus `/` counted as a separator wherever `\\` is.
+/// the same rule, `/` included, on text of a bounded length.
 ///
 /// Here, and not in either host, because it is the same argument the rest
 /// of this file makes about names (#146): what a browser hands a page is
@@ -426,10 +427,6 @@ inline constexpr std::size_t max_host_path_text =
 /// It had one implementation and one caller until M5-D2 (#170) gave it a
 /// second caller, which is exactly when a rule living in one host stops
 /// being a rule.
-///
-/// The fold stops here. `canonicalize()` keeps DOS's one separator, so
-/// nothing about what the emulated program may write changes — this is
-/// about the spellings a *host* can be handed, and nothing else.
 ///
 /// `vfs_error::path_not_found` for text longer than
 /// `max_host_path_text`; otherwise whatever `canonicalize()` answers.
