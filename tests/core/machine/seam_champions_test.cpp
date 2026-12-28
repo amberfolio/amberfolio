@@ -334,7 +334,8 @@ TEST(ChampionsSeams, AreTheOnesWithPointsOfTheirOwn) {
         {"modern-controls", 26},
         {"font-sans", 1},
         {"font-chisel", 1},
-        {"message-pause", 6}}) {
+        {"message-pause", 6},
+        {"code-wheel", 2}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
@@ -352,9 +353,48 @@ TEST(ChampionsSeams, AreTheOnesWithPointsOfTheirOwn) {
 TEST(ChampionsSeams, WhatTheProgramDoesItselfIsNotOffered) {
   const champions_rig r;
   for (const std::string_view id :
-       {"code-wheel", "quick-steps", "encamp-fix", "explored", "fanfare"}) {
+       {"quick-steps", "encamp-fix", "explored", "fanfare"}) {
     EXPECT_NE(r.box->seams().enable(id), seam_reason::none) << id;
   }
+}
+
+// --- The question at the tenth save ------------------------------------------
+
+TEST(ChampionsCodeWheel, TheSavesQuestionIsAskedOnceAndSteppedOverAfter) {
+  constexpr std::uint16_t verdict = 0x05EA;
+  constexpr std::uint16_t asks = 0x2D41;
+  constexpr std::uint16_t answered = 0x2D4E;
+  constexpr std::uint16_t to_the_question = 0xD631;  // 0x2D45 to 0x0376
+
+  const champions_rig r;
+  r.enable("code-wheel");
+  const cpu::registers& regs = r.box->processor().regs();
+  r.put_byte(camp.segment, answered, 0xF4);
+
+  // Unanswered, the camp's call is the program's.
+  r.put_word(camp.segment, asks + 2, to_the_question);
+  r.step_on(camp.segment, asks);
+  EXPECT_LT(regs.ip, answered);
+
+  // A wrong word is not an answer.
+  r.stand_on(camp.segment, verdict);
+  r.box->processor().regs().set_flag(cpu::flag::zf, false);
+  r.box->step();
+  EXPECT_FALSE(r.box->seams().code_wheel_answered());
+  r.stand_on(camp.segment, verdict);
+  r.box->processor().regs().set_flag(cpu::flag::zf, true);
+  r.box->step();
+  EXPECT_TRUE(r.box->seams().code_wheel_answered());
+
+  // From then on the camp goes on as after a right one.
+  r.step_on(camp.segment, asks);
+  EXPECT_EQ(regs[cpu::sreg::cs], camp.segment);
+  EXPECT_GE(regs.ip, answered);
+
+  // A call to anywhere else is left alone.
+  r.put_word(camp.segment, asks + 2, to_the_question + 2);
+  r.step_on(camp.segment, asks);
+  EXPECT_LT(regs.ip, answered);
 }
 
 // --- modern-controls ---------------------------------------------------------

@@ -22,13 +22,27 @@ Darkness' is.
 | seam | here |
 | --- | --- |
 | `automap`, `journal`, `message-pause`, `font-sans`, `font-chisel`, the three cheats, `modern-controls` | yes, below |
-| `code-wheel` | no: the program asks nothing. The boot at image `0x0216` jumps over the call at `0x0218` to `0x024B`, and nothing else calls it |
+| `code-wheel` | yes, below: a question at every tenth save. The one at the start is never asked: the boot at image `0x0216` jumps over its call at `0x0218` to `0x024B`, and nothing else calls it |
 | `encamp-fix` | no: camp has `FIX`. **Driven** after `cheat-wound-party`: three presses, 12:02 to 00:32 of game time, and all six are whole |
 | `quick-steps` | no: the sound driver, image `0x7EA0`, waits for nothing. A step has one pause, `Delay(50)` between its two clicks (overlay 15 `0x0813` to `0x0828`). At `386` a turn is on the screen in 5 or 6 frames and a step in 8 or 9 |
 | `explored` | no: the overland is one picture shown whole |
 | `fanfare` | no: the titles (overlay 2 `+0x063C`) play a tune of their own unless the sound device, data-segment `0x577A`, is 5 |
 | the roster fix | not needed: Add's list is a directory search for `*.who`, so every name on it is a file. With the `.STF` taken away the character is still added and nothing waits |
 | the timer fix | not needed: INT 8 is taken once (image `0x7F5A` to `0x9145`), behind a started byte at data-segment `0x577C`; the stop is at `0x917A` |
+
+### The question at a save
+
+The camp's `SAVE` counts itself in a word of the area record, `+0x278`. At
+ten it asks for a word of the printed books, and sets the count back to
+nothing after a right answer. A wrong word is asked for again, twice, and
+the third leaves for DOS with the game unsaved.
+
+| fact | Champions of Krynn |
+| --- | --- |
+| the question | overlay 17, the camp's, `+0x0376`; a random number of 25 into a table of five bytes a row at data-segment `0x073B` |
+| the watch | overlay 17 `+0x05EA`, the instruction after its last compare: ZF is what it found |
+| the call stepped over | overlay 17 `+0x2D41`, a `PUSH CS` and a near call |
+| where the camp goes on | overlay 17 `+0x2D4E`, as after a right answer, before the count is set back |
 
 ### The automap panel
 
