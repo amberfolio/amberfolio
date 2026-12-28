@@ -520,9 +520,9 @@ with a scanned journal, at the same bar.
 Champions of Krynn, Death Knights of Krynn and The Dark Queen of Krynn at
 the bar the first four meet (§1): each from Steam and from GOG, boots,
 plays and saves as sold; a session library and its legs, from the opening
-to the end of the story (`docs/playable-champions.md`, `-knights` and
-`-queen`); every enhancement that fits each game; the shells per game; and
-a party that goes from each game into the next. *Exit: 1.6.*
+to the end of the story (`docs/playable-champions.md`, `-knights`, `-queen`
+and `-queen-story`); every enhancement that fits each game; the shells per
+game; and a party that goes from each game into the next. *Exit: 1.6.*
 
 **What these games are, measured on the store copies.**
 
