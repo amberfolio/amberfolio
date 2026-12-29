@@ -2591,9 +2591,11 @@ and that reading counts only when it is one character or a blank. Nothing about 
   drawn the same way (#555, #608). The Dark Queen of Krynn's is found
   by its own facts and read another way, below. The Candle Tithe's is
   behind the far pointer at `0x1C` of its block (`docs/seams.md` §10),
-  sixty-four glyphs by the character modulo 64. A program this build
-  has no location for answers `wrong_binary`; one that has not installed
-  its font yet, `no_font`; no program at all, `no_program`.
+  sixty-four glyphs by the character modulo 64; eight of them are
+  pictures (`@ [ \ ] ^ _ $ %`), which its text never has, and a cell that
+  matches one is not text. A program this build has no location for answers
+  `wrong_binary`; one that has not installed its font yet, `no_font`; no
+  program at all, `no_program`.
 - **Measured, not assumed.** The grid was checked on every screen from
   the credits through character creation to the party menu and Modify;
   no text in the program is off it. The machine's own BIOS font was
@@ -2980,8 +2982,9 @@ A fight (game mode 5, the tactical grid):
   up to forty squares a side, so a square of one is 0 to 39.
 - **The Candle Tithe has one screen here**, `explore`: its square, its
   place and what is in sight. A fight of its is on a small field that is
-  not this one's shape, and every other screen of its is `null`. A wall the
-  party can walk through is a `wall` until it has.
+  not this one's shape, so the answer is `null` from its first frame to its
+  last, as on every other screen of its. A wall the party can walk through
+  is a `wall` until it has.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which

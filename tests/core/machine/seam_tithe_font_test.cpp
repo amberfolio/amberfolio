@@ -170,6 +170,29 @@ TEST(TitheScreenText, IsReadInTheProgramsFontAndInTheFace) {
   EXPECT_EQ(r.read(1, 24, 14), "MOVE LOOK CAMP") << "and what was there";
 }
 
+TEST(TitheScreenText, APictureInTheFontIsNotText) {
+  // The spent part of a health bar: five rows of one colour on another,
+  // which is the font's backslash with its bottom row blanked out.
+  constexpr unsigned backslash = 0x1C;
+  const reading r;
+  for (unsigned y = 0; y < 7; ++y) {
+    r.put(font_segment, static_cast<std::uint16_t>((backslash * 8) + y),
+          y == 0 || y == 6 ? 0xFF : 0x00);
+  }
+  const auto own = [&r](unsigned glyph, unsigned y) {
+    return unsigned{
+        r.byte(font_segment, static_cast<std::uint16_t>((glyph * 8) + y))};
+  };
+  r.draw(26, 10, "ABBOT", 12, own);
+  for (unsigned y = 0; y < 8; ++y) {
+    for (unsigned x = 0; x < 24; ++x) {
+      r.put_pixel((30 * 8) + x, (11 * 8) + y, y >= 1 && y <= 5 ? 17 : 0);
+    }
+  }
+  EXPECT_EQ(r.read(26, 10, 5), "ABBOT");
+  EXPECT_EQ(r.read(30, 11, 3), std::string(3, '\0'));
+}
+
 TEST(TitheScreenText, BeforeTheProgramHasAFontThereIsNone) {
   const reading r;
   r.put_word(block_segment, at_font + 2, 0);

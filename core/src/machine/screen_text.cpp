@@ -299,6 +299,21 @@ void read_loose_line(const picture& pixels,
   return true;
 }
 
+/// The glyphs of The Candle Tithe's font that are pictures and no
+/// character: a flame, the parts of a bar, a triangle, a rule, a shield, a
+/// heart. It writes no text with one, and what it paints can have the shape
+/// of one: the spent part of a health bar is the middle of a bar but for its
+/// bottom row.
+constexpr std::string_view tithe_pictures = "@[\\]^_$%";
+
+void drop_tithe_pictures(text_grid& text) noexcept {
+  for (text_cell& at : text) {
+    if (tithe_pictures.contains(static_cast<char>(at.code))) {
+      at = {};
+    }
+  }
+}
+
 /// `out` is the text on `box`'s screen in `program`'s glyphs, and in the
 /// face a font seam is drawing them in when one is (text_face.h): the
 /// program's table with the face's glyphs written over it, so the glyphs a
@@ -408,6 +423,7 @@ screen_text_trouble read_screen_text(const machine& box,
       return screen_text_trouble::no_font;
     }
     read_in_the_face(box, ram.subspan(glyphs, program_font_bytes), false, out);
+    drop_tithe_pictures(out);
     return screen_text_trouble::none;
   }
   const program_profile* found = font_profile(seams.program());

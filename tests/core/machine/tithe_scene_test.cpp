@@ -69,6 +69,8 @@ TEST(TitheScene, EveryOtherScreenIsElsewhere) {
     r.now(mode, no_bar);
     scene out{};
     EXPECT_EQ(read_scene(*r.box, out), scene_trouble::elsewhere) << int{mode};
+    // Not the last square the party stood on.
+    EXPECT_EQ(out.screen, scene_screen::none) << int{mode};
   }
 }
 
