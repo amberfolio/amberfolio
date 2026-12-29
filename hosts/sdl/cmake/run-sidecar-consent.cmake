@@ -208,6 +208,23 @@ if(NOT after_flag MATCHES "save-sidecars on")
     "--no-save-sidecars rewrote what the player chose:\n${after_flag}")
 endif()
 
+# --- 6. A program known to save nothing is not asked about its saves ----
+#
+# A person, no answer kept, and `--treat-as` naming the one edition that
+# reads no configuration file: there is no save directory for a sidecar to
+# go in, so there is nothing to ask. Fed a `y` nobody reads.
+set(saveless "${work}/saveless.txt")
+run_host(ARGS --fast max --config "${saveless}" --treat-as tithe
+  STDIN "${work}/yes.txt")
+if(err MATCHES "${question}")
+  message(FATAL_ERROR
+    "a program with no saves was asked where to keep things beside them."
+    "\nstderr: ${err}")
+endif()
+if(EXISTS "${saveless}")
+  message(FATAL_ERROR "a question nobody was asked wrote ${saveless}")
+endif()
+
 message(STATUS
   "sdl host sidecar consent: a person asked once and remembered, silence"
   " that wrote nothing and asked again, a driven run asked nothing, and a"

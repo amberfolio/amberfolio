@@ -203,6 +203,17 @@
 //     and a launch after that is not asked at all. It was gated on a PDF
 //     of the wheel until #290, and nothing in this build is gated now.
 //
+//   --treat-as WORD  load the program as the edition this word names
+//
+//     For somebody writing a program, whose fingerprint is another at every
+//     build. An edition row decides that a Sound Blaster is fitted, how fast
+//     the machine starts and which seams may be on, and this says which row,
+//     by its word (`machine::edition::word`), whatever the file hashes to.
+//     Loud when the file is not that edition's, because every address a seam
+//     then uses is a fact about another file. Off unless given, not
+//     remembered, and refused with `--record` and `--replay`: a recording
+//     names its program by fingerprint and has no line for this.
+//
 //   --setting ID=VALUE
 //                    the number a seam takes, for this run
 //
@@ -649,6 +660,7 @@
 
 #include "amberfolio/host/fast_forward.h"
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
 #include "desktop_config.h"
@@ -734,6 +746,12 @@ struct options {
   /// is made current before the load. Empty when not given, and then the
   /// edition row's own install directory decides, or the root.
   std::string install;
+  /// `--treat-as WORD`: the edition the program is loaded as, whatever its
+  /// own bytes hash to (machine/launch.h), or null for the rule: a program is
+  /// what its fingerprint names. A developer's, for a program whose
+  /// fingerprint is another at every build; never remembered, and refused with
+  /// `--record` and `--replay`.
+  const machine::edition* treat_as{nullptr};
   /// `--previous-saves FOLDER`: the folder whose files a sequel sees where it
   /// looks for the saves of the game before it (joined_vfs.h). Empty when not
   /// given, and then that folder beside the copy, if there is one.

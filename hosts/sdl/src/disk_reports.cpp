@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "amberfolio/host/edition_facts.h"
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/fingerprint.h"
 #include "amberfolio/machine/launcher_view.h"
 #include "amberfolio/machine/machine.h"
@@ -63,6 +64,13 @@ namespace {
     machine::save_layer_places& places) {
   const machine::save_layer* layer =
       machine::save_layer_for(box.seams().program());
+  if (const machine::edition* known = box.seams().known_edition();
+      layer == nullptr && known != nullptr && !known->configured()) {
+    std::fprintf(stderr,
+                 "amberfolio: save-layer none - this program has no"
+                 " configuration file, and so no save directory\n");
+    return nullptr;
+  }
   if (layer == nullptr) {
     std::fprintf(stderr,
                  "amberfolio: save-layer unrecognized - this build has no"
@@ -89,6 +97,30 @@ namespace {
   std::array<char, machine::dos_path_capacity> text{};
   static_cast<void>(machine::format_dos_path(path, text));
   return {text.data()};
+}
+
+void report_treated_as(const machine::machine& box, const options& opts) {
+  if (opts.treat_as == nullptr) {
+    return;
+  }
+  const machine::edition& as = *opts.treat_as;
+  if (!box.seams().stands_in()) {
+    std::fprintf(
+        stderr, "amberfolio: --treat-as %.*s: %s is that edition's own file\n",
+        static_cast<int>(as.word.size()), as.word.data(), opts.program.c_str());
+    return;
+  }
+  std::array<char, sha256_digest::text_length + 1> own{};
+  static_cast<void>(format_hex(box.seams().file_digest(), own));
+  std::fprintf(stderr,
+               "amberfolio: *** TREATED AS %.*s (%.*s), WHICH IT IS NOT ***\n"
+               "amberfolio: *** %s has sha256 %s\n"
+               "amberfolio: *** that edition's is %.*s; every fact used below"
+               " is about that file and unchecked on this one\n",
+               static_cast<int>(as.word.size()), as.word.data(),
+               static_cast<int>(as.name.size()), as.name.data(),
+               opts.program.c_str(), own.data(),
+               static_cast<int>(as.fingerprint.size()), as.fingerprint.data());
 }
 
 bool report_copy_facts(machine::filesystem& files,

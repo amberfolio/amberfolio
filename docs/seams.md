@@ -549,7 +549,9 @@ only thing stored about the originals (PLAN.md §2). The host tells the
 engine once, after the load:
 `seam_engine::loaded(digest, image_segment)` or
 `identify(fs, path, image_segment)`;
-`af_machine_load_from_vfs` does it for a page.
+`af_machine_load_from_vfs` does it for a page. A host may tell it to go by
+another edition's fingerprint instead (`--treat-as`, `docs/hosts.md` §5a),
+for a program still being written; `file_digest()` is then the file's own.
 
 `machine/edition.h` is the table of editions (fingerprint and name); the
 baseline is the START.EXE every address in the seam tables is a fact

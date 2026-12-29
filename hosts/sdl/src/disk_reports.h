@@ -21,6 +21,11 @@ namespace amberfolio::sdl {
 /// (machine/report.h).
 [[nodiscard]] std::string spell_vfs_path(const machine::dos_path& path);
 
+/// `--treat-as`, once the program is loaded and before it runs: loud when
+/// the file is not that edition's own, one plain line when it is, and
+/// nothing without the flag.
+void report_treated_as(const machine::machine& box, const options& opts);
+
 /// Where the copy saves and which sound it is set up for, said once the
 /// directory the program starts in is current. The save directory is quiet at
 /// the root, where every test program lives with no configuration file; a

@@ -601,7 +601,7 @@ void machine::program_started(const dos_path& file,
     return;
   }
   const vfs_result<sha256_digest> digest = fingerprint_file(*vfs_, file);
-  if (digest.ok() && digest.value == seams_.program()) {
+  if (digest.ok() && digest.value == seams_.file_digest()) {
     seams_.image_placed(load_segment);
   }
 }

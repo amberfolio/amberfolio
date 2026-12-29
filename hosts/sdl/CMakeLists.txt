@@ -268,6 +268,19 @@ set_tests_properties(sdl-host-runs-a-program PROPERTIES
   FIXTURES_REQUIRED sdl_smoke_disk
   RESOURCE_LOCK sdl_smoke_disk_contents)
 
+# --- A program being written, as an edition (--treat-as) ---------------
+#
+# The same disk, whose programs no edition names. It writes nothing.
+add_test(NAME sdl-host-treats-a-program-as-an-edition
+  COMMAND "${CMAKE_COMMAND}"
+    "-DHOST=$<TARGET_FILE:amberfolio-sdl>"
+    "-DDISK=${CMAKE_CURRENT_BINARY_DIR}/smoke-disk"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run-treat-as.cmake")
+set_tests_properties(sdl-host-treats-a-program-as-an-edition PROPERTIES
+  LABELS smoke
+  FIXTURES_REQUIRED sdl_smoke_disk
+  RESOURCE_LOCK sdl_smoke_disk_contents)
+
 # --- The VFS door, over a real directory (M5-D2, #170) -----------------
 #
 # The same disk again. `--vfs-list`, `--vfs-get` and `--vfs-remove` are

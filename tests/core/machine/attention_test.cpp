@@ -84,14 +84,20 @@ TEST(Attention, AFightIsKnownWithEverySeamOff) {
 }
 
 TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
-  // The last is The Dark Queen of Krynn, whose mode is a word of its own.
-  EXPECT_EQ(known_editions().size(), places.size() + 1);
-  const mode_at queen{.fingerprint = known_editions().back().fingerprint,
+  // The Dark Queen of Krynn's mode is a word of its own, and nothing is
+  // asked yet of the last.
+  EXPECT_EQ(known_editions().size(), places.size() + 2);
+  const edition* const last_krynn = find_edition_by_word("queen");
+  ASSERT_NE(last_krynn, nullptr);
+  const mode_at queen{.fingerprint = last_krynn->fingerprint,
                       .paragraph = 0x322E,
                       .offset = 0xAE57};
   const loaded r(queen.fingerprint);
   r.put(queen, mode_combat);
   EXPECT_EQ(attention_now(*r.box), attention::fight);
+  const edition* const tithe = find_edition_by_word("tithe");
+  ASSERT_NE(tithe, nullptr);
+  EXPECT_EQ(attention_now(*loaded(tithe->fingerprint).box), attention::none);
 }
 
 TEST(Attention, NothingIsSaidOfAProgramNobodyKnows) {

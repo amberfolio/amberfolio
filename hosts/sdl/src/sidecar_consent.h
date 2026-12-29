@@ -93,6 +93,10 @@ enum class sidecar_ask : std::uint8_t {
   /// sidecar to go beside. A first run is asked what it needs instead
   /// (#382).
   nothing_to_write_beside,
+  /// The program is one this build knows, and it reads no configuration
+  /// file that would say where it saves (`machine::edition::configured()`):
+  /// there are no saves to keep anything beside.
+  program_names_no_saves,
 };
 
 /// The printable name of one, for a test and for a log line. Never null.
@@ -114,6 +118,9 @@ struct sidecar_run {
   bool driven{false};
   /// A directory and a program to run in it.
   bool have_game{false};
+  /// That program is known to have no save directory. False for one this
+  /// build does not know, which may have one.
+  bool saves_nowhere{false};
 };
 
 /// Whether this launch is the one that asks (#385).

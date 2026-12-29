@@ -134,7 +134,7 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
 
 TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 7U);
+  ASSERT_EQ(programs.size(), 8U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
@@ -142,6 +142,7 @@ TEST(KeyCard, AProgramsWordIsItsEditions) {
   EXPECT_EQ(key_card_program(&programs[4]), "champions");
   EXPECT_EQ(key_card_program(&programs[5]), "knights");
   EXPECT_EQ(key_card_program(&programs[6]), "queen");
+  EXPECT_EQ(key_card_program(&programs[7]), "tithe");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");
@@ -190,6 +191,17 @@ TEST(KeyCard, AProgramIsShownItsOwnScreensAndNotAnothers) {
           << page.context->id << ": " << row->keys;
     }
   }
+}
+
+TEST(KeyCard, AProgramWithNoScreenOnTheCardIsShownTheShellsKeysAndItsNote) {
+  for (const card_shell shell : {card_shell::desktop, card_shell::page}) {
+    const std::vector<key_page> pages =
+        key_card_for(shell, "tithe", everything);
+    ASSERT_EQ(pages.size(), 1U) << "no other game's screen is its own";
+    EXPECT_EQ(pages.front().context->shell, shell);
+  }
+  EXPECT_NE(key_card_legend("tithe"), key_card_legend())
+      << "the baseline's note is about the baseline's screens";
 }
 
 TEST(KeyCard, SecretOfTheSilverBladesIsShownOnlyItsOwnScreens) {

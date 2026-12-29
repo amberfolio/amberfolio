@@ -343,7 +343,8 @@ int main(int argc, char** argv) try {
   const machine::loader_result<machine::launched_program> loaded =
       machine::launch_program(box, files, where.value,
                               std::span<const char>(opts.command_tail.data(),
-                                                    opts.command_tail.size()));
+                                                    opts.command_tail.size()),
+                              opts.treat_as);
   if (!loaded.ok()) {
     std::fprintf(stderr, "amberfolio: cannot load %s (loader error %u)\n",
                  opts.program.c_str(), static_cast<unsigned>(loaded.error));
@@ -362,6 +363,8 @@ int main(int argc, char** argv) try {
                  image.entry_ip, image.entry_ss, image.entry_sp,
                  opts.command_tail.size());
   }
+
+  sdl::report_treated_as(box, opts);
 
   // The seams the run was asked for, now that there is a program to key
   // them on. Enabled after the load and before the first step, and each

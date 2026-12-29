@@ -455,7 +455,10 @@ std::size_t format_replay_line(const replay_event& event,
 /// and `fs`. Answers the length, or zero if it did not fit or the
 /// manifest could not be taken — a disk with more entries than
 /// `replay_max_manifest_entries`, or a directory deeper than
-/// `dos_path::max_depth`, is refused rather than half-described.
+/// `dos_path::max_depth`, is refused rather than half-described. Zero too
+/// for a run whose program was taken for an edition it is not
+/// (`seam_engine::stands_in()`): the fingerprint this would name is another
+/// file's.
 ///
 /// `out` wants `replay_preamble_capacity` bytes; anything less is a
 /// guess, and the manifest is as long as the disk is deep.

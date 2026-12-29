@@ -38,6 +38,7 @@ constexpr std::string_view pools = "pools";
 constexpr std::string_view champions = "champions";
 constexpr std::string_view knights = "knights";
 constexpr std::string_view queen = "queen";
+constexpr std::string_view tithe = "tithe";
 constexpr std::string_view no_seam;
 
 // Contexts are in the order a player is likely to want them: where the
@@ -787,6 +788,12 @@ constexpr std::array legends{
                 "ends with Exit; the overhead map, Area, gives its place to "
                 "it. A row that names a seam shows only while that seam is "
                 "on."},
+    // No context of its own: its screens say what takes a command.
+    program_legend{
+        .program = tithe,
+        .text = "This game's screens name their own keys, so this card has "
+                "only the ones that work around it. A row that names a seam "
+                "shows only while that seam is on."},
 };
 
 [[nodiscard]] std::string_view shell_word(card_shell shell) {

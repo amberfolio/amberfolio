@@ -1312,8 +1312,12 @@ uint32_t af_machine_vfs_fingerprint(af_machine* handle, const char* name,
                   out, max);
 }
 
-uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
-                                  const char* command_tail) {
+namespace {
+
+/// Both loads: `treat_as` null is the plain one.
+uint32_t load_from_vfs(af_machine* handle, const char* name,
+                       const char* command_tail,
+                       const amberfolio::machine::edition* treat_as) {
   machine* box = box_of(handle);
   if (box == nullptr) {
     return AF_NO_MACHINE;
@@ -1345,7 +1349,8 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
   const auto loaded = amberfolio::machine::launch_program(
       *box, *fs, where,
       std::span<const char>(command_tail == nullptr ? "" : command_tail,
-                            tail_length));
+                            tail_length),
+      treat_as);
   if (!loaded.ok()) {
     last_load_error = loaded.error;
     return AF_INVALID;
@@ -1361,6 +1366,31 @@ uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
   // a host that loaded one and forgot to say which would be a host whose
   // seams are all unavailable for a reason nothing explains.
   return AF_OK;
+}
+
+}  // namespace
+
+uint32_t af_machine_load_from_vfs(af_machine* handle, const char* name,
+                                  const char* command_tail) {
+  return load_from_vfs(handle, name, command_tail, nullptr);
+}
+
+uint32_t af_machine_load_from_vfs_as(af_machine* handle, const char* name,
+                                     const char* command_tail,
+                                     const char* word) {
+  if (box_of(handle) == nullptr) {
+    return AF_NO_MACHINE;
+  }
+  std::size_t length = 0;
+  if (word == nullptr || !text_length(word, max_name_text, length)) {
+    return AF_INVALID;
+  }
+  const amberfolio::machine::edition* as =
+      amberfolio::machine::find_edition_by_word({word, length});
+  if (as == nullptr) {
+    return AF_UNRECOGNIZED;
+  }
+  return load_from_vfs(handle, name, command_tail, as);
 }
 
 uint32_t af_machine_edition(const af_machine* handle, char* out, uint32_t max) {

@@ -128,6 +128,7 @@ set(_amberfolio_web_export_names
   _af_machine_vfs_generation
   _af_machine_vfs_fingerprint
   _af_machine_load_from_vfs
+  _af_machine_load_from_vfs_as
   _af_machine_load_error
   _af_machine_set_current_directory
   _af_machine_current_directory
@@ -386,7 +387,8 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.mjs"
   # smoke.mjs's own pieces (#682), imported by it and run as part of it.
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-exports.mjs"
-  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs")
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-treat-as.mjs")
 
 # A file-level rule per copy, rather than one POST_BUILD command on the
 # module: POST_BUILD only runs when the module relinks, so editing the JS

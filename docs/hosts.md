@@ -17,6 +17,7 @@ posted scan code) is §1's windowed cases and §3's person.
 | `sdl-host-usage` | the binary starts, links and can talk |
 | `sdl-host-smoke-disk` | the smoke disk's two programs are written |
 | `sdl-host-runs-a-program` | headless: loader, CPU, DOS, console, exit code |
+| `sdl-host-treats-a-program-as-an-edition` | headless: `--treat-as` brings that edition's card and speed and says so loudly, and neither is there without it |
 | `sdl-host-reports-a-stop` | headless: the report's shape, a bounded hang, a dumped frame |
 | `sdl-host-demo-disk` | the demo disk's two programs are written |
 | `sdl-host-presents-a-frame` | windowed: the picture on the render target, and a keystroke that reached the program |
@@ -119,7 +120,8 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness and the three Krynn games, `xt` for the first three. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, the three Krynn games and The Candle Tithe, `xt` for the first three. Not a fast-forward. |
+| `--treat-as WORD` | load the program as the edition this word names (`edition::word`: `pool`, `curse`, `tithe`, …), whatever the file hashes to (§5a). For somebody writing a program. Loud on stderr, never remembered, and refused with `--record` and `--replay`. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster while it is held (§15). `off` for this run, whatever the config file says. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
@@ -398,6 +400,10 @@ different disk, which `scripts/sweep.py` answers by **skipping** the
 session and naming it rather than failing it — so a wrong answer here
 turns the whole session library into skips without anything going red.
 
+**Nor is one of a program known to save nothing** (§2c, on the desktop,
+`program_names_no_saves` in `sidecar_consent.h`). A program this build does
+not know is asked about as before: it may have saves.
+
 **Once, at install.** Turning the store on attaches it, and the attach
 reads where the copy saves, so it needs the files in; and it has to be
 watching before the program loads a slot, or that load's map is never
@@ -448,6 +454,12 @@ program (`launcher_configuration`, `machine/edition.h`): line 2 and line
 4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
 `POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
+
+**A program may read none** (`edition::configured()`), as The Candle Tithe
+does: it is started by itself from the root and saves nothing. Then no
+file is anybody's launcher choice, the save directory is
+`no-config` like that of any copy without one, there is no save layer (§6),
+and nothing is asked about sidecars (§2b).
 
 | edition | where it sits | save line | saves and sidecars in |
 | --- | --- | --- | --- |
@@ -1150,6 +1162,10 @@ player has changed `POOL4.CFG` is still told apart, which the other
 games' are not. Steam ships saved games A and B and GOG saved game A, each
 in the `SAVE` directory its configuration names, so both load as sold.
 
+**`tithe` is an original demo program**, The Candle Tithe, and the row that
+has least in it: one file at the root, no configuration file, no document
+and one release. It wants a Sound Blaster (§4c) and starts at `386`.
+
 **`install` is the directory of the machine's filesystem the copy's files
 live in, which is also the DOS current directory when the program is
 loaded.** DOS spelling, from the root: `\POOLRAD` for the store release,
@@ -1173,8 +1189,8 @@ Pool of Radiance rows carry the same documents, because both run the
 same program.
 
 **`required` means the copy is incomplete without it.** Every file a
-release ships is required, its configuration file is required by name,
-and no document is, which is PLAN.md §2's policy exactly: the
+release ships is required, its configuration file, where its program reads
+one, is required by name, and no document is, which is PLAN.md §2's policy exactly: the
 binaries are the one artifact nothing runs without, and a missing
 document leaves its enhancement unavailable and changes nothing else. A
 row lists only what that release ships, so a store copy is never stopped
@@ -1229,6 +1245,37 @@ and both hosts have the table: the page reads the asset it fetched, the
 module and the desktop host read the arrays compiled into them. Nothing
 joined the export list.
 
+### 5a. A program being written (`--treat-as`)
+
+An edition is a fingerprint, and a program still being written has another
+at every build: no row names it, so it gets no Sound Blaster, no speed of its
+own and no seam. `--treat-as WORD`, on the desktop host and on the headless
+web driver, loads it as the edition `WORD` names. Everything looked up by
+fingerprint is then that edition's: the card, the speed, the seams, the
+key card, the save layer.
+
+```sh
+amberfolio build/disk TITHE.EXE --headless --no-config --treat-as tithe --steps 50000000 --dump out
+node drive.mjs build/disk TITHE.EXE --treat-as tithe --frames 600 --press Enter@60 --dump out
+```
+
+Nothing checks that the addresses those tables hold are true of the file, so
+both hosts say what it is on stderr, whether or not anything else is quiet:
+
+```
+amberfolio: *** TREATED AS tithe (The Candle Tithe), WHICH IT IS NOT ***
+amberfolio: *** TITHE.EXE has sha256 <its own>
+amberfolio: *** that edition's is <the row's>; every fact used below is about that file and unchecked on this one
+```
+
+A recording names its program by fingerprint and has no line for this, so
+the flag is refused with `--record` and `--replay`, and core refuses to
+write or check one for such a run (`seam_engine::stands_in()`). It is not
+remembered, no config key says it, and the dev page has no control for it.
+Without it nothing about a run is different. The door is
+`launch_program()`'s last argument in core and
+`af_machine_load_from_vfs_as` in the ABI.
+
 ### What a serving page has to know (#211)
 
 - **Single-threaded, through 1.0.** No `-pthread`, no shared memory, no
@@ -1270,7 +1317,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.8): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.9): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1316,7 +1363,8 @@ A page that never plugs one in has the machine it had. 3.7 adds
 `af_machine_edition_speed`, the speed the loaded program's edition starts
 at (§5), and the palette is 256 entries long, for a program that draws a
 byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
-fighting or holding a line up to be read (§15).
+fighting or holding a line up to be read (§15). 3.9 adds
+`af_machine_load_from_vfs_as`, the load as a named edition (§5a).
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -1630,6 +1678,7 @@ beside the module, so it imports `./host.mjs` with no path.
 | `--journal-store PATH` | the journal text the reader is answered out of, in the desktop host's format. |
 | `--replay PATH` | be the run a recording describes (`af_machine_verify_recording`), and check it. The recording decides seams and speed, so `--seam` and `--setting` are refused beside it; a document or journal store it needs is still this side's. |
 | `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host, with the same answer when it is not given. |
+| `--treat-as WORD` | the desktop's flag (§5a). Its lines go to stderr here too, the only ones that do; a word no edition has **ends the run**. Refused with `--replay`. |
 | `--trace` | the trace ring and the service-call and file channels. |
 | `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), and `PREFIX.scene.json`, `scene()`'s (§13). |
 | `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json` and `.scene.json` every N frames. |
@@ -2617,7 +2666,8 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other; Pools of Darkness, Champions of
+six contexts of its own and no other; The Candle Tithe has none, and is
+shown its host's keys and a note of its own; Pools of Darkness, Champions of
 Krynn and Death Knights of Krynn have ten each, the overland among them,
 with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no

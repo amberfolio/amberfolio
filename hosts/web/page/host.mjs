@@ -1123,6 +1123,21 @@ export class Machine {
     );
   }
 
+  /// The same load with the program taken to be the edition `word` names,
+  /// whatever its bytes hash to: for somebody writing a program, whose
+  /// fingerprint is another at every build (`abi.h`). `AF_UNRECOGNIZED` for
+  /// a word that is no edition's. `programFingerprint()` is then the
+  /// edition's, and `vfsFingerprint()` still the file's own.
+  loadFromVfsAs(name, word, commandTail = '') {
+    return this.#withCString(name, (namePtr) =>
+      this.#withCString(commandTail, (tailPtr) =>
+        this.#withCString(word, (wordPtr) =>
+          this.module._af_machine_load_from_vfs_as(this.handle, namePtr, tailPtr, wordPtr),
+        ),
+      ),
+    );
+  }
+
   /// Why the last `loadFromVfs()` failed — the value of
   /// `machine::loader_error`, 0 when the last one succeeded.
   loadError() {

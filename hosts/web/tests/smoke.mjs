@@ -104,6 +104,7 @@ import { fileURLToPath } from 'node:url';
 
 import { EXPECTED_EXPORTS } from './smoke-exports.mjs';
 import { checkMouse } from './smoke-mouse.mjs';
+import { checkTreatAs } from './smoke-treat-as.mjs';
 import {
   loadAmberfolio,
   formatVersion,
@@ -637,12 +638,12 @@ if (missing.length === 0) {
   // names one is shown for that one only.
   const programs = card.programs ?? [];
   check(
-    programs.length === 7 &&
+    programs.length === 8 &&
       programs[0].word === 'pool' &&
       programs[1].word === 'curse' &&
       programs[2].word === 'blades' &&
       programs[3].word === 'pools' &&
-      programs.slice(4).map((program) => program.word).join() === 'champions,knights,queen',
+      programs.slice(4).map((program) => program.word).join() === 'champions,knights,queen,tithe',
     `the key card's programs are ${JSON.stringify(programs)}`,
   );
   check(
@@ -6406,6 +6407,7 @@ if (missing.length === 0 && sessions !== null) {
 // --- The mouse (#683), in its own file (#682) ------------------------------
 
 if (missing.length === 0) checkMouse({ module, sessions, spinner, problems });
+if (missing.length === 0) checkTreatAs({ sessions, problems });
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`smoke: FAIL: ${problem}`);

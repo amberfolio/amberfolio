@@ -1,6 +1,6 @@
 {
   "schema": "amberfolio.editions/2",
-  "about": "What each edition this build recognises is made of: the file that boots it, the directory it is installed in, every file it ships, the configuration file it is launched with (required by name), and the optional documents an enhancement is gated on. Facts only - a name, a size and a SHA-256 (CONTRIBUTING.md). docs/hosts.md section 5 is the format. This file is the table: hosts/common builds its C++ from it and the release attaches it beside manifest.json, so nothing spells any of it twice.",
+  "about": "What each edition this build recognises is made of: the file that boots it, the directory it is installed in, every file it ships, the configuration file it is launched with if it reads one (required by name), and the optional documents an enhancement is gated on. Facts only - a name, a size and a SHA-256 (CONTRIBUTING.md). docs/hosts.md section 5 is the format. This file is the table: hosts/common builds its C++ from it and the release attaches it beside manifest.json, so nothing spells any of it twice.",
   "editions": [
     {
       "id": "por-store",
@@ -1089,6 +1089,17 @@
         {"kind": "configuration", "name": "DISK1\\DQK.CFG", "required": true, "sha256": "7baf933eab6fa68bc7041582cf55ef95284aeed1b07245ea2b768af73033bcbd"},
         {"kind": "document", "document": "journal", "required": false, "about": "The Dark Queen of Krynn Adventurer's Journal, Steam release (PDF)", "sha256": "410a89b7dc04264bb92e5777628d178ebc42540250db03cb9f9ba9ff1bb9088e"},
         {"kind": "document", "document": "journal", "required": false, "about": "The Dark Queen of Krynn Adventurer's Journal, GOG release (PDF)", "sha256": "7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18"}
+      ]
+    },
+    {
+      "id": "tithe",
+      "name": "The Candle Tithe",
+      "about": "An original demo program for a VGA and a Sound Blaster: started by itself, with no configuration file and nothing saved.",
+      "boot": "TITHE.EXE",
+      "fingerprint": "fcc78f064fe87037d0a5dd1bb7f0dd11f659fe859f1d53e3a71d2e4fb17e2909",
+      "install": "\\",
+      "artifacts": [
+        {"kind": "file", "name": "TITHE.EXE", "required": true, "size": 5, "sha256": "fcc78f064fe87037d0a5dd1bb7f0dd11f659fe859f1d53e3a71d2e4fb17e2909"}
       ]
     }
   ]

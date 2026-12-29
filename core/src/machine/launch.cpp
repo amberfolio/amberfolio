@@ -12,10 +12,13 @@ namespace amberfolio::machine {
 
 loader_result<launched_program> launch_program(
     machine& box, filesystem& fs, const dos_path& program,
-    std::span<const char> command_tail) {
+    std::span<const char> command_tail, const edition* treat_as) {
   launched_program out;
   const vfs_result<sha256_digest> digest = fingerprint_file(fs, program);
-  const edition* known = digest.ok() ? find_edition(digest.value) : nullptr;
+  const edition* known = nullptr;
+  if (digest.ok()) {
+    known = treat_as != nullptr ? treat_as : find_edition(digest.value);
+  }
 
   if (known != nullptr && !known->launcher.empty()) {
     const vfs_result<dos_path> batch = canonicalize(
@@ -23,7 +26,7 @@ loader_result<launched_program> launch_program(
         std::span<const char>(known->launcher.data(), known->launcher.size()));
     if (batch.ok() && fs.exists(batch.value)) {
       // First, so that the program is known when the batch file gets to it.
-      box.seams().expected(digest.value);
+      box.seams().expected(digest.value, treat_as);
       const loader_error why =
           box.processes().start_batch(box, batch.value, command_tail);
       if (why != loader_error::none) {
@@ -44,7 +47,7 @@ loader_result<launched_program> launch_program(
   out.image = loaded.value;
   if (digest.ok()) {
     out.digest = digest.value;
-    box.seams().loaded(digest.value, loaded.value.load_segment);
+    box.seams().loaded(digest.value, loaded.value.load_segment, treat_as);
   }
   return {.value = out};
 }

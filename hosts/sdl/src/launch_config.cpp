@@ -17,8 +17,11 @@
 #include <utility>
 #include <vector>
 
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/seam.h"
 #include "desktop_config.h"
+#include "directory_vfs.h"
+#include "install.h"
 #include "options.h"
 #include "sidecar_consent.h"
 #include "user_files.h"
@@ -126,6 +129,17 @@ void report_first_run(const options& opts, const std::string& config_path) {
     return std::nullopt;
   }
   return sdl::read_sidecar_answer(std::string_view(typed.data()));
+}
+
+/// Whether the program of this launch is one this build knows and one that
+/// has no save directory for a sidecar to go in.
+[[nodiscard]] bool program_saves_nowhere(const options& opts) {
+  const machine::edition* known = opts.treat_as;
+  if (known == nullptr && !opts.root.empty() && !opts.program.empty()) {
+    sdl::directory_filesystem files(opts.root);
+    known = files.usable() ? sdl::edition_of(opts.program, files) : nullptr;
+  }
+  return known != nullptr && !known->configured();
 }
 
 /// One answered question, written down, and **the one place this host
@@ -437,12 +451,14 @@ void remember_fast_forward(const options& opts,
   // once" and because `--save-sidecars` on the command line has to beat
   // both; before the writing below, so that a run that was asked *and*
   // said `--remember` writes one file holding both answers.
+  const bool driven = nobody_is_at_the_keyboard(opts);
   const sdl::sidecar_ask why = sdl::should_ask_about_sidecars(
       {.named_on_the_command_line = opts.given.save_sidecars,
        .config_answered = from_file.save_sidecars.has_value(),
        .can_remember = config_writable && !path.empty(),
-       .driven = nobody_is_at_the_keyboard(opts),
-       .have_game = !opts.root.empty() && !opts.program.empty()});
+       .driven = driven,
+       .have_game = !opts.root.empty() && !opts.program.empty(),
+       .saves_nowhere = !driven && program_saves_nowhere(opts)});
   if (why == sdl::sidecar_ask::ask) {
     if (const std::optional<bool> answer = ask_about_sidecars();
         answer.has_value()) {

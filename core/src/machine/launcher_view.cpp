@@ -52,6 +52,9 @@ std::optional<std::size_t> configured_line_offset(
 found_configuration find_configuration_in(const filesystem& fs,
                                           const dos_path& directory) {
   for (const edition& known : known_editions()) {
+    if (!known.configured()) {
+      continue;
+    }
     const std::string_view name = known.configuration.file;
     const vfs_result<dos_path> path = canonicalize(
         directory, std::span<const char>(name.data(), name.size()));
