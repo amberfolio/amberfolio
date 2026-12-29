@@ -179,9 +179,15 @@ class host_services final : public machine::seam_host_services {
   [[nodiscard]] code_wheel_store* code_wheel() noexcept { return code_wheel_; }
 
  private:
+  /// The journal the reader is answered out of: the attached store, or the
+  /// one the program has on its own disk (`carried_journal.h`), or null.
+  [[nodiscard]] const journal_store* journal_for(machine::machine& box);
+
   std::array<host_service_record, machine::seam_host_service_count> records_{};
   slot_store slots_{};
   journal_store* journal_{nullptr};
+  /// What `journal_for()` last read off the program's disk.
+  journal_store carried_{};
   code_wheel_store* code_wheel_{nullptr};
 };
 

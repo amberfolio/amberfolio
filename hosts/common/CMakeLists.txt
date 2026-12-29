@@ -152,6 +152,9 @@ configure_file(
 add_library(amberfolio-host-services STATIC
   src/host_services.cpp
   src/slot_store.cpp
+  # The journal a program has on its own disk, for one that brings its text
+  # with it.
+  src/carried_journal.cpp
   # What each edition is made of, and what a host has in front of it
   # (M6, #207). Here rather than in core because it is not the machine's
   # business: core keys its seam tables on one fingerprint, and this is
@@ -264,6 +267,7 @@ if(AMBERFOLIO_BUILD_TESTS)
   add_executable(amberfolio-host-services-tests
     tests/host_services_test.cpp
     tests/slot_store_test.cpp
+    tests/carried_journal_test.cpp
     tests/code_wheel_store_test.cpp
     tests/edition_facts_test.cpp
     tests/journal_facts_test.cpp

@@ -8,8 +8,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
+#include "amberfolio/host/carried_journal.h"
 #include "amberfolio/host/code_wheel_store.h"
 #include "amberfolio/host/journal_facts.h"
 #include "amberfolio/host/journal_store.h"
@@ -33,6 +35,22 @@ namespace {
 }
 
 }  // namespace
+
+const journal_store* host_services::journal_for(machine::machine& box) {
+  // Another program's journal is no journal here (#584): the answer a
+  // player with nothing read gets, and the same thing to do about it.
+  const bool has_one = journal_ != nullptr &&
+                       (!journal_->empty() || journal_->picture_count() != 0);
+  if (has_one && reads_for(*journal_, box)) {
+    return journal_;
+  }
+  const std::optional<journal_trouble> read =
+      read_carried_journal(box, carried_);
+  return read == journal_trouble::none && !carried_.empty() &&
+                 reads_for(carried_, box)
+             ? &carried_
+             : nullptr;
+}
 
 void host_services::serve(machine::machine& box,
                           machine::seam_host_service which,
@@ -90,10 +108,8 @@ void host_services::serve(machine::machine& box,
   // off it (`journal_trouble` makes the same distinctions one layer down).
   if (which == machine::seam_host_service::journal_open) {
     machine::journal_state& page = box.journal();
-    // Another program's journal is no journal here (#584): the answer a
-    // player with nothing read gets, and the same thing to do about it.
-    if (journal_ == nullptr || journal_->empty() ||
-        !reads_for(*journal_, box)) {
+    const journal_store* const journal = journal_for(box);
+    if (journal == nullptr || journal->empty()) {
       page.refuse(machine::journal_delivery::no_journal);
       return;
     }
@@ -107,7 +123,7 @@ void host_services::serve(machine::machine& box,
       page.refuse(machine::journal_delivery::no_entry);
       return;
     }
-    const journal_text* found = journal_->find(what);
+    const journal_text* found = journal->find(what);
     if (found == nullptr) {
       page.refuse(machine::journal_delivery::no_entry);
       return;
@@ -125,7 +141,8 @@ void host_services::serve(machine::machine& box,
   // — it is most of the journal.
   if (which == machine::seam_host_service::journal_art) {
     machine::journal_state& page = box.journal();
-    if (journal_ == nullptr || !reads_for(*journal_, box)) {
+    const journal_store* const journal = journal_for(box);
+    if (journal == nullptr) {
       page.refuse_art(0);
       return;
     }
@@ -135,7 +152,7 @@ void host_services::serve(machine::machine& box,
       page.refuse_art(0);
       return;
     }
-    const std::span<const journal_picture> all = journal_->pictures(what);
+    const std::span<const journal_picture> all = journal->pictures(what);
     const auto of =
         static_cast<std::uint8_t>(all.size() > machine::journal_art_per_entry
                                       ? machine::journal_art_per_entry

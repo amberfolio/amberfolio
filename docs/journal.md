@@ -27,7 +27,7 @@ is CONTRIBUTING.md's rule for the game binary.
 | The engine | `hosts/common/.../journal_ocr.h` | One virtual call. The desktop runs the player's own Tesseract; the browser drives tesseract.js. |
 | The text route | `hosts/common/.../journal_text.h` | For an edition typeset as text: follows each page's content stream and its font's `/ToUnicode` map by offset, reads the runs inside an item's boxes, and checks the result against the item's digest (§3a). No engine. |
 | The store | `hosts/common/.../journal_store.h` | Section and number to text, with what the engine read and what a person corrected kept apart. |
-| The reader | `core/.../machine/journal_reader.cpp`, `seam_journal.cpp`, `seam_dark_queen_journal.cpp` | What a page holds and what a key does to it, for every program; and the seam that shows it in the game (§9), for the programs of one engine and for The Dark Queen of Krynn. |
+| The reader | `core/.../machine/journal_reader.cpp`, `seam_journal.cpp`, `seam_dark_queen_journal.cpp`, `seam_tithe_journal.cpp` | What a page holds and what a key does to it, for every program; and the seam that shows it in the game (§9), for the programs of one engine, for The Dark Queen of Krynn and for The Candle Tithe. |
 
 The first seven are the ingestion and run once. `journal_ingest.h` is the
 order they go in. `journal_probe.h` and `journal_text_probe.h` are the
@@ -968,6 +968,43 @@ through the facade and then cites everything, because
 `cite_all_journal()` copies the machine's log back into the store and
 `note_seen` keeps a row's read flag: the restored row comes back read and
 a row nobody restored does not.
+
+## 6b. A journal the program brings with it
+
+A program whose author wrote its journal too has no printed one to ask a
+player for. It has the text on its own disk, in the directory it is run
+from: `AFJOURN.TXT`, a store in §6's format. There is no question, no
+document and no file of the player's.
+
+- **The reader finds it by itself**, on both hosts (`carried_journal.h`,
+  `host_services::journal_for()`): the store the host has comes first, and
+  where that holds nothing for the running program the disk is looked at,
+  through the machine's own filesystem, each time an entry is opened.
+- **Nothing writes it, and nothing of it is kept** for the player: the
+  desktop makes no `journal-<word>.txt` for it and a page puts nothing in
+  its drawer. The desktop says on stderr that it is there, or why it could
+  not be read:
+
+  ```
+  amberfolio: journal AFJOURN.TXT is on the program's own disk - entries=1 pictures=0
+  ```
+
+- **It is part of the disk**, so a replay finds it where the recording did.
+- `--cite-all-journal` (§10) cites a store the host has, and nothing of
+  this one.
+
+`scripts/journal-store.py` writes one from plain text, a file for each
+entry in order:
+
+```sh
+python3 scripts/journal-store.py disk/AFJOURN.TXT ledger.txt
+```
+
+A blank line ends a paragraph and any other line break is a space. Curly
+quotes and dashes are written plain; a character the reader has no letter
+for, and an entry over 4096 characters, stop the script. The `edition` line
+is the SHA-256 of the text, which no printed journal has, so the store is
+read as one written by hand is (§6).
 
 ## 7. What is checked, and what is not
 
