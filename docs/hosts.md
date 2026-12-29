@@ -2589,7 +2589,9 @@ and that reading counts only when it is one character or a blank. Nothing about 
   of Radiance, `0x65AE` on Curse of the Azure Bonds and `0x7DC8` on
   Secret of the Silver Blades, whose fonts are the same sixty-four glyphs
   drawn the same way (#555, #608). The Dark Queen of Krynn's is found
-  by its own facts and read another way, below. A program this build
+  by its own facts and read another way, below. The Candle Tithe's is
+  behind the far pointer at `0x1C` of its block (`docs/seams.md` §10),
+  sixty-four glyphs by the character modulo 64. A program this build
   has no location for answers `wrong_binary`; one that has not installed
   its font yet, `no_font`; no program at all, `no_program`.
 - **Measured, not assumed.** The grid was checked on every screen from
@@ -2666,8 +2668,8 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other; The Candle Tithe has none, and is
-shown its host's keys and a note of its own; Pools of Darkness, Champions of
+six contexts of its own and no other; The Candle Tithe has two, with only
+the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
 Krynn and Death Knights of Krynn have ten each, the overland among them,
 with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no
@@ -2976,6 +2978,10 @@ A fight (game mode 5, the tactical grid):
   the four. The Dark Queen of Krynn's overland is two such pictures, and
   `zone` says which: `NORTHERN TALADAS` or `SOUTHERN TALADAS`. Its maps are
   up to forty squares a side, so a square of one is 0 to 39.
+- **The Candle Tithe has one screen here**, `explore`: its square, its
+  place and what is in sight. A fight of its is on a small field that is
+  not this one's shape, and every other screen of its is `null`. A wall the
+  party can walk through is a `wall` until it has.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which

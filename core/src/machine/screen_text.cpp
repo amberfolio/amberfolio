@@ -16,6 +16,8 @@
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/text_face.h"
 #include "dark_queen.h"
+#include "scene_parts.h"
+#include "tithe.h"
 
 namespace amberfolio::machine {
 
@@ -395,6 +397,17 @@ screen_text_trouble read_screen_text(const machine& box,
       return screen_text_trouble::no_font;
     }
     read_in_the_face(box, glyphs, true, out);
+    return screen_text_trouble::none;
+  }
+  if (digest_is(seams.program(), tithe::fingerprint)) {
+    const std::span<const std::uint8_t> ram = box.memory().ram();
+    const std::uint32_t glyphs =
+        scene_memory(ram, seams.image_base())
+            .follow(tithe::block_font, program_font_bytes);
+    if (glyphs == 0) {
+      return screen_text_trouble::no_font;
+    }
+    read_in_the_face(box, ram.subspan(glyphs, program_font_bytes), false, out);
     return screen_text_trouble::none;
   }
   const program_profile* found = font_profile(seams.program());

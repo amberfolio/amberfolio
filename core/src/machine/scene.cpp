@@ -26,6 +26,8 @@
 #include "dark_queen_scene.h"
 #include "scene_parts.h"
 #include "seam_builtin.h"
+#include "tithe.h"
+#include "tithe_scene.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -1573,6 +1575,9 @@ scene_trouble read_scene(const machine& box, scene& out) noexcept {
         box.memory().ram(), seams.image_base(),
         {.segment = regs[cpu::sreg::ss], .offset = regs[cpu::reg16::sp]}, kept,
         out);
+  }
+  if (digest_is(seams.program(), tithe::fingerprint)) {
+    return tithe::read_scene(box.memory().ram(), seams.image_base(), kept, out);
   }
   const scene_facts* facts = scene_facts_for(seams.program());
   if (facts == nullptr) {

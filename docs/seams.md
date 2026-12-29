@@ -3475,6 +3475,70 @@ the image segment.
   to save. The timer fix and the fanfare are about the other programs'
   sound driver, and the fog about their overland of squares.
 
+### The seams on The Candle Tithe
+
+An original demo program, and a third kind: everything a seam asks about
+it is in one block at the first byte of its image, made to be read from
+outside and at offsets that never move from one build to the next. The
+facts are `core/src/machine/tithe.h` and `tithe_map.h`, the handlers
+`seam_tithe_*.cpp`. **The block says what it is**: `AFTITHE` and a zero,
+then the word 1. Every handler and every read looks at both first, and a
+block that says anything else is declined and never written to.
+
+It has the `automap`, the `journal` and the two lettering seams, the same
+things for a player as on the other programs, and no other seam.
+
+| fact, from the image's first byte | what |
+| --- | --- |
+| `0x10`, `0x11` | what the program is doing (1 exploring, 2 meeting somebody, 3 fighting, 0 the title), and which command line is up (1 the party's) |
+| `0x12` to `0x14`, `0x16` | the party's column, row and facing, and the map's number |
+| `0x15` | written by a seam: bit 0, a page has the whole screen; bit 1, a panel has the roster's cells. The program draws on neither and, under a page, acts on no key |
+| `0x18`, `0x1C`, `0x20` | far pointers: the map, the font, the place's name |
+| `0x26`, `0x28`, `0x40` | the command line's length, the letter it was left by, its words |
+| `0x29`, `0x30` | the glyph about to be drawn and its eight rows |
+| `0x38` to `0x3A` | a click on a page that has the screen, and its cell |
+| `0x0400` | the program asks whether a key is waiting |
+| `0x0440`, `0x0450`, `0x0460`, `0x0470` | its routines: a frame, a message, the roster, the whole screen again |
+| `0x0490`, `0x04A0`, `0x04B0`, `0x04C0` | places it only passes: a glyph's rows are ready, a command line's words are made, a word was chosen, a turn of any wait |
+
+The screen is mode 13h, a byte a pixel at `A000`, so a seam draws with the
+processor's own writes.
+
+- **The automap.** The panel is every other program's, the whole map of
+  sixteen squares by sixteen in it. It is up under a step, a question and
+  a meeting, and comes down at the first wait of any other screen, with
+  the roster drawn again unless something is over it already.
+  - **The map is read at the party's command line and at no other time.**
+    While a step is taken the program opens what the party goes through.
+  - **All three looks that settle the party's square are taken at once**
+    there: a key that is waiting ends the command line at its first turn,
+    and a square walked over quickly would be missed.
+  - **A wall the party can walk through is a wall**, in the one colour
+    every wall has, until the party has gone through it; then it is a
+    door, from both sides. What nobody has seen stays blank, and a wall
+    round it is drawn only on the side it was seen from.
+  - **The records go at the title.** A game cannot be saved, so what the
+    last one saw is not the next one's.
+- **The journal.** `Notes` is a word more on the party's command line,
+  where there is room for it and no other word has its letter. The page
+  has the whole screen: the frame is the program's, the rest is drawn by
+  the seam in the program's font, or the face over it. The font's pictures
+  (`@ [ \ ] ^ _ $ %`) are no letters and are blank there.
+  - **A citation** is read out of the message the program is about to
+    print, whole, and after what is in the window when it goes on from it.
+  - **Switched on at a command line that waits**, the seam gives the
+    program one Escape, which no word there has; the line is made again,
+    with the word on it. Switched off, it blanks the word and closes the
+    page first.
+  - **The list goes at a title that follows a game**, for the automap's
+    reason.
+  - The entry's text is the program's own, on its own disk
+    (`docs/journal.md` §6b).
+- **The lettering.** One point, at the rows the program is about to draw,
+  which it has put in the block to be changed. A face switched on or off
+  has the screen drawn again at the next wait, so no text keeps the old
+  one, unless the journal's page is over it.
+
 ### How a wrong fact was found, in case the next one has to be
 
 1. **Pick something the routine must touch**: the byte a party member's

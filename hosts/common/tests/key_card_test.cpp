@@ -193,12 +193,16 @@ TEST(KeyCard, AProgramIsShownItsOwnScreensAndNotAnothers) {
   }
 }
 
-TEST(KeyCard, AProgramWithNoScreenOnTheCardIsShownTheShellsKeysAndItsNote) {
+TEST(KeyCard, AProgramWhoseScreensNameTheirKeysHasOnlyWhatASeamAdds) {
+  const auto no_seam = [](std::string_view /*seam*/) { return false; };
   for (const card_shell shell : {card_shell::desktop, card_shell::page}) {
-    const std::vector<key_page> pages =
-        key_card_for(shell, "tithe", everything);
-    ASSERT_EQ(pages.size(), 1U) << "no other game's screen is its own";
-    EXPECT_EQ(pages.front().context->shell, shell);
+    const std::vector<key_page> plain = key_card_for(shell, "tithe", no_seam);
+    ASSERT_EQ(plain.size(), 1U) << "no other game's screen is its own";
+    EXPECT_EQ(plain.front().context->shell, shell);
+    const std::vector<key_page> with = key_card_for(shell, "tithe", everything);
+    EXPECT_EQ(with.size(), 3U);
+    EXPECT_TRUE(has_context(with, "explore"));
+    EXPECT_TRUE(has_context(with, "journal"));
   }
   EXPECT_NE(key_card_legend("tithe"), key_card_legend())
       << "the baseline's note is about the baseline's screens";

@@ -561,7 +561,8 @@ struct seam_point {
   /// would letter the game in one face and the journal in another.
   ///
   /// A handler run there **edits registers and nothing else of the
-  /// program's**, and may not start a batch of its own: `call_program`
+  /// program's** but bytes the program holds out to be edited at that very
+  /// point, and may not start a batch of its own: `call_program`
   /// and `place_bytes` answer false inside one, because the batch that
   /// is running owns the stack frame they would build on. Only for an
   /// address point on a seam that is not a trigger: anywhere else the

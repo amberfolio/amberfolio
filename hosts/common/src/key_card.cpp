@@ -580,6 +580,20 @@ constexpr std::array queen_journal_rows{
     key_row{"Esc, E", "close the entry, then the log", "journal"},
 };
 
+// The Candle Tithe's own screens say what takes a command, so its card is
+// what the seams put on them and nothing else.
+constexpr std::array tithe_explore_rows{
+    key_row{"Tab", "the map over the party list, on and off", "automap"},
+};
+constexpr std::array tithe_journal_rows{
+    key_row{"N", "Notes on the party's bar: open the log", "journal"},
+    key_row{"Up, Down", "in the log: the entry above or below", "journal"},
+    key_row{"Return", "open the entry, or take the lit command", "journal"},
+    key_row{"Left, Right", "step the lit word of the bar", "journal"},
+    key_row{"N, P", "in an entry: next and previous page", "journal"},
+    key_row{"Esc", "close the entry, then the log", "journal"},
+};
+
 constexpr std::array desktop_rows{
     key_row{"F11", "mute or unmute"},
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
@@ -731,6 +745,10 @@ constexpr std::array contexts{
                 card_shell::both, knights},
     key_context{"journal", "Notes (the journal)", queen_journal_rows,
                 card_shell::both, queen},
+    key_context{"explore", "Exploring", tithe_explore_rows, card_shell::both,
+                tithe},
+    key_context{"journal", "Notes (the journal)", tithe_journal_rows,
+                card_shell::both, tithe},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
     key_context{"page", "This page", page_rows, card_shell::page},
@@ -788,11 +806,10 @@ constexpr std::array legends{
                 "ends with Exit; the overhead map, Area, gives its place to "
                 "it. A row that names a seam shows only while that seam is "
                 "on."},
-    // No context of its own: its screens say what takes a command.
     program_legend{
         .program = tithe,
         .text = "This game's screens name their own keys, so this card has "
-                "only the ones that work around it. A row that names a seam "
+                "only what a seam puts on them. A row that names a seam "
                 "shows only while that seam is on."},
 };
 
