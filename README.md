@@ -10,7 +10,7 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.6.** `v1.6.0` is the current release, the first that plays
+**Status: 1.6.** `v1.6.1` is the current release. 1.6 is the first that plays
 the Krynn series as well: Champions of Krynn, Death Knights of Krynn and
 The Dark Queen of Krynn, their Steam and GOG copies with the controls,
 the lettering, the message pause, the automap and the journal (both
