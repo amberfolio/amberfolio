@@ -81,7 +81,7 @@ const edition_requirements& knights() { return row("knights-steam"); }
 const edition_requirements& knights_gog() { return row("knights-gog"); }
 const edition_requirements& queen() { return row("queen-steam"); }
 const edition_requirements& queen_gog() { return row("queen-gog"); }
-/// The Candle Tithe, which is one file and reads no other.
+/// The Candle Tithe, which has no configuration file and no document.
 const edition_requirements& tithe() { return row("tithe"); }
 
 /// Whether the program `edition` boots reads a configuration file at all.
@@ -185,20 +185,31 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_EQ(machine::known_editions().size(), 8U);
 }
 
-TEST(EditionFacts, ARowMayBeOneFileWithNoConfigurationAndNoDocument) {
-  ASSERT_EQ(tithe().artifacts.size(), 1U);
-  EXPECT_EQ(tithe().artifacts.front().kind, artifact_kind::file);
-  EXPECT_EQ(tithe().artifacts.front().name, tithe().boot);
+TEST(EditionFacts, ARowMayHaveNoConfigurationAndNoDocument) {
+  std::vector<std::string_view> names;
+  for (const edition_artifact& artifact : tithe().artifacts) {
+    EXPECT_EQ(artifact.kind, artifact_kind::file) << artifact.name;
+    names.push_back(artifact.name);
+  }
+  EXPECT_THAT(names, ElementsAre("AFJOURN.TXT", "TITHE.EXE", "TITHE1.DAT",
+                                 "TITHE2.DAT", "TITHE3.DAT"));
   EXPECT_FALSE(configured(tithe()));
 
-  // Its one file is the whole of it, whatever sits beside it.
+  // Its files are the whole of it, whatever sits beside them.
   std::vector<offered_file> offered = whole_copy(tithe());
-  ASSERT_EQ(offered.size(), 1U);
+  ASSERT_EQ(offered.size(), names.size());
   offered.push_back({.name = "POOL.CFG", .digest = digest_of(players_config)});
-  const edition_match match = match_edition(offered);
+  edition_match match = match_edition(offered);
   ASSERT_EQ(match.edition, &tithe());
   EXPECT_TRUE(match.complete());
-  EXPECT_THAT(match.unclaimed, ElementsAre(1U));
+  EXPECT_THAT(match.unclaimed, ElementsAre(names.size()));
+
+  // And one of them gone is a copy with that one missing.
+  offered.erase(offered.begin() + 2);
+  match = match_edition(offered);
+  ASSERT_EQ(match.edition, &tithe());
+  EXPECT_FALSE(match.complete());
+  EXPECT_TRUE(misses(match, "TITHE1.DAT"));
 }
 
 TEST(EditionFacts, SecretsSteamRowIsItsFortyFilesAndItsConfiguration) {

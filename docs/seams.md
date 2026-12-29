@@ -3539,6 +3539,8 @@ processor's own writes.
   has the screen drawn again at the next wait, so no text keeps the old
   one, unless the journal's page is over it.
 
+The recorded pairs are the `tithe-*` sessions (`tests/sessions/README.md`).
+
 ### How a wrong fact was found, in case the next one has to be
 
 1. **Pick something the routine must touch**: the byte a party member's

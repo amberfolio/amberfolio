@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# tithe-quiet in the chiselled face: text is on the screen by the second
+# checkpoint, so the pair agrees at the first and differs from there to the
+# end.
+#
+# Recorded on the program as it ships, its six files, at --speed 386 and
+# --wall none.
+
+about the chiselled lettering, from the title through a fight
+disk external
+contrast tithe-quiet
+
+file AFJOURN.TXT 939 16e86b0e5e97459aeab61d39e625aa0bb5eebd13fb19a4c04e7b284d9b291c94
+file JOURNAL.TXT 859 e04a81ad7109a4eb82d24a3d4e2360c0a5d56bbaf7858db42e52f8e20e34e36c
+file TITHE.EXE 64236 cfcaf70792bf680c2df30f4258310d57be57deac863bf424bccc00cd85b2f398
+file TITHE1.DAT 894144 37a48e71cf8558e88be15439a28dc4ad4f3308c8f1e6a928a652444b0a651dea
+file TITHE2.DAT 898800 fca10fb8fb9fa9a8fa36db6dd18145ddaf84877aa63177b66f4227173f77f448
+file TITHE3.DAT 349504 b1e58590569c69fed66dff5c7815564fc39a8dcfcac44e13e1d8062b91136d66

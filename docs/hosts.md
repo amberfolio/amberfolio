@@ -1163,8 +1163,11 @@ games' are not. Steam ships saved games A and B and GOG saved game A, each
 in the `SAVE` directory its configuration names, so both load as sold.
 
 **`tithe` is an original demo program**, The Candle Tithe, and the row that
-has least in it: one file at the root, no configuration file, no document
-and one release. It wants a Sound Blaster (§4c) and starts at `386`.
+has least in it: five files at the root, no configuration file, no document
+and one release. They are the program, its three `.DAT` files and
+`AFJOURN.TXT`, the journal it brings with it (`docs/journal.md` §6b);
+`JOURNAL.TXT`, the same journal for reading without a machine, is no part of
+the row. It wants a Sound Blaster (§4c) and starts at `386`.
 
 **`install` is the directory of the machine's filesystem the copy's files
 live in, which is also the DOS current directory when the program is
