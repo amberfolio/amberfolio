@@ -2502,6 +2502,8 @@ core rather than rasterizing a font of its own
 (`core/include/amberfolio/machine/screen_text.h`). It is what the
 program drew: the mouse's cursor (§14) is on the frame a host shows and
 not in this, and a cell it lies over is read from the picture under it.
+So is one under the pointer The Dark Queen of Krynn draws for itself, with
+a mouse and without (`docs/playable-queen.md`).
 
 ### How it reads
 
@@ -3369,6 +3371,7 @@ Checked by `tests/core/machine/mouse_test.cpp` (the class, the masks,
 the state, what the cursor covered), `service_floor_test.cpp`'s
 `mouse_driver` suite, `replay_test.cpp` and `abi_test.cpp`;
 `screen_text_test.cpp` (a word under the cursor);
+`dark_queen_pointer_test.cpp` (one under that program's own pointer);
 `pointer_feed_test.cpp` and its
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop

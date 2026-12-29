@@ -178,7 +178,11 @@ picture the program drew, and the frame a host shows, which the state's
 rectangle the cursor took and the picture's pixels there (`frame_cover`,
 `machine/platform.h`), made again with every frame and no part of the
 state, so a word with the pointer resting on it reads as it does
-without. The mouse is in the `input`
+without. The Dark Queen of Krynn never shows this cursor: it draws a
+pointer into the planes and keeps the picture under it in its own memory,
+which the frame's cover is filled from (`dark_queen_pointer.h`, #698) once
+every pixel there is seen to be the kept one or the pointer over it. The
+mouse is in the `input`
 section of the state, after the keyboard, and writes nothing there
 when there is none, so a machine without one hashes as it always did.
 There is no motion counter and no sensitivity: the position is where the

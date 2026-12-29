@@ -3436,7 +3436,9 @@ the image segment.
   - **The mouse's pointer is on the page that shows**, over what the program
     keeps of the screen there. A block drawn while the program waits goes on
     between its own two calls, `00D7:0141` that takes the pointer off and
-    `12B7:2122` that puts it back (`without_the_pointer()`).
+    `12B7:2122` that puts it back (`without_the_pointer()`). Where the
+    kept pixels are is `dark_queen_pointer.cpp`'s to say; the screen text
+    is read through them.
 - **The journal.** What a page says and what a key does to it is every
   program's (`journal_reader.h`); `seam_dark_queen_journal.cpp` is where
   this one is asked for it. `Notes` stands in `Inv`'s place on the party's
