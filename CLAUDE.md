@@ -15,7 +15,7 @@ no milestone is open past it
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M12 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.6.1` is the current tag. Every one of the seven games
+defines, and `v1.7.0` is the current tag. Every one of the seven games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
