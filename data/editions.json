@@ -1096,11 +1096,11 @@
       "name": "The Candle Tithe",
       "about": "An original demo program for a VGA and a Sound Blaster: started by itself, with no configuration file and nothing saved.",
       "boot": "TITHE.EXE",
-      "fingerprint": "6afd350cfa4d27576578220b529e10777aa196e24fde45a31b3238e53d8e50e3",
+      "fingerprint": "0614cb96d96dae14340bb6501dfe03d5c40fa595f6491c55169708b136b18b2d",
       "install": "\\",
       "artifacts": [
         {"kind": "file", "name": "AFJOURN.TXT", "required": true, "size": 1493, "sha256": "a9e4a0fdbd565ee09ab34ab620db44e293e74f2610250ea5c27ee4592dbb6654"},
-        {"kind": "file", "name": "TITHE.EXE", "required": true, "size": 84818, "sha256": "6afd350cfa4d27576578220b529e10777aa196e24fde45a31b3238e53d8e50e3"},
+        {"kind": "file", "name": "TITHE.EXE", "required": true, "size": 84816, "sha256": "0614cb96d96dae14340bb6501dfe03d5c40fa595f6491c55169708b136b18b2d"},
         {"kind": "file", "name": "TITHE1.DAT", "required": true, "size": 888816, "sha256": "8bf6f1594a9e0d2caeca40d2e66ff80175130da596ae759e382be6b68f43cf36"},
         {"kind": "file", "name": "TITHE2.DAT", "required": true, "size": 797104, "sha256": "459668ddb0f3b752a73bcd7a87f317bdd53489891d7f4ba0930ae8e485603205"},
         {"kind": "file", "name": "TITHE3.DAT", "required": true, "size": 836752, "sha256": "1e0c6cb08792669803f384262e9686283ca7f55d88b43e48f805197183fc7f10"},
