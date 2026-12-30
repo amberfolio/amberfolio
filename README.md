@@ -15,7 +15,7 @@ the Krynn series as well: Champions of Krynn, Death Knights of Krynn and
 The Dark Queen of Krynn, their Steam and GOG copies with the controls,
 the lettering, the message pause, the automap and the journal (both
 editions), and a party that goes from each into the next. In every game,
-a key held down runs it faster, when that is switched on.
+a key runs it faster and back again, when that is switched on.
 Of the four games of the Pool of Radiance series, Pools of Darkness came
 with 1.5: its
 Steam and GOG copies boot, play and save in 256 colours with their Sound

@@ -460,6 +460,10 @@ bool overlays::take_key(const SDL_Event& event) {
 }
 
 void overlays::draw(SDL_Renderer* renderer) {
+  marked_ = ahead_.running();
+  if (marked_) {
+    mark_paint_.draw(renderer, std::to_string(ahead_.factor()) + "x");
+  }
   if (keyboard_shown_) {
     keyboard_paint_.draw(renderer, keyboard_layouts_[keyboard_index_],
                          keyboard_focus_, keyboard_latched_);

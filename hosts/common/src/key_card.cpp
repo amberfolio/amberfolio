@@ -602,7 +602,7 @@ constexpr std::array desktop_rows{
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
     key_row{"Pause/Break", "pull every triggered seam that is on"},
     key_row{"` (above Tab)",
-            "hold: the game runs faster, with fast-forward on"},
+            "the game runs faster, or not, with fast-forward on"},
     key_row{"Right button", "the seam panel, then this card, then closed"},
     key_row{"Menu key", "the same, when the mouse is the game's"},
     key_row{"Middle button", "the on-screen keyboard: each layout, then off"},
@@ -612,7 +612,7 @@ constexpr std::array desktop_rows{
 
 constexpr std::array page_rows{
     key_row{"` (above Tab)",
-            "hold: the game runs faster, with fast-forward on"},
+            "the game runs faster, or not, with fast-forward on"},
 };
 
 // A context is one program's, or every program's (a shell's own keys).

@@ -587,11 +587,12 @@ int main(int argc, char** argv) try {
   ahead.set_factor(opts.fast_forward_factor);
   unsigned pace = 1;
   if (ahead.on()) {
-    std::fprintf(stderr, "amberfolio: fast-forward %ux while ` is held\n",
+    std::fprintf(stderr,
+                 "amberfolio: fast-forward %ux, ` starts and stops it\n",
                  ahead.factor());
   }
 
-  // Silent while the key is held: a device plays at one speed, so what the
+  // Silent while it is going: a device plays at one speed, so what the
   // machine makes in less than its own time could only be heard in pieces.
   const auto apply_level = [&bridge, &level, &pace]() {
     bridge.pace.store(pace, std::memory_order_relaxed);
@@ -952,9 +953,14 @@ int main(int argc, char** argv) try {
                    event.type == SDL_EVENT_KEY_UP) {
           const bool down = event.type == SDL_EVENT_KEY_DOWN;
           // Fast-forward's key while that is on, and the machine's while it
-          // is not (#695). Never posted, so never recorded.
-          const bool ours = event.key.scancode == sdl::fast_forward_key &&
-                            ahead.key(down, event.key.repeat);
+          // is not (#695). Never posted, so never recorded. A press under
+          // Command or Alt is the desktop's way from window to window, and
+          // changes nothing.
+          const bool chord =
+              down && (event.key.mod & (SDL_KMOD_GUI | SDL_KMOD_ALT)) != 0;
+          const bool ours =
+              event.key.scancode == sdl::fast_forward_key &&
+              (chord ? ahead.on() : ahead.key(down, event.key.repeat));
           if (!ours && !furniture.take_key(event)) {
             const std::uint8_t code = sdl::xt_scancode(event.key.scancode);
             // A replay's keys are the recording's, delivered by the player
@@ -1145,8 +1151,9 @@ int main(int argc, char** argv) try {
     }
   }
 
-  if (ahead.holds() != 0) {
-    std::fprintf(stderr, "amberfolio: fast-forward held=%u\n", ahead.holds());
+  if (ahead.starts() != 0) {
+    std::fprintf(stderr, "amberfolio: fast-forward started=%u\n",
+                 ahead.starts());
   }
 
   // And where a recording went, so that the file's name and the tick it

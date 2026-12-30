@@ -553,7 +553,7 @@ set_tests_properties(sdl-host-records-and-replays PROPERTIES
 
 # --- Fast-forward changes no run (#695) --------------------------------
 #
-# The key held, the key left alone and the key pressed with the option off:
+# Started and stopped, left alone, and the key pressed with the option off:
 # cmake/run-fast-forward.cmake has what the three recordings must say.
 add_test(NAME sdl-host-fast-forward-changes-no-run
   COMMAND "${CMAKE_COMMAND}"

@@ -298,7 +298,7 @@ Any `stop reason=` line is the machine refusing to invent an answer; the
 --headless              no window, no audio device; runs flat out
 --speed xt|turbo|at|386 which machine to be (see the table above)
 --fast N|max            run virtual time N times faster than the wall
---fast-forward N        the same while the key above Tab is held
+--fast-forward N        the same from one press of the key above Tab to the next
 --scale N               window size; the frame is 320x200, so 3 gives 960x600
 --until TICKS           stop at a moment in virtual time
 --steps N               stop after N scheduling steps

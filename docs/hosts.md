@@ -123,7 +123,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, the three Krynn games and The Candle Tithe, `xt` for the first three. Not a fast-forward. |
 | `--treat-as WORD` | load the program as the edition this word names (`edition::word`: `pool`, `curse`, `tithe`, …), whatever the file hashes to (§5a). For somebody writing a program. Loud on stderr, never remembered, and refused with `--record` and `--replay`. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
-| `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster while it is held (§15). `off` for this run, whatever the config file says. |
+| `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster until it is pressed again (§15). `off` for this run, whatever the config file says. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
 | `--journal PATH`, `--journal-store PATH`, `--journal-ocr PATH\|none`, `--journal-probe`, `--cite-all-journal` | ingest a journal; where its text lives; which OCR engine; add the synthetic probe edition; cite every entry onto the `Notes` log (`docs/journal.md`). |
@@ -142,7 +142,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | **Menu** | the same three steps, mouse or no mouse |
 | **middle mouse button** | step the on-screen keyboard on: hidden, then each layout in turn, then hidden again (#377, §7) |
 | **left mouse button** | press the on-screen key under the pointer, while it is up. On a machine with a mouse, the machine's wherever no overlay is under it |
-| **`` ` ``** (above Tab) | run the game faster while it is held, **with fast-forward on** (§15); the machine's key as usual when it is off |
+| **`` ` ``** (above Tab) | run the game faster, and at its own pace again, **with fast-forward on** (§15); the machine's key as usual when it is off |
 | **the four arrows, Return** | move the on-screen keyboard's focus and commit, **while it is up**; they reach the machine as usual when it is not |
 
 An 83-key XT board has no scan code for any of the first three or for
@@ -807,7 +807,7 @@ Four properties hold on both, each a test:
 
 `--dump`'s WAV is captured before the gain, so a muted run still dumps its
 tone; `--verify`'s `sounded` count is after it, so a muted run reports
-`sounded 0`. Both hosts are silent while fast-forward is held (§15), by the
+`sounded 0`. Both hosts are silent while fast-forward is going (§15), by the
 same gain, and the WAV holds that stretch whole. The report line carries `volume=muted`, or the level, only
 when it is not unity.
 
@@ -1603,7 +1603,7 @@ elapsed real time says virtual time should be. A frame is drawn when
 - **Fast-forward is a `rate` on the same function** (§15): it multiplies
   the elapsed time and leaves the clamp alone, so a page at sixty callbacks
   a second reaches six times the wall clock and one that cannot keep up
-  settles at what it can. A clamped callback while it is held is not a
+  settles at what it can. A clamped callback while it is going is not a
   stall. Off by default.
 - `hosts/web/tests/smoke.mjs` drives `pacedAdvance()` with a synthetic
   clock: 100 callbacks at 240 Hz advance the same virtual time as 25 at
@@ -2416,7 +2416,7 @@ numbers moved off their initial, read fail-closed like `seams`
 A remembered value this build refuses is dropped. Core keeps the value
 across a reset, so a reset needs nothing re-applied.
 
-Fast-forward's switch, factor and hold button (§15) are under the table,
+Fast-forward's switch, factor and button (§15) are under the table,
 kept under the `fast-forward` key as `{ "on": true, "factor": 4 }`.
 
 ---
@@ -3446,10 +3446,10 @@ the games answering it (`docs/playable-secret.md`, `-pools`,
 
 ## 15. Fast-forward (#695)
 
-Holding `` ` ``, the key above Tab, runs the game faster, for a long fight,
-a rest or a walk. It is the host's and no seam's: only the pace changes, so
-nothing inside the machine can tell, and a run made with it held ends in
-the state of one made without. `host::fast_forward`
+`` ` ``, the key above Tab, runs the game faster, for a long fight, a rest
+or a walk, until it is pressed again. It is the host's and no seam's: only
+the pace changes, so nothing inside the machine can tell, and a run made
+with it ends in the state of one made without. `host::fast_forward`
 (`hosts/common/include/amberfolio/host/fast_forward.h`) is the rules, and
 `FastForward` in `page/host.mjs` the same ones for a page.
 
@@ -3457,14 +3457,20 @@ the state of one made without. `host::fast_forward`
 | --- | --- | --- |
 | switched on by | `--fast-forward N`, `fast-forward on` in the config file, its row in the panel (§8) | a checkbox under the panel |
 | factor | the same flag, `fast-forward-factor`, the number on that row | a select beside it |
-| held by | the key | the key, or the *hold to run faster* button, for a finger |
+| started and stopped by | the key | the key, or the *run faster* button, for a finger |
+| shown by | its speed, in the corner of the picture | the button, pressed |
 | paced in | `frame_schedule` (`hosts/sdl/src/pacing.h`) | `pacedAdvance()`'s `rate` (§5) |
 | checked by | `sdl-host-fast-forward-changes-no-run`, `fast_forward_test.cpp`, `pacing_test.cpp` | `hosts/web/tests/smoke.mjs` |
 
 - **Off by default**, and while it is off the key is the machine's.
-- **Held, not toggled.** The pace is the wall clock's again the moment the
-  key goes up or the window or tab loses the keyboard, and a repeat of a
-  key held across that does not start it again.
+- **Toggled, not held.** A press starts it and the next one stops it. The
+  repeats of a key still down and its release change nothing, and neither
+  does the window or tab losing the keyboard: a long fight is a long time to
+  keep a finger down. A press under Command, or Alt on the desktop, is the
+  system's way from window to window and changes nothing either.
+- **It says so.** Nothing is held while it goes, and it is silent, so the
+  desktop draws its speed in the corner of the picture, after `--verify`'s
+  read-back like every overlay, and the page's button stays pressed.
 - **The machine never gets the key** while the option is on: it is in no
   recording. Whoever took a press takes its release, so switching the
   option under a held key strands nothing. The on-screen keyboard's own
@@ -3473,16 +3479,16 @@ the state of one made without. `host::fast_forward`
   seven games at ten to twelve times real time at `386` on a desktop
   computer; six is what the page's clamp leaves at sixty callbacks a
   second (§5).
-- **Silent while it is held.** The device plays at one speed, so the sound
+- **Silent while it is going.** The device plays at one speed, so the sound
   of four seconds in one could only be heard in pieces. The timeline is
-  read to the end all the same, and the sound is where the game is when the
-  key goes up.
-- **A fight that starts ends the hold.** It goes at the game's own pace
-  until the key is pressed again, and a press inside a fight holds for that
-  fight.
+  read to the end all the same, and the sound is where the game is when it
+  stops.
+- **A fight that starts stops it.** The fight goes at the game's own pace
+  until the key is pressed again, and started inside a fight it goes on for
+  all of it, and after it to the next.
 - **A line `message-pause` holds up keeps its time**, outside a fight: the
   pace is the wall clock's until the line's time is over or a key ends it,
-  and then the hold goes on. In a fight the lines are part of what is being
+  and then it goes on by itself. In a fight the lines are part of what is being
   hurried. With that seam off the program's own pauses go by with the rest,
   since nothing marks them.
 

@@ -1711,8 +1711,8 @@ uint32_t af_machine_text_entry(const af_machine* box);
 // --- What a person would want to be there for (#695) ------------------
 //
 // Whether the program is showing a line it will move on from by itself, or
-// fighting. A host that runs virtual time faster than the wall while a key
-// is held asks this, so that holding the key runs nobody past a message and
+// fighting. A host that runs virtual time faster than the wall when a
+// player asks for it asks this, so that it runs nobody past a message and
 // carries nobody into a fight they meant to steer.
 //
 // It is **observation** (`machine/attention.h`): not machine state, not in

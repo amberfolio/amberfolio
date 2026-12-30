@@ -539,13 +539,13 @@
 //     so anything past about 1x is producing sound faster than anything
 //     can consume it. `--verify` counts the resyncs.
 //
-//   --fast-forward N|off  a key that runs the game N times faster while it
-//                         is held (#695)
+//   --fast-forward N|off  a key that runs the game N times faster until it
+//                         is pressed again (#695)
 //
 //     The player's own, where `--fast` is for a run nobody is steering: the
 //     key above Tab, off until it is asked for, from 2 to 6 times and four
-//     when the panel turns it on. Held and not toggled, silent while it is
-//     held, and let go of by a fight that starts
+//     when the panel turns it on. A press starts it and the next one stops
+//     it, it is silent and marked meanwhile, and a fight that starts stops it
 //     (`amberfolio/host/fast_forward.h`). The config keeps it, the panel
 //     has a row for it, and it changes no run: the key is not posted.
 //

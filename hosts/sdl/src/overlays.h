@@ -127,7 +127,8 @@ class overlays {
   /// the game is not redrawing would otherwise not appear until the game
   /// moved (#377); and the panel is a live readout while it is up (#383).
   [[nodiscard]] bool wants_present() const noexcept {
-    return keyboard_repaint_ || panel_shown_ || panel_repaint_;
+    return keyboard_repaint_ || panel_shown_ || panel_repaint_ ||
+           marked_ != ahead_.running();
   }
 
   /// Paint both over whatever is already in the render target. Called after
@@ -180,6 +181,10 @@ class overlays {
   bool replaying_;
   host::fast_forward& ahead_;
   key_sink post_key_;
+
+  /// Fast-forward's mark (#695), and whether it was there at the last paint.
+  sdl::mark_painter mark_paint_;
+  bool marked_{false};
 
   sdl::keyboard_painter keyboard_paint_;
   std::span<const machine::screen_keyboard::layout> keyboard_layouts_;

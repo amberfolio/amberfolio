@@ -1939,7 +1939,7 @@ export const MAX_CATCH_UP_SECONDS = 0.1;
 /// backwards — advances nothing rather than guessing at one.
 ///
 /// `rate` is how many times the wall clock to run at: 1, or what
-/// `FastForward` answers while its key is held (#695). The clamp is on the
+/// `FastForward` answers while it is going (#695). The clamp is on the
 /// virtual time a callback runs, whatever the rate, because that is what a
 /// callback spends its own time on: a page that cannot keep the rate runs
 /// as fast as it can and owes nothing.
@@ -2245,14 +2245,14 @@ export class HeldKeys {
   }
 }
 
-// --- Fast-forward: a key that runs the game faster while held (#695) ---
+// --- Fast-forward: a key that runs the game faster, or not (#695) ------
 //
 // `amberfolio/host/fast_forward.h`'s twin, rule for rule; the desktop
 // host's is the one with the argument. Only the pace changes, so a run
-// made with the key held is the run it would have been. It is held and not
-// toggled; the program never sees the key while the option is on; a fight
-// that starts under it ends the hold, and a line `message-pause` is holding
-// up keeps its time.
+// made with it going is the run it would have been. A press starts it and
+// the next one stops it; the program never sees the key while the option is
+// on; a fight that starts stops it, and a line `message-pause` is holding up
+// keeps its time.
 //
 // Pure, with no module in it, so `tests/smoke.mjs` drives it under node.
 
@@ -2274,7 +2274,7 @@ export class FastForward {
   #on = false;
   #factor = FAST_FORWARD_DEFAULT;
   #key = null; // whose the key went down as: 'host', 'machine', or nobody's
-  #held = false;
+  #running = false;
   #fresh = false;
   #fighting = false;
 
@@ -2284,7 +2284,7 @@ export class FastForward {
 
   set on(value) {
     this.#on = Boolean(value);
-    if (!this.#on) this.#held = false;
+    if (!this.#on) this.#running = false;
   }
 
   get factor() {
@@ -2301,8 +2301,8 @@ export class FastForward {
   key(down, repeat = false) {
     if (down && !repeat) {
       this.#key = this.#on ? 'host' : 'machine';
-      this.#held = this.#on;
-      this.#fresh = this.#on;
+      this.#running = this.#on && !this.#running;
+      this.#fresh = this.#running;
       return this.#on;
     }
     const ours = this.#key === null ? this.#on : this.#key === 'host';
@@ -2310,23 +2310,24 @@ export class FastForward {
     return ours;
   }
 
-  /// The page has lost the keyboard.
+  /// The page has lost the keyboard, and the break of a key still down with
+  /// it. The pace stays as it is.
   release() {
     this.#key = null;
-    this.#held = false;
   }
 
-  /// Whether `rate()` needs to be told what the program is doing.
+  /// Whether it is going, and so whether `rate()` needs to be told what the
+  /// program is doing. Named for the hold it once was: other pages read it.
   get held() {
-    return this.#held;
+    return this.#running;
   }
 
   /// Asked once a callback, before the run: 1 or the factor.
   rate(attention) {
-    if (!this.#held) return 1;
+    if (!this.#running) return 1;
     const fighting = attention === AF_ATTENTION_FIGHT;
     if (fighting && !this.#fighting && !this.#fresh) {
-      this.#held = false;
+      this.#running = false;
       return 1;
     }
     this.#fresh = false;

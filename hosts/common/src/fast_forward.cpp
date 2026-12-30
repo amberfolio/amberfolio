@@ -9,7 +9,7 @@ namespace amberfolio::host {
 void fast_forward::set_on(bool on) noexcept {
   on_ = on;
   if (!on) {
-    held_ = false;
+    running_ = false;
   }
 }
 
@@ -20,37 +20,33 @@ void fast_forward::set_factor(unsigned factor) noexcept {
 bool fast_forward::key(bool down, bool repeat) noexcept {
   if (down && !repeat) {
     key_ = on_ ? owner::host : owner::machine;
-    held_ = on_;
-    fresh_ = on_;
-    holds_ += on_ ? 1U : 0U;
+    running_ = on_ && !running_;
+    fresh_ = running_;
+    starts_ += running_ ? 1U : 0U;
     return on_;
   }
   // A repeat or a break whose make was seen goes where the make went. One
-  // whose make was not is the option's while it is on, and starts nothing.
+  // whose make was not is the option's while it is on, and changes nothing.
   const bool ours = key_ == owner::nobody ? on_ : key_ == owner::host;
   if (!down) {
     key_ = owner::nobody;
-    held_ = false;
   }
   return ours;
 }
 
-void fast_forward::release() noexcept {
-  key_ = owner::nobody;
-  held_ = false;
-}
+void fast_forward::release() noexcept { key_ = owner::nobody; }
 
 unsigned fast_forward::rate(const machine::machine& box) noexcept {
-  return held_ ? rate(machine::attention_now(box)) : 1U;
+  return running_ ? rate(machine::attention_now(box)) : 1U;
 }
 
 unsigned fast_forward::rate(machine::attention now) noexcept {
-  if (!held_) {
+  if (!running_) {
     return 1;
   }
   const bool fighting = now == machine::attention::fight;
   if (fighting && !fighting_ && !fresh_) {
-    held_ = false;
+    running_ = false;
     return 1;
   }
   fresh_ = false;

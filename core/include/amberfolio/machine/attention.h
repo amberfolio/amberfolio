@@ -3,10 +3,10 @@
 // What the program is doing that a person would want to be there for
 // (#695): showing a line it will move on from by itself, or fighting.
 //
-// A host that runs virtual time faster than the wall while a key is held
-// asks this, so that holding the key neither runs a player past a message
-// nor carries them into a fight they meant to steer. What it does with the
-// answer is the host's (`amberfolio/host/fast_forward.h`).
+// A host that runs virtual time faster than the wall when a player asks
+// asks this, so that it neither runs a player past a message nor carries
+// them into a fight they meant to steer. What it does with the answer is
+// the host's (`amberfolio/host/fast_forward.h`).
 //
 // **The fight** is the program's own mode, the byte the scene reads
 // (machine/scene.h), and is known for every program this build recognizes,
