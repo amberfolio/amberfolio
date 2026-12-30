@@ -138,7 +138,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | **F11** | toggle the mute (#148) |
 | **F12** | step the volume through 25/50/75/100% and wrap (#148) |
 | **Pause/Break** | pull the trigger of every triggered seam that is on (#161) |
-| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed. The machine's instead, when it has a mouse (§14) |
+| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed. The machine's instead, when it has a mouse and a program with a use for that button (§14) |
 | **Menu** | the same three steps, mouse or no mouse |
 | **middle mouse button** | step the on-screen keyboard on: hidden, then each layout in turn, then hidden again (#377, §7) |
 | **left mouse button** | press the on-screen key under the pointer, while it is up. On a machine with a mouse, the machine's wherever no overlay is under it |
@@ -150,9 +150,10 @@ Menu, so `sdl::xt_scancode()` answers 0; `keymap_test.cpp` pins that.
 **The mouse needs no such argument on a machine without one**, where a
 button is a control the game can never want back. On a machine with one
 (`--mouse`, §14) the left and right buttons are the game's: the right is
-never taken, which is why the panel has the Menu key as well, and the
-left is taken only when it lands on a panel row, the key card or a
-painted key. The middle button is no button of the machine's two and
+taken only from a program known to have no use for it
+(`edition::right_button`), which is why the panel has the Menu key as
+well, and the left is taken only when it lands on a panel row, the key
+card or a painted key. The middle button is no button of the machine's two and
 stays the keyboard's. The arrows, Return and `` ` `` are the
 exceptions to the rule, and they are borrowed rather than taken — only
 while the keyboard is up, or fast-forward on, which is a state a person
@@ -2375,7 +2376,8 @@ check.
   control the game can ever want back. A second press turns it into the
   key card (§11). **So does the Menu key**, which is the way to the
   panel on a machine with a mouse (§14), where the right button is the
-  game's.
+  game's, unless the program is known to have no use for it
+  (`edition::right_button`: The Candle Tithe).
 - The left button picks a row and toggles it; on the left or right half
   of a row's `setting` cell it moves that number one step down or up
   instead. The panel is asked before

@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/screen_keyboard.h"
 #include "key_card_view.h"
@@ -302,8 +303,9 @@ bool overlays::mouse_button_down(const SDL_Event& event,
   // left one presses whatever is under the pointer. A machine with
   // no mouse has none of the three taken from it. One with a mouse
   // (#683) has two buttons, and they are the game's: the right is
-  // never taken, the panel being the Menu key's then (`take_key`),
-  // and the left only when it lands on something of an overlay's.
+  // taken only from a program known to have no use for it, the panel
+  // being the Menu key's otherwise (`take_key`), and the left only when
+  // it lands on something of an overlay's.
   const bool machine_has_mouse = box_.pointer().present();
   bool taken = true;
   if (event.button.button == SDL_BUTTON_MIDDLE) {
@@ -311,7 +313,8 @@ bool overlays::mouse_button_down(const SDL_Event& event,
       keyboard_step();
     }
   } else if (event.button.button == SDL_BUTTON_RIGHT) {
-    if (machine_has_mouse) {
+    const machine::edition* const known = box_.seams().known_edition();
+    if (machine_has_mouse && (known == nullptr || known->right_button)) {
       return false;
     }
     panel_step();

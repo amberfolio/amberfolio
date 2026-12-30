@@ -120,6 +120,12 @@ struct edition {
   /// colours was not, and crawls on one.
   speed_preset speed{default_speed};
 
+  /// Whether the program has a use for a mouse's right button, where it
+  /// reads a mouse at all. A host with a use of its own for that button
+  /// (`docs/hosts.md` §8) gives it to a program that has one and keeps it
+  /// from a program that has none. True unless it is known to be false.
+  bool right_button{true};
+
   /// Whether the program reads a configuration file at all.
   [[nodiscard]] constexpr bool configured() const noexcept {
     return !configuration.file.empty();

@@ -136,7 +136,8 @@ constexpr std::array<edition, 8> table{{
      .name = "The Candle Tithe",
      .word = "tithe",
      .sound_blaster = true,
-     .speed = speed_preset::pc_386},
+     .speed = speed_preset::pc_386,
+     .right_button = false},
 }};
 
 }  // namespace

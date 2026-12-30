@@ -174,6 +174,12 @@ TEST(EditionTable, AProgramMayReadNoConfigurationFileAndHaveNoLauncher) {
   EXPECT_EQ(find_configuration(""), nullptr);
 }
 
+TEST(EditionTable, OnlyAProgramKnownToHaveNoUseForTheRightButtonLosesIt) {
+  for (const edition& known : known_editions()) {
+    EXPECT_EQ(known.right_button, known.word != "tithe") << known.name;
+  }
+}
+
 TEST(EditionTable, AWordNamesItsEditionAndNothingElseDoes) {
   for (const edition& known : known_editions()) {
     EXPECT_EQ(find_edition_by_word(known.word), &known) << known.word;

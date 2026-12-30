@@ -39,8 +39,9 @@
 // button the game can want back. A second press turns it into the key
 // card (#427), a third closes it. **The Menu key does the same**, and on
 // a machine with a mouse (#683, `--mouse`) it is the only one that does:
-// the right button is the game's there, and the left is too unless it
-// lands on a row, a card or a painted key.
+// the right button is the game's there, unless the game is known to have no
+// use for it (`edition::right_button`), and the left is too unless it lands
+// on a row, a card or a painted key.
 //
 // **The on-screen keyboard has priority for the keys.** It already
 // claims all four arrows and Return, and two overlays fighting over
@@ -109,8 +110,9 @@ class overlays {
   /// the left one presses whatever is under the pointer.
   ///
   /// True when an overlay took it. On a machine with a mouse (#683) the
-  /// right button is the machine's and never taken, and the left is taken
-  /// only when it lands on something of an overlay's.
+  /// right button is the machine's, unless its program is known to have no
+  /// use for it, and the left is taken only when it lands on something of
+  /// an overlay's.
   bool mouse_button_down(const SDL_Event& event, SDL_Renderer* renderer);
 
   /// Whether an overlay is up for the pointer to be used on.
