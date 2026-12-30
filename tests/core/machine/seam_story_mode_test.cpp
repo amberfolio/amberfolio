@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -39,6 +40,8 @@ struct program_facts {
   bool word;
   std::uint16_t record_control;
 };
+
+void PrintTo(const program_facts& p, std::ostream* os) { *os << p.name; }
 
 constexpr std::array<program_facts, 6> programs{{
     {.name = "pool",
