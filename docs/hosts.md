@@ -1163,8 +1163,8 @@ games' are not. Steam ships saved games A and B and GOG saved game A, each
 in the `SAVE` directory its configuration names, so both load as sold.
 
 **`tithe` is an original demo program**, The Candle Tithe, and the row that
-has least in it: five files at the root, no configuration file, no document
-and one release. They are the program, its three `.DAT` files and
+has least in it: nine files at the root, no configuration file, no document
+and one release. They are the program, its seven `.DAT` files and
 `AFJOURN.TXT`, the journal it brings with it (`docs/journal.md` §6b);
 `JOURNAL.TXT`, the same journal for reading without a machine, is no part of
 the row. It wants a Sound Blaster (§4c) and starts at `386`.
@@ -2594,8 +2594,8 @@ and that reading counts only when it is one character or a blank. Nothing about 
   drawn the same way (#555, #608). The Dark Queen of Krynn's is found
   by its own facts and read another way, below. The Candle Tithe's is
   behind the far pointer at `0x1C` of its block (`docs/seams.md` §10),
-  sixty-four glyphs by the character modulo 64; eight of them are
-  pictures (`@ [ \ ] ^ _ $ %`), which its text never has, and a cell that
+  sixty-four glyphs by the character modulo 64; seven of them are
+  pictures (`@ [ \ ] ^ _ $`), which its text never has, and a cell that
   matches one is not text. A program this build has no location for answers
   `wrong_binary`; one that has not installed its font yet, `no_font`; no
   program at all, `no_program`.
@@ -2673,7 +2673,7 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other; The Candle Tithe has two, with only
+six contexts of its own and no other; The Candle Tithe has three, with only
 the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
 Krynn and Death Knights of Krynn have ten each, the overland among them,
 with Secret's rows for the journal; and The Dark Queen of Krynn has ten of

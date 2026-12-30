@@ -431,21 +431,23 @@ the first checkpoint.
 
 ### The Candle Tithe
 
-Nine sessions, `tithe-*`, on the program as it ships, its six files, at
+Eleven sessions, `tithe-*`, on the program as it ships, its ten files, at
 `--speed 386` and `--wall none`, each `disk external`. It saves nothing, so
 there is one disk and no slot to say. The journal's text is on that disk
 (`docs/journal.md` §6b), so no run needs a store.
 
 | Session | Seams | Relation | What it pins |
 | --- | --- | --- | --- |
-| `tithe-quiet` | none | | the title, the opening pages, the monk at the door, the first fight on `AUTO` to its end, and what is found after it. 63 checkpoints |
+| `tithe-quiet` | none | | the title, the opening pages, the monk at the door, the first fight on `AUTO` to its end, and what is found after it. 71 checkpoints |
 | `tithe-quiet-automap` | automap | `identical tithe-quiet` | the map never opened, over walking, a meeting and a fight |
-| `tithe-quiet-journal` | journal | `contrast tithe-quiet` | 8 of 63 identical: `NOTES` is on the party's bar from the moment it is drawn, and nothing is cited |
-| `tithe-quiet-font-sans`, `tithe-quiet-font-chisel` | the one named | `contrast tithe-quiet` | 1 of 63 identical: text is on the screen by the second checkpoint |
-| `tithe-walk` | none | | the church and the cloister walk, through a secret door and back, and three `Tab`s nothing claims. 59 checkpoints |
-| `tithe-walk-map` | automap | `contrast tithe-walk` | 9 of 59 identical, to the first `Tab`; the map open while the party walks, then closed and opened again |
-| `tithe-notes-keys` | none | | the ledger that cites the program's one entry, then the reader's keys, which nothing claims. 55 checkpoints |
-| `tithe-notes` | journal | `contrast tithe-notes-keys` | 8 of 55 identical, to where `NOTES` goes on the bar; the log, the entry out of `AFJOURN.TXT`, and out again |
+| `tithe-quiet-journal` | journal | `contrast tithe-quiet` | 10 of 71 identical: `NOTES` is on the party's bar from the moment it is drawn, and the log is never opened |
+| `tithe-quiet-font-sans`, `tithe-quiet-font-chisel` | the one named | `contrast tithe-quiet` | 1 of 71 identical: text is on the screen by the second checkpoint |
+| `tithe-fight-pause` | message-pause | `contrast tithe-quiet` | 32 of 71 identical, to the first line of the fight that would have moved on; each then stands a second and a half, and the fight ends some twenty seconds later |
+| `tithe-walk` | none | | the church and the cloister walk, through a secret door and back, and three `Tab`s nothing claims. 63 checkpoints |
+| `tithe-walk-map` | automap | `contrast tithe-walk` | 13 of 63 identical, to the first `Tab`; the map open while the party walks, then closed and opened again |
+| `tithe-walk-message-pause` | message-pause | `identical tithe-walk` | the pause on, and no line of a fight to lengthen |
+| `tithe-notes-keys` | none | | the ledger that cites the program's first entry, then the reader's keys, which nothing claims. 64 checkpoints |
+| `tithe-notes` | journal | `contrast tithe-notes-keys` | 10 of 64 identical, to where `NOTES` goes on the bar; the log, the entry out of `AFJOURN.TXT`, and out again |
 
 ## The matrix, by seam
 
@@ -461,7 +463,7 @@ there is one disk and no slot to say. The journal's text is on that disk
 | the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound`; on Champions `champions-fight-cheat`, `champions-fight-kill`, `champions-camp-wound`; on Death Knights `knights-spell-cheat`, `knights-fight-kill`, `knights-camp-wound`; on Dark Queen `queen-fight-cheat`, `queen-fight-kill`, `queen-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet` |
 | `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above; on Champions `champions-keys-controls`, `champions-temple-controls`, `champions-pick-heroes`, `champions-modify-block`, `champions-name-controls`, `champions-aim-controls`; on Death Knights `knights-keys-controls`, `knights-temple-controls`, `knights-pick-heroes`, `knights-modify-block`, `knights-name-controls`, `knights-aim-controls`, and `knights-notes-keys` with the journal; on Dark Queen `queen-keys-controls`, `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls` | on Secret, Pools and the Krynn games none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
 | `quick-steps` | `walk-quick`; on Pools `pools-walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click; on Pools `pools-camp-quiet` |
-| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause`; on Champions `champions-fight-pause`; on Death Knights `knights-fight-pause`; on Dark Queen `queen-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet` |
+| `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause`; on Champions `champions-fight-pause`; on Death Knights `knights-fight-pause`; on Dark Queen `queen-fight-pause`; on The Candle Tithe `tithe-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`; on The Candle Tithe `tithe-walk-message-pause` |
 | `fanfare` | `quiet-fanfare` (a `contrast`); on Curse `curse-quiet-fanfare` (a `contrast`) | none can exist: every boot runs the titles, where it starts. Not in `quiet-all` or `curse-quiet-all` |
 | `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel`; on Pools `pools-boot-font-sans`, `pools-boot-font-chisel`; on Champions `champions-boot-font-sans`, `champions-boot-font-chisel`; on Death Knights `knights-boot-font-sans`, `knights-boot-font-chisel`; on Dark Queen `queen-boot-font-sans`, `queen-boot-font-chisel`; on The Candle Tithe `tithe-quiet-font-sans`, `tithe-quiet-font-chisel` | none can exist; the pair is a `contrast`, on Dark Queen no relation (above) |
 

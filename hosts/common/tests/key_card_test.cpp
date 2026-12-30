@@ -200,8 +200,9 @@ TEST(KeyCard, AProgramWhoseScreensNameTheirKeysHasOnlyWhatASeamAdds) {
     ASSERT_EQ(plain.size(), 1U) << "no other game's screen is its own";
     EXPECT_EQ(plain.front().context->shell, shell);
     const std::vector<key_page> with = key_card_for(shell, "tithe", everything);
-    EXPECT_EQ(with.size(), 3U);
+    EXPECT_EQ(with.size(), 4U);
     EXPECT_TRUE(has_context(with, "explore"));
+    EXPECT_TRUE(has_context(with, "combat"));
     EXPECT_TRUE(has_context(with, "journal"));
   }
   EXPECT_NE(key_card_legend("tithe"), key_card_legend())

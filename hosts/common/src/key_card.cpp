@@ -585,6 +585,9 @@ constexpr std::array queen_journal_rows{
 constexpr std::array tithe_explore_rows{
     key_row{"Tab", "the map over the party list, on and off", "automap"},
 };
+constexpr std::array tithe_combat_rows{
+    key_row{"any key", "end a message's pause", "message-pause"},
+};
 constexpr std::array tithe_journal_rows{
     key_row{"N", "Notes on the party's bar: open the log", "journal"},
     key_row{"Up, Down", "in the log: the entry above or below", "journal"},
@@ -747,6 +750,7 @@ constexpr std::array contexts{
                 card_shell::both, queen},
     key_context{"explore", "Exploring", tithe_explore_rows, card_shell::both,
                 tithe},
+    key_context{"combat", "Combat", tithe_combat_rows, card_shell::both, tithe},
     key_context{"journal", "Notes (the journal)", tithe_journal_rows,
                 card_shell::both, tithe},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,

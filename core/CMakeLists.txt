@@ -119,6 +119,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_tithe_automap.cpp
   src/machine/seam_tithe_font.cpp
   src/machine/seam_tithe_journal.cpp
+  src/machine/seam_tithe_messages.cpp
   src/machine/seam_modern_controls.cpp
   src/machine/seam_select_yellow.cpp
   src/machine/seam_table.cpp

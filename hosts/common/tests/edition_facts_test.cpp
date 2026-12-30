@@ -192,7 +192,8 @@ TEST(EditionFacts, ARowMayHaveNoConfigurationAndNoDocument) {
     names.push_back(artifact.name);
   }
   EXPECT_THAT(names, ElementsAre("AFJOURN.TXT", "TITHE.EXE", "TITHE1.DAT",
-                                 "TITHE2.DAT", "TITHE3.DAT"));
+                                 "TITHE2.DAT", "TITHE3.DAT", "TITHE4.DAT",
+                                 "TITHE5.DAT", "TITHE6.DAT", "TITHE7.DAT"));
   EXPECT_FALSE(configured(tithe()));
 
   // Its files are the whole of it, whatever sits beside them.

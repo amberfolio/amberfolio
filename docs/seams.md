@@ -3485,8 +3485,9 @@ facts are `core/src/machine/tithe.h` and `tithe_map.h`, the handlers
 then the word 1. Every handler and every read looks at both first, and a
 block that says anything else is declined and never written to.
 
-It has the `automap`, the `journal` and the two lettering seams, the same
-things for a player as on the other programs, and no other seam.
+It has the `automap`, the `journal`, the two lettering seams and the
+`message-pause`, the same things for a player as on the other programs, and
+no other seam.
 
 | fact, from the image's first byte | what |
 | --- | --- |
@@ -3497,9 +3498,10 @@ things for a player as on the other programs, and no other seam.
 | `0x26`, `0x28`, `0x40` | the command line's length, the letter it was left by, its words |
 | `0x29`, `0x30` | the glyph about to be drawn and its eight rows |
 | `0x38` to `0x3A` | a click on a page that has the screen, and its cell |
+| `0x3C`, `0x3E` | how long the line of a fight has stood, and how much longer the program will leave it, in 120ths of a second |
 | `0x0400` | the program asks whether a key is waiting |
 | `0x0440`, `0x0450`, `0x0460`, `0x0470` | its routines: a frame, a message, the roster, the whole screen again |
-| `0x0490`, `0x04A0`, `0x04B0`, `0x04C0` | places it only passes: a glyph's rows are ready, a command line's words are made, a word was chosen, a turn of any wait |
+| `0x0490`, `0x04A0`, `0x04B0`, `0x04C0`, `0x04D0` | places it only passes: a glyph's rows are ready, a command line's words are made, a word was chosen, a turn of any wait, a line of a fight that will be moved on from |
 
 The screen is mode 13h, a byte a pixel at `A000`, so a seam draws with the
 processor's own writes.
@@ -3538,6 +3540,12 @@ processor's own writes.
   which it has put in the block to be changed. A face switched on or off
   has the screen drawn again at the next wait, so no text keeps the old
   one, unless the journal's page is over it.
+- **The message pause.** Only a fight's lines are moved on from by
+  themselves, and the program passes one place before each such wait. The
+  seam makes the wait's length what is wanting to the setting, and the
+  program does the waiting, with the field still moving, and lets a key end
+  what was added. While the party fights by itself a key ends the wait and
+  is not taken: it is what gives the party back to the player.
 
 The recorded pairs are the `tithe-*` sessions (`tests/sessions/README.md`).
 

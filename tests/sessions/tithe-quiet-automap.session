@@ -4,16 +4,20 @@
 # every wait and every step, reveals squares as the party walks, and moves
 # nothing of the machine's.
 #
-# Recorded on the program as it ships, its six files, at --speed 386 and
+# Recorded on the program as it ships, its ten files, at --speed 386 and
 # --wall none.
 
 about the automap on and never opened
 disk external
 identical tithe-quiet
 
-file AFJOURN.TXT 939 16e86b0e5e97459aeab61d39e625aa0bb5eebd13fb19a4c04e7b284d9b291c94
-file JOURNAL.TXT 859 e04a81ad7109a4eb82d24a3d4e2360c0a5d56bbaf7858db42e52f8e20e34e36c
-file TITHE.EXE 64236 cfcaf70792bf680c2df30f4258310d57be57deac863bf424bccc00cd85b2f398
-file TITHE1.DAT 894144 37a48e71cf8558e88be15439a28dc4ad4f3308c8f1e6a928a652444b0a651dea
-file TITHE2.DAT 898800 fca10fb8fb9fa9a8fa36db6dd18145ddaf84877aa63177b66f4227173f77f448
-file TITHE3.DAT 349504 b1e58590569c69fed66dff5c7815564fc39a8dcfcac44e13e1d8062b91136d66
+file AFJOURN.TXT 1493 a9e4a0fdbd565ee09ab34ab620db44e293e74f2610250ea5c27ee4592dbb6654
+file JOURNAL.TXT 1428 a4257f463b67464a791721b85022f28408a3b9aa624f44b8a9297b66038bf490
+file TITHE.EXE 84818 6afd350cfa4d27576578220b529e10777aa196e24fde45a31b3238e53d8e50e3
+file TITHE1.DAT 888816 8bf6f1594a9e0d2caeca40d2e66ff80175130da596ae759e382be6b68f43cf36
+file TITHE2.DAT 797104 459668ddb0f3b752a73bcd7a87f317bdd53489891d7f4ba0930ae8e485603205
+file TITHE3.DAT 836752 1e0c6cb08792669803f384262e9686283ca7f55d88b43e48f805197183fc7f10
+file TITHE4.DAT 797088 a4fc6b63f7bdac3dc056c50646a4c18bdab4484f5ac2f706f5892b9db6a20e35
+file TITHE5.DAT 829888 d36da1105c3522fda249c5d5acfa2e804ec3bfb46ff52d27e5321d136adde30a
+file TITHE6.DAT 886848 f53638abdf6d1f70cb833ccba0c6d108e1c86b509f2a9286f9a5d35bef3a1445
+file TITHE7.DAT 533232 028587bfb80d0bfabc91295e8d975762825f5abb0784fc459dff29b4568f7669

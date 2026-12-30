@@ -300,11 +300,10 @@ void read_loose_line(const picture& pixels,
 }
 
 /// The glyphs of The Candle Tithe's font that are pictures and no
-/// character: a flame, the parts of a bar, a triangle, a rule, a shield, a
-/// heart. It writes no text with one, and what it paints can have the shape
+/// character: a flame, the parts of a bar, a triangle, a rule, a shield. It writes no text with one, and what it paints can have the shape
 /// of one: the spent part of a health bar is the middle of a bar but for its
 /// bottom row.
-constexpr std::string_view tithe_pictures = "@[\\]^_$%";
+constexpr std::string_view tithe_pictures = "@[\\]^_$";
 
 void drop_tithe_pictures(text_grid& text) noexcept {
   for (text_cell& at : text) {
@@ -422,7 +421,8 @@ screen_text_trouble read_screen_text(const machine& box,
     if (glyphs == 0) {
       return screen_text_trouble::no_font;
     }
-    read_in_the_face(box, ram.subspan(glyphs, program_font_bytes), false, out);
+    // The party's names and numbers are a pixel below their cells.
+    read_in_the_face(box, ram.subspan(glyphs, program_font_bytes), true, out);
     drop_tithe_pictures(out);
     return screen_text_trouble::none;
   }

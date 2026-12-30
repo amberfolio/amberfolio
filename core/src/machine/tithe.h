@@ -33,7 +33,7 @@ namespace amberfolio::machine::tithe {
 
 /// TITHE.EXE.
 inline constexpr std::string_view fingerprint =
-    "cfcaf70792bf680c2df30f4258310d57be57deac863bf424bccc00cd85b2f398";
+    "6afd350cfa4d27576578220b529e10777aa196e24fde45a31b3238e53d8e50e3";
 
 /// `others` and this program, for a seam's `fingerprints` (seam.h).
 template <std::size_t N>
@@ -96,6 +96,11 @@ inline constexpr std::uint16_t block_glyph_rows = 0x0030;
 inline constexpr std::uint16_t block_clicked = 0x0038;
 inline constexpr std::uint16_t block_click_column = 0x0039;
 inline constexpr std::uint16_t block_click_row = 0x003A;
+/// At `moment`: how long the line of a fight has stood, and how much longer
+/// it will be left, which may be made more. Words, in turns of the clock.
+inline constexpr std::uint16_t block_line_stood = 0x003C;
+inline constexpr std::uint16_t block_line_stays = 0x003E;
+inline constexpr std::uint32_t clock_rate = 120;  // a second
 /// The command line's words, ended by a zero, a space between them; each is
 /// chosen by its first letter.
 inline constexpr std::uint16_t block_bar_words = 0x0040;
@@ -124,6 +129,8 @@ inline constexpr std::uint16_t bar_ready = 0x04A0;
 inline constexpr std::uint16_t bar_answered = 0x04B0;
 /// A turn of any wait: for a key, a word or a click.
 inline constexpr std::uint16_t waiting = 0x04C0;
+/// A line of a fight is up that the program will move on from by itself.
+inline constexpr std::uint16_t moment = 0x04D0;
 
 // ---- The screen -----------------------------------------------------------
 
