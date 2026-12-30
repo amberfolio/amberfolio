@@ -33,7 +33,7 @@ namespace amberfolio::machine::tithe {
 
 /// TITHE.EXE.
 inline constexpr std::string_view fingerprint =
-    "ca5723d4170119f1ca64d55a11bafeeaafb96d204005d608b7fd7acd70bf6f14";
+    "0798b4367467b8332a1e22255866720396b28caf892dd4c30589b385b288ac17";
 
 /// `others` and this program, for a seam's `fingerprints` (seam.h).
 template <std::size_t N>

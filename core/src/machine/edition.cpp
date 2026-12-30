@@ -132,7 +132,7 @@ constexpr std::array<edition, 8> table{{
     // An original demo program, started by itself and reading no
     // configuration file.
     {.fingerprint =
-         "ca5723d4170119f1ca64d55a11bafeeaafb96d204005d608b7fd7acd70bf6f14",
+         "0798b4367467b8332a1e22255866720396b28caf892dd4c30589b385b288ac17",
      .name = "The Candle Tithe",
      .word = "tithe",
      .sound_blaster = true,
