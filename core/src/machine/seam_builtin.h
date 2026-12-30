@@ -64,6 +64,10 @@ inline constexpr std::string_view modern_controls_id = "modern-controls";
 /// read (seam_message_pause.cpp, #531).
 [[nodiscard]] const seam_definition& message_pause_seam() noexcept;
 
+/// In a fight the party takes half the damage and its enemies twice it
+/// (seam_story_mode.cpp).
+[[nodiscard]] const seam_definition& story_mode_seam() noexcept;
+
 /// A fanfare on the Tandy chip when the title comes up (seam_fanfare.cpp,
 /// #538).
 [[nodiscard]] const seam_definition& fanfare_seam() noexcept;

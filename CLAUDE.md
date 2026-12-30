@@ -58,6 +58,8 @@ starts (`docs/machine.md` §8); its seams are drawn a byte a pixel: #691.
 Champions of Krynn and Death Knights of Krynn are rows in the same tables;
 The Dark Queen of Krynn is another program, with files of its own
 (`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches: #694.
+A `story-mode` seam halves the damage the party takes in a fight and
+doubles what it deals, in all seven games: #700.
 Fast-forward is a host's and no seam's: a key that runs the game faster
 while it is held, off by default (`docs/hosts.md` §15): #695.
 Controller support is the site's: a pad driving real keys, which

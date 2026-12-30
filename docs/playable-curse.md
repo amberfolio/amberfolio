@@ -483,6 +483,7 @@ lines, at `--speed 386` and `--wall none`:
 | `curse-quiet-font-sans` | `curse-slots` | `font-sans` | `contrast curse-quiet` |
 | `curse-quiet-font-chisel` | `curse-slots` | `font-chisel` | `contrast curse-quiet` |
 | `curse-quiet-message-pause` | `curse-slots` | `message-pause` | `identical curse-quiet` |
+| `curse-quiet-story-mode` | `curse-slots` | `story-mode` | `identical curse-quiet` |
 | `curse-quiet-fanfare` | `curse-slots` | `fanfare`, the whole piece, over the titles' own sound | `contrast curse-quiet` |
 | `curse-quiet-controls` | `curse-slots` | `modern-controls` | `contrast curse-quiet` |
 | `curse-quiet-journal` | `curse-slots` | `journal`, `Notes` never chosen | `contrast curse-quiet` |
@@ -501,6 +502,7 @@ lines, at `--speed 386` and `--wall none`:
 | `curse-fight-cheat` | `curse-slots` | `cheat-invulnerable` | `contrast curse-fight` |
 | `curse-fight-kill` | `curse-slots` | `cheat-kill-all`, pulled | `contrast curse-fight` |
 | `curse-fight-pause` | `curse-slots` | `message-pause` | `contrast curse-fight` |
+| `curse-fight-story-mode` | `curse-slots` | `story-mode` | `contrast curse-fight` |
 | `curse-new-party` | `curse-slots` | none | |
 | `curse-buy` | `curse-slots` | none | |
 | `curse-heal` | `curse-slots` | none | |
@@ -520,7 +522,7 @@ lines, at `--speed 386` and `--wall none`:
 | `curse-modify-arrows` | `curse-slots` | `modern-controls`, Modify's fields and name field | `contrast curse-modify-keys` |
 | `curse-move-walk` | `curse-slots` | none | |
 | `curse-move-walk-mode` | `curse-slots` | `modern-controls`, the move mode | `contrast curse-move-walk` |
-| `curse-quiet-all` | `curse-slots` | `code-wheel`, `automap`, `journal`, `message-pause` and the three cheats, none triggered | `identical curse-quiet-journal` |
+| `curse-quiet-all` | `curse-slots` | `code-wheel`, `automap`, `journal`, `message-pause`, `story-mode` and the three cheats, none triggered | `identical curse-quiet-journal` |
 | `curse-quiet-all-on-sight` | `curse-slots` | those, and `modern-controls` | `contrast curse-quiet-all` |
 | `curse-map-reader` | `curse-slots` | `automap`, `journal`: the map, the reader over it, the map back | |
 | `curse-script-keys` | `curse-slots` | none | |

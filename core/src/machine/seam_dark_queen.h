@@ -34,6 +34,9 @@ extern const std::array<seam_point, 1> invulnerable_points;
 extern const std::array<seam_point, 1> kill_all_points;
 extern const std::array<seam_point, 1> wound_party_points;
 
+/// seam_dark_queen_story.cpp.
+extern const std::array<seam_point, 2> story_mode_points;
+
 /// seam_dark_queen_question.cpp.
 extern const std::array<seam_point, 2> code_wheel_points;
 

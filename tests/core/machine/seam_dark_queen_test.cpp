@@ -32,7 +32,8 @@ using namespace dark_queen_rig;  // NOLINT(google-build-using-namespace)
 TEST(DarkQueenSeams, EveryOneIsKnownOnTheProgram) {
   for (const std::string_view id :
        {"cheat-invulnerable", "cheat-kill-all", "cheat-wound-party",
-        "message-pause", "font-sans", "font-chisel", "code-wheel"}) {
+        "message-pause", "story-mode", "font-sans", "font-chisel",
+        "code-wheel"}) {
     const rig r(id);
     r.arm();
   }
@@ -137,6 +138,67 @@ TEST(DarkQueenInvulnerable, AFrameThatIsNotThisProgramsIsLeftAlone) {
   r.step_at(damage_paragraph, damage_entry, 0x1234);
   EXPECT_EQ(r.stacked(8), 17U);
 }
+
+// ---------------------------------------------------------------------------
+// The story mode
+// ---------------------------------------------------------------------------
+
+constexpr std::uint16_t data_points = 0xAE55;
+constexpr std::uint16_t record_control = 0x9B;
+
+/// A blow of `points` at figure `who`, at one of the two places: what is
+/// left of it.
+struct blow {
+  std::uint16_t paragraph;
+  std::uint16_t offset;
+  std::uint16_t target;  // in the frame
+
+  [[nodiscard]] std::uint16_t at(const rig& r, unsigned who,
+                                 std::uint16_t points) const {
+    r.put_word(data_segment, data_points, points);
+    r.put_word(data_segment, static_cast<std::uint16_t>(stack_top + target),
+               people::offset(who));
+    r.put_word(data_segment,
+               static_cast<std::uint16_t>(stack_top + target + 2U),
+               record_segment);
+    r.step_at(paragraph, offset);
+    return r.word(data_segment, data_points);
+  }
+};
+constexpr blow rolled{.paragraph = 0x21E4, .offset = 0x16F6, .target = 0x0A};
+constexpr blow saved{.paragraph = 0x048F, .offset = 0x226B, .target = 0x06};
+
+TEST(DarkQueenStoryMode, HalvesForThePartyAndDoublesForItsEnemies) {
+  const rig r("story-mode");
+  r.arm();
+  r.section_is(section_combat, true);
+  r.put_word(data_segment, data_mode, mode_combat);
+  const people both(r, 1, 1);
+  const auto control = [&](unsigned who, std::uint8_t value) {
+    r.put(record_segment,
+          static_cast<std::uint16_t>(people::offset(who) + record_control),
+          value);
+  };
+  control(0, 0);
+  control(1, 0xA0);
+  for (const blow& each : {rolled, saved}) {
+    EXPECT_EQ(each.at(r, 0, 13), 7U);
+    EXPECT_EQ(each.at(r, 1, 13), 26U);
+    EXPECT_EQ(each.at(r, 1, 0), 0U);
+  }
+  // A member a spell has sent over to the other side.
+  control(1, 0xB3);
+  for (const blow& each : {rolled, saved}) {
+    EXPECT_EQ(each.at(r, 1, 13), 7U);
+  }
+  // Outside a fight, a poison is what it was.
+  r.put_word(data_segment, data_mode, mode_camp);
+  EXPECT_EQ(saved.at(r, 0, 13), 13U);
+}
+
+// ---------------------------------------------------------------------------
+// The other two cheats
+// ---------------------------------------------------------------------------
 
 TEST(DarkQueenKillAll, APullInAFightFellsTheOtherSideAndNobodyElse) {
   const rig r("cheat-kill-all");

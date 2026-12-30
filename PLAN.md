@@ -408,9 +408,9 @@ browser, are what #555 and #556 still hold.
 
 - **Ported:** the debug cheats, `code-wheel`, the host reads (screen
   text, the scene, the aim, text entry), `modern-controls`, `font-sans`
-  and `font-chisel`, `message-pause`, `automap`, the journal (both
-  stores' editions), per-slot sidecars, and `fanfare` with a piece of
-  its own.
+  and `font-chisel`, `message-pause`, `story-mode`, `automap`, the
+  journal (both stores' editions), per-slot sidecars, and `fanfare`
+  with a piece of its own.
 - **Not ported:** `quick-steps` and the timer fix behind it (at 386 the
   game is fast enough); `explored` (the overland is a picture travelled
   from place to place); the Encamp (F)ix (the camp has its own Fix); the
@@ -430,8 +430,8 @@ to the end of the story (`docs/playable-secret.md`); the shells per
 game. *Exit: 1.3.* 1.4 added the mouse.
 
 - **Ported:** the debug cheats, the host reads, `font-sans` and
-  `font-chisel`, `message-pause`, `automap`, the journal, per-slot
-  sidecars, and from `modern-controls` the hero keys, the selection block
+  `font-chisel`, `message-pause`, `story-mode`, `automap`, the journal,
+  per-slot sidecars, and from `modern-controls` the hero keys, the selection block
   and the two pieces that observe.
 - **Not ported:** `code-wheel` (this copy asks nothing); the rest of
   `modern-controls` (the menus are already lists under a highlight, and
@@ -490,6 +490,7 @@ with a scanned journal, at the same bar.
 | screen text, scene, aim, text entry | Ported. The scene reads the walked overland as `travel`. |
 | `modern-controls` | Ported where its lists, bars and prompts lack something: Home and End, Escape at a question, the number row at a picker, the arrows in a name, the save bar's member, and the selection block. Its arrows and move mode are its own. |
 | `font-sans`, `font-chisel` | Ported. |
+| `story-mode` | Ported. The points of a blow are a word here. |
 | `message-pause` | Ported. The pause is 225 ms a step of the game speed, as on the others; a script's own wait is lengthened too, once after each line it prints. |
 | `automap` | Ported, drawn a byte a pixel. |
 | journal | Ported, for the Steam edition's typeset document: 99 entries and 6 pictures. |
@@ -549,6 +550,7 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
 | `modern-controls` | Ported where the program lacks something, as on Pools of Darkness. | The same. | Ported whole: the program lights no button and steps no list by key. |
 | `font-sans`, `font-chisel` | Ported. | Ported. | Ported, over its own sizes. |
 | `message-pause` | Ported. | Ported. | Ported. |
+| `story-mode` | Ported. | Ported. | Ported. |
 | `automap` | Ported. | Ported. | Ported, over maps larger than the panel. |
 | journal | Ported, both stores' editions. | Ported, both. | Ported, both. |
 | `quick-steps` | Not needed: a step waits for no sound. | Not needed. | Not needed. |
