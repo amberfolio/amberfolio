@@ -357,11 +357,13 @@ still remembers a right answer only.
   shadow, which black does not show.
 - **F10 does not close the panel**: the journal's reader uses it to bring the
   bar back.
-- **Driven** in Llorkh and in the keep under it on the Steam copy, on the
+- **A wall a script opens is drawn as a wall.** The three dungeons of the
+  wandering dwarves are grids of such faces.
+- **Driven** in every place the story goes to on the Steam copy, on the
   overland, and on GOG's over a save with `--save-sidecars` and a load.
   Tests: `Treasures.TabOpensTheMapAtThePartysBar`,
-  `Treasures.TheOverlandHasNoMapOfItsOwn`, `AutomapFaces.*`. Session:
-  `treasures-walk-map`.
+  `Treasures.TheOverlandHasNoMapOfItsOwn`, `AutomapFaces.*`. Sessions:
+  `treasures-walk-map`, `treasures-tunnel-map`, `treasures-ending-map`.
 
 ### The journal reader
 
@@ -396,8 +398,8 @@ other kind.
 - **A click falls through the reader** to the bar it covers, as on the other
   programs with a mouse.
 - **Driven** over this project's own words and over the store built from each
-  store's document: entries 1, 3, 8, 24, 19, 11 and 10, both pages of a long
-  one, a picture, and the bar after each. Tests:
+  store's document: every entry a script cites, which is all but 6, 13 and 82,
+  both pages of a long one, the pictures, and the bar after each. Tests:
   `Treasures.ACitationIsInTheNarration`,
   `Treasures.TheNumberTheBookletDoesNotHaveIsTheScenesEntry`,
   `Treasures.NotesTakesAreasPlaceOnThePartysBar`,
@@ -461,11 +463,17 @@ is. Tests: `Treasures.AGlyphsPixelIsTheFacesOwn`,
 | damage point | its overlay's stub entry, image `0x10FC` |
 | end check | overlay 10 `+0x10FA` |
 
-**Driven** in nine fights of the keep and the overland, and at camp. Tests:
+**Driven** in the fights of the whole story and at camp. The last battle has 71
+figures, the party's eight among them, which is what the program's table holds
+and as far as the kill-all cheat walks. It fells every enemy at once, and with
+them a party member a charm has put on their side; and the crystal a fight can
+win is not won, since that wants its carrier to fall before the others. Tests:
+`SeamCheatKillAll.FellsTheFullestFightThereIs`,
 `Treasures.KillAllDownsTheEnemiesAtTheEndCheck`,
 `Treasures.InvulnerableZeroesAPartyMembersDamage`,
 `Treasures.WoundPartyLeavesThePartyOnOneAtCamp`. Sessions:
-`treasures-fight-kill`, `treasures-spell-cheat`, `treasures-camp-wound`.
+`treasures-fight-kill`, `treasures-ending`, `treasures-spell-cheat`,
+`treasures-camp-wound`.
 
 ### The story mode
 
@@ -543,6 +551,7 @@ mode.
   digit and End, Modify, a name, the character lists, camp and its bars, the save bar, a
   sheet, items, a spell list, the armoury, the temple, the training hall,
   walking, the overland, a fight's bars, the aim, the treasure's bar and list,
+  the vault, the shops and prompts of every town,
   and the seam switched off with a selection up. Tests: `Treasures.*`.
   Sessions: `treasures-*-controls`, `treasures-pick-heroes`,
   `treasures-modify-block`, `treasures-menu-letters-taken`.
