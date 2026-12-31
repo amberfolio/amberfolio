@@ -1150,6 +1150,39 @@ TEST(SeamCheatKillAll, IsNotOfferedWhileTheModuleIsGoneEitherWayIn) {
   EXPECT_EQ(r.byte_at(record_segment, 0x0300 + rec_hp), 0u);
 }
 
+/// The most one fight holds: eight of the party and 63 others.
+TEST(SeamCheatKillAll, FellsTheFullestFightThereIs) {
+  const rig r;
+  r.arm_kill_all();
+  r.load_combat_overlay();
+  constexpr unsigned party = 8;
+  constexpr unsigned everybody = 71;
+  const auto at = [](unsigned which) {
+    return static_cast<std::uint16_t>(0x0100 + (which * 0x0200));
+  };
+
+  r.put_byte(data_segment, data_mode, 5);
+  r.put_word(data_segment, data_roster_head, at(0));
+  r.put_word(data_segment, data_roster_head + 2, record_segment);
+  r.put_byte(data_segment, data_side_counts + 0, party);
+  r.put_byte(data_segment, data_side_counts + 1, everybody - party);
+  for (unsigned who = 0; who < everybody; ++who) {
+    r.record(at(who), who < party ? 0 : 1, true, 40, 0,
+             who + 1 < everybody ? at(who + 1) : std::uint16_t{0});
+  }
+
+  r.halt_at(elsewhere_segment, elsewhere_offset, data_segment, data_segment,
+            0x0400);
+  r.pc().step();
+
+  EXPECT_FALSE(r.pc().seams().waiting("cheat-kill-all"));
+  EXPECT_EQ(r.byte_at(data_segment, data_side_counts + 0), party);
+  EXPECT_EQ(r.byte_at(data_segment, data_side_counts + 1), 0u);
+  EXPECT_EQ(r.byte_at(record_segment,
+                      static_cast<std::uint16_t>(at(everybody - 1) + rec_hp)),
+            0u);
+}
+
 TEST(SeamCheatKillAll, BoundsTheRosterWalk) {
   const rig r;
   r.arm_kill_all();
