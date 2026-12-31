@@ -72,7 +72,7 @@ game, as a document of passwords.
 | an area is up | mode 3 (`0x5D8A`), area id `0x9E86`, and the area record's word `+0x1CC` not zero; its geometry block is `+0x18A` |
 | the party; the map | `0x8500`, `0x8501`, `0x8502`; the far pointer at `0x84F6` |
 | shape tiles; first slot, columns, rows | `0x84EE`; `0x1500`, `0x150A`, `0x1514` |
-| tile banks; a bank's first tile | `0x7870`; `0x318A` |
+| tile banks; a bank's first tile | `0x7870`; `0x3188` |
 | a slot's set is a large one | `0x84F2`, a byte a slot |
 | frame, ground colour | `0x84FA`, `0x84FD`; the ground byte may be zero, and the floor is then dark grey |
 

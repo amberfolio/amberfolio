@@ -855,7 +855,7 @@ constexpr automap_facts gateway_automap{
     .data_shape_columns = 0x150A,
     .data_shape_rows = 0x1514,
     .data_tile_banks = 0x7870,
-    .data_bank_first_tile = 0x318A,
+    .data_bank_first_tile = 0x3188,
     .data_frame_colour = 0x84FA,
     .data_ground_colour = 0x84FD,
     .roster_call_paragraph = gateway_to_the_savage_frontier.screen_paragraph,

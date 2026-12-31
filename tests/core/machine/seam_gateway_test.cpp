@@ -128,6 +128,8 @@ constexpr std::uint16_t data_first_slots = 0x1500;
 constexpr std::uint16_t data_shape_columns = 0x150A;
 constexpr std::uint16_t data_shape_rows = 0x1514;
 constexpr std::uint16_t data_tile_banks = 0x7870;
+constexpr std::uint16_t data_bank_first_tile = 0x3188;
+constexpr std::uint16_t data_sky = 0x84FA;
 constexpr std::uint16_t data_large_sets = 0x84F2;
 constexpr std::uint16_t data_current = 0x77C0;
 constexpr std::uint16_t data_head = 0x77C4;
@@ -831,6 +833,38 @@ TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
   constexpr std::size_t top = std::size_t{5U} * automap_cell_pixels;
   EXPECT_EQ(r.box->automap().pixels()[(top * automap_panel_width) + top + 3U],
             2U);
+}
+
+TEST(GatewayAutomap, AWallOfAnOrdinarySetIsTheColourOfItsTiles) {
+  // A set of the shared numbering: a word a bank says which code is the
+  // bank's first, and the set's tiles are drawn in the lettering's sixteen
+  // colours. The sky's colour, which changes with the hour, is no part of it.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 5, 5, 0);
+  r.data(data_sky, 11);
+  r.put_far(data_shape_tiles, shape_segment);
+  r.data(data_first_slots, 0);
+  r.data(data_shape_columns, 1);
+  r.data(data_shape_rows, 1);
+  r.put_byte(shape_segment, 0, 0x2F);
+  r.data(data_large_sets + 0, 0);
+  r.data(data_bank_first_tile + 0, 0x01);
+  r.data(data_bank_first_tile + 2, 0x2E);
+  r.data(data_bank_first_tile + 4, 0x74);
+  r.put_far(data_tile_banks + 4, tile_segment);
+  r.put_word(tile_segment, 0x21, 64);
+  for (std::uint16_t pixel = 0; pixel < 64; ++pixel) {
+    r.put_byte(tile_segment, up(0x2C + 64, pixel), 6);
+  }
+  r.put_byte(map_segment, (5U * 16U) + 5U, 0x10);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  ASSERT_TRUE(r.box->automap().panel_on_screen());
+  constexpr std::size_t top = std::size_t{5U} * automap_cell_pixels;
+  EXPECT_EQ(r.box->automap().pixels()[(top * automap_panel_width) + top + 3U],
+            6U);
 }
 
 // --- The explored overlay ----------------------------------------------------
