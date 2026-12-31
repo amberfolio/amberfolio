@@ -425,11 +425,33 @@ constexpr message_pause_facts knights_message_pause{
     .script_delay_push = 0x1C9A,
     .approach_is_a_byte = true};
 
-constexpr auto message_pause_binaries =
-    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &secret_of_the_silver_blades, &pools_of_darkness,
-                   &champions_of_krynn, &death_knights_of_krynn})));
+/// Treasures of the Savage Frontier. Pools of Darkness' at its own
+/// addresses, the script opcode's own wait and the vertical menu included.
+constexpr message_pause_facts treasures_message_pause{
+    .profile = treasures_of_the_savage_frontier,
+    .push_offset = 0x7318,
+    .pause_return_offset = 0x731E,
+    .countdown_offset = 0x9A09,
+    .delay_paragraphs = 0x975,
+    .delay_offset = 0x029C,
+    .script_return_offset = 0x1CEE,
+    .print_append_call = 0x0C35,
+    .print_clear_call = 0x0C61,
+    .encounter_print_call = 0x123E,
+    .data_print_line = 0xA862,
+    .data_state_block = 0x7E10,
+    .state_approach_frames = 0x36,
+    .death_return_offsets = {},
+    .animation_return_offset = 0x2455,
+    .delay_runs_short = true,
+    .script_delay_push = 0x1CE8,
+    .approach_is_a_byte = true};
+
+constexpr auto message_pause_binaries = tithe::and_this_program(
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &treasures_of_the_savage_frontier})));
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -838,7 +860,7 @@ constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 7> message_pause_programs{
+constexpr std::array<seam_program_points, 8> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -849,6 +871,8 @@ constexpr std::array<seam_program_points, 7> message_pause_programs{
       .points = message_pause_points<champions_message_pause>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = message_pause_points_with_script_wait<knights_message_pause>},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = message_pause_points_with_script_wait<treasures_message_pause>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::message_pause_points},
      {.fingerprint = tithe::fingerprint,
