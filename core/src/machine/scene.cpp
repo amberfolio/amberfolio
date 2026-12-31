@@ -234,8 +234,11 @@ struct scene_facts {
   /// ground's pictures and not walls, and the square is the party's.
   bool overland_on_the_grid{};
 
+  /// Which byte of the square table's unused first entry counts the slots.
+  std::uint16_t square_count{square_shape};
+
   [[nodiscard]] constexpr std::uint16_t data_slot_count() const noexcept {
-    return static_cast<std::uint16_t>(data_slot_squares + square_shape);
+    return static_cast<std::uint16_t>(data_slot_squares + square_count);
   }
   [[nodiscard]] constexpr int max_column_bias() const noexcept {
     return terrain_stride - 1;
@@ -495,8 +498,11 @@ constexpr scene_facts knights_scene{
     .overland_rows = 15};
 
 /// Gateway to the Savage Frontier. The tactical grid's tables are Curse of the
-/// Azure Bonds' in the same order and at the same distances, and the record
-/// is its 422 bytes.
+/// Azure Bonds' in the same order and at the same distances, but for the count
+/// a byte sooner: a square's third byte is its slot here. The record is
+/// Curse's 422 bytes. The aim is overlay 16's, Curse's two frames a little
+/// further apart, with the manual cursor in the data segment while its bar is
+/// up (`seam_aim_watch.cpp`).
 constexpr scene_facts gateway_scene{
     .profile = gateway_to_the_savage_frontier,
     .places = &map_format::gateway_to_the_savage_frontier_places,
@@ -511,14 +517,17 @@ constexpr scene_facts gateway_scene{
     .record_bytes = 0x1A6,
     .record_computer = 0x198,
     .record_ac = 0x19A,
-    .target_record = 0x14,
+    .target_record = 0x0E,
     .target_range = -0x31,
     .manual_column = 0,
     .manual_row = 0,
-    .manual_range = -0x38,
-    .manual_record = 0x1E,
+    .manual_range = -0x3A,
+    .manual_record = 0x16,
+    .data_manual_column = 0xA1C7,
+    .data_manual_row = 0xA1C8,
     .geometry_says_a_grid_is_up = true,
-    .overland_on_the_grid = true};
+    .overland_on_the_grid = true,
+    .square_count = 2};
 
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.

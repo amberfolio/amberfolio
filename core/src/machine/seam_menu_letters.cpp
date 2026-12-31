@@ -112,8 +112,8 @@ struct list_frame {
   std::uint16_t column;
 };
 
-/// Secret of the Silver Blades' and Champions of Krynn's, whose list is
-/// handed its colours: the bright, a byte above BP, and the plain.
+/// Secret of the Silver Blades', Champions of Krynn's and Gateway to the
+/// Savage Frontier's, whose list is handed its colours: the bright, a byte above BP, and the plain.
 constexpr list_frame frame_with_colours{
     .head = 0x14, .last_row = 0x18, .first_row = 0x1C, .column = 0x1E};
 constexpr std::uint16_t frame_bright = 0x20;
@@ -194,6 +194,17 @@ constexpr menu_letters_facts knights_menu_letters{
     .data_plain = 0xC148,
     .data_bright = 0xC14A};
 
+constexpr menu_letters_facts gateway_menu_letters{
+    .profile = gateway_to_the_savage_frontier,
+    .menu_return = 0x05D0,
+    .rows_drawn = 0x199C,
+    .row_unlit = 0x1BEA,
+    .key_next = 0x2165,
+    .frame = frame_with_colours,
+    .data_top = 0x858C,
+    .data_plain = 0,
+    .data_bright = 0};
+
 /// The list routine's call into the menu-bar routine, and the party menu's
 /// into the list routine.
 template <const menu_letters_facts& F>
@@ -217,7 +228,8 @@ constexpr std::uint16_t row_routine_row = 8;
 constexpr std::uint16_t node_heading = 0x29;
 constexpr std::uint16_t node_next = 0x2A;
 
-/// The records the menu has, and so the most rows it can show.
+/// The records the longest of these menus has, and so the most rows it can
+/// show.
 constexpr std::uint8_t max_rows = 14;
 
 /// The game mode while the party menu is up, and the screens it opens.
@@ -550,6 +562,10 @@ std::span<const seam_point> champions_menu_letters_points() noexcept {
 
 std::span<const seam_point> knights_menu_letters_points() noexcept {
   return menu_letters_point_table<knights_menu_letters>;
+}
+
+std::span<const seam_point> gateway_menu_letters_points() noexcept {
+  return menu_letters_point_table<gateway_menu_letters>;
 }
 
 }  // namespace amberfolio::machine

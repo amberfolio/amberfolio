@@ -1766,6 +1766,15 @@ inline constexpr seam_module frames{
         "e29cd4677e07ff602a49840bd753c2d47ace842245738075015b298b17f38d40",
     .load_segment_at = 0x1410};
 
+/// Overlay 42: the picture files and the picture drawers.
+inline constexpr seam_module pictures{
+    .file = "GAME.OVR",
+    .file_offset = 314496,
+    .length = 12257,
+    .digest =
+        "862907f8674aa688b77302999007709ed9ec41f3de1d718937ace6ed5559089e",
+    .load_segment_at = 0x14A0};
+
 /// Overlay 48: the keyboard, the mouse and the joystick as one.
 inline constexpr seam_module keys{
     .file = "GAME.OVR",

@@ -67,9 +67,14 @@ struct program_facts {
   std::uint16_t bright_at;
   std::uint16_t plain_at;
   std::uint16_t string_entry;
+  /// The data segment's, on a program that has taken the key off the ring:
+  /// how many characters of it are to come, and the key (its scan code when
+  /// there are two, the first of them zero).
+  std::uint16_t data_keys_held{0};
+  std::uint16_t data_held_key{0};
 };
 
-constexpr std::array<program_facts, 4> programs{{
+constexpr std::array<program_facts, 5> programs{{
     {.name = "Secret",
      .fingerprint =
          "8b937984878ec72aa531335dd381a21bda67675408b5fd8e716a35ccd049999e",
@@ -162,6 +167,31 @@ constexpr std::array<program_facts, 4> programs{{
      .bright_at = 0xC14A,
      .plain_at = 0xC148,
      .string_entry = 0x51AA},
+    {.name = "Gateway",
+     .fingerprint =
+         "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+     .dgroup_paragraphs = 0x4C7,
+     .word_menu = 0x1170,
+     .word_loop = 0xB70,
+     .read_point = 0x145B,
+     .list_return = 0x2152,
+     .key_next = 0x2165,
+     .rows_drawn = 0x199C,
+     .row_unlit = 0x1BEA,
+     .menu_return = 0x05D0,
+     .head_at = 0x14,
+     .last_row_at = 0x18,
+     .first_row_at = 0x1C,
+     .column_at = 0x1E,
+     .data_top = 0x858C,
+     .data_mode = 0x5D8A,
+     .data_pushback = 0,
+     .colours_in_frame = true,
+     .bright_at = 0x20,
+     .plain_at = 0x22,
+     .string_entry = 0x15A9,
+     .data_keys_held = 0x178C,
+     .data_held_key = 0x5B7E},
 }};
 
 void PrintTo(const program_facts& p, std::ostream* out) { *out << p.name; }
@@ -317,8 +347,9 @@ class SeamMenuLetters : public ::testing::TestWithParam<program_facts> {
     std::vector<drawn> out;
     for (unsigned i = 0; i < 200 && !box_->processor().halted(); ++i) {
       box_->step();
-      if (r[cpu::sreg::cs] == image_load_segment &&
-          r.ip == GetParam().string_entry + 1) {
+      if (cpu::physical_address(r[cpu::sreg::cs], r.ip) ==
+          cpu::physical_address(image_load_segment, GetParam().string_entry) +
+              1U) {
         out.push_back(argument());
       }
     }
@@ -344,7 +375,8 @@ class SeamMenuLetters : public ::testing::TestWithParam<program_facts> {
   }
 
   /// The menu-bar routine about to read `key`, called by the list routine:
-  /// what the head of the ring then holds.
+  /// what the key's place in the ring then holds. A program that keeps the
+  /// key itself is given its characters too, and is to read the same key.
   std::uint16_t press(std::uint16_t key, std::uint16_t from = 0) {
     put_word(stack_segment, inner_bp, list_bp);
     put_word(stack_segment, inner_bp + 2,
@@ -353,8 +385,25 @@ class SeamMenuLetters : public ::testing::TestWithParam<program_facts> {
     put_word(0x40, 0x1A, ring_first);
     put_word(0x40, 0x1C, ring_first + 2);
     put_word(0x40, ring_first, key);
-    at_read_ = arrive(GetParam().read_point, inner_bp);
-    return word(0x40, word(0x40, 0x1A));
+    const program_facts& p = GetParam();
+    if (p.data_keys_held == 0) {
+      at_read_ = arrive(p.read_point, inner_bp);
+      return word(0x40, word(0x40, 0x1A));
+    }
+    put_word(0x40, 0x1A, ring_first + 2);
+    const auto character = static_cast<std::uint8_t>(key);
+    put_byte(data_segment(), p.data_keys_held, character == 0 ? 2 : 1);
+    put_byte(data_segment(), p.data_held_key,
+             character == 0 ? static_cast<std::uint8_t>(key >> 8U) : character);
+    put_byte(data_segment(), static_cast<std::uint16_t>(p.data_held_key + 1),
+             character == 0 ? 0 : 0xFF);
+    at_read_ = arrive(p.read_point, inner_bp);
+    const std::uint16_t read = word(0x40, ring_first);
+    const auto low = static_cast<std::uint8_t>(read);
+    EXPECT_EQ(byte(data_segment(), p.data_keys_held), low == 0 ? 2 : 1);
+    EXPECT_EQ(byte(data_segment(), p.data_held_key),
+              low == 0 ? static_cast<std::uint8_t>(read >> 8U) : low);
+    return read;
   }
 
   std::vector<drawn> draw_every_row() {
@@ -448,6 +497,9 @@ TEST_P(SeamMenuLetters, EveryOtherListAndBarKeepsItsLetters) {
 }
 
 TEST_P(SeamMenuLetters, APendingPushbackIsReadBeforeTheRing) {
+  if (GetParam().data_pushback == 0) {
+    GTEST_SKIP() << "the program pushes nothing back";
+  }
   arm();
   put_byte(data_segment(), GetParam().data_pushback, 0x48);
   EXPECT_EQ(press(ring_q), ring_q);

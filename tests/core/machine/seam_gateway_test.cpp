@@ -29,6 +29,7 @@
 #include "amberfolio/machine/scene.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
+#include "amberfolio/machine/text_entry.h"
 #include "amberfolio/sha256.h"
 #include "gtest/gtest.h"
 
@@ -43,7 +44,17 @@ struct module_at {
   std::uint16_t word;
   std::uint16_t segment;
 };
+constexpr module_at vault{.word = 0x450, .segment = 0x5C00};
+constexpr module_at temple{.word = 0x4B0, .segment = 0x5C80};
+constexpr module_at treasure{.word = 0x4E0, .segment = 0x5D00};
+constexpr module_at shop{.word = 0x510, .segment = 0x5D80};
+constexpr module_at script{.word = 0x540, .segment = 0x5E00};
+constexpr module_at fight{.word = 0x5F0, .segment = 0x5F00};
+constexpr module_at aim{.word = 0x980, .segment = 0x6000};
 constexpr module_at adventure{.word = 0xA40, .segment = 0x6400};
+constexpr module_at camp{.word = 0xAD0, .segment = 0x6500};
+constexpr module_at slots{.word = 0xB10, .segment = 0x6800};
+constexpr module_at roster{.word = 0xB70, .segment = 0x6C00};
 constexpr module_at summary{.word = 0xFF0, .segment = 0x6F00};
 constexpr module_at menu{.word = 0x1170, .segment = 0x7300};
 constexpr module_at frames{.word = 0x1410, .segment = 0x7600};
@@ -57,6 +68,19 @@ struct bar_call_site {
 };
 constexpr bar_call_site party_bar{.module = adventure, .offset = 0x0984};
 constexpr bar_call_site overland_bar{.module = adventure, .offset = 0x09C6};
+constexpr bar_call_site walking_bar{.module = adventure, .offset = 0x09F8};
+constexpr bar_call_site list_bar{.module = menu, .offset = 0x2152};
+constexpr bar_call_site yes_no{.module = menu, .offset = 0x23C5};
+constexpr bar_call_site no_yes{.module = menu, .offset = 0x245B};
+constexpr bar_call_site script_bar{.module = script, .offset = 0x191F};
+constexpr bar_call_site camp_bar{.module = camp, .offset = 0x2D69};
+constexpr bar_call_site slot_bar{.module = slots, .offset = 0x3E62};
+constexpr bar_call_site picker_bar{.module = roster, .offset = 0x0193};
+constexpr bar_call_site temple_bar{.module = temple, .offset = 0x100F};
+constexpr bar_call_site take_bar{.module = treasure, .offset = 0x1112};
+constexpr bar_call_site shop_bar{.module = shop, .offset = 0x08FF};
+constexpr bar_call_site vault_bar{.module = vault, .offset = 0x0381};
+constexpr bar_call_site fight_bar{.module = fight, .offset = 0x0AE1};
 
 /// The points in overlays that other games have in the resident image.
 constexpr std::uint16_t key_pending = 0x05B4;
@@ -68,8 +92,20 @@ constexpr std::uint16_t message_box = 0x0717;
 /// Overlays' points.
 constexpr std::uint16_t bar_entry = 0x1206;
 constexpr std::uint16_t bar_cut = 0x12AD;
+constexpr std::uint16_t bar_read = 0x145B;
 constexpr std::uint16_t roster_drawn = 0x0A1F;
 constexpr std::uint16_t roster_row_drawn = 0x0D74;
+constexpr std::uint16_t roster_heading = 0x0945;
+
+/// The stub of the module that draws the roster, in paragraphs.
+constexpr std::uint16_t summary_stub = 0xFE;
+
+/// The aim's two routines (overlay 16).
+constexpr std::uint16_t target_decided = 0x3493;
+constexpr std::uint16_t target_returned = 0x3518;
+constexpr std::uint16_t manual_line_ends = 0x3880;
+constexpr std::uint16_t manual_decided = 0x3A72;
+constexpr std::uint16_t manual_returned = 0x3AAB;
 
 /// The data segment.
 constexpr std::uint16_t dgroup_paragraphs = 0x4C7;
@@ -90,20 +126,55 @@ constexpr std::uint16_t data_shape_columns = 0x150A;
 constexpr std::uint16_t data_shape_rows = 0x1514;
 constexpr std::uint16_t data_tile_banks = 0x7870;
 constexpr std::uint16_t data_large_sets = 0x84F2;
+constexpr std::uint16_t data_current = 0x77C0;
+constexpr std::uint16_t data_head = 0x77C4;
+constexpr std::uint16_t data_keys_held = 0x178C;
+constexpr std::uint16_t data_held_key = 0x5B7E;
+constexpr std::uint16_t data_adapter = 0x5DB6;
+constexpr std::uint16_t data_bar_lo = 0x85B8;
+constexpr std::uint16_t data_bar_hi = 0x85B9;
+constexpr std::uint16_t data_slot_records = 0x7FF0;
+constexpr std::uint16_t data_slot_squares = 0x795E;
+constexpr std::uint16_t data_combat_block = 0x814E;
+constexpr std::uint16_t data_ground_cost = 0x31AC;
+constexpr std::uint16_t data_manual_column = 0xA1C7;
+constexpr std::uint16_t data_manual_row = 0xA1C8;
+constexpr std::uint16_t data_target_allowed = 0x8256;
 constexpr std::uint16_t area_geo = 0x18A;
 constexpr std::uint16_t area_3d = 0x1CC;
+
+/// A record.
+constexpr std::uint16_t record_next = 0x189;
+constexpr std::uint16_t record_scratch = 0x18D;
+constexpr std::uint16_t record_status = 0x195;
+constexpr std::uint16_t record_held = 0x196;
+constexpr std::uint16_t record_side = 0x197;
+constexpr std::uint16_t record_computer = 0x198;
+constexpr std::uint16_t record_ac = 0x19A;
+constexpr std::uint16_t record_hp = 0x1A4;
 
 constexpr std::uint16_t record_segment = 0x4000;
 constexpr std::uint16_t map_segment = 0x4100;
 constexpr std::uint16_t tile_segment = 0x4200;
 constexpr std::uint16_t shape_segment = 0x4300;
 constexpr std::uint16_t string_segment = 0x4400;
+constexpr std::uint16_t combat_segment = 0x4500;
+constexpr std::uint16_t scratch_segment = 0x4600;
+constexpr std::uint16_t party_segment = 0x4800;
 constexpr std::uint16_t stack_segment = 0x5000;
 constexpr std::uint16_t frame_base = 0x0600;
 constexpr std::uint16_t stack_top = 0x0300;
 
 constexpr std::uint16_t ring_first = 0x1E;
 constexpr std::uint16_t ring_tab = 0x0F09;
+constexpr std::uint16_t ring_home = 0x4700;
+constexpr std::uint16_t ring_end = 0x4F00;
+constexpr std::uint16_t ring_up = 0x4800;
+constexpr std::uint16_t ring_down = 0x5000;
+constexpr std::uint16_t ring_escape = 0x011B;
+constexpr std::uint16_t ring_no = 0x1C4E;
+constexpr std::uint16_t ring_3 = 0x0433;
+constexpr std::uint16_t ring_keypad_3 = 0x5133;
 
 [[nodiscard]] sha256_digest gateway_digest() {
   sha256_digest digest;
@@ -121,7 +192,9 @@ struct gateway_rig {
     box->attach(*video);
     put_byte(bda::segment, bda::video_mode, 0x13);
     box->seams().loaded(gateway_digest(), image_load_segment);
-    for (const module_at& m : {adventure, summary, menu, frames, text, keys}) {
+    for (const module_at& m :
+         {vault, temple, treasure, shop, script, fight, aim, adventure, camp,
+          slots, roster, summary, menu, frames, text, keys}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_word(bda::segment, bda::keyboard_buffer_head, ring_first);
@@ -186,6 +259,67 @@ struct gateway_rig {
     box->step();
   }
 
+  void lay_party(unsigned size, unsigned selected) const {
+    for (unsigned i = 0; i < size; ++i) {
+      const auto at = static_cast<std::uint16_t>(i * 0x200U);
+      const bool tail = i + 1U == size;
+      put_byte(party_segment, at, 3);
+      put_word(party_segment, up(at, record_next), tail ? 0 : up(at, 0x200U));
+      put_word(party_segment, up(at, record_next + 2U),
+               tail ? 0 : party_segment);
+    }
+    put_far(data_head, party_segment);
+    put_far(data_current, party_segment,
+            static_cast<std::uint16_t>(selected * 0x200U));
+  }
+  [[nodiscard]] unsigned selected() const {
+    return word(dgroup(), data_current) / 0x200U;
+  }
+
+  void lay_bar_frame(const bar_call_site& from) const {
+    put_word(stack_segment, frame_base + 2, from.offset);
+    put_word(stack_segment, frame_base + 4, from.module.segment);
+  }
+
+  /// `key` as the program holds it while the menu-bar routine is about to
+  /// read it for `from`, off the ring and where it was in it: the key it is
+  /// left with.
+  [[nodiscard]] std::uint16_t press(std::uint16_t key,
+                                    const bar_call_site& from) const {
+    lay_bar_frame(from);
+    put_word(bda::segment, bda::keyboard_buffer_head, ring_first + 2);
+    put_word(bda::segment, bda::keyboard_buffer_tail, ring_first + 2);
+    put_word(bda::segment, ring_first, key);
+    const auto character = static_cast<std::uint8_t>(key);
+    const auto scan = static_cast<std::uint8_t>(key >> 8U);
+    data(data_keys_held, character == 0 ? 2 : 1);
+    data(data_held_key, character == 0 ? scan : character);
+    data(data_held_key + 1, character == 0 ? 0 : 0xFF);
+    step_on(menu.segment, bar_read);
+    const std::uint8_t held = byte(dgroup(), data_held_key);
+    if (byte(dgroup(), data_keys_held) == 2) {
+      return static_cast<std::uint16_t>(held << 8U);
+    }
+    const std::uint16_t read = word(bda::segment, ring_first);
+    EXPECT_EQ(read & 0xFFU, held);
+    return read;
+  }
+
+  /// The roster drawer's frame as it draws the heading, its column at BP-5,
+  /// its row at BP-6 and its copy of the heading at BP-0Eh, so that the
+  /// numbers are up.
+  void lay_roster_heading() const {
+    put_byte(stack_segment, frame_base - 5, 0x01);
+    put_byte(stack_segment, frame_base - 6, 2);
+    constexpr std::array<std::uint8_t, 7> heading{6,   'Q', 'R', ' ',
+                                                  ' ', 'S', 'T'};
+    for (std::size_t i = 0; i < heading.size(); ++i) {
+      put_byte(stack_segment, static_cast<std::uint16_t>(frame_base - 0x0E + i),
+               heading[i]);
+    }
+    step_on(summary.segment, roster_heading);
+  }
+
   /// A party on (x, y) in `area` of disk `disk`, on geometry block `geo`.
   void grid(std::uint8_t disk, std::uint8_t area, std::uint8_t geo,
             std::uint8_t x, std::uint8_t y, std::uint8_t facing) const {
@@ -228,7 +362,10 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
   const gateway_rig r;
   for (const auto& [id, count] :
        {std::pair<std::string_view, std::size_t>{"automap", 7},
-        {"journal", 10}}) {
+        {"journal", 10},
+        // Home and End 1, Escape 1, hero keys 8, the menu's letters 4, the
+        // selection block 13, text entry 2, aim watch 5.
+        {"modern-controls", 34}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
@@ -241,6 +378,223 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
     EXPECT_EQ(r.box->seams().enable(id), seam_reason::none) << id;
     EXPECT_EQ(r.box->seams().disable(id), seam_reason::none) << id;
   }
+}
+
+// --- modern-controls ---------------------------------------------------------
+
+TEST(GatewayControls, HomeAndEndAreUpAndDownAtAListAndAPartysBar) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  for (const bar_call_site& from :
+       {list_bar, party_bar, overland_bar, camp_bar, script_bar, temple_bar,
+        take_bar, shop_bar, vault_bar}) {
+    EXPECT_EQ(r.press(ring_home, from), ring_up) << from.offset;
+    EXPECT_EQ(r.press(ring_end, from), ring_down) << from.offset;
+    EXPECT_EQ(r.press(ring_up, from), ring_up) << from.offset;
+  }
+  EXPECT_EQ(r.press(ring_home, fight_bar), ring_home);
+}
+
+TEST(GatewayControls, HomeAndEndSelectAMemberOnTheWalk) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  r.lay_party(4, 3);
+  EXPECT_NE(r.press(ring_end, walking_bar), ring_end);
+  EXPECT_EQ(r.selected(), 0U);
+  EXPECT_EQ(r.press(ring_up, walking_bar), ring_up) << "a step, not a member";
+  EXPECT_EQ(r.selected(), 0U);
+}
+
+TEST(GatewayControls, TheSaveSlotsBarSelectsAMemberOnlyFromCamp) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  r.lay_party(4, 1);
+  r.data(data_mode, 0);
+  EXPECT_EQ(r.press(ring_down, slot_bar), ring_down);
+  EXPECT_EQ(r.selected(), 1U);
+  r.data(data_mode, 2);
+  EXPECT_NE(r.press(ring_down, slot_bar), ring_down);
+  EXPECT_EQ(r.selected(), 2U);
+}
+
+TEST(GatewayControls, EscapeIsNoAtEitherQuestionAndTheProgramsElsewhere) {
+  const gateway_rig r;
+  EXPECT_EQ(r.press(ring_escape, yes_no), ring_escape) << "off";
+  r.enable("modern-controls");
+  EXPECT_EQ(r.press(ring_escape, yes_no), ring_no);
+  EXPECT_EQ(r.press(ring_escape, no_yes), ring_no);
+  EXPECT_EQ(r.press(ring_escape, walking_bar), ring_escape)
+      << "the program ends the walk itself";
+  EXPECT_EQ(r.press(ring_escape, party_bar), ring_escape);
+  EXPECT_EQ(r.press(ring_escape, camp_bar), ring_escape);
+}
+
+TEST(GatewayControls, ADigitAtThePickerSelectsAMemberAndDrawsTheOldRowPlain) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  r.lay_party(4, 1);
+  EXPECT_EQ(r.press(ring_3, party_bar), ring_3);
+  // The one-row drawer's stand-in: a NOP, which the step that makes the call
+  // takes too, and the drawer's far return.
+  constexpr std::uint16_t row_drawer = 0x0101;
+  const auto stub =
+      static_cast<std::uint16_t>(image_load_segment + summary_stub);
+  r.put_byte(stub, row_drawer, 0x90);
+  r.put_byte(stub, row_drawer + 1, 0xCA);
+  r.put_word(stub, row_drawer + 2, 6);
+  EXPECT_EQ(r.press(ring_3, picker_bar), ring_up);
+  EXPECT_EQ(r.selected(), 3U) << "the Up it reads steps back to the third";
+  const cpu::registers& regs = r.box->processor().regs();
+  EXPECT_NE(regs[cpu::sreg::cs], menu.segment) << "a call is under way";
+  const std::uint16_t sp = regs[cpu::reg16::sp];
+  EXPECT_EQ(r.word(stack_segment, up(sp, 4)), 0U) << "not the selected one";
+  EXPECT_EQ(r.word(stack_segment, up(sp, 6)), 0x0200U);
+  EXPECT_EQ(r.word(stack_segment, up(sp, 8)), party_segment);
+}
+
+TEST(GatewayControls, TheKeypadsDigitIsNotTheNumberRows) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  r.lay_party(4, 1);
+  EXPECT_EQ(r.press(ring_keypad_3, picker_bar), ring_keypad_3);
+  EXPECT_EQ(r.selected(), 1U);
+}
+
+TEST(GatewayControls, TheSecondHalfOfAnExtendedKeyIsNotAKey) {
+  const gateway_rig r;
+  r.enable("modern-controls");
+  // One character to come after a zero: Home's scan code, which is `G`.
+  r.lay_bar_frame(party_bar);
+  r.put_word(bda::segment, bda::keyboard_buffer_head, ring_first + 2);
+  r.put_word(bda::segment, ring_first, ring_home);
+  r.data(data_keys_held, 1);
+  r.data(data_held_key, 0x47);
+  r.data(data_held_key + 1, 0);
+  r.step_on(menu.segment, bar_read);
+  EXPECT_EQ(r.byte(gateway_rig::dgroup(), data_held_key), 0x47U);
+  EXPECT_EQ(r.byte(gateway_rig::dgroup(), data_keys_held), 1U);
+}
+
+TEST(GatewayControls, TheArmourClassMovesByTheByteItIsHandedIn) {
+  // What is above the column in AX is what the last thing left there.
+  constexpr std::uint16_t column_pushed = 0x09C5;
+  const gateway_rig r;
+  r.enable("modern-controls");
+  r.lay_party(4, 0);
+  r.lay_roster_heading();
+  r.put_byte(stack_segment, frame_base - 6, 6);
+  r.put_word(stack_segment, frame_base - 4, 0x0400);
+  r.put_word(stack_segment, frame_base - 2, party_segment);
+  r.stand_on(summary.segment, column_pushed);
+  r.box->processor().regs()[cpu::reg16::ax] = 0x4F20;
+  r.box->step();
+  EXPECT_EQ(r.box->processor().regs()[cpu::reg16::ax], 0x4F21U);
+}
+
+/// The bar leaf's frame for one character of `Save View`, its first word
+/// lit, and the glyph call the leaf makes for it.
+void lay_bar_call(const gateway_rig& r, std::uint8_t index, std::uint8_t ink,
+                  std::uint8_t paper) {
+  constexpr std::uint16_t caller = 0x0C00;
+  constexpr std::string_view bar = "Save View";
+  r.put_word(stack_segment, frame_base + 6, caller);
+  r.put_byte(stack_segment, frame_base + 8, 1);
+  r.put_byte(stack_segment, frame_base - 1, index);
+  r.put_word(stack_segment, caller + 2, 0x0100);
+  r.put_word(stack_segment, caller + 4, menu.segment);
+  r.data(data_bar_lo, 0x0A);
+  r.data(data_bar_hi, 0x0F);
+  r.put_byte(stack_segment, caller - 0x87,
+             static_cast<std::uint8_t>(bar.size()));
+  for (std::size_t i = 0; i < bar.size(); ++i) {
+    r.put_byte(stack_segment, static_cast<std::uint16_t>(caller - 0x7B + i),
+               static_cast<std::uint8_t>(bar[i]));
+  }
+  constexpr std::array<std::uint8_t, 4> groups{1, 4, 6, 9};
+  for (std::size_t i = 0; i < groups.size(); ++i) {
+    r.put_byte(stack_segment, static_cast<std::uint16_t>(caller - 0xB0 + i),
+               groups[i]);
+  }
+  const std::array<std::uint16_t, 7> words{
+      1,    static_cast<std::uint16_t>(bar[index - 1U]), 1, paper, ink, 0x18,
+      index};
+  for (std::size_t i = 0; i < words.size(); ++i) {
+    r.put_word(stack_segment, static_cast<std::uint16_t>(stack_top + (2 * i)),
+               words[i]);
+  }
+}
+
+TEST(GatewayControls, TheLitWordIsDrawnWhiteForTheBlock) {
+  constexpr std::uint16_t bar_group_call = 0x0557;
+  constexpr std::uint16_t bar_rest_call = 0x05EB;
+  const gateway_rig r;
+  r.data(data_adapter, 3);
+  r.enable("modern-controls");
+  lay_bar_call(r, 2, 0, 0x0F);
+  r.step_on(menu.segment, bar_group_call);
+  EXPECT_EQ(r.byte(stack_segment, stack_top + 8), 0x0F);
+  EXPECT_EQ(r.byte(stack_segment, stack_top + 6), 0x00);
+  lay_bar_call(r, 7, 0x0A, 0);
+  r.step_on(menu.segment, bar_rest_call);
+  EXPECT_EQ(r.byte(stack_segment, stack_top + 8), 0x0A);
+  EXPECT_EQ(r.box->seams().status("modern-controls").declined, 0U);
+}
+
+/// A string's cell, drawn in `colour` for a caller that returns to `from`:
+/// the ink and the paper the byte-a-pixel path is left with.
+[[nodiscard]] std::pair<std::uint8_t, std::uint8_t> string_cell(
+    const gateway_rig& r, std::uint16_t colour, std::uint16_t segment,
+    std::uint16_t from) {
+  constexpr std::uint16_t cell_begun = 0x138C;
+  constexpr std::uint16_t string_glyph_return = 0x048C;
+  constexpr std::uint16_t blitter = frame_base + 0x40;
+  constexpr std::uint16_t drawer = frame_base + 0x80;
+  r.put_word(stack_segment, frame_base, blitter);
+  r.put_byte(stack_segment, frame_base + 8, static_cast<std::uint8_t>(colour));
+  r.put_byte(stack_segment, frame_base + 6, 0);
+  r.put_word(stack_segment, blitter, drawer);
+  r.put_word(stack_segment, blitter + 2, string_glyph_return);
+  r.put_word(stack_segment, blitter + 4, text.segment);
+  r.put_word(stack_segment, drawer, 0);
+  r.put_word(stack_segment, drawer + 2, from);
+  r.put_word(stack_segment, drawer + 4, segment);
+  r.put_word(stack_segment, drawer + 0x0C, colour);
+  r.step_on(text.segment, cell_begun);
+  return {r.byte(stack_segment, frame_base + 8),
+          r.byte(stack_segment, frame_base + 6)};
+}
+
+TEST(GatewayControls, ASelectedRowAndMemberAreBlocks) {
+  constexpr std::uint16_t list_row_call = 0x1AE4;
+  constexpr std::uint16_t roster_selected_call = 0x09A1;
+  constexpr std::uint16_t row_selected_call = 0x0CF6;
+  using cell = std::pair<std::uint8_t, std::uint8_t>;
+  const gateway_rig r;
+  r.data(data_adapter, 3);
+  r.enable("modern-controls");
+  for (const auto& [segment, call] :
+       {std::pair<std::uint16_t, std::uint16_t>{menu.segment, list_row_call},
+        {summary.segment, roster_selected_call},
+        {summary.segment, row_selected_call}}) {
+    EXPECT_EQ(string_cell(r, 0x0F, segment, up(call, 5)), (cell{0x00, 0x0F}))
+        << call;
+    EXPECT_EQ(string_cell(r, 0x0B, segment, up(call, 5)), (cell{0x0B, 0x00}))
+        << call;
+  }
+  EXPECT_EQ(string_cell(r, 0x0F, menu.segment, 0x0100), (cell{0x0F, 0x00}))
+      << "white from a call nobody named";
+}
+
+TEST(GatewayControls, NotesTheLineEditorFromEntryToReturn) {
+  constexpr std::uint16_t editor_entry = 0x092A;
+  constexpr std::uint16_t editor_return = 0x0B16;
+  const gateway_rig r;
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::unknown);
+  r.enable("modern-controls");
+  r.step_on(text.segment, editor_entry);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::reading);
+  r.step_on(text.segment, editor_return);
+  EXPECT_EQ(text_entry_now(*r.box), text_entry::not_reading);
 }
 
 // --- The journal -------------------------------------------------------------
@@ -499,6 +853,126 @@ TEST(GatewayScene, AWallSetSaysWhichOfItsFacesAreDoors) {
     EXPECT_NE(json.find(R"("ahead":")" + std::string(said) + '"'),
               std::string::npos)
         << json;
+  }
+}
+
+/// A record in the party's segment: its side, what it stands on and what is
+/// left of it.
+void lay_fighter(const gateway_rig& r, std::uint16_t at, std::uint8_t side,
+                 std::uint8_t hp, std::uint16_t next) {
+  r.put_byte(party_segment, up(at, record_side), side);
+  r.put_byte(party_segment, up(at, record_held), 1);
+  r.put_byte(party_segment, up(at, record_status), 0);
+  r.put_byte(party_segment, up(at, record_hp), hp);
+  r.put_word(party_segment, up(at, record_scratch), side == 0 ? 0 : 0x0040);
+  r.put_word(party_segment, up(at, record_scratch + 2U),
+             side == 0 ? 0 : scratch_segment);
+  r.put_word(party_segment, up(at, record_next), next);
+  r.put_word(party_segment, up(at, record_next + 2U),
+             next == 0 ? 0 : party_segment);
+}
+
+/// A fight with one member (slot 1) and one enemy (slot 2), the window's
+/// top-left at (20, 8), the member's turn.
+void lay_fight(const gateway_rig& r) {
+  constexpr std::uint8_t ground_open = 0x17;
+  r.data(data_mode, 4);
+  r.put_far(data_record, record_segment);
+  r.put_far(data_combat_block, combat_segment);
+  r.put_byte(combat_segment, 2, 20);
+  r.put_byte(combat_segment, 3, 8);
+  for (std::uint16_t i = 0; i < 50U * 25U; ++i) {
+    r.put_byte(combat_segment, up(7, i), ground_open);
+  }
+  r.data(data_ground_cost + (ground_open * 4U), 1);
+  // The count is the third byte of the entry no slot has.
+  r.data(data_slot_squares + 2, 2);
+  for (std::uint16_t slot = 1; slot <= 2; ++slot) {
+    const auto at = static_cast<std::uint16_t>(slot * 0x200U);
+    lay_fighter(r, at, static_cast<std::uint8_t>(slot - 1), 20, 0);
+    r.put_byte(party_segment, at, 1);
+    r.put_byte(party_segment, up(at, 1), static_cast<std::uint8_t>('@' + slot));
+    r.put_byte(party_segment, up(at, record_computer),
+               static_cast<std::uint8_t>(slot - 1));
+    r.put_byte(party_segment, up(at, record_ac), 0x3C - 4);
+    r.put_far(up(data_slot_records, slot * 4U), party_segment, at);
+    const std::uint16_t square = up(data_slot_squares, slot * 4U);
+    r.data(square, static_cast<std::uint8_t>(22 + slot));
+    r.data(up(square, 1), 11);
+    r.data(up(square, 2), static_cast<std::uint8_t>(slot));
+    r.data(up(square, 3), 1);
+  }
+  r.put_far(data_current, party_segment, 0x0200);
+}
+
+TEST(GatewayScene, AFightReads) {
+  const gateway_rig r;
+  lay_fight(r);
+  const scene s = r.read();
+  ASSERT_EQ(r.trouble, scene_trouble::none);
+  EXPECT_EQ(s.screen, scene_screen::combat);
+  EXPECT_EQ(s.window_x, 20);
+  EXPECT_EQ(s.window_y, 8);
+  ASSERT_EQ(s.combatant_count, 2U);
+  EXPECT_EQ(s.combatants[0].side, scene_side::party);
+  EXPECT_TRUE(s.combatants[0].player);
+  EXPECT_EQ(s.combatants[0].x, 23);
+  EXPECT_EQ(s.combatants[0].hp, 20);
+  EXPECT_EQ(s.combatants[0].ac, 4);
+  EXPECT_EQ(s.combatants[1].side, scene_side::enemy);
+  EXPECT_EQ(s.nearest, 1);
+  EXPECT_TRUE(s.waiting);
+}
+
+TEST(GatewayScene, TheAimIsReadOutOfItsTwoFrames) {
+  const gateway_rig r;
+  lay_fight(r);
+  r.enable("modern-controls");
+  // From target to target: attacks allowed, the enemy, its range and the
+  // bar's word.
+  r.put_word(stack_segment, frame_base + 0x0A, 1);
+  r.put_word(stack_segment, frame_base + 0x0E, 0x0400);
+  r.put_word(stack_segment, frame_base + 0x10, party_segment);
+  r.put_byte(stack_segment, frame_base - 0x31, 1);
+  constexpr std::string_view bar = "Next Prev Manual Target Center Exit";
+  r.put_byte(stack_segment, frame_base - 0x2A,
+             static_cast<std::uint8_t>(bar.size()));
+  for (std::size_t i = 0; i < bar.size(); ++i) {
+    r.put_byte(stack_segment, static_cast<std::uint16_t>(frame_base - 0x29 + i),
+               static_cast<std::uint8_t>(bar[i]));
+  }
+  r.step_on(aim.segment, target_decided);
+  scene s = r.read();
+  ASSERT_TRUE(s.aim_kept);
+  EXPECT_EQ(s.aim.mode, scene_aim_mode::target);
+  EXPECT_EQ(s.aim.x, 24U);
+  EXPECT_EQ(s.aim.y, 11U);
+  EXPECT_EQ(s.aim.under, 1);
+  EXPECT_EQ(s.aim.range, 1);
+  EXPECT_TRUE(s.aim.target);
+  r.step_on(aim.segment, target_returned);
+  EXPECT_EQ(r.read().aim.mode, scene_aim_mode::none);
+
+  // Manual: the cursor in the data segment, and Target only where the data
+  // segment allows it as well as the line.
+  r.put_word(stack_segment, frame_base + 0x12, 1);
+  r.put_word(stack_segment, frame_base + 0x16, 0x0400);
+  r.put_word(stack_segment, frame_base + 0x18, party_segment);
+  r.put_byte(stack_segment, frame_base - 0x3B, 1);
+  r.put_byte(stack_segment, frame_base - 0x3A, 1);
+  r.data(data_manual_column, 24);
+  r.data(data_manual_row, 11);
+  for (const bool allowed : {false, true}) {
+    r.data(data_target_allowed, allowed ? 1 : 0);
+    r.step_on(aim.segment, manual_line_ends);
+    r.step_on(aim.segment, manual_decided);
+    s = r.read();
+    EXPECT_EQ(s.aim.mode, scene_aim_mode::manual);
+    EXPECT_EQ(s.aim.x, 24U);
+    EXPECT_EQ(s.aim.y, 11U);
+    EXPECT_EQ(s.aim.target, allowed);
+    r.step_on(aim.segment, manual_returned);
+    EXPECT_EQ(r.read().aim.mode, scene_aim_mode::none);
   }
 }
 

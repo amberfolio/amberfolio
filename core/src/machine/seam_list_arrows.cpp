@@ -710,6 +710,62 @@ constexpr home_and_end_facts knights_home_and_end{
     .save_slots = knights_save_slots,
     .two_rows_below_bp = 0x175};
 
+// --- Gateway to the Savage Frontier: Home and End --------------------------
+//
+// Champions of Krynn's callers and Pools of Darkness' cursor, which wraps at
+// both ends. The party has a bar on the overland too, and a journey's vault
+// one of its own; walking is the same bar in both places, turning included.
+
+constexpr const program_profile& gateway = gateway_to_the_savage_frontier;
+
+constexpr std::array<caller, 13> gateway_stepping_callers{{
+    {.load_segment_at = gateway.menu_overlay.load_segment_at,
+     .return_offset = gateway.pick_list_bar_return},  // every list
+    {.load_segment_at = gateway.adventure_overlay.load_segment_at,
+     .return_offset = gateway.view_bar_return},  // the party's bar
+    {.load_segment_at = gateway.adventure_overlay.load_segment_at,
+     .return_offset = 0x09C6},  // the party's bar on the overland
+    {.load_segment_at = gateway.camp_overlay.load_segment_at,
+     .return_offset = 0x2D69},  // the camp bar
+    {.load_segment_at = gateway.camp_overlay.load_segment_at,
+     .return_offset = 0x15AB},  // camp's Magic bar
+    {.load_segment_at = gateway.camp_overlay.load_segment_at,
+     .return_offset = 0x2025},  // camp's Alter bar
+    {.load_segment_at = gateway.camp_overlay.load_segment_at,
+     .return_offset = 0x1A41},  // the party-order screen
+    {.load_segment_at = gateway.temple_load_segment_at,
+     .return_offset = 0x100F},  // the temple's bar
+    {.load_segment_at = gateway.post_combat_load_segment_at,
+     .return_offset = 0x1112},  // the post-combat Take bar
+    {.load_segment_at = gateway.post_combat_load_segment_at,
+     .return_offset = 0x1424},  // the post-combat treasure bar
+    {.load_segment_at = gateway.shop_load_segment_at,
+     .return_offset = 0x08FF},  // the shop's bar
+    {.load_segment_at = gateway.script_runner_load_segment_at,
+     .return_offset = 0x191F},                            // the script prompts
+    {.load_segment_at = 0x450, .return_offset = 0x0381},  // the vault's bar
+}};
+constexpr std::array<caller, 2> gateway_pickers{{
+    {.load_segment_at = gateway.roster_overlay.load_segment_at,
+     .return_offset = 0x0193},
+    {.load_segment_at = gateway.summary_overlay.load_segment_at,
+     .return_offset = 0x34D2},
+}};
+constexpr std::array<caller, 1> gateway_walking{
+    {{.load_segment_at = gateway.adventure_overlay.load_segment_at,
+      .return_offset = gateway.move_bar_return}}};
+constexpr std::array<caller, 1> gateway_save_slots{
+    {{.load_segment_at = gateway.slots_overlay.load_segment_at,
+      .return_offset = 0x3E62}}};
+
+constexpr home_and_end_facts gateway_home_and_end{
+    .profile = gateway_to_the_savage_frontier,
+    .stepping_callers = gateway_stepping_callers,
+    .pickers = gateway_pickers,
+    .walking = gateway_walking,
+    .save_slots = gateway_save_slots,
+    .two_rows_below_bp = 0xBD};
+
 void select_the_member(const program_profile& profile, machine& box,
                        seam_context& ctx, bool back, std::uint16_t key_at) {
   cpu::processor& cpu = box.processor();
@@ -839,6 +895,9 @@ constexpr std::array<seam_point, 1> champions_list_arrows_point_table{
 constexpr std::array<seam_point, 1> knights_list_arrows_point_table =
     home_and_end_points_of<knights_home_and_end>();
 
+constexpr std::array<seam_point, 1> gateway_list_arrows_point_table =
+    home_and_end_points_of<gateway_home_and_end>();
+
 }  // namespace
 
 std::span<const seam_point> list_arrows_points() noexcept {
@@ -859,6 +918,10 @@ std::span<const seam_point> champions_list_arrows_points() noexcept {
 
 std::span<const seam_point> knights_list_arrows_points() noexcept {
   return knights_list_arrows_point_table;
+}
+
+std::span<const seam_point> gateway_list_arrows_points() noexcept {
+  return gateway_list_arrows_point_table;
 }
 
 }  // namespace amberfolio::machine
