@@ -1709,10 +1709,13 @@ void render(const automap_facts& f, automap_state& state,
   // A border as the panel draws it: on a page of a script's numbering, the
   // stored square's it was stood on, turned (`numbered_border_of`).
   const auto border_at = [&](unsigned cx, unsigned cy, unsigned lane) {
-    return now.numbered
-               ? map_format::numbered_border_of(grid, map, cx, cy, lane, doors,
-                                                seen_kinds)
-               : map_format::border_of(grid, cx, cy, lane, doors, seen_kinds);
+    return now.numbered ? map_format::numbered_border_of(
+                              grid, map, cx, cy, lane, doors, seen_kinds)
+                        : map_format::border_of(
+                              grid, cx, cy, lane,
+                              map_format::doors_at(f.places(), now.disk,
+                                                   now.area, cx, cy, doors),
+                              seen_kinds);
   };
 
   for (unsigned cy = 0; cy < automap_map_side; ++cy) {
@@ -2515,6 +2518,14 @@ void at_key_pending(machine& box, seam_context& ctx) {
         // on — or nobody's key at all. Neither has anything more to do.
         break;
     }
+  }
+
+  // The overland under the party's own bar: this screen has no map, and the
+  // program put up the roster's rows over the town's and nothing round them.
+  if (overland_in_the_window(F, cpu, ds) &&
+      yield_to_the_program(F, box, ctx, ds)) {
+    note_batch(F, ctx);
+    return;
   }
 
   // **The overland is recorded here too** (M5-E5b, #254). It is not this

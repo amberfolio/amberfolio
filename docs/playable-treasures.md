@@ -9,7 +9,8 @@ relation. Nothing in this repository can run any of it (PLAN.md §6).
 Legs 0 to 6 are keystrokes: the boot, the first town, a temple, a fight, a
 spell, a camp with its Fix, a save and a load. Legs 7 to 9 are squares and
 letters: the first town won, the keep under it, and the overland to the
-second town's gate. **The story is not driven past that gate.**
+second town's gate. `docs/playable-treasures-story.md` goes on from there to
+the story's last screen.
 
 ---
 
@@ -257,18 +258,8 @@ again to `7,3`, where `ENTER LOUDWATER? YES NO` comes.
 
 ## Leg 9: Loudwater's gate
 
-Script 18, in at `15,4`, west. The rest of this table is read from the map's
-own squares and was not walked.
-
-| square | what |
-|---|---|
-| `0,4`, `15,4` | the gates |
-| `2,1`, `4,1` | the tavern on the bridge |
-| `1,3` | the inn |
-| `13,5`; `1,13` | the shop; the temple of Corellon Larethian |
-| `8,15` | the training hall |
-| `3,14` | the boats |
-| the south-east | the old mausoleums, where the dead walk |
+Script 18, in at `15,4`, west. The town is leg 10, in
+`docs/playable-treasures-story.md`, and the story from there on.
 
 ## A party from Gateway to the Savage Frontier
 
@@ -295,7 +286,9 @@ again.
 | the items; a trade | a sheet's `I`; its `T` | the letters |
 | the armoury | `3,5` | `B` lists the goods, `PageUp` and `PageDown` turn its pages, `A` appraises |
 | the training hall | `1,3`, `Y` | `TRAIN CHARACTER`, and a member |
-| a script's own wait | the tavern in Leilon, script 20, the party stood there by hand | none |
+| a script's own wait | the tavern in Leilon, script 20 (leg 12) | none |
+| the vault | Mirabar's, `11,13→11,14`; Yartar's and Neverwinter's are the same store | `P` puts the party's money in, `I` a member's things, `T` takes either out |
+| a script's box in a page | the word at Triboar's `13,0`, the coins at the docks' `12,10` | typed, and `Return` |
 
 ## The mouse on this program
 
@@ -313,11 +306,15 @@ its `TREASURE.CFG` is `M`. GOG's is `N`, and there the party menu's
 | a row of a menu or a list | lights it; on the lit row, takes it |
 | a member in the party's list | picks that member |
 | the bar of a page of story | turns the page |
-| the view, walking | the top steps forward, a side turns to it |
+| the view, or the overland's paper, walking | the top steps forward, a side turns to it; the bottom of the paper turns round |
+| the field, at a fight's `MOVE` | steps one square towards it, or says why not |
+| the field, at `AIM`'s `MANUAL` | moves the aim one square towards it; a word of the bar takes it |
+| the field, at the `AIM` bar itself | nothing |
 
-Driven at the party menu, in the street and with a member's sheet, and on
-GOG's copy at the menu; not in a fight or on the overland. `treasures-mouse`
-is the street as a recording.
+A member in the list is picked at the party's bar and not in a walk. Driven at
+the party menu, in the street, with a member's sheet, on the overland and in a
+fight, and on GOG's copy at the menu. `treasures-mouse` is the street as a
+recording.
 
 ## The sound
 

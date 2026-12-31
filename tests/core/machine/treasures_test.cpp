@@ -51,6 +51,7 @@ struct module_at {
   std::uint16_t segment;
 };
 constexpr module_at script{.word = 0x440, .segment = 0x5400};
+constexpr module_at vault{.word = 0x4A0, .segment = 0x5480};
 constexpr module_at question{.word = 0x4D0, .segment = 0x5500};
 constexpr module_at runner{.word = 0x590, .segment = 0x5600};
 constexpr module_at fight{.word = 0x630, .segment = 0x5800};
@@ -167,8 +168,9 @@ constexpr std::uint16_t ring_f10 = 0x4400;
 struct treasures_rig {
   treasures_rig() : box(std::make_unique<machine>(memory_layout::pc)) {
     box->seams().loaded(treasures_digest(), image_load_segment);
-    for (const module_at& m : {script, question, runner, fight, adventure, camp,
-                               slots, roster, view, summary, menu}) {
+    for (const module_at& m :
+         {script, vault, question, runner, fight, adventure, camp, slots,
+          roster, view, summary, menu}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_byte(data(), data_adapter, 2);
@@ -519,6 +521,35 @@ TEST(Treasures, TheMapTakesARosterKeyAndLeavesF10) {
   EXPECT_TRUE(waits_after_a_poll(ring_f10));
 }
 
+/// Orlumbor's script hangs the tunnel's walls or the town's as the party
+/// crosses between, and a face's number is a door in the one and not in the
+/// other: a square's doors are its own side's whichever are hung.
+TEST(Treasures, ATownsDoorsAreItsOwnWhileItsTunnelsWallsAreHung) {
+  constexpr std::uint16_t wall_sets = 0xA0C4;
+  constexpr std::uint8_t all_passable = 0x55;
+  constexpr std::array<std::uint16_t, 3> tunnel{2, 0, 0};
+  constexpr std::array<std::uint16_t, 3> town{10, 11, 7};
+  const treasures_rig r;
+  const auto faces = [&](std::uint8_t x, std::uint8_t y,
+                         const std::array<std::uint16_t, 3>& hung) {
+    r.grid(x, y, north, 27, 27);
+    for (std::size_t slot = 0; slot < hung.size(); ++slot) {
+      const auto by = static_cast<unsigned>(slot + 1) * 4U;
+      r.put_word(r.data(), up(wall_sets, by), hung[slot]);
+    }
+    const unsigned cell = (y * 16U) + x;
+    r.put_byte(map_segment, up(0, cell), 0x29);      // north 2, east 9
+    r.put_byte(map_segment, up(0x100, cell), 0x5C);  // south 5, west 12
+    r.put_byte(map_segment, up(0x300, cell), all_passable);
+    return r.read().view[0].faces;
+  };
+  using enum scene_face;
+  for (const auto& hung : {tunnel, town}) {
+    EXPECT_EQ(faces(2, 12, hung), (std::array{opening, door, opening, door}));
+    EXPECT_EQ(faces(10, 12, hung), (std::array{door, opening, door, door}));
+  }
+}
+
 TEST(Treasures, TheOverlandHasNoMapOfItsOwn) {
   const treasures_rig r;
   r.on("automap");
@@ -529,6 +560,40 @@ TEST(Treasures, TheOverlandHasNoMapOfItsOwn) {
   press_tab(r);
   EXPECT_FALSE(r.box->automap().panel_on_screen());
   EXPECT_EQ(r.box->automap().find(1, 51, 52), nullptr);
+}
+
+/// A gate left on foot: the overland goes up in the window, the roster's rows
+/// are drawn over the town's map, and the party's own bar comes back.
+TEST(Treasures, TheTownsMapIsOffTheOverlandsScreen) {
+  constexpr std::uint16_t region_clear = 0x17A3;
+  constexpr std::uint16_t roster_drawn = 0x0A20;
+  const treasures_rig r;
+  r.on("automap");
+  r.lay_party(1, 0);
+  r.grid(3, 3, north, 16, 16);
+  put_up_the_partys_bar(r);
+  press_tab(r);
+  ASSERT_TRUE(r.box->automap().panel_on_screen());
+
+  // Bottom, right, top and left of one row, above the return address.
+  constexpr std::array<std::uint8_t, 4> row{4, 0x26, 4, 0x11};
+  unsigned at = stack_top + 4U;
+  for (const std::uint8_t edge : row) {
+    r.put_word(stack_segment, up(0, at), edge);
+    at += 2;
+  }
+  r.arrive(image_load_segment, region_clear);
+  r.arrive(summary.segment, roster_drawn);
+  r.grid(5, 5, north, 51, 52);
+  r.put_byte(area_segment, area_overland, 1);
+  put_up_the_partys_bar(r);
+  ASSERT_TRUE(r.box->automap().roster_over_stranded());
+  r.empty_the_ring();
+  r.arrive(image_load_segment, key_pending);
+  EXPECT_FALSE(r.box->automap().stranded());
+  EXPECT_FALSE(r.box->automap().roster_over_stranded())
+      << "the panel's rect cleared and the roster asked for again";
+  EXPECT_TRUE(r.box->automap().panel_open()) << "for the next town";
 }
 
 // --- The journal -------------------------------------------------------------
@@ -705,6 +770,7 @@ TEST(Treasures, HomeAndEndAreUpAndDownAtTheListsAndThePartysBars) {
         {camp, 0x1901},
         {camp, 0x15F3},
         {runner, 0x11B8},
+        {vault, 0x0186},
         {view, 0x3E52},
         {summary, 0x38F7}}) {
     EXPECT_EQ(r.press(ring_home, from, returns_to), ring_up) << returns_to;
@@ -938,7 +1004,7 @@ TEST(Treasures, AMessagesPauseIsLengthenedAndAnAnimationsIsNot) {
       speed_four);
 }
 
-TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach) {
+TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLine) {
   constexpr std::uint16_t script_push = 0x1CE8;
   constexpr std::uint16_t script_delay = 600;
   const treasures_rig r;
@@ -951,9 +1017,10 @@ TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach) {
   prints_a_line(r);
   EXPECT_EQ(scripts_wait(), 1500U);
   EXPECT_EQ(scripts_wait(), script_delay);
+  // How far off the last meeting stood is still in the record after it.
   prints_a_line(r);
   r.put_byte(area_segment, area_approach, 2);
-  EXPECT_EQ(scripts_wait(), script_delay);
+  EXPECT_EQ(scripts_wait(), 1500U);
 }
 
 // --- The faces ---------------------------------------------------------------

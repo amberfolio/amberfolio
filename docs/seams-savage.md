@@ -343,20 +343,27 @@ still remembers a right answer only.
   is zero holds nothing, and the set before it goes on into it.
 - **Doors.** No face of any grid is shut, so a door is a row of a wall set
   whose picture is a door, as on Pools of Darkness: eleven sets have some
-  (`treasures_door_table`).
+  (`treasures_door_table`). Orlumbor and Farr Windward hang the tunnel's set
+  or the town's three as the party crosses between, so there a square's doors
+  are its own side's (`treasures_two_sided_grids`).
 - **Names** are the ones the game's own lines use, twenty-nine of them, and
   one for a grid inside another place, the ship at Port Llast.
 - **On the overland Tab does nothing**: its grid says where a river or a
-  mountain stops the party, and is no map of a place.
+  mountain stops the party, and is no map of a place. The bar there is the
+  party's own, and a gate left on foot draws the roster's rows over the
+  town's map without clearing round them, so the map is taken off there and
+  comes back in the next town.
 - **The panel's words** are the ink of the program's letters without their
   shadow, which black does not show.
 - **F10 does not close the panel**: the journal's reader uses it to bring the
   bar back.
-- **Driven** in Llorkh and in the keep under it on the Steam copy, on the
+- **A wall a script opens is drawn as a wall.** The three dungeons of the
+  wandering dwarves are grids of such faces.
+- **Driven** in every place the story goes to on the Steam copy, on the
   overland, and on GOG's over a save with `--save-sidecars` and a load.
   Tests: `Treasures.TabOpensTheMapAtThePartysBar`,
-  `Treasures.TheOverlandHasNoMapOfItsOwn`, `AutomapFaces.*`. Session:
-  `treasures-walk-map`.
+  `Treasures.TheOverlandHasNoMapOfItsOwn`, `AutomapFaces.*`. Sessions:
+  `treasures-walk-map`, `treasures-tunnel-map`, `treasures-ending-map`.
 
 ### The journal reader
 
@@ -391,8 +398,8 @@ other kind.
 - **A click falls through the reader** to the bar it covers, as on the other
   programs with a mouse.
 - **Driven** over this project's own words and over the store built from each
-  store's document: entries 1, 3, 8, 24, 19, 11 and 10, both pages of a long
-  one, a picture, and the bar after each. Tests:
+  store's document: every entry a script cites, which is all but 6, 13 and 82,
+  both pages of a long one, the pictures, and the bar after each. Tests:
   `Treasures.ACitationIsInTheNarration`,
   `Treasures.TheNumberTheBookletDoesNotHaveIsTheScenesEntry`,
   `Treasures.NotesTakesAreasPlaceOnThePartysBar`,
@@ -411,14 +418,18 @@ other kind.
 | a script's own wait; its return | overlay 2 `+0x1CE8`; `+0x1CEE` |
 | the script's two prints; the encounter menu's | overlay 2 `+0x0C35`, `+0x0C61`; `+0x123E` |
 | the line it prints on | data-segment `0xA862` |
-| the frames of an approach | the block at data-segment `0x7E10`, `+0x36`, a byte |
+| the frames of an approach | none: the area record's `+0x36` is how far off a meeting stands, and no script walks a figure up |
 | the animation's wait returns to | overlay 2 `+0x2455` |
 
-- **Driven**: a fight's lines, and a script's own wait at the tavern in
-  Leilon. Read and not driven: the encounter menu's print, which no script
-  here uses; a chance meeting puts up `ATTACK FLEE` by itself. Tests:
+- **A meeting's distance outlasts it.** The byte that Pools of Darkness'
+  approach counts down is still 1 or 2 here after a meeting that ended in a
+  fight, so it says nothing about a wait, and is not asked.
+- **Driven**: a fight's lines, and a script's own waits at the tavern in
+  Leilon, as the story reaches them. Read and not driven: the encounter
+  menu's print, which no script here uses; a chance meeting puts up
+  `ATTACK FLEE` by itself. Tests:
   `Treasures.AMessagesPauseIsLengthenedAndAnAnimationsIsNot`,
-  `Treasures.TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach`.
+  `Treasures.TheScriptsWaitIsRaisedOnceForAPrintedLine`.
   Session: `treasures-fight-pause`.
 
 ### The text faces
@@ -452,11 +463,17 @@ is. Tests: `Treasures.AGlyphsPixelIsTheFacesOwn`,
 | damage point | its overlay's stub entry, image `0x10FC` |
 | end check | overlay 10 `+0x10FA` |
 
-**Driven** in nine fights of the keep and the overland, and at camp. Tests:
+**Driven** in the fights of the whole story and at camp. The last battle has 71
+figures, the party's eight among them, which is what the program's table holds
+and as far as the kill-all cheat walks. It fells every enemy at once, and with
+them a party member a charm has put on their side; and the crystal a fight can
+win is not won, since that wants its carrier to fall before the others. Tests:
+`SeamCheatKillAll.FellsTheFullestFightThereIs`,
 `Treasures.KillAllDownsTheEnemiesAtTheEndCheck`,
 `Treasures.InvulnerableZeroesAPartyMembersDamage`,
 `Treasures.WoundPartyLeavesThePartyOnOneAtCamp`. Sessions:
-`treasures-fight-kill`, `treasures-spell-cheat`, `treasures-camp-wound`.
+`treasures-fight-kill`, `treasures-ending`, `treasures-spell-cheat`,
+`treasures-camp-wound`.
 
 ### The story mode
 
@@ -493,7 +510,7 @@ mode.
 | fact | Treasures of the Savage Frontier |
 | --- | --- |
 | the menu-bar routine's read call; whether the bar has two rows | overlay 31 `0x152D`; a byte at `BP-0x16B` |
-| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 31 `0x234D`; the party's bar, 13 `0x0328`; camp, its Magic and Alter bars and the order screen, 16 `0x2F19`, `0x127A`, `0x1901`, `0x15F3`; the temple, 6 `0x0C02`; the treasure's two, 7 `0x1093`, `0x1286`; the shop, 8 `0x0859`; the script prompts, 9 `0x11B8`; the two member pickers, 23 `0x3E52` and 28 `0x38F7` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 31 `0x234D`; the party's bar, 13 `0x0328`; camp, its Magic and Alter bars and the order screen, 16 `0x2F19`, `0x127A`, `0x1901`, `0x15F3`; the temple, 6 `0x0C02`; the treasure's two, 7 `0x1093`, `0x1286`; the shop, 8 `0x0859`; the script prompts, 9 `0x11B8`; the vault, 4 `0x0186`; the two member pickers, 23 `0x3E52` and 28 `0x38F7` |
 | walking; the save slot bar | overlay 13 `0x04D5`; overlay 18 `0x2F2F` |
 | the Yes/No prompt's return | overlay 31 `0x2594` |
 | the party | head data-segment `0x930C`, selected member `0x9308`, the one before `0x9304`, a record's next at `+0x1E3` |
@@ -534,6 +551,7 @@ mode.
   digit and End, Modify, a name, the character lists, camp and its bars, the save bar, a
   sheet, items, a spell list, the armoury, the temple, the training hall,
   walking, the overland, a fight's bars, the aim, the treasure's bar and list,
+  the vault, the shops and prompts of every town,
   and the seam switched off with a selection up. Tests: `Treasures.*`.
   Sessions: `treasures-*-controls`, `treasures-pick-heroes`,
   `treasures-modify-block`, `treasures-menu-letters-taken`.

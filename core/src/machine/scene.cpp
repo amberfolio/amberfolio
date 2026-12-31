@@ -637,14 +637,17 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   say_zone(label, out);
 }
 
-[[nodiscard]] scene_square square_at(const map_format::grid& grid, unsigned x,
+[[nodiscard]] scene_square square_at(const scene_facts& f, const scene& out,
+                                     const map_format::grid& grid, unsigned x,
                                      unsigned y,
                                      const map_format::door_evidence& doors) {
+  const std::uint16_t kinds = map_format::doors_at(
+      f.places(), out.disk, out.area, x, y, doors.either());
   scene_square square{.x = static_cast<std::uint8_t>(x),
                       .y = static_cast<std::uint8_t>(y)};
   for (std::size_t i = 0; i < map_format::lanes.size(); ++i) {
     square.faces[i] = face_word(map_format::border_of(
-        grid, x, y, map_format::lanes[i], doors.either(), doors.seen));
+        grid, x, y, map_format::lanes[i], kinds, doors.seen));
   }
   return square;
 }
@@ -778,7 +781,7 @@ void read_sheet(const scene_facts& f, const scene_memory& ram,
   const std::size_t count = map_format::sight_from(
       grid, out.stored_x, out.stored_y, out.stored_facing, seen);
   for (std::size_t i = 0; i < count; ++i) {
-    out.view[i] = square_at(grid, seen[i].x, seen[i].y, doors);
+    out.view[i] = square_at(f, out, grid, seen[i].x, seen[i].y, doors);
   }
   out.view_count = static_cast<std::uint8_t>(count);
 
@@ -818,7 +821,7 @@ void read_sheet(const scene_facts& f, const scene_memory& ram,
         for (unsigned x = 0; x < automap_map_side; ++x) {
           if (here[map_format::cell_of(x, y)] &&
               automap_state::seen(*explored, x, y)) {
-            out.map[out.map_count++] = square_at(grid, x, y, doors);
+            out.map[out.map_count++] = square_at(f, out, grid, x, y, doors);
           }
         }
       }

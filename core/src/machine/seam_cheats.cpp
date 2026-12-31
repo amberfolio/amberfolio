@@ -334,11 +334,12 @@ constexpr std::uint16_t scratch_downed = 3;
 /// never applied to the party.
 constexpr std::uint8_t debug_damage = 120;
 
-/// How many records a roster walk will follow before giving up — far
-/// more than the party and a combat's worth of enemies together, and
-/// what keeps a record whose next pointer is not what the facts say from
-/// spinning the host.
-constexpr unsigned max_roster_walk = 64;
+/// How many records a roster walk will follow before giving up: every
+/// figure one fight holds, eight of the party and the 63 the program will
+/// add (`scene.h`), and what keeps a record whose next pointer is not what
+/// the facts say from spinning the host. The last fight of Treasures of
+/// the Savage Frontier has all 71.
+constexpr unsigned max_roster_walk = 71;
 
 // --- Where damage lands ----------------------------------------------------
 

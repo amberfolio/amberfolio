@@ -195,6 +195,15 @@ treasures_of_the_savage_frontier_places() noexcept;
                                        std::uint8_t area,
                                        const wall_set_blocks& blocks) noexcept;
 
+/// Which wall faces are doors where square (x, y) is. `loaded`, what
+/// `door_kinds` says of the wall sets loaded now, but on a grid whose script
+/// hangs other sets on the far side of a threshold: there a square's doors
+/// are its own side's, wherever the party stands.
+[[nodiscard]] std::uint16_t doors_at(const place_tables& places,
+                                     std::uint8_t disk, std::uint8_t area,
+                                     unsigned x, unsigned y,
+                                     std::uint16_t loaded) noexcept;
+
 /// Make solid, in a copy of the map, the ways through that a player sees as
 /// a wall and that the area's script asks about (`area_faces::walls`).
 void hang_walls(const place_tables& places, std::uint8_t disk,
