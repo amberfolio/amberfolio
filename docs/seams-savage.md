@@ -499,7 +499,7 @@ mode.
 | fact | Treasures of the Savage Frontier |
 | --- | --- |
 | the menu-bar routine's read call; whether the bar has two rows | overlay 31 `0x152D`; a byte at `BP-0x16B` |
-| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 31 `0x234D`; the party's bar, 13 `0x0328`; camp, its Magic and Alter bars and the order screen, 16 `0x2F19`, `0x127A`, `0x1901`, `0x15F3`; the temple, 6 `0x0C02`; the treasure's two, 7 `0x1093`, `0x1286`; the shop, 8 `0x0859`; the script prompts, 9 `0x11B8`; the two member pickers, 23 `0x3E52` and 28 `0x38F7` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 31 `0x234D`; the party's bar, 13 `0x0328`; camp, its Magic and Alter bars and the order screen, 16 `0x2F19`, `0x127A`, `0x1901`, `0x15F3`; the temple, 6 `0x0C02`; the treasure's two, 7 `0x1093`, `0x1286`; the shop, 8 `0x0859`; the script prompts, 9 `0x11B8`; the vault, 4 `0x0186`; the two member pickers, 23 `0x3E52` and 28 `0x38F7` |
 | walking; the save slot bar | overlay 13 `0x04D5`; overlay 18 `0x2F2F` |
 | the Yes/No prompt's return | overlay 31 `0x2594` |
 | the party | head data-segment `0x930C`, selected member `0x9308`, the one before `0x9304`, a record's next at `+0x1E3` |

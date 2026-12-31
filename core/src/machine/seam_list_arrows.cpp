@@ -772,7 +772,7 @@ constexpr home_and_end_facts gateway_home_and_end{
 
 constexpr const program_profile& treasures = treasures_of_the_savage_frontier;
 
-constexpr std::array<caller, 11> treasures_stepping_callers{{
+constexpr std::array<caller, 12> treasures_stepping_callers{{
     {.load_segment_at = treasures.menu_overlay.load_segment_at,
      .return_offset = treasures.pick_list_bar_return},  // every list
     {.load_segment_at = treasures.adventure_overlay.load_segment_at,
@@ -794,7 +794,8 @@ constexpr std::array<caller, 11> treasures_stepping_callers{{
     {.load_segment_at = treasures.shop_load_segment_at,
      .return_offset = 0x0859},  // the shop's bar
     {.load_segment_at = treasures.script_runner_load_segment_at,
-     .return_offset = 0x11B8},  // the script prompts
+     .return_offset = 0x11B8},                            // the script prompts
+    {.load_segment_at = 0x4A0, .return_offset = 0x0186},  // the vault's bar
 }};
 
 constexpr std::array<caller, 2> treasures_pickers{{

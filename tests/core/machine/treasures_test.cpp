@@ -51,6 +51,7 @@ struct module_at {
   std::uint16_t segment;
 };
 constexpr module_at script{.word = 0x440, .segment = 0x5400};
+constexpr module_at vault{.word = 0x4A0, .segment = 0x5480};
 constexpr module_at question{.word = 0x4D0, .segment = 0x5500};
 constexpr module_at runner{.word = 0x590, .segment = 0x5600};
 constexpr module_at fight{.word = 0x630, .segment = 0x5800};
@@ -168,8 +169,9 @@ constexpr std::uint16_t ring_f10 = 0x4400;
 struct treasures_rig {
   treasures_rig() : box(std::make_unique<machine>(memory_layout::pc)) {
     box->seams().loaded(treasures_digest(), image_load_segment);
-    for (const module_at& m : {script, question, runner, fight, adventure, camp,
-                               slots, roster, view, summary, menu}) {
+    for (const module_at& m :
+         {script, vault, question, runner, fight, adventure, camp, slots,
+          roster, view, summary, menu}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_byte(data(), data_adapter, 2);
@@ -735,6 +737,7 @@ TEST(Treasures, HomeAndEndAreUpAndDownAtTheListsAndThePartysBars) {
         {camp, 0x1901},
         {camp, 0x15F3},
         {runner, 0x11B8},
+        {vault, 0x0186},
         {view, 0x3E52},
         {summary, 0x38F7}}) {
     EXPECT_EQ(r.press(ring_home, from, returns_to), ring_up) << returns_to;
