@@ -157,6 +157,17 @@ export function troubleName(module, code) {
   );
 }
 
+/// What piece `which` of the last extraction says, given what an engine
+/// read in it.
+function pieceText(module, which, read) {
+  if (read === '') return read;
+  return withUtf8(module, read, (at) =>
+    readText(module, (out, cap) =>
+      module._af_web_journal_part_text(which, at, out, cap),
+    ),
+  );
+}
+
 /// The bitmap the last `extract` produced, as an `ImageData` an OCR
 /// engine will take.
 ///
@@ -202,6 +213,12 @@ export const JOURNAL_JPEG = 1;
 /// thing this page does with a scan is hand it to an asynchronous engine
 /// — so a view would be a use-after-free with a stack trace in somebody
 /// else's library.
+///
+/// And `correct`, which turns what an engine read in the piece into what
+/// the piece says: the module's own rule and the fact table's own
+/// corrections (`journal_correct_piece`), so that both hosts make them the
+/// same way. It asks about the scan the module is holding, so it is called
+/// before the next entry is extracted.
 export function currentScan(module) {
   const count = module._af_web_journal_part_count();
   if (count === 0) return null;
@@ -221,6 +238,7 @@ export function currentScan(module) {
           height: module._af_web_journal_region_height(i),
         },
         beginsParagraph: module._af_web_journal_part_begins_paragraph(i) !== 0,
+        correct: (read) => pieceText(module, i, read),
       });
     } else {
       const image = currentImage(module, i);
@@ -228,6 +246,7 @@ export function currentScan(module) {
       parts.push({
         image,
         beginsParagraph: module._af_web_journal_part_begins_paragraph(i) !== 0,
+        correct: (read) => pieceText(module, i, read),
       });
     }
   }
@@ -488,6 +507,12 @@ export function joinPieces(read) {
     text += piece.text;
   }
   return text.replace(/\s+$/, '');
+}
+
+/// An engine's reading of `part` as the module corrects it, or as it is
+/// for a scan that carries no way to ask.
+function corrected(part, text) {
+  return typeof part.correct === 'function' ? part.correct(text) : text;
 }
 
 /// How many words `data` carries at all, so that a rectangle that kept
@@ -788,7 +813,7 @@ export async function loadEngine({ url = ENGINE_URL, language = 'eng' } = {}) {
             }
             keep(got.quality);
             if (got.text !== '') {
-              read.push({ text: got.text, opens });
+              read.push({ text: corrected(part, got.text), opens });
               opens = false;
             }
           } else {
@@ -814,7 +839,7 @@ export async function loadEngine({ url = ENGINE_URL, language = 'eng' } = {}) {
             const got = readWithin(data, null);
             keep(got.quality);
             if (got.text !== '') {
-              read.push({ text: got.text, opens });
+              read.push({ text: corrected(part, got.text), opens });
               opens = false;
             }
           }

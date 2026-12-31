@@ -37,7 +37,7 @@
 namespace amberfolio::host {
 namespace {
 
-TEST(JournalTable, HasTheFourteenEditionsSomebodySatDownWith) {
+TEST(JournalTable, HasTheEighteenEditionsSomebodySatDownWith) {
   // It was empty until M5-E3b (#214), and the header said why at length:
   // these are facts about a document somebody has to sit down with. The
   // archive edition is first and the tests about scans below read it as
@@ -48,8 +48,10 @@ TEST(JournalTable, HasTheFourteenEditionsSomebodySatDownWith) {
   // its GOG edition, scans, is sixth (#633); Pools of Darkness' Steam
   // edition, typeset as text, is seventh; and its GOG edition, scans, is
   // eighth (#692). The three Krynn games' follow, Steam's and then GOG's
-  // of each, all six scans whose words are a scanner's text layer.
-  ASSERT_EQ(known_journals().size(), 14U)
+  // of each, all six scans whose words are a scanner's text layer. The two
+  // Savage Frontier games' are last, Steam's and then GOG's of each
+  // (`journal_facts_savage_test.cpp`).
+  ASSERT_EQ(known_journals().size(), 18U)
       << "an edition came or went; the rules below are what a row has to"
          " satisfy, and #214, #398, #555, #585, #609, #633 and #692 are where"
          " these came from";
@@ -61,7 +63,7 @@ TEST(JournalTable, HasTheFourteenEditionsSomebodySatDownWith) {
   EXPECT_FALSE(known_journals()[5].reads_own_text());
   EXPECT_TRUE(known_journals()[6].reads_own_text());
   EXPECT_FALSE(known_journals()[7].reads_own_text());
-  for (std::size_t which = 0; which < known_journals().size(); ++which) {
+  for (std::size_t which = 0; which < 14U; ++which) {
     EXPECT_EQ(known_journals()[which].scanned_layer, which >= 8U) << which;
     EXPECT_TRUE(which < 8U || known_journals()[which].reads_own_text());
   }

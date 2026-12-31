@@ -173,14 +173,19 @@ add_library(amberfolio-host-services STATIC
   # side of journal_ocr.h.
   src/journal_facts.cpp
   # Editions' rows in units of their own for the content guard's size cap
-  # (#633): three editions one each, and the three Krynn games one a game.
+  # (#633): three editions one each, and the Krynn and the Savage Frontier
+  # games one a game.
   src/journal_facts_secret_gog.cpp
   src/journal_facts_pools_steam.cpp
   src/journal_facts_pools_gog.cpp
   src/journal_facts_champions.cpp
   src/journal_facts_knights.cpp
   src/journal_facts_queen.cpp
+  src/journal_facts_gateway.cpp
+  src/journal_facts_treasures.cpp
+  src/journal_facts_savage_fixes.cpp
   src/journal_extract.cpp
+  src/journal_ocr.cpp
   src/journal_store.cpp
   src/journal_ingest.cpp
   # The text route (#398): an edition typeset as text rather than scanned
@@ -270,6 +275,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/carried_journal_test.cpp
     tests/code_wheel_store_test.cpp
     tests/edition_facts_test.cpp
+    tests/journal_facts_savage_test.cpp
     tests/journal_facts_test.cpp
     tests/journal_extract_test.cpp
     tests/journal_ocr_test.cpp

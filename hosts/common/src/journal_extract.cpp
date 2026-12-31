@@ -5,6 +5,7 @@
 #include "amberfolio/host/journal_extract.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -12,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "amberfolio/host/journal_facts.h"
+#include "amberfolio/host/journal_jpeg.h"
 #include "libdeflate.h"
 
 namespace amberfolio::host {
@@ -351,11 +354,98 @@ journal_trouble extract_fragment(std::span<const std::uint8_t> document,
 
 namespace {
 
+/// Four weights for the samples around a point `t` / `d` of the way from the
+/// second to the third, times 2 * d^3.
+struct cubic_weights {
+  int first{};
+  std::array<int, 4> by{};
+};
+
+[[nodiscard]] constexpr cubic_weights weights_for(int step,
+                                                  int times) noexcept {
+  // The middle of sample `step` of the `times` one sample becomes.
+  const int d = 2 * times;
+  int t = (2 * step) + 1 - times;
+  const int first = t < 0 ? -2 : -1;
+  t = t < 0 ? t + d : t;
+  const int t2 = t * t;
+  const int t3 = t2 * t;
+  return {.first = first,
+          .by = {-t3 + (2 * t2 * d) - (t * d * d),
+                 (3 * t3) - (5 * t2 * d) + (2 * d * d * d),
+                 (-3 * t3) + (4 * t2 * d) + (t * d * d), t3 - (t2 * d)}};
+}
+
+/// Whether this build makes the samples an engine reads in `image`.
+[[nodiscard]] bool decoded_here(const journal_image& image) noexcept {
+  return image.enlarged != 0U || journal_filter_decoded(image.filter);
+}
+
+/// A page decoded once for the pieces of one entry that are on it.
+struct decoded_page {
+  bool held{false};
+  std::uint64_t offset{};
+  journal_bitmap gray;
+};
+
+[[nodiscard]] journal_trouble decode_page(
+    std::span<const std::uint8_t> document, const journal_fragment& fragment,
+    decoded_page& out) {
+  if (out.held && out.offset == fragment.offset) {
+    return journal_trouble::none;
+  }
+  out.held = false;
+  if (journal_filter_decoded(fragment.image.filter)) {
+    if (const journal_trouble why = decode_image(document, fragment, out.gray);
+        why != journal_trouble::none) {
+      return why;
+    }
+  } else {
+    if (fragment.image.filter != journal_filter::dct) {
+      return journal_trouble::filter_unsupported;
+    }
+    if (fragment.offset > document.size() ||
+        fragment.length > document.size() - fragment.offset) {
+      return journal_trouble::stream_out_of_bounds;
+    }
+    if (!default_page_decoder().decode(
+            document.subspan(static_cast<std::size_t>(fragment.offset),
+                             fragment.length),
+            out.gray)) {
+      return journal_trouble::stream_corrupt;
+    }
+    if (out.gray.width != fragment.image.width ||
+        out.gray.height != fragment.image.height) {
+      return journal_trouble::stream_size_wrong;
+    }
+  }
+  out.offset = fragment.offset;
+  out.held = true;
+  return journal_trouble::none;
+}
+
 /// One fragment into one part, by whichever route its filter takes.
 [[nodiscard]] journal_trouble extract_one(
     std::span<const std::uint8_t> document, const journal_fragment& fragment,
-    journal_part& out) {
+    decoded_page& page, journal_part& out) {
   out = journal_part{};
+
+  if (fragment.image.enlarged > journal_enlarged_max) {
+    return journal_trouble::image_unsupported;
+  }
+  if (fragment.image.enlarged != 0U) {
+    if (const journal_trouble why = decode_page(document, fragment, page);
+        why != journal_trouble::none) {
+      return why;
+    }
+    journal_bitmap piece;
+    if (const journal_trouble why = crop(page.gray, fragment.region, piece);
+        why != journal_trouble::none) {
+      return why;
+    }
+    out.gray = journal_enlarge(piece, fragment.image.enlarged);
+    return journal_trouble::none;
+  }
 
   if (journal_filter_decoded(fragment.image.filter)) {
     return extract_fragment(document, fragment, out.gray);
@@ -404,6 +494,73 @@ namespace {
 
 }  // namespace
 
+journal_bitmap journal_enlarge(const journal_bitmap& image, unsigned times) {
+  if (image.empty() || times == 0U || times > journal_enlarged_max) {
+    return {};
+  }
+  if (times == 1U) {
+    return image;
+  }
+  const int n = static_cast<int>(times);
+  const auto width = static_cast<int>(image.width);
+  const auto height = static_cast<int>(image.height);
+  std::array<cubic_weights, journal_enlarged_max> at{};
+  for (int i = 0; i < n; ++i) {
+    at.at(static_cast<std::size_t>(i)) = weights_for(i, n);
+  }
+  const int whole = 16 * n * n * n;
+
+  // Across, and then down over what that made, dividing once at the end.
+  std::vector<std::int32_t> wide(static_cast<std::size_t>(image.width) *
+                                 image.height * times);
+  const std::size_t stride = static_cast<std::size_t>(image.width) * times;
+  for (int y = 0; y < height; ++y) {
+    const std::uint8_t* row =
+        image.pixels.data() +
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width));
+    std::int32_t* to = wide.data() + (static_cast<std::size_t>(y) * stride);
+    for (int x = 0; x < width; ++x) {
+      for (int i = 0; i < n; ++i) {
+        const cubic_weights& w = at.at(static_cast<std::size_t>(i));
+        std::int32_t sum = 0;
+        for (int k = 0; k < 4; ++k) {
+          sum += w.by.at(static_cast<std::size_t>(k)) *
+                 row[std::clamp(x + w.first + k, 0, width - 1)];
+        }
+        *to++ = sum;
+      }
+    }
+  }
+
+  journal_bitmap out;
+  out.width = image.width * times;
+  out.height = image.height * times;
+  out.pixels.resize(static_cast<std::size_t>(out.width) * out.height);
+  std::uint8_t* to = out.pixels.data();
+  const int half = whole * (whole / 2);
+  for (int y = 0; y < height; ++y) {
+    for (int i = 0; i < n; ++i) {
+      const cubic_weights& w = at.at(static_cast<std::size_t>(i));
+      std::array<const std::int32_t*, 4> rows{};
+      for (int k = 0; k < 4; ++k) {
+        rows.at(static_cast<std::size_t>(k)) =
+            wide.data() + (static_cast<std::size_t>(
+                               std::clamp(y + w.first + k, 0, height - 1)) *
+                           stride);
+      }
+      for (std::size_t x = 0; x < stride; ++x) {
+        std::int32_t sum = half;
+        for (std::size_t k = 0; k < 4U; ++k) {
+          sum += w.by.at(k) * rows.at(k)[x];
+        }
+        *to++ = static_cast<std::uint8_t>(
+            std::clamp(sum < 0 ? 0 : sum / (whole * whole), 0, 255));
+      }
+    }
+  }
+  return out;
+}
+
 journal_trouble extract_scan(std::span<const std::uint8_t> document,
                              const journal_entry_fact& fact,
                              journal_scan& out) {
@@ -415,18 +572,17 @@ journal_trouble extract_scan(std::span<const std::uint8_t> document,
   // One encoding for the whole entry. A table that mixed them would be
   // describing one entry as two kinds of thing, and an engine handed a
   // scan that was half pixels could not say which half it had read.
-  const journal_filter filter = fact.fragments.front().image.filter;
-  out.encoding = journal_filter_decoded(filter) ? journal_encoding::gray
-                                                : journal_encoding::jpeg;
+  const bool decoded = decoded_here(fact.fragments.front().image);
+  out.encoding = decoded ? journal_encoding::gray : journal_encoding::jpeg;
 
+  decoded_page page;
   for (const journal_fragment& fragment : fact.fragments) {
-    if (journal_filter_decoded(fragment.image.filter) !=
-        journal_filter_decoded(filter)) {
+    if (decoded_here(fragment.image) != decoded) {
       out = journal_scan{};
       return journal_trouble::filter_unsupported;
     }
     journal_part part;
-    if (const journal_trouble why = extract_one(document, fragment, part);
+    if (const journal_trouble why = extract_one(document, fragment, page, part);
         why != journal_trouble::none) {
       // A fragment that fails fails the entry: half an entry read as
       // though it were the whole one is the outcome nothing downstream
@@ -438,6 +594,8 @@ journal_trouble extract_scan(std::span<const std::uint8_t> document,
     // clear the part they fill and this is the one field neither of them
     // reads a document to learn (#361).
     part.begins_paragraph = fragment.begins_paragraph;
+    part.one_paragraph = fragment.one_paragraph;
+    part.capitals = fragment.capitals;
     out.parts.push_back(std::move(part));
   }
   return journal_trouble::none;

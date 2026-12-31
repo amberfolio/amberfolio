@@ -380,6 +380,16 @@ TEST(JournalText, TwoCursiveLookAlikesAreFoldedToo) {
   EXPECT_EQ(map.text['n'], "n");
 }
 
+TEST(JournalText, TheGlyphAFontDoesNotHaveIsTheSpaceItDraws) {
+  // Gateway to the Savage Frontier's map gives a space no page can see as
+  // the white square a font shows for a character it lacks.
+  const std::string_view cmap =
+      "begincmap 1 beginbfchar <20> <25A1> endbfchar endcmap";
+  journal_font_map map;
+  ASSERT_EQ(read_to_unicode(bytes(cmap), map), journal_trouble::none);
+  EXPECT_EQ(map.text[' '], " ");
+}
+
 TEST(JournalText, RunsArePlacedByTheirOrigin) {
   // The text matrix is scaled here, so `Td` moves by eleven times its
   // operand; `cm` moves the whole text object; `Ts` lifts a run.
@@ -464,6 +474,26 @@ TEST(JournalTextLayer, ARunBoundaryBetweenWordsIsASpace) {
       " 1 0 0 1 95 700 Tm (s ) Tj 1 0 0 1 99 700 Tm (end) Tj"
       " 1 0 0 1 120 700 Tm (.) Tj ET");
   EXPECT_EQ(page.read(), "one, 2 th's end.");
+}
+
+TEST(JournalTextLayer, ALayerThatWritesItsSpacesHasNoneAdded) {
+  // It starts runs inside a word, so a boundary says nothing there.
+  layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (am) Tj 1 0 0 1 60 700 Tm (ber ) Tj"
+      " 1 0 0 1 80 700 Tm (1) Tj 1 0 0 1 85 700 Tm (2 leaves) Tj ET");
+  EXPECT_EQ(page.read(), "am ber 1 2 leaves");
+  layer_page written = page;
+  written.edition.pages = written.page;
+  written.page[0].fonts = written.font;
+  written.edition.layer_spaces = true;
+  EXPECT_EQ(written.read(), "amber 12 leaves");
+}
+
+TEST(JournalTextLayer, ASoftHyphenIsTheHyphenALineEndsIn) {
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (parch\255) Tj"
+      " 1 0 0 1 50 690 Tm (ment) Tj ET");
+  EXPECT_EQ(page.read(), "parchment");
 }
 
 TEST(JournalTextLayer, AWordBrokenAtALinesEndIsJoined) {

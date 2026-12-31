@@ -27,7 +27,7 @@ import sys
 
 # journal_store.h's version, and journal.h's `journal_page_bytes`.
 VERSION = 5
-LONGEST = 4096
+LONGEST = 8192
 
 PLAIN = {
     "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',

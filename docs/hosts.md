@@ -1329,7 +1329,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.9): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.10): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1376,7 +1376,9 @@ A page that never plugs one in has the machine it had. 3.7 adds
 at (§5), and the palette is 256 entries long, for a program that draws a
 byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
 fighting or holding a line up to be read (§15). 3.9 adds
-`af_machine_load_from_vfs_as`, the load as a named edition (§5a).
+`af_machine_load_from_vfs_as`, the load as a named edition (§5a). 3.10
+adds `af_web_journal_part_text`, what a piece of a scan says given what the
+page's engine read in it (`docs/journal.md` §3c).
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -2502,7 +2504,7 @@ desktop's rebuilds the rows from the engine anyway.
 
 ### The documents this build recognises
 
-Sixteen (`machine/document.cpp`). Pool of Radiance has four, two releases'
+Twenty (`machine/document.cpp`). Pool of Radiance has four, two releases'
 worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
@@ -2539,8 +2541,10 @@ Curse, Secret and Pools of Darkness each GOG release's pages are scans and
 go through an OCR engine, and **each Steam release's are text and are read
 out of the document with no engine at all** (#398, `docs/journal.md` §3a).
 The Krynn games' six are read with no engine too, out of the text layer
-their scans carry (§3b there). So on the page a player who picks one of
-those ten fetches no OCR engine and nothing from `vendor/tesseract/`:
+their scans carry (§3b there). Of the two Savage Frontier games' four,
+Gateway's Steam journal is text and Treasures' has a text layer, and the two
+GOG ones are scans that go through an engine (§3c there). So on the page a
+player who picks one of those twelve fetches no OCR engine and nothing from `vendor/tesseract/`:
 `ingestJournal()` asks the module `af_web_journal_reads_own_text()` first
 and calls its engine loader only for a scanned edition. Both land in the
 same store format, version 5, whose `engine` line then says `document

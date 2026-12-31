@@ -165,7 +165,20 @@ struct journal_image {
   /// because it is a fact about the document and applying it is not
   /// optional: OCR of an inverted page recognizes nothing.
   bool inverted{false};
+  /// How many times over this build enlarges a piece of the image before an
+  /// engine reads it, 1 to `journal_enlarged_max`; 0 for an image that takes
+  /// the route its filter says.
+  ///
+  /// Anything but 0 is an image this build decodes itself, a `/DCTDecode`
+  /// one included, so that every engine on every host is handed the same
+  /// samples. That is what `journal_edition::line_fixes` stands on, and an
+  /// engine reads letters four samples high only once they are enlarged.
+  std::uint8_t enlarged{0};
 };
+
+/// The most a piece is enlarged: `journal_enlarge()` is exact in 32 bits
+/// up to here.
+inline constexpr std::uint8_t journal_enlarged_max = 4;
 
 /// A rectangle of the image, in its own samples.
 ///
@@ -245,6 +258,14 @@ struct journal_fragment {
   /// before it to break from, and on an `art` fragment, which has no
   /// prose in it at all.
   bool begins_paragraph{false};
+  /// Whether this piece was measured to one paragraph, or to a heading or a
+  /// title, so that a blank line an engine puts inside it is the engine's
+  /// and not the page's (`journal_correct_piece`).
+  bool one_paragraph{false};
+  /// Whether this piece is a heading or a title set in capitals and small
+  /// capitals, which an engine reads as any mixture of the two cases. What it
+  /// reads is put in capitals.
+  bool capitals{false};
   /// Whether this is a picture off a page that lay open on the glass, so
   /// that its paper darkens toward the spine and the reduction has to even
   /// it out (`reduce_picture`). Off, a picture is reduced as it always was.
@@ -295,7 +316,7 @@ struct journal_text_font {
   /// whose font has a `/ToUnicode` map that leaves out most of the codes
   /// its pages use. The four facts above are nothing for one. A code that
   /// is not a printable character is a mark the scanner had no letter
-  /// for, and reads as nothing.
+  /// for, and reads as nothing; the soft hyphen is a hyphen.
   bool ascii{false};
 };
 
@@ -371,6 +392,27 @@ struct journal_text_fix {
 
 /// The most bytes either side of a `journal_text_fix` may have.
 inline constexpr std::size_t journal_text_fix_max = 5;
+
+/// One place where an engine misreads a line of a scan
+/// (`journal_edition::line_fixes`): in the line that reads as something whose
+/// `journal_reading_check()` is `line`, at byte `at`, `read` stands where the
+/// page has `printed`.
+///
+/// Keyed by the reading and not by where the line is, because the reading is
+/// what a correction is of. Two versions of an engine read some lines two
+/// ways and each way has its rows; a line read some third way has none and is
+/// left as it was read, so a row can never spoil a reading nobody measured.
+///
+/// Both sides are held to `journal_text_fix_max` bytes, as a scanner's are. A
+/// `read` that is the line's own end joins the line to the next, which is
+/// how a compound broken at its hyphen keeps it: a hyphen left at the end of a
+/// line is the column's, and the reader drops it.
+struct journal_line_fix {
+  std::uint32_t line{};
+  std::uint8_t at{};
+  std::string_view read{};
+  std::string_view printed{};
+};
 
 /// Which of the journal's numbered sections an item is in.
 ///
@@ -494,6 +536,15 @@ struct journal_edition {
   /// runs stand for the spaces between them, and the hyphen a line was
   /// broken with is part of the line.
   bool scanned_layer{false};
+  /// Whether a scanner's layer **writes the spaces between its words**
+  /// (`scanned_layer`). Off, a run boundary between two words is a space
+  /// the layer left out; on, every space is in a run and a boundary is
+  /// nothing, because the layer starts runs inside words as well.
+  bool layer_spaces{false};
+  /// What the pinned engines misread in this edition's scans, line by line,
+  /// in order of `line` and then of `at`. Empty for an edition measured
+  /// without, and for one no engine reads.
+  std::span<const journal_line_fix> line_fixes{};
 
   /// Whether this edition's words are read out of the document itself,
   /// with no OCR engine anywhere (`journal_text.h`).
@@ -509,6 +560,10 @@ struct journal_edition {
 /// two: the Steam release's, text, and the GOG release's, scans (#692).
 /// The three Krynn games' two each, scans with a scanner's text layer
 /// that both stores sell alike but for where its streams are.
+/// Gateway to the Savage Frontier's two: the Steam release's, text, and the
+/// GOG release's, scans this build enlarges. And Treasures of the Savage
+/// Frontier's: the Steam release's, a scanner's text layer, and the GOG
+/// release's, scans this build enlarges.
 /// Every other journal is reported as an unrecognized edition until
 /// somebody sits down with one, which is the fail-closed direction
 /// `machine/document.cpp` describes for the gate.
