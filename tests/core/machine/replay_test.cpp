@@ -1341,6 +1341,48 @@ TEST(Replay, AProgramThatPrintsVerifies) {
 // And the marker is load-bearing, not decoration: without it the player
 // holds the host at the tick, the machine never takes the step that
 // stops it, and the state it is asked about is a different one.
+// A program that prints: the host that recorded it had drained the bytes
+// by its checkpoints, so the checker drains them too.
+TEST(Replay, ARecordingOfAProgramThatPrintsVerifies) {
+  //         mov  dl, 'A'
+  //         mov  ah, 2 / int 21h
+  //         mov  cx, 0C000h
+  //  spin:  loop spin
+  //         mov  ax, 4C00h / int 21h
+  const std::array<std::uint8_t, 16> image{0xB2, 0x41, 0xB4, 0x02, 0xCD, 0x21,
+                                           0xB9, 0x00, 0xC0, 0xE2, 0xFE, 0xB8,
+                                           0x00, 0x4C, 0xCD, 0x21};
+  std::vector<std::uint8_t> file{
+      'M',  'Z',  static_cast<std::uint8_t>(32 + image.size()),
+      0,    1,    0,
+      0,    0,    2,
+      0,    0x00, 0x01,
+      0xFF, 0xFF, 0,
+      0,    0x00, 0x0F,
+      0,    0,    0,
+      0,    0,    0,
+      0x1C, 0,    0,
+      0,    0,    0,
+      0,    0};
+  file.insert(file.end(), image.begin(), image.end());
+
+  const rig first;
+  first.stage("\\SAYS.EXE", file);
+  first.start("\\SAYS.EXE");
+  const std::string text = record_to_stop(first, "SAYS.EXE");
+
+  const rig second;
+  second.stage("\\SAYS.EXE", file);
+  second.start("\\SAYS.EXE");
+  replay_player player;
+  const verify_result verdict =
+      verify_recording(*second.box, second.fs.get(),
+                       std::span<const char>(text.data(), text.size()),
+                       renderer::frame_period, player);
+  EXPECT_TRUE(verdict.ok()) << report_of(player);
+  EXPECT_GT(verdict.checkpoints, 1u);
+}
+
 TEST(Replay, AStoppedCheckpointWithoutItsMarkerDoesNotVerify) {
   const rig first;
   first.start("\\ENDS.EXE");

@@ -236,10 +236,18 @@ struct scene_facts {
   /// The number of slots, where it is not slot 0's shape byte.
   std::uint16_t data_slots_used{};
 
+  /// The overland walked on the map's own grid, in the adventuring mode: the
+  /// area record's 3D word is zero while it is up, the planes are the
+  /// ground's pictures and not walls, and the square is the party's.
+  bool overland_on_the_grid{};
+
+  /// Which byte of the square table's unused first entry counts the slots.
+  std::uint16_t square_count{square_shape};
+
   [[nodiscard]] constexpr std::uint16_t data_slot_count() const noexcept {
     return data_slots_used != 0
                ? data_slots_used
-               : static_cast<std::uint16_t>(data_slot_squares + square_shape);
+               : static_cast<std::uint16_t>(data_slot_squares + square_count);
   }
   [[nodiscard]] constexpr int max_column_bias() const noexcept {
     return terrain_stride - 1;
@@ -498,6 +506,38 @@ constexpr scene_facts knights_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Gateway to the Savage Frontier. The tactical grid's tables are Curse of the
+/// Azure Bonds' in the same order and at the same distances, but for the count
+/// a byte sooner: a square's third byte is its slot here. The record is
+/// Curse's 422 bytes. The aim is overlay 16's, Curse's two frames a little
+/// further apart, with the manual cursor in the data segment while its bar is
+/// up (`seam_aim_watch.cpp`).
+constexpr scene_facts gateway_scene{
+    .profile = gateway_to_the_savage_frontier,
+    .places = &map_format::gateway_to_the_savage_frontier_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0x7FF0,
+    .data_slot_squares = 0x795E,
+    .data_bodies = 0x8114,
+    .data_body_count = 0x814C,
+    .data_combat_block = 0x814E,
+    .data_ground_cost = 0x31AC,
+    .record_bytes = 0x1A6,
+    .record_computer = 0x198,
+    .record_ac = 0x19A,
+    .target_record = 0x0E,
+    .target_range = -0x31,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x3A,
+    .manual_record = 0x16,
+    .data_manual_column = 0xA1C7,
+    .data_manual_row = 0xA1C8,
+    .geometry_says_a_grid_is_up = true,
+    .overland_on_the_grid = true,
+    .square_count = 2};
+
 /// Treasures of the Savage Frontier: Pools of Darkness' tables at their own
 /// offsets, the same record and aim frames. The number of figures is slot
 /// 0's third byte.
@@ -544,7 +584,7 @@ constexpr scene_facts treasures_scene{
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
        {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
-        &champions_scene, &knights_scene, &treasures_scene}) {
+        &champions_scene, &knights_scene, &gateway_scene, &treasures_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
@@ -613,6 +653,21 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 // The two screens
 // ---------------------------------------------------------------------------
 
+/// The overland walked on the map's own grid (`overland_on_the_grid`): the
+/// square on the sheet the party is on, as the status line prints it, and the
+/// sheet's name.
+void read_sheet(const scene_facts& f, const scene_memory& ram,
+                std::uint32_t record, scene& out) {
+  const program_profile& profile = f.profile;
+  out.screen = scene_screen::travel;
+  out.disk = disk_now(profile, ram);
+  out.area = ram.data(profile.data_area_id);
+  out.x = static_cast<std::uint8_t>(ram.data(profile.data_party_x) & 0x0FU);
+  out.y = static_cast<std::uint8_t>(ram.data(profile.data_party_y) & 0x0FU);
+  out.facing = ram.data(profile.data_party_facing);
+  name_zone(f, out, ram.at(record + profile.area_geometry_block), {});
+}
+
 [[nodiscard]] bool read_explore(const scene_facts& f, const scene_memory& ram,
                                 const automap_state* kept, scene& out) {
   const program_profile& profile = f.profile;
@@ -651,6 +706,12 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   if ((facing & 1U) != 0 || facing > scene_west) {
     // Only the four cardinals are a party facing.
     return false;
+  }
+
+  if (f.overland_on_the_grid &&
+      area_field(profile, ram, record, profile.area_shown_in_3d) == 0) {
+    read_sheet(f, ram, record, out);
+    return true;
   }
 
   out.screen = scene_screen::explore;

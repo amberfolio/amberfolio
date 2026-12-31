@@ -177,6 +177,22 @@
 // whatever the pause, so it is lengthened like any other.
 //
 //
+// On Gateway to the Savage Frontier
+// ---------------------------------
+//
+// Curse of the Azure Bonds' interpreter, short millisecond and animation
+// step, at this program's addresses (`gateway_message_pause`). **The pause
+// is in the overlay that has the text, and it is two**: the game speed times
+// 100 in a fight, and 220 more anywhere else, each with a `push ax` and a
+// return of its own. A death's pause is a message's, as on Pools of Darkness
+// and for its reasons. A script that takes the party on a walk pauses between
+// its steps, so a script's pause is a message's only after a line nobody has
+// had a wait for yet. The encounter menu's opcode is in the interpreter and
+// in none of the scripts. A key pressed before the pause may be one the program
+// has already taken off the ring and not yet read (`data_keys_held`): it is
+// the first to end the pause.
+//
+//
 // What it is not yet (docs/seams.md §8.5)
 // ---------------------------------------
 //
@@ -214,8 +230,8 @@ namespace {
 struct message_pause_facts {
   const program_profile& profile;
 
-  /// The pause's `push ax`, and the far return of its call to `Delay`,
-  /// from the image segment.
+  /// The pause's `push ax`, and the far return of its call to `Delay`, in
+  /// `pause_module`.
   std::uint32_t push_offset;
   std::uint32_t pause_return_offset;
 
@@ -272,6 +288,17 @@ struct message_pause_facts {
 
   /// Whether the approach's count is a byte and not a word.
   bool approach_is_a_byte{false};
+
+  /// The module the pause is in, and the pause's second `push ax` and far
+  /// return on a program that has one length in a fight and another
+  /// elsewhere.
+  seam_module pause_module = resident_image;
+  std::uint32_t other_push_offset{0};
+  std::uint32_t other_return_offset{0};
+
+  /// Whether a script pauses between the steps of a walk it takes the party
+  /// on, so that only its first pause after a printed line is a message's.
+  bool script_pauses_a_walk{false};
 
   /// The bytes of locals under the script opcode's frame.
   std::uint16_t script_locals{0};
@@ -428,6 +455,31 @@ constexpr message_pause_facts knights_message_pause{
     .script_delay_push = 0x1C9A,
     .approach_is_a_byte = true};
 
+/// Gateway to the Savage Frontier. Curse of the Azure Bonds' interpreter and
+/// short millisecond at its own addresses; the pause is in the text's overlay
+/// and has one length in a fight and another elsewhere.
+constexpr message_pause_facts gateway_message_pause{
+    .profile = gateway_to_the_savage_frontier,
+    .push_offset = 0x0D61,
+    .pause_return_offset = 0x0D67,
+    .countdown_offset = 0x2699,
+    .delay_paragraphs = 0x23E,
+    .delay_offset = 0x029C,
+    .script_return_offset = 0x2AC2,
+    .print_append_call = 0x0BB5,
+    .print_clear_call = 0x0BD6,
+    .encounter_print_call = 0x2450,
+    .data_print_line = 0x8A70,
+    .data_state_block = 0x5D6C,
+    .state_approach_frames = 0x582,
+    .death_return_offsets = {},
+    .animation_return_offset = 0x33AB,
+    .delay_runs_short = true,
+    .pause_module = gateway_to_the_savage_frontier.text_overlay,
+    .other_push_offset = 0x0D76,
+    .other_return_offset = 0x0D7C,
+    .script_pauses_a_walk = true};
+
 /// Treasures of the Savage Frontier. Pools of Darkness' at its own
 /// addresses, the script opcode's own wait and the vertical menu included.
 constexpr message_pause_facts treasures_message_pause{
@@ -455,7 +507,8 @@ constexpr auto message_pause_binaries = tithe::and_this_program(
     dark_queen::and_this_program(fingerprints_of(std::array{
         &pool_of_radiance, &curse_of_the_azure_bonds,
         &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
-        &death_knights_of_krynn, &treasures_of_the_savage_frontier})));
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier,
+        &treasures_of_the_savage_frontier})));
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -512,6 +565,25 @@ void keep_moment(seam_context& ctx, unsigned first, ticks moment) {
 /// `milliseconds` of virtual time from now.
 [[nodiscard]] ticks after(const machine& box, std::uint16_t milliseconds) {
   return box.time() + (ticks{milliseconds} * pit_input_hz) / 1000U;
+}
+
+/// Whether `segment:offset` is where the pause's call to `Delay` returns.
+template <const message_pause_facts& F>
+[[nodiscard]] bool in_the_pause(cpu::processor& cpu, const seam_context& ctx,
+                                std::uint16_t segment, std::uint16_t offset) {
+  std::uint32_t module = ctx.image_base();
+  if constexpr (!F.pause_module.is_resident_image()) {
+    const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
+    const std::uint16_t loaded = cpu.read_word(
+        image, static_cast<std::uint16_t>(F.pause_module.load_segment_at));
+    if (loaded == 0) {
+      return false;
+    }
+    module = linear(loaded, 0);
+  }
+  const std::uint32_t from = linear(segment, offset);
+  return from == module + F.pause_return_offset ||
+         (F.other_return_offset != 0 && from == module + F.other_return_offset);
 }
 
 /// The interpreter overlay's segment now, or zero while it is not loaded.
@@ -616,6 +688,7 @@ void lengthen_the_pause(machine& box, seam_context& ctx) {
     return;
   }
   // A pause, lengthened or not, is time the line already had.
+  const bool unread = ctx.scratch(word_unread) != 0;
   ctx.set_scratch(word_unread, 0);
   const std::uint16_t wanted = ctx.setting();
   if constexpr (F.delay_runs_short) {
@@ -633,7 +706,9 @@ void lengthen_the_pause(machine& box, seam_context& ctx) {
       cpu.read_word(ss, static_cast<std::uint16_t>(bp + frame_return));
   const std::uint16_t return_segment =
       cpu.read_word(ss, static_cast<std::uint16_t>(bp + frame_return + 2));
-  if (keeps_its_length<F>(cpu, ctx, ds, return_segment, return_offset)) {
+  if (keeps_its_length<F>(cpu, ctx, ds, return_segment, return_offset) ||
+      (F.script_pauses_a_walk && !unread &&
+       script_wait<F>(cpu, ctx, return_segment, return_offset))) {
     return;
   }
   if constexpr (F.delay_runs_short) {
@@ -676,9 +751,27 @@ void lengthen_the_script_wait(machine& box, seam_context& ctx) {
   note_message_hold(box, ctx, wanted);
 }
 
-/// Take the key at the head of the BIOS buffer. The caller has checked
-/// there is one.
-void take_key(cpu::processor& cpu) {
+/// Whether a key is waiting: in the BIOS buffer, or, on a program that takes
+/// its keys off that before it reads them, in the program's own hands.
+[[nodiscard]] bool key_waiting(cpu::processor& cpu,
+                               const program_profile& profile) {
+  if (profile.data_keys_held != 0 &&
+      cpu.read_byte(cpu.regs()[cpu::sreg::ds], profile.data_keys_held) != 0) {
+    return true;
+  }
+  return cpu.read_word(bda::segment, bda::keyboard_buffer_head) !=
+         cpu.read_word(bda::segment, bda::keyboard_buffer_tail);
+}
+
+/// Take the key that is waiting. The caller has checked there is one.
+void take_key(cpu::processor& cpu, const program_profile& profile) {
+  if (profile.data_keys_held != 0) {
+    const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+    if (cpu.read_byte(ds, profile.data_keys_held) != 0) {
+      cpu.write_byte(ds, profile.data_keys_held, 0);
+      return;
+    }
+  }
   const std::uint16_t head =
       cpu.read_word(bda::segment, bda::keyboard_buffer_head);
   auto next = static_cast<std::uint16_t>(head + 2U);
@@ -699,8 +792,7 @@ void end_on_a_key(machine& box, seam_context& ctx) {
       cpu.read_word(ss, static_cast<std::uint16_t>(sp + 2));
   const bool script = F.script_delay_push != 0 &&
                       script_wait<F>(cpu, ctx, return_segment, return_offset);
-  if (!script && linear(return_segment, return_offset) !=
-                     ctx.image_base() + F.pause_return_offset) {
+  if (!script && !in_the_pause<F>(cpu, ctx, return_segment, return_offset)) {
     // Some other wait: the typing, the music, a beat a routine times
     // itself.
     return;
@@ -720,8 +812,11 @@ void end_on_a_key(machine& box, seam_context& ctx) {
           : keeps_its_length<F>(cpu, ctx, ds, caller_segment, caller_offset)) {
     return;
   }
-  if (cpu.read_word(bda::segment, bda::keyboard_buffer_head) ==
-      cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
+  if (F.script_pauses_a_walk && moment_in(ctx, word_pause_end) == 0 &&
+      script_wait<F>(cpu, ctx, caller_segment, caller_offset)) {
+    return;  // a step's, not lengthened.
+  }
+  if (!key_waiting(cpu, F.profile)) {
     if constexpr (F.delay_runs_short) {
       // The count's last millisecond, and the moment not reached: one
       // more. DX is the count before this `dec dx`.
@@ -732,18 +827,12 @@ void end_on_a_key(machine& box, seam_context& ctx) {
     }
     return;
   }
-  take_key(cpu);
+  take_key(cpu, F.profile);
   message_hold_ends(ctx);
   regs[cpu::reg16::dx] = 1;
   if constexpr (F.delay_runs_short) {
     keep_moment(ctx, word_pause_end, 0);
   }
-}
-
-/// Whether a key is waiting in the BIOS buffer.
-[[nodiscard]] bool key_waiting(cpu::processor& cpu) {
-  return cpu.read_word(bda::segment, bda::keyboard_buffer_head) !=
-         cpu.read_word(bda::segment, bda::keyboard_buffer_tail);
 }
 
 template <const message_pause_facts& F>
@@ -796,8 +885,8 @@ void wait_before_the_menu(machine& box, seam_context& ctx) {
       keep_moment(ctx, word_menu_end, after(box, remaining));
       remaining = wait_slice;
     }
-  } else if (key_waiting(cpu)) {
-    take_key(cpu);
+  } else if (key_waiting(cpu, F.profile)) {
+    take_key(cpu, F.profile);
     message_hold_ends(ctx);
     ctx.set_scratch(word_remaining, 0);
     return;
@@ -825,18 +914,18 @@ void wait_before_the_menu(machine& box, seam_context& ctx) {
   }
 }
 
-/// The points of one program's row: the pause and `Delay`'s countdown
-/// and `ReadKey` in the resident image, the print opcode's and the
-/// encounter menu's calls in the interpreter overlay.
+/// The points of one program's row: the pause where it is, `Delay`'s
+/// countdown in the resident image, the key's read, and the print opcode's
+/// and the encounter menu's calls in the interpreter overlay.
 template <const message_pause_facts& F>
 constexpr std::array<seam_point, 6> message_pause_points{{
-    {.module = resident_image,
+    {.module = F.pause_module,
      .offset = F.push_offset,
      .run = &lengthen_the_pause<F>},
     {.module = resident_image,
      .offset = F.countdown_offset,
      .run = &end_on_a_key<F>},
-    {.module = resident_image,
+    {.module = F.profile.keys_overlay,
      .offset = F.profile.key_read_entry,
      .run = &note_a_key_read},
     {.module = F.profile.interpreter_overlay,
@@ -864,9 +953,23 @@ constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
      .run = &lengthen_the_script_wait<F>},
 }};
 
+/// The same, and the pause's second length.
+template <const message_pause_facts& F>
+constexpr std::array<seam_point, 7> message_pause_points_with_two_lengths{{
+    message_pause_points<F>[0],
+    message_pause_points<F>[1],
+    message_pause_points<F>[2],
+    message_pause_points<F>[3],
+    message_pause_points<F>[4],
+    message_pause_points<F>[5],
+    {.module = F.pause_module,
+     .offset = F.other_push_offset,
+     .run = &lengthen_the_pause<F>},
+}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 8> message_pause_programs{
+constexpr std::array<seam_program_points, 9> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -877,6 +980,8 @@ constexpr std::array<seam_program_points, 8> message_pause_programs{
       .points = message_pause_points<champions_message_pause>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = message_pause_points_with_script_wait<knights_message_pause>},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = message_pause_points_with_two_lengths<gateway_message_pause>},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
       .points = message_pause_points_with_script_wait<treasures_message_pause>},
      {.fingerprint = dark_queen::fingerprint,

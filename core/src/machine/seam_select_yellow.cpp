@@ -386,6 +386,17 @@ struct select_yellow_facts {
   /// segment, that segment and zero words.
   std::array<std::uint16_t, 2> data_page_segments;
   std::uint16_t fixed_page_segment;
+
+  /// Where the picture drawer is. The blitter and the string routine are in
+  /// the profile's `text_overlay` and the fills in its `frames_overlay`.
+  /// Each is the resident image on every program but the last.
+  seam_module picture_module = resident_image;
+
+  /// What `data_adapter` holds for a VGA.
+  std::uint8_t adapter_vga = 2;
+
+  /// The colour the character editor draws its selected value and name in.
+  std::uint8_t editor_highlight = colour_magenta;
 };
 
 /// Pool of Radiance: the baseline edition (program_profile.h). The bar leaf
@@ -713,6 +724,65 @@ constexpr select_yellow_facts knights_select_yellow{
     .data_page_segments = {},
     .fixed_page_segment = 0xA000};
 
+/// Gateway to the Savage Frontier. Champions of Krynn's menus and Secret of
+/// the Silver Blades' rosters on Pools of Darkness' screen, a byte a pixel,
+/// and what the older programs keep resident in overlays: the blitter and
+/// the string routine in the text's, the one fill in the frames', the picture
+/// drawer in the pictures'. The bars' colours are the routine's arguments,
+/// which it copies to the data segment for every draw to take them from; a
+/// bar may take two rows; and the editor draws its selected value white where
+/// the others draw it light magenta.
+constexpr select_yellow_facts gateway_select_yellow{
+    .profile = gateway_to_the_savage_frontier,
+    .bar_group_call = 0x0557,
+    .bar_letter_call = 0x05AF,
+    .bar_rest_call = 0x05EB,
+    .list_row_call = 0x1AE4,
+    .caller_bar = gateway_to_the_savage_frontier.menu_local_bar,
+    .caller_bar_length = 0x87,
+    .caller_groups = 0xB2,
+    .leaf_index = 1,
+    .longest_bar = 0x50,
+    .data_colour_lo = 0x85B8,
+    .data_colour_hi = 0x85B9,
+    .two_row_bars = true,
+    .highlight_on_paper = true,
+    .roster_selected_call = 0x09A1,
+    .hit_points_chosen = 0x0B91,
+    .hit_points_string_call = 0x0BB3,
+    .hit_points_highlighted = 6,
+    .hit_points_local_colour = 1,
+    .row_selected_call = 0x0CF6,
+    .row_selected_column = 9,
+    .row_selected_row = 0x0A,
+    .score_chosen = 0x0AD8,
+    .score_string_call = 0x0B3D,
+    .percentage_string_call = 0x0C0B,
+    .mark_string_call = 0,
+    .score_local_colour = 0x2C,
+    .name_string_call = 0x2A1F,
+    .row_writes = {},
+    .row_write_count = 0,
+    .row_register = cpu::reg8::al,
+    .row_write_depth = 1,
+    .cell_begun = 0x138C,
+    .cell_ink = 8,
+    .cell_paper = 6,
+    .data_adapter = 0x5DB6,
+    .cell_drawn = 0x03BB,
+    .rectangle_filled = 0x0BCE,
+    .picture_drawn = 0x16CA,
+    .rectangle_cleared = 0,
+    .fill_takes_a_page = false,
+    .string_glyph_return = 0x048C,
+    .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
+    .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
+    .data_page_segments = {},
+    .fixed_page_segment = 0xA000,
+    .picture_module = gateway_to_the_savage_frontier_modules::pictures,
+    .adapter_vga = 3,
+    .editor_highlight = colour_white};
+
 /// Treasures of the Savage Frontier. Pools of Darkness' menus and rosters:
 /// the bar leaf (`0x04A2`) and the list's (`0x1AFB`) are overlay 31's, the
 /// roster drawer, its one-row redraw and the hit points' draw overlay 28's,
@@ -868,9 +938,6 @@ constexpr std::uint16_t picture_column = 0x0C;
 constexpr std::uint16_t picture_lines = 0;
 constexpr std::uint16_t picture_bytes = 2;
 
-/// `data_adapter` for a VGA: the only one the byte-a-pixel path is for.
-constexpr std::uint8_t adapter_vga = 2;
-
 /// The display pages: a page is `0xA000` and the next is `0x200` paragraphs
 /// on (the fill's page select).
 constexpr std::uint16_t first_page_segment = 0xA000;
@@ -931,7 +998,7 @@ template <const select_yellow_facts& F>
 template <const select_yellow_facts& F>
 [[nodiscard]] bool this_adapter(cpu::processor& cpu, const seam_context& ctx) {
   return F.data_adapter == 0 ||
-         cpu.read_byte(dgroup_of<F>(ctx), F.data_adapter) == adapter_vga;
+         cpu.read_byte(dgroup_of<F>(ctx), F.data_adapter) == F.adapter_vga;
 }
 
 /// The colour of the paper a call at the top of `s` draws on: the word
@@ -1351,12 +1418,13 @@ void at_selected_row(machine& box, seam_context& ctx) {
 
 // --- Points 4 and 5: Modify's selected score --------------------------------
 
-/// A score draw's colour local: light magenta when the caller said
+/// A score draw's colour local: the editor's highlight when the caller said
 /// "highlighted" (the byte `highlighted_at` above BP), green when it did not.
 /// Anything else is not the routine these facts describe.
 void choose_score_colour(machine& box, seam_context& ctx,
                          std::uint16_t highlighted_at, std::uint16_t local,
-                         bool may_be_yellow, std::uint8_t selection) {
+                         bool may_be_yellow, std::uint8_t highlight,
+                         std::uint8_t selection) {
   if (ctx.stopping()) {
     return;  // on its way off: the program's colours (#665).
   }
@@ -1364,7 +1432,7 @@ void choose_score_colour(machine& box, seam_context& ctx,
   const bool highlighted = s.byte_above_bp(highlighted_at) != 0;
   const std::uint8_t colour = s.byte_below_bp(local);
   if (highlighted) {
-    if (colour != colour_magenta) {
+    if (colour != highlight) {
       ctx.decline(seam_reason::point_not_recognized);
       return;
     }
@@ -1382,7 +1450,7 @@ void at_ability_score(machine& box, seam_context& ctx) {
     return;
   }
   choose_score_colour(box, ctx, score_highlighted, F.score_local_colour, false,
-                      F.profile.selection_colour);
+                      F.editor_highlight, F.profile.selection_colour);
 }
 
 template <const select_yellow_facts& F>
@@ -1392,7 +1460,7 @@ void at_hit_points(machine& box, seam_context& ctx) {
   }
   // A hit-point value is yellow when the character is hurt.
   choose_score_colour(box, ctx, F.hit_points_highlighted,
-                      F.hit_points_local_colour, true,
+                      F.hit_points_local_colour, true, F.editor_highlight,
                       F.profile.selection_colour);
 }
 
@@ -1417,7 +1485,7 @@ void at_name_field(machine& box, seam_context& ctx) {
     return;  // on its way off: the program's colours (#665).
   }
   const stack s = stack_of(box);
-  if (s.top_byte(F.string.colour) != colour_magenta ||
+  if (s.top_byte(F.string.colour) != F.editor_highlight ||
       paper_of(s, F.string.paper) != 0 ||
       s.top_byte(F.string.row) != name_row ||
       s.top_byte(F.string.column) != name_column) {
@@ -1487,7 +1555,8 @@ template <const select_yellow_facts& F>
   }
 
   // Anything else is a string, drawn by the string routine.
-  if (from != ctx.image_base() + F.string_glyph_return) {
+  if (from != module_start(s.cpu, ctx, F.profile.text_overlay) +
+                  F.string_glyph_return) {
     return false;
   }
   const std::uint16_t drawer =
@@ -2214,27 +2283,27 @@ constexpr auto select_yellow_points_of() {
   // The stores run inside batches too: the roster is given back through
   // one, and the seams' own selections are drawn in one.
   for (std::size_t i = 0; i < F.row_write_count; ++i) {
-    out[next++] = {.module = resident_image,
+    out[next++] = {.module = F.profile.text_overlay,
                    .offset = F.row_writes[i],
                    .run = &at_row_store<F>,
                    .inside_calls = true};
   }
   if constexpr (cell_points != 0) {
-    out[next++] = {.module = resident_image,
+    out[next++] = {.module = F.profile.text_overlay,
                    .offset = F.cell_begun,
                    .run = &at_cell_begun<F>,
                    .inside_calls = true};
   }
-  out[next++] = {.module = resident_image,
+  out[next++] = {.module = F.profile.text_overlay,
                  .offset = F.cell_drawn,
                  .run = &at_cell_drawn<F>,
                  .inside_calls = true};
-  out[next++] = {.module = resident_image,
+  out[next++] = {.module = F.profile.frames_overlay,
                  .offset = F.rectangle_filled,
                  .run = &at_rectangle_filled<F>,
                  .inside_calls = true};
   // Inside batches too: the Fix's report borders itself through one.
-  out[next++] = {.module = resident_image,
+  out[next++] = {.module = F.picture_module,
                  .offset = F.picture_drawn,
                  .run = &at_picture_drawn<F>,
                  .inside_calls = true};
@@ -2255,7 +2324,7 @@ constexpr auto select_yellow_points_of() {
                    .inside_calls = true};
   }
   if constexpr (clear_points != 0) {
-    out[next++] = {.module = resident_image,
+    out[next++] = {.module = F.profile.frames_overlay,
                    .offset = F.rectangle_cleared,
                    .run = &at_rectangle_cleared<F>,
                    .inside_calls = true};
@@ -2303,6 +2372,11 @@ constexpr auto knights_select_yellow_point_table =
     select_yellow_points_of<knights_select_yellow>();
 static_assert(knights_select_yellow_point_table.size() ==
               knights_select_yellow_point_count);
+
+constexpr auto gateway_select_yellow_point_table =
+    select_yellow_points_of<gateway_select_yellow>();
+static_assert(gateway_select_yellow_point_table.size() ==
+              gateway_select_yellow_point_count);
 
 constexpr auto treasures_select_yellow_point_table =
     select_yellow_points_of<treasures_select_yellow>();
@@ -2367,6 +2441,10 @@ std::span<const seam_point> champions_select_yellow_points() noexcept {
 
 std::span<const seam_point> knights_select_yellow_points() noexcept {
   return knights_select_yellow_point_table;
+}
+
+std::span<const seam_point> gateway_select_yellow_points() noexcept {
+  return gateway_select_yellow_point_table;
 }
 
 std::span<const seam_point> treasures_select_yellow_points() noexcept {

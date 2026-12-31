@@ -330,11 +330,43 @@ constexpr save_question_facts knights_save_question{
 constexpr save_question_facts champions_save_question{
     .question = 0x0376, .verdict = 0x05EA, .call = 0x2D41, .answered = 0x2D4E};
 
+/// Gateway to the Savage Frontier (`docs/seams-savage.md`). The challenge
+/// is a word of the journal, by page, line and place in the line, in the
+/// program's overlay 6, compared after three tries at most. The watch sits
+/// on the instruction after the compare that lets the program go on, where
+/// ZF is what it found.
+///
+/// **The store copies jump over the boot's call** and leave one the main
+/// routine makes: `Play` chosen on the bar that comes back when the
+/// demonstration has ended. Nothing is tested after it, so the skip is the
+/// call's five bytes.
+constexpr code_wheel_facts gateway_code_wheel{
+    .profile = gateway_to_the_savage_frontier,
+    .challenge_stub_paragraph = 0x0047,
+    .challenge_stub_offset = 0x0025,
+    .compare_loop_offset = 0x0354,
+    .word_table_offset = 0,
+    .word_table_stride = 0,
+    .word_table_entries = 0,
+    .word_length = 0,
+    .expected_below_bp = 0,
+    .skip_length = challenge_call_length};
+
+constexpr seam_module gateway_protection_overlay{
+    .file = "GAME.OVR",
+    .file_offset = 21787,
+    .length = 868,
+    .digest =
+        "6097ffe9b92236557e33bc846a3df8d809fe2dc85ed66265f0a83285edd594ae",
+    .load_segment_at = 0x0480};
+
+constexpr std::uint16_t gateway_challenge_call = 0x034D;
+
 constexpr auto code_wheel_binaries =
-    dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &pools_of_darkness, &death_knights_of_krynn,
-                   &champions_of_krynn, &treasures_of_the_savage_frontier}));
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds, &pools_of_darkness,
+        &death_knights_of_krynn, &champions_of_krynn,
+        &gateway_to_the_savage_frontier, &treasures_of_the_savage_frontier}));
 
 /// `offset + by`, wrapping in the segment as the program's own
 /// addressing does.
@@ -537,6 +569,15 @@ constexpr std::array<seam_point, 2> pools_code_wheel_points{
       .offset = pools_challenge_call,
       .run = &skip_the_challenge<pools_code_wheel>}}};
 
+/// And Gateway to the Savage Frontier's, the same two.
+constexpr std::array<seam_point, 2> gateway_code_wheel_points{
+    {{.module = gateway_protection_overlay,
+      .offset = gateway_code_wheel.compare_loop_offset,
+      .run = &watch_the_verdict},
+     {.module = resident_image,
+      .offset = gateway_challenge_call,
+      .run = &skip_the_challenge<gateway_code_wheel>}}};
+
 /// And on Treasures of the Savage Frontier.
 constexpr std::array<seam_point, 2> treasures_code_wheel_points{
     {{.module = treasures_protection_overlay,
@@ -556,7 +597,7 @@ constexpr std::array<seam_point, 2> save_question_points{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 6> code_wheel_programs{
+constexpr std::array<seam_program_points, 7> code_wheel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_code_wheel_points},
      {.fingerprint = pools_of_darkness.fingerprint,
@@ -567,6 +608,8 @@ constexpr std::array<seam_program_points, 6> code_wheel_programs{
      {.fingerprint = champions_of_krynn.fingerprint,
       .points =
           save_question_points<champions_of_krynn, champions_save_question>},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = gateway_code_wheel_points},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
       .points = treasures_code_wheel_points},
      {.fingerprint = dark_queen::fingerprint,

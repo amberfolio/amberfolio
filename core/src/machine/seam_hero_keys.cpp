@@ -246,7 +246,7 @@ struct hero_keys_facts {
   /// instruction after the call that clears a member's row (the name is
   /// drawn next, down one of two paths); where the two paths meet, before
   /// the armour class; the push of the armour class's column, with the
-  /// column (`0x20` to `0x22`) in AX; and the instruction after the
+  /// column (`0x20` to `0x22`) in AL; and the instruction after the
   /// heading's `AC  HP` has been copied into the drawer's frame, or, where
   /// `heading_in_the_frame` is false, the call that prints it from the
   /// data segment, with nothing in the frame to look at.
@@ -285,6 +285,12 @@ struct hero_keys_facts {
   bool glyph_takes_paper;
   std::uint16_t clear_paragraph;
   std::uint16_t clear_offset;
+
+  /// The routine that draws one member's row again, as its entry in the
+  /// profile's `screen_paragraph`, on a program whose picker cannot be told
+  /// the row to draw unselected: the piece has it drawn itself. The routine
+  /// takes the member's far pointer and whether it is the selected one.
+  std::uint16_t row_draw_offset{};
 };
 
 /// Pool of Radiance: the baseline edition (program_profile.h). The roster
@@ -458,6 +464,37 @@ constexpr hero_keys_facts knights_hero_keys{
     .clear_paragraph = 0x10F,
     .clear_offset = 0x0584};
 
+/// Gateway to the Savage Frontier. Secret of the Silver Blades' picker
+/// (overlay 22, `0x0122`) and Pools of Darkness' party cursor (overlay 25,
+/// `0x317D`), over its roster. The far pointer Secret's piece writes is where
+/// this picker finds the member a mouse clicked, who is chosen at once, so
+/// the row that was selected is drawn by the piece. The roster drawer hands
+/// the armour class's column on as a byte: what is above it in AX is left
+/// over. The glyph blitter and the clear are entries of the text's and the
+/// frames' stubs.
+constexpr hero_keys_facts gateway_hero_keys{
+    .profile = gateway_to_the_savage_frontier,
+    .caller_load_segment_at =
+        gateway_to_the_savage_frontier.roster_overlay.load_segment_at,
+    .caller_return = 0x0193,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0,
+    .row_cleared = 0x097E,
+    .name_drawn = 0x09BD,
+    .ac_column_pushed = 0x09C5,
+    .heading_copied = 0x0945,
+    .moves_the_armour_class = true,
+    .row_name_next = 0x0CDD,
+    .row_name_drawn = 0x0D12,
+    .row_ac_column_pushed = 0x0D1A,
+    .row_frame = {.column = 9, .row = 0x0A, .member = 4},
+    .glyph_paragraph = 0x157,
+    .glyph_offset = 0x003E,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x140,
+    .clear_offset = 0x0025,
+    .row_draw_offset = 0x0101};
+
 constexpr hero_keys_facts treasures_hero_keys{
     .profile = treasures_of_the_savage_frontier,
     .caller_load_segment_at =
@@ -619,9 +656,9 @@ void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
 
-  const std::uint16_t head =
-      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
-  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
+  const std::optional<menu_bar::pending_key> pending =
+      menu_bar::next_key(cpu, profile);
+  if (!pending) {
     // Empty: the poll was answered from the pushback slot.
     return;
   }
@@ -631,8 +668,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     give_back_the_roster<F>(box, ctx);
     return;
   }
-  const std::uint16_t key = cpu.read_word(bda::segment, head);
-  const unsigned hero = hero_of(key);
+  const unsigned hero = hero_of(pending->key);
   if (hero == 0) {
     return;
   }
@@ -642,7 +678,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  if (cpu.read_byte(ds, profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, profile, ds)) {
     // The head of the ring is not the key about to be read.
     return;
   }
@@ -660,10 +696,10 @@ void at_key_read(machine& box, seam_context& ctx) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
-  const std::uint16_t ring_slot = head;
+  const std::uint16_t key_at = pending->at;
   if (hero > members.size) {
     // Nobody is there: the routine goes back to waiting.
-    party_select::answer_with_the_ignored_key(cpu, ring_slot);
+    party_select::answer_with_the_ignored_key(cpu, profile, key_at);
     return;
   }
 
@@ -674,6 +710,19 @@ void at_key_read(machine& box, seam_context& ctx) {
   // caller redraws.
   const far_pointer from =
       hero == members.size ? members.member[0] : members.member[hero];
+  if constexpr (F.row_draw_offset != 0) {
+    // The same row, drawn unselected before the key is read.
+    const far_pointer now = read_pointer(cpu, ds, profile.data_current_member);
+    const std::array<std::uint16_t, 3> row{now.segment, now.offset, 0};
+    const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
+    if (!is_record(profile, now) ||
+        !ctx.call_program(
+            static_cast<std::uint16_t>(image + profile.screen_paragraph),
+            F.row_draw_offset, row)) {
+      ctx.decline(seam_reason::point_not_recognized);
+      return;
+    }
+  }
   if constexpr (F.data_previous_member != 0) {
     // The row the caller draws unselected first is the one on the screen
     // as selected now, not the successor's.
@@ -681,7 +730,7 @@ void at_key_read(machine& box, seam_context& ctx) {
                   read_pointer(cpu, ds, profile.data_current_member));
   }
   write_pointer(cpu, ds, profile.data_current_member, from);
-  cpu.write_word(bda::segment, ring_slot, F.step_back_key);
+  menu_bar::answer_key(cpu, profile, key_at, F.step_back_key);
 }
 
 // --- The roster drawer ------------------------------------------------------
@@ -730,8 +779,8 @@ constexpr std::uint8_t heading_length = 6;
 
 /// The armour class's column as the drawer computes it, and the one it is
 /// given: one to the right.
-constexpr std::uint16_t first_ac_column = 0x20;
-constexpr std::uint16_t last_ac_column = 0x22;
+constexpr std::uint8_t first_ac_column = 0x20;
+constexpr std::uint8_t last_ac_column = 0x22;
 
 /// What a row drawer's frame says at one of the points.
 struct roster_frame {
@@ -926,12 +975,12 @@ void at_ac_column(machine& box, seam_context& ctx) {
     return;
   }
   cpu::registers& regs = cpu.regs();
-  const std::uint16_t column = regs[cpu::reg16::ax];
+  const std::uint8_t column = regs.get(cpu::reg8::al);
   if (column < first_ac_column || column > last_ac_column) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
-  regs[cpu::reg16::ax] = static_cast<std::uint16_t>(column + 1U);
+  regs.set(cpu::reg8::al, static_cast<std::uint8_t>(column + 1U));
 }
 
 /// The drawer has made its copy of the heading and is about to draw it.
@@ -1081,6 +1130,9 @@ constexpr std::array<seam_point, 5> champions_hero_keys_point_table =
 constexpr std::array<seam_point, 6> knights_hero_keys_point_table =
     hero_keys_points_with_row_in_place<knights_hero_keys>();
 
+constexpr std::array<seam_point, 8> gateway_hero_keys_point_table =
+    hero_keys_points_with_row_of<gateway_hero_keys>();
+
 constexpr std::array<seam_point, 6> treasures_hero_keys_point_table =
     hero_keys_points_with_row_in_place<treasures_hero_keys>();
 
@@ -1108,6 +1160,10 @@ std::span<const seam_point> champions_hero_keys_points() noexcept {
 
 std::span<const seam_point> knights_hero_keys_points() noexcept {
   return knights_hero_keys_point_table;
+}
+
+std::span<const seam_point> gateway_hero_keys_points() noexcept {
+  return gateway_hero_keys_point_table;
 }
 
 std::span<const seam_point> treasures_hero_keys_points() noexcept {

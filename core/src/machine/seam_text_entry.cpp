@@ -71,6 +71,7 @@
 
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/overlay.h"
+#include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/text_entry.h"
 #include "seam_builtin.h"
@@ -78,11 +79,13 @@
 namespace amberfolio::machine {
 namespace {
 
-/// One program's facts: in the resident image, from the image segment, the
-/// line editor's first instruction and its one return.
+/// One program's facts: the line editor's first instruction and its one
+/// return, in the resident image from the image segment, or in the module
+/// that has the editor.
 struct text_entry_facts {
   std::uint32_t editor_entry;
   std::uint32_t editor_return;
+  seam_module module = resident_image;
 };
 
 /// Pool of Radiance.
@@ -115,6 +118,13 @@ constexpr text_entry_facts champions_text_entry{.editor_entry = 0x5949,
 constexpr text_entry_facts knights_text_entry{.editor_entry = 0x556D,
                                               .editor_return = 0x5714};
 
+/// Gateway to the Savage Frontier: in the text's overlay, `push bp` at
+/// `0x092A` and the one `retf 0Ah` at `0x0B16`.
+constexpr text_entry_facts gateway_text_entry{
+    .editor_entry = 0x092A,
+    .editor_return = 0x0B16,
+    .module = gateway_to_the_savage_frontier.text_overlay};
+
 /// Treasures of the Savage Frontier: `push bp` at image `0x6CAD`, the one
 /// `retf 0Ah` at `0x6FA0`.
 constexpr text_entry_facts treasures_text_entry{.editor_entry = 0x6CAD,
@@ -130,12 +140,9 @@ void reading_ends(machine& /*box*/, seam_context& ctx) {
 
 template <const text_entry_facts& F>
 constexpr std::array<seam_point, 2> text_entry_points_of() {
-  return {{{.module = resident_image,
-            .offset = F.editor_entry,
-            .run = &reading_begins},
-           {.module = resident_image,
-            .offset = F.editor_return,
-            .run = &reading_ends}}};
+  return {
+      {{.module = F.module, .offset = F.editor_entry, .run = &reading_begins},
+       {.module = F.module, .offset = F.editor_return, .run = &reading_ends}}};
 }
 
 constexpr std::array<seam_point, 2> text_entry_point_table =
@@ -156,6 +163,9 @@ constexpr std::array<seam_point, 2> champions_text_entry_point_table =
 
 constexpr std::array<seam_point, 2> knights_text_entry_point_table =
     text_entry_points_of<knights_text_entry>();
+
+constexpr std::array<seam_point, 2> gateway_text_entry_point_table =
+    text_entry_points_of<gateway_text_entry>();
 
 constexpr std::array<seam_point, 2> treasures_text_entry_point_table =
     text_entry_points_of<treasures_text_entry>();
@@ -184,6 +194,10 @@ std::span<const seam_point> champions_text_entry_points() noexcept {
 
 std::span<const seam_point> knights_text_entry_points() noexcept {
   return knights_text_entry_point_table;
+}
+
+std::span<const seam_point> gateway_text_entry_points() noexcept {
+  return gateway_text_entry_point_table;
 }
 
 std::span<const seam_point> treasures_text_entry_points() noexcept {

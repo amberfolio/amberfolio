@@ -166,6 +166,22 @@ struct program_profile {
   /// them there.
   seam_module summary_overlay;
 
+  /// The routines most programs link into the resident image, on the one
+  /// that overlays them too (Gateway to the Savage Frontier): the string
+  /// drawer, the screen clear and the glyph blitter; the frames and the
+  /// region clear; and the program's own reading of the keyboard. The
+  /// resident image on every other program.
+  seam_module text_overlay{};
+  seam_module frames_overlay{};
+  seam_module keys_overlay{};
+  /// **Those routines' entries above are then their stub entries'**, still
+  /// as offsets from the image base, and these are the paragraphs of the
+  /// two stubs: a call goes through the stub with CS on it, which is how the
+  /// overlay manager knows the module (`program_call.h`). Zero on a program
+  /// whose routines are resident.
+  std::uint16_t text_paragraph{0};
+  std::uint16_t frames_paragraph{0};
+
   /// The load-segment words of modules no seam has a point in, which a
   /// seam names only as the module a call came from (`seam_menu_bar.h`).
   std::uint16_t temple_load_segment_at;
@@ -312,6 +328,16 @@ struct program_profile {
   /// half. While it is armed the head of the BIOS ring is not the key
   /// about to be read.
   std::uint16_t data_key_pushback;
+
+  /// **A program that takes a key off the BIOS ring when it asks whether
+  /// one is waiting** (Gateway to the Savage Frontier) keeps it here until it
+  /// is read: how many characters of it are left, a byte, and two bytes read
+  /// from the last to the first. A plain key is one character with `0xFF`
+  /// after it; an extended one is its scan code with a zero after it, two
+  /// characters. Zero on a program that leaves the key on the ring, whose
+  /// pushback slot is the member above.
+  std::uint16_t data_keys_held{0};
+  std::uint16_t data_held_key{0};
 
   /// The far pointer to the 8x8 font the program draws every menu and
   /// message with. Both words zero is "the font has not been loaded yet".
@@ -1621,6 +1647,262 @@ inline constexpr program_profile death_knights_of_krynn{
     .record_held = 0xC8,
     .record_side = 0xC9,
     .record_hit_points = 0xD6,
+};
+
+/// Gateway to the Savage Frontier's overlay modules, which its profile below
+/// names, numbered by their place in the program's own stub table, which has
+/// fifty-one records: **most of what the earlier games link into the resident
+/// image is overlaid here too**, the text, the frames, the pictures, the
+/// keyboard and the sound among them.
+namespace gateway_to_the_savage_frontier_modules {
+
+/// Overlay 3: the title pictures.
+inline constexpr seam_module titles{
+    .file = "GAME.OVR",
+    .file_offset = 2055,
+    .length = 611,
+    .digest =
+        "69ebcf54e035b6b77777df6cf16b15a34677988a552bb37333d85d4c796e9765",
+    .load_segment_at = 0x3E0};
+
+/// Overlay 4: the script interpreter.
+inline constexpr seam_module interpreter{
+    .file = "GAME.OVR",
+    .file_offset = 2744,
+    .length = 16269,
+    .digest =
+        "0ddadecc98a6b42f3b76f82ed7d5baab5347b22640cf7407d33542c862dd410f",
+    .load_segment_at = 0x410};
+
+/// Overlay 11: the fight's round loop and its end check.
+inline constexpr seam_module combat{
+    .file = "GAME.OVR",
+    .file_offset = 47734,
+    .length = 5108,
+    .digest =
+        "86e6ac92de94a0f97f25a066e8bf84de3305a0b73df7957d481ab5b401ffc8e0",
+    .load_segment_at = 0x5F0};
+
+/// Overlay 16: aiming, attacking and moving in a fight.
+inline constexpr seam_module aim{
+    .file = "GAME.OVR",
+    .file_offset = 90101,
+    .length = 20780,
+    .digest =
+        "a625a134a8f118bf3c998051ae121c82c5e3d35f0ee0dd4517fbc5c005aea17b",
+    .load_segment_at = 0x980};
+
+/// Overlay 17: the adventure screen's loop and its bars.
+inline constexpr seam_module adventure{
+    .file = "GAME.OVR",
+    .file_offset = 111797,
+    .length = 4046,
+    .digest =
+        "6593823c40257cf2db77ac1c2fa012f0991be97bdecb1935a8b712610442477b",
+    .load_segment_at = 0xA40};
+
+/// Overlay 20: the camp bar and what is under it.
+inline constexpr seam_module camp{
+    .file = "GAME.OVR",
+    .file_offset = 126096,
+    .length = 11949,
+    .digest =
+        "2b517c266962f37ba5fec0bd8b5f834c1a56a2214bde25bb0abed4a62c8be168",
+    .load_segment_at = 0xAD0};
+
+/// Overlay 22: the party menu and the character editor.
+inline constexpr seam_module roster{
+    .file = "GAME.OVR",
+    .file_offset = 156942,
+    .length = 23394,
+    .digest =
+        "55f67dc7b6250ffa63c7bd95054601318d9b8daec8f1e6c7fdaed85d88c863f4",
+    .load_segment_at = 0xB70};
+
+/// Overlay 21: the saved games.
+inline constexpr seam_module slots{
+    .file = "GAME.OVR",
+    .file_offset = 138583,
+    .length = 17311,
+    .digest =
+        "4e3338327bc9741192d455e6a138bf7ca6aea544a8d8e20976af894ee0125400",
+    .load_segment_at = 0xB10};
+
+/// Overlay 25: the character sheet and the item list.
+inline constexpr seam_module view{
+    .file = "GAME.OVR",
+    .file_offset = 186587,
+    .length = 14472,
+    .digest =
+        "b263db06c2d58eaa052185c5ae29e32d568bc660830d5580f0453b6b4dd98108",
+    .load_segment_at = 0xC10};
+
+/// Overlay 30: the roster panel, the screen composer, the status
+/// line and damage.
+inline constexpr seam_module summary{
+    .file = "GAME.OVR",
+    .file_offset = 256784,
+    .length = 15170,
+    .digest =
+        "3c9c10ee4f2f3452f61e6d1fb46d8403e56731741dd4c2a34dd58c02cd3ef80b",
+    .load_segment_at = 0xFF0};
+
+/// Overlay 32: the bar, the lists and the yes-or-no question.
+inline constexpr seam_module menu{
+    .file = "GAME.OVR",
+    .file_offset = 278162,
+    .length = 9687,
+    .digest =
+        "9fb656464c65f8aaddccbc712176aaf22625e91ddac9da51f207a7dff5ee9221",
+    .load_segment_at = 0x1170};
+
+/// Overlay 44: the glyph blitter, the string drawer, the message
+/// box, the line editor and the screen clear.
+inline constexpr seam_module text{
+    .file = "GAME.OVR",
+    .file_offset = 333742,
+    .length = 5088,
+    .digest =
+        "2be80ad6b52723dd19bfc197ffa8dfa9b0412e8012d92eaa85ad473c5ada6f8a",
+    .load_segment_at = 0x1580};
+
+/// Overlay 40: the frames and the region clear.
+inline constexpr seam_module frames{
+    .file = "GAME.OVR",
+    .file_offset = 310395,
+    .length = 3077,
+    .digest =
+        "e29cd4677e07ff602a49840bd753c2d47ace842245738075015b298b17f38d40",
+    .load_segment_at = 0x1410};
+
+/// Overlay 42: the picture files and the picture drawers.
+inline constexpr seam_module pictures{
+    .file = "GAME.OVR",
+    .file_offset = 314496,
+    .length = 12257,
+    .digest =
+        "862907f8674aa688b77302999007709ed9ec41f3de1d718937ace6ed5559089e",
+    .load_segment_at = 0x14A0};
+
+/// Overlay 48: the keyboard, the mouse and the joystick as one.
+inline constexpr seam_module keys{
+    .file = "GAME.OVR",
+    .file_offset = 343437,
+    .length = 1477,
+    .digest =
+        "7f3a002b43dbeec8304dbd402883967226896609709303a18d0f0d935092e729",
+    .load_segment_at = 0x16E0};
+
+}  // namespace gateway_to_the_savage_frontier_modules
+
+/// Gateway to the Savage Frontier. The bars, the lists, the picker and the
+/// move mode are Champions of Krynn's; the record is Curse of the Azure
+/// Bonds' 422 bytes.
+///
+/// **One mode for the walls and the overland.** The game mode is 3 on both,
+/// and the area record's word at `+0x1CC` says which (`scene.cpp`), so there
+/// is no travel mode; a fight is mode 4.
+///
+/// **The text, the frames and the keyboard are overlaid**: the entries of
+/// their routines are stub entries, and a call goes through the stub's own
+/// paragraph (`program_call.h`). The keyboard's own entries are in the module:
+/// where it asks the BIOS whether a key is waiting, which every poll and every
+/// wait of the program comes to with no key held, and where a held key's
+/// character is handed out.
+///
+/// **A key is off the BIOS ring once the program has asked** whether one is
+/// waiting (`data_keys_held`), so there is no pushback slot.
+inline constexpr program_profile gateway_to_the_savage_frontier{
+    .name = "Gateway to the Savage Frontier",
+    .fingerprint =
+        "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+    .dgroup_paragraphs = 0x4C7,
+    .screen_paragraph = 0x00FE,
+    .roster_draw_offset = 0x002A,
+    .screen_composer_offset = 0x00CF,
+    .key_pending_entry = 0x05B4,  // in the keys' overlay
+    .key_read_entry = 0x010E,     // in the keys' overlay
+    .clear_region_entry = 0x1425,
+    .clear_screen_entry = 0x15D1,
+    .draw_frame_entry = {},
+    .draw_string_entry = 0x15A9,
+    .command_bar_entry = 0x118A,
+    .roster_drawn_return = {},
+    .titles_overlay = gateway_to_the_savage_frontier_modules::titles,
+    .interpreter_overlay = gateway_to_the_savage_frontier_modules::interpreter,
+    .combat_overlay = gateway_to_the_savage_frontier_modules::combat,
+    .aim_overlay = gateway_to_the_savage_frontier_modules::aim,
+    .adventure_overlay = gateway_to_the_savage_frontier_modules::adventure,
+    .camp_overlay = gateway_to_the_savage_frontier_modules::camp,
+    .roster_overlay = gateway_to_the_savage_frontier_modules::roster,
+    .slots_overlay = gateway_to_the_savage_frontier_modules::slots,
+    .view_overlay = gateway_to_the_savage_frontier_modules::view,
+    .menu_overlay = gateway_to_the_savage_frontier_modules::menu,
+    .summary_overlay = gateway_to_the_savage_frontier_modules::summary,
+    .text_overlay = gateway_to_the_savage_frontier_modules::text,
+    .frames_overlay = gateway_to_the_savage_frontier_modules::frames,
+    .keys_overlay = gateway_to_the_savage_frontier_modules::keys,
+    .text_paragraph = 0x0157,
+    .frames_paragraph = 0x0140,
+    .temple_load_segment_at = 0x4B0,         // overlay 7
+    .post_combat_load_segment_at = 0x4E0,    // overlay 8
+    .shop_load_segment_at = 0x510,           // overlay 9
+    .script_runner_load_segment_at = 0x540,  // overlay 10
+    .rest_load_segment_at = 0xC80,           // overlay 26
+    .appraise_load_segment_at = 0xCC0,       // overlay 27
+    .death_load_segment_at = 0x1300,         // overlay 37
+    .menu_key_read_call = 0x145B,
+    .menu_local_bar = 0x7C,
+    .menu_bar_capacity = 80,
+    .pick_list_bar_return = 0x2152,
+    .selection_colour = 0x0F,
+    .area_bar_call = {},
+    .area_bar_return = {},
+    .view_bar_call = 0x097F,
+    .view_bar_return = 0x0984,
+    .move_bar_return = 0x09F8,
+    .data_game_mode = 0x5D8A,
+    .mode_camp = 2,
+    .mode_travel = {},
+    .mode_adventure = 3,
+    .mode_combat = 4,
+    .data_view_kind = {},
+    .view_kind_grid = {},
+    .view_kind_first_overland = {},
+    .view_kind_last_overland = {},
+    .data_in_transition = 0xA246,
+    .data_disk_number = 0x6B4E,
+    .data_area_id = 0x9E86,
+    .data_party_x = 0x8500,
+    .data_party_y = 0x8501,
+    .data_party_facing = 0x8502,
+    .data_wall_set = 0x8502,
+    .data_map_pointer = 0x84F6,
+    .data_area_record = 0x5D68,
+    .area_overland_column = {},
+    .area_overland_row = {},
+    .area_geometry_block = 0x18A,
+    .area_shown_in_3d = 0x1CC,
+    .area_shown_column = {},
+    .area_shown_row = {},
+    .area_shown_turn = {},
+    .area_level = {},
+    .data_area_bar = {},
+    .data_view_bar = 0x04B0,
+    .data_current_member = 0x77C0,
+    .data_roster_head = 0x77C4,
+    .data_bar_highlight = 0x858E,
+    .data_key_pushback = {},
+    .data_keys_held = 0x178C,
+    .data_held_key = 0x5B7E,
+    .data_font_pointer = 0x784E,
+    .data_view_column_bias = {},
+    .data_sound_busy = {},
+    .record_next = 0x189,
+    .record_status = 0x195,
+    .record_held = 0x196,
+    .record_side = 0x197,
+    .record_hit_points = 0x1A4,
 };
 
 /// The overlay modules of Treasures of the Savage Frontier (PC release).

@@ -36,6 +36,12 @@
 // the path's first argument. Its one point is the instruction after
 // that read (`row_copied_offset`), and its handler is its own.
 //
+// **Gateway to the Savage Frontier tests the copy a pixel at a time.** Its
+// blitter makes Curse's copy, and its mode 13h path never loads a row: at
+// each pixel it tests one bit of the copied byte, the bit in AH and the row
+// in BX, and branches on the answer. Its point is the branch
+// (`pixel_tested_offset`), and what the handler swaps there is the answer.
+//
 //
 // What the seam does
 // ------------------
@@ -46,7 +52,8 @@
 // sixty-four and up, the runes and the rope) and the nine text glyphs
 // that are not lettering stay the program's.
 //
-// **Writes nothing but DL** (AH on Curse). The program's font buffer is
+// **Writes nothing but DL** (AH on Curse, the zero flag on Gateway to the
+// Savage Frontier). The program's font buffer is
 // never touched, which is what lets the face come and go between one
 // glyph and the next: switched off, the very next row fetched is the
 // program's own, and the screen goes back as the program repaints it.
@@ -100,6 +107,7 @@
 // piece of work.
 
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -145,6 +153,13 @@ struct font_facts {
   /// The path fetches it once a pixel. Zero on a program that draws no text
   /// in mode 13h.
   std::uint32_t row_loaded_offset{0};
+  /// The branch after a VGA path's test of one pixel of the glyph's copy, as
+  /// an offset in the text's module: BX is the row, AH the pixel's bit, the
+  /// zero flag set where the pixel is paper. Zero on a program that reads a
+  /// row whole.
+  std::uint32_t pixel_tested_offset{0};
+  /// Where the glyph's copy is in the data segment.
+  std::uint16_t data_glyph_copy{0};
 };
 
 /// The facts of a program whose glyphs are pictures.
@@ -226,6 +241,16 @@ constexpr font_facts knights_font{.profile = death_knights_of_krynn,
                                   .row_copied_offset = 0x5C7C,
                                   .index_above_bp = 4};
 
+/// Gateway to the Savage Frontier: the same 177 glyphs, Curse of the Azure
+/// Bonds' copy of the one to draw, and a mode 13h path of its own.
+constexpr font_facts gateway_font{.profile = gateway_to_the_savage_frontier,
+                                  .buffer_glyphs = 177,
+                                  .row_fetched_offsets = {},
+                                  .row_copied_offset = 0,
+                                  .index_above_bp = 4,
+                                  .pixel_tested_offset = 0x13C3,
+                                  .data_glyph_copy = 0x7852};
+
 /// Treasures of the Savage Frontier: sixty-four glyphs, each a picture.
 constexpr pictured_font_facts treasures_font{
     .profile = treasures_of_the_savage_frontier,
@@ -240,7 +265,8 @@ constexpr auto font_binaries = tithe::and_this_program(
     dark_queen::and_this_program(fingerprints_of(std::array{
         &pool_of_radiance, &curse_of_the_azure_bonds,
         &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
-        &death_knights_of_krynn, &treasures_of_the_savage_frontier})));
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier,
+        &treasures_of_the_savage_frontier})));
 
 /// Swap the row in DL for `Which`'s, if the glyph is one it replaces.
 template <const font_facts& F, text_face::face Which>
@@ -350,6 +376,41 @@ void swap_loaded_row(machine& box, seam_context& ctx) {
                      static_cast<unsigned>(byte % text_face::glyph_bytes)));
 }
 
+/// Swap the answer to a test of one pixel of the glyph's copy for `Which`'s,
+/// if the glyph is one it replaces (Gateway to the Savage Frontier's VGA
+/// path).
+template <const font_facts& F, text_face::face Which>
+void swap_tested_pixel(machine& box, seam_context& ctx) {
+  cpu::processor& cpu = box.processor();
+  cpu::registers& regs = cpu.regs();
+
+  const auto dgroup = static_cast<std::uint16_t>((ctx.image_base() / 16U) +
+                                                 F.profile.dgroup_paragraphs);
+  const std::uint16_t row = regs[cpu::reg16::bx];
+  const std::uint8_t bit = regs.get(cpu::reg8::ah);
+  if (regs[cpu::sreg::ds] != dgroup || row >= text_face::glyph_bytes ||
+      !std::has_single_bit(bit)) {
+    // Not the test these facts describe. Touch nothing.
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const unsigned index = cpu.read_byte(
+      regs[cpu::sreg::ss],
+      static_cast<std::uint16_t>(regs[cpu::reg16::bp] + F.index_above_bp));
+  const std::uint8_t copied = cpu.read_byte(
+      dgroup, static_cast<std::uint16_t>(F.data_glyph_copy + row));
+  if (index >= F.buffer_glyphs ||
+      regs.flag_set(cpu::flag::zf) != ((copied & bit) == 0)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  if (!text_face::replaces(index)) {
+    // A picture, or a text glyph that is not lettering: the program's.
+    return;
+  }
+  regs.set_flag(cpu::flag::zf, (text_face::row(Which, index, row) & bit) == 0);
+}
+
 /// Swap the pixel in AL, just read out of a glyph's picture, for `Which`'s,
 /// if the glyph is one it replaces. Every picture the lettering path draws
 /// passes through here, and one that is not a glyph is left alone.
@@ -416,11 +477,11 @@ constexpr std::array<seam_point, 2> pictured_points{
 /// Both fetches, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 2> fetched_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_fetched_offsets[0],
       .run = Run,
       .inside_calls = true},
-     {.module = resident_image,
+     {.module = F.profile.text_overlay,
       .offset = F.row_fetched_offsets[1],
       .run = Run,
       .inside_calls = true}}};
@@ -435,7 +496,7 @@ constexpr const auto& chisel_points = fetched_row_points<
 /// The one read out of the copy, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 1> copied_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_copied_offset,
       .run = Run,
       .inside_calls = true}}};
@@ -443,14 +504,22 @@ constexpr std::array<seam_point, 1> copied_row_points{
 /// The one read a VGA path makes, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 1> loaded_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_loaded_offset,
+      .run = Run,
+      .inside_calls = true}}};
+
+/// The one test a VGA path makes of a pixel, answered by `Run`.
+template <const font_facts& F, seam_handler Run>
+constexpr std::array<seam_point, 1> tested_pixel_points{
+    {{.module = F.profile.text_overlay,
+      .offset = F.pixel_tested_offset,
       .run = Run,
       .inside_calls = true}}};
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 8> sans_programs{
+constexpr std::array<seam_program_points, 9> sans_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::sans>>},
@@ -467,6 +536,10 @@ constexpr std::array<seam_program_points, 8> sans_programs{
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = copied_row_points<
           knights_font, &swap_copied_row<knights_font, text_face::face::sans>>},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = tested_pixel_points<
+          gateway_font,
+          &swap_tested_pixel<gateway_font, text_face::face::sans>>},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
       .points =
           pictured_points<treasures_font,
@@ -474,7 +547,7 @@ constexpr std::array<seam_program_points, 8> sans_programs{
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::sans_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::sans_points}}};
-constexpr std::array<seam_program_points, 8> chisel_programs{
+constexpr std::array<seam_program_points, 9> chisel_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = copied_row_points<
           curse_font, &swap_copied_row<curse_font, text_face::face::chisel>>},
@@ -492,6 +565,10 @@ constexpr std::array<seam_program_points, 8> chisel_programs{
       .points = copied_row_points<
           knights_font,
           &swap_copied_row<knights_font, text_face::face::chisel>>},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = tested_pixel_points<
+          gateway_font,
+          &swap_tested_pixel<gateway_font, text_face::face::chisel>>},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
       .points = pictured_points<
           treasures_font,

@@ -90,6 +90,7 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
+#include "program_call.h"
 #include "seam_builtin.h"
 #include "seam_menu_bar.h"
 #include "seam_party_select.h"
@@ -111,8 +112,8 @@ struct list_frame {
   std::uint16_t column;
 };
 
-/// Secret of the Silver Blades' and Champions of Krynn's, whose list is
-/// handed its colours: the bright, a byte above BP, and the plain.
+/// Secret of the Silver Blades', Champions of Krynn's and Gateway to the
+/// Savage Frontier's, whose list is handed its colours: the bright, a byte above BP, and the plain.
 constexpr list_frame frame_with_colours{
     .head = 0x14, .last_row = 0x18, .first_row = 0x1C, .column = 0x1E};
 constexpr std::uint16_t frame_bright = 0x20;
@@ -193,6 +194,17 @@ constexpr menu_letters_facts knights_menu_letters{
     .data_plain = 0xC148,
     .data_bright = 0xC14A};
 
+constexpr menu_letters_facts gateway_menu_letters{
+    .profile = gateway_to_the_savage_frontier,
+    .menu_return = 0x05D0,
+    .rows_drawn = 0x199C,
+    .row_unlit = 0x1BEA,
+    .key_next = 0x2165,
+    .frame = frame_with_colours,
+    .data_top = 0x858C,
+    .data_plain = 0,
+    .data_bright = 0};
+
 constexpr menu_letters_facts treasures_menu_letters{
     .profile = treasures_of_the_savage_frontier,
     .menu_return = 0x02C5,
@@ -227,8 +239,9 @@ constexpr std::uint16_t row_routine_row = 8;
 constexpr std::uint16_t node_heading = 0x29;
 constexpr std::uint16_t node_next = 0x2A;
 
-/// The records the menu has, and so the most rows it can show.
-constexpr std::uint8_t max_rows = 13;
+/// The records the longest of these menus has, and so the most rows it can
+/// show.
+constexpr std::uint8_t max_rows = 14;
 
 /// The game mode while the party menu is up, and the screens it opens.
 constexpr std::uint8_t mode_party_menu = 0;
@@ -334,8 +347,8 @@ template <const menu_letters_facts& F>
       colour_paper,
       segment,
       offset};
-  return ctx.call_program(static_cast<std::uint16_t>(ctx.image_base() >> 4U),
-                          F.profile.draw_string_entry, words);
+  return call_entry(ctx, F.profile.text_paragraph, F.profile.draw_string_entry,
+                    words);
 }
 
 /// The same for every row but `lit`, which is `max_rows` for none.
@@ -390,20 +403,19 @@ template <const menu_letters_facts& F>
 void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
-  const std::uint16_t head =
-      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
-  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail) ||
-      box.journal().reader_open()) {
+  const std::optional<menu_bar::pending_key> pending =
+      menu_bar::next_key(cpu, F.profile);
+  if (!pending || box.journal().reader_open()) {
     return;
   }
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  const std::uint16_t key = cpu.read_word(bda::segment, head);
-  const std::uint8_t letter = upper(static_cast<std::uint8_t>(key & 0xFFU));
+  const std::uint8_t letter =
+      upper(static_cast<std::uint8_t>(pending->key & 0xFFU));
   if (!is_letter(letter) && !marked(ctx)) {
     return;
   }
   if (!party_select::is_the_data_segment(F.profile, ctx, ds) ||
-      cpu.read_byte(ds, F.profile.data_key_pushback) != 0) {
+      menu_bar::second_half_is_next(cpu, F.profile, ds)) {
     // The head of the ring is not the key about to be read.
     return;
   }
@@ -447,7 +459,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     if (menu.letter[row] == letter) {
       set_word(ctx, menu_letters_row_scratch,
                static_cast<std::uint16_t>(row + 1U));
-      cpu.write_word(bda::segment, head, key_enter);
+      menu_bar::answer_key(cpu, F.profile, pending->at, key_enter);
       return;
     }
   }
@@ -561,6 +573,10 @@ std::span<const seam_point> champions_menu_letters_points() noexcept {
 
 std::span<const seam_point> knights_menu_letters_points() noexcept {
   return menu_letters_point_table<knights_menu_letters>;
+}
+
+std::span<const seam_point> gateway_menu_letters_points() noexcept {
+  return menu_letters_point_table<gateway_menu_letters>;
 }
 
 std::span<const seam_point> treasures_menu_letters_points() noexcept {

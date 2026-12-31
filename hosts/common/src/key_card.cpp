@@ -39,6 +39,7 @@ constexpr std::string_view champions = "champions";
 constexpr std::string_view knights = "knights";
 constexpr std::string_view treasures = "treasures";
 constexpr std::string_view queen = "queen";
+constexpr std::string_view gateway = "gateway";
 constexpr std::string_view tithe = "tithe";
 constexpr std::string_view no_seam;
 
@@ -465,6 +466,23 @@ constexpr std::array champions_combat_rows{
             "message-pause"},
 };
 
+// Gateway to the Savage Frontier has Pools of Darkness' walk, menu, lists,
+// picker, Modify and fight's bar of two rows, and Secret's line editor. Its
+// overland turns and steps as its towns do. Driven
+// (docs/playable-gateway.md).
+
+constexpr std::array gateway_overland_rows{
+    key_row{"M, Return on Move",
+            "walk: the bar is Exit alone, and the arrows walk"},
+    key_row{"Up, 8", "walking: step one square the way the party faces"},
+    key_row{"Left, Right, 4, 6", "walking: turn a quarter turn left or right"},
+    key_row{"Down, 2", "walking: turn around"},
+    key_row{"Return, Esc, E", "walking: back to the bar, Move lit"},
+    key_row{"Home, End", "the previous or next member, walking too",
+            "modern-controls"},
+    key_row{"E", "at the bar: Encamp"},
+};
+
 // Treasures of the Savage Frontier is Pools of Darkness' engine a version on,
 // and its menu, lists, picker, fight and Modify take the same keys. Escape at
 // its party's bar starts a walk, its overland is walked as a town is, its
@@ -681,6 +699,8 @@ constexpr std::array contexts{
                 treasures_explore_rows, card_shell::both, treasures},
     key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
                 queen_explore_rows, card_shell::both, queen},
+    key_context{"explore", "Exploring: the 3D view (towns, dungeons)",
+                pools_explore_rows, card_shell::both, gateway},
     key_context{"wilderness", "Exploring: the wilderness map", wilderness_rows,
                 card_shell::both, pool},
     key_context{"journey", "Exploring: the overland journey", journey_rows,
@@ -693,6 +713,8 @@ constexpr std::array contexts{
                 card_shell::both, knights},
     key_context{"overland", "Exploring: the overland map", queen_overland_rows,
                 card_shell::both, queen},
+    key_context{"overland", "Exploring: the overland map",
+                gateway_overland_rows, card_shell::both, gateway},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
                 card_shell::both, pool},
     key_context{"bars", "Command bars (the line along the bottom)", bar_rows,
@@ -709,6 +731,8 @@ constexpr std::array contexts{
                 treasures_bar_rows, card_shell::both, treasures},
     key_context{"bars", "Command bars (the buttons along the bottom)",
                 queen_bar_rows, card_shell::both, queen},
+    key_context{"bars", "Command bars (the line along the bottom)",
+                pools_bar_rows, card_shell::both, gateway},
     key_context{"menu", "The main menu (party setup, training halls)",
                 menu_rows, card_shell::both, pool},
     key_context{"menu", "The main menu (party setup, training halls)",
@@ -725,6 +749,8 @@ constexpr std::array contexts{
                 pools_menu_rows, card_shell::both, treasures},
     key_context{"menu", "The party menu (party setup, training halls)",
                 queen_menu_rows, card_shell::both, queen},
+    key_context{"menu", "The party menu (party setup, training halls)",
+                pools_menu_rows, card_shell::both, gateway},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
                 list_rows, card_shell::both, pool},
     key_context{"lists", "Pick-lists (race, class, shops, spells, coins)",
@@ -741,6 +767,8 @@ constexpr std::array contexts{
                 pools_list_rows, card_shell::both, treasures},
     key_context{"lists", "Lists (items, spells, a shop's goods, treasure)",
                 queen_list_rows, card_shell::both, queen},
+    key_context{"lists", "Pick-lists (race, class, items, a shop's goods)",
+                pools_list_rows, card_shell::both, gateway},
     key_context{"picker", "Choosing a party member", picker_rows,
                 card_shell::both, pool},
     key_context{"picker", "Choosing a party member", picker_rows,
@@ -751,6 +779,8 @@ constexpr std::array contexts{
                 card_shell::both, champions},
     key_context{"picker", "Choosing a party member", pools_picker_rows,
                 card_shell::both, knights},
+    key_context{"picker", "Choosing a party member", pools_picker_rows,
+                card_shell::both, gateway},
     key_context{"picker", "Choosing a party member", pools_picker_rows,
                 card_shell::both, treasures},
     key_context{"combat", "Combat", combat_rows, card_shell::both, pool},
@@ -765,6 +795,8 @@ constexpr std::array contexts{
     key_context{"combat", "Combat", pools_combat_rows, card_shell::both,
                 treasures},
     key_context{"combat", "Combat", queen_combat_rows, card_shell::both, queen},
+    key_context{"combat", "Combat", pools_combat_rows, card_shell::both,
+                gateway},
     key_context{"pages", "A new character's pages of buttons", queen_pages_rows,
                 card_shell::both, queen},
     key_context{"scores", "Modify: a new character's scores", score_rows,
@@ -781,6 +813,8 @@ constexpr std::array contexts{
                 pools_field_rows, card_shell::both, treasures},
     key_context{"fields", "Modify: a new character's scores", queen_field_rows,
                 card_shell::both, queen},
+    key_context{"fields", "Modify: a new character's scores and name",
+                pools_field_rows, card_shell::both, gateway},
     key_context{"text", "Typing a name", text_rows, card_shell::both, pool},
     key_context{"text", "Typing a name", text_rows, card_shell::both, curse},
     key_context{"text", "Typing a name or a number", blades_text_rows,
@@ -795,6 +829,8 @@ constexpr std::array contexts{
                 treasures},
     key_context{"text", "Typing a name or a number", queen_text_rows,
                 card_shell::both, queen},
+    key_context{"text", "Typing a name or a number", blades_text_rows,
+                card_shell::both, gateway},
     key_context{"journal", "Notes (the journal)", journal_rows,
                 card_shell::both, pool},
     key_context{"journal", "Notes (the journal)", journal_rows,
@@ -811,6 +847,8 @@ constexpr std::array contexts{
                 card_shell::both, treasures},
     key_context{"journal", "Notes (the journal)", queen_journal_rows,
                 card_shell::both, queen},
+    key_context{"journal", "Notes (the journal)", blades_journal_rows,
+                card_shell::both, gateway},
     key_context{"explore", "Exploring", tithe_explore_rows, card_shell::both,
                 tithe},
     key_context{"combat", "Combat", tithe_combat_rows, card_shell::both, tithe},
@@ -863,6 +901,7 @@ constexpr std::array legends{
     program_legend{.program = pools, .text = own_walk_legend},
     program_legend{.program = champions, .text = own_walk_legend},
     program_legend{.program = knights, .text = own_walk_legend},
+    program_legend{.program = gateway, .text = own_walk_legend},
     program_legend{.program = treasures, .text = own_walk_legend},
     program_legend{
         .program = queen,

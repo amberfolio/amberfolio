@@ -1708,9 +1708,10 @@ verify_result verify_recording(machine& box, filesystem* fs,
     // `apply()` after the last slice is what notices, and it says so in
     // the words the report is written in.
     box.run(target);
-    // What the program printed is drained every slice by the host that
-    // recorded it, and what is left undrained is state.
-    std::array<std::uint8_t, 64> printed{};
+    // What the program printed is taken after every slice, before what the
+    // recording says of the tick, as the host that recorded it did: bytes
+    // nobody has drained are state (state.h).
+    std::array<std::uint8_t, 256> printed{};
     while (box.console().read(printed) != 0) {
     }
     status = player.apply(box);

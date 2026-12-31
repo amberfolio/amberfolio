@@ -577,6 +577,24 @@ sibling, in 256 colours, and is told where Gateway saved. The two stores
 sell the same program and data files, and only the configuration and the
 batch files differ.
 
+**The seams on the two games** (`docs/seams-savage.md`):
+
+| Seam | Gateway | Treasures |
+|---|---|---|
+| debug cheats | Ported. | Ported. |
+| `code-wheel` | Ported: the question comes with `PLAY` after the demonstration, and once is enough. | Ported: asked at a run's first `BEGIN ADVENTURING`, and once is enough. |
+| screen text, scene, aim, text entry | Ported. | Ported; its letters are pictures and are read as such. |
+| `modern-controls` | Ported where the program lacks something, as on Champions of Krynn. | The same, as on Pools of Darkness. Its block is yellow, for its own selection is white words among green ones. |
+| `font-sans`, `font-chisel` | Ported. | Ported. |
+| `message-pause` | Ported. | Ported. |
+| `story-mode` | Ported. | Ported. |
+| `automap` | Ported. | Ported. |
+| journal | Ported, both stores' editions. | Ported, both. |
+| `explored` | Ported: the frontier is six sheets of country, each remembered by itself. | Not needed: the overland is shown whole. |
+| `quick-steps` | Not needed: nothing waits for a footstep. | Not needed. |
+| Encamp (F)ix, roster fix, timer fix | Not needed: the camp has its own Fix. | Not needed. |
+| `fanfare` | Not needed: the titles have a tune. | Not needed. |
+
 ## 8. Risks and mitigations
 
 - **Emulation fidelity gaps** (CPU flag corner cases, EGA latch/ALU
