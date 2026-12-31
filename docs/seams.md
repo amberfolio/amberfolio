@@ -1108,7 +1108,8 @@ to carry.
 | `font-sans`, `font-chisel` | the program's lettering in a face of the player's choosing; alternatives, one `group` | the resident image |
 
 All are keyed to the baseline edition (§5). The facts of the Krynn games
-are in [`docs/seams-krynn.md`](seams-krynn.md), a section a game, with
+are in [`docs/seams-krynn.md`](seams-krynn.md), and the Savage Frontier
+games' in [`docs/seams-savage.md`](seams-savage.md), a section a game, with
 the reason for each seam a game does not get.
 
 ### Answer the code wheel once (#94, #119, #290, #291)
