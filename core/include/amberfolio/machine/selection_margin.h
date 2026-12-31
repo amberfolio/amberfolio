@@ -51,6 +51,12 @@ class selection_margins {
   static constexpr unsigned columns = 40;
   static constexpr unsigned lines = 8;
 
+  /// Which side of a block the margin beside it is on. A program whose own
+  /// letters lie in columns 0 to 6 of a cell, and not in 1 to 7, has the
+  /// margin on the right inside the block's cells and on the left outside
+  /// them: everything here is then the other way round.
+  enum class side : std::uint8_t { right, left };
+
   /// Pixels of one cell, a mask a scanline (bit 0x80 leftmost), and the
   /// colour each scanline's pixels are in.
   struct strip {
@@ -81,16 +87,16 @@ class selection_margins {
                                    unsigned column) const noexcept;
 
   /// The margin pixels the cell wants, from the blocks around it.
-  [[nodiscard]] strip wanted(unsigned page, unsigned row,
-                             unsigned column) const noexcept;
+  [[nodiscard]] strip wanted(unsigned page, unsigned row, unsigned column,
+                             side beside = side::right) const noexcept;
 
   /// The margin pixels in the cell that are this machine's.
   [[nodiscard]] const strip& owned(unsigned page, unsigned row,
                                    unsigned column) const noexcept;
 
   /// What the cell needs to go from what it holds to what it wants.
-  [[nodiscard]] change needed(unsigned page, unsigned row,
-                              unsigned column) const noexcept;
+  [[nodiscard]] change needed(unsigned page, unsigned row, unsigned column,
+                              side beside = side::right) const noexcept;
 
   /// The seam did it: `erased` taken back, and of the pixels it was asked to
   /// paint, `painted` were black and are this machine's now.

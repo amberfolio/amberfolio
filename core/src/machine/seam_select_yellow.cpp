@@ -184,9 +184,11 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/ega.h"
+#include "amberfolio/machine/glyph_pictures.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
 #include "amberfolio/machine/overlay.h"
+#include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/selection_margin.h"
@@ -326,6 +328,13 @@ struct select_yellow_facts {
   /// A second rectangle fill's end, or zero; and the frame both have.
   std::uint32_t rectangle_cleared;
   bool fill_takes_a_page;
+
+  /// How much further above its BP the picture drawer's arguments are than
+  /// where most programs have them: one takes a picture's number first.
+  std::uint16_t picture_frame_shift{0};
+
+  /// Which side of a block its outer margin is on (selection_margin.h).
+  selection_margins::side margin_side{selection_margins::side::right};
 
   /// The string routine's call into the blitter, as the image offset of the
   /// instruction after it: the routine pushes CS and calls near, so the
@@ -1543,6 +1552,16 @@ class adapter_kept {
 
   /// `bits` of the byte at `segment:offset` set to `colour`, every other
   /// pixel kept: a masked write, which reads first to load the latches.
+  /// Of `bits`, the pixels with nothing drawn on them, and those put back
+  /// to nothing: the ground is black.
+  [[nodiscard]] std::uint8_t bare(std::uint16_t segment, std::uint16_t offset,
+                                  std::uint8_t bits) {
+    return in_colour(segment, offset, 0, bits);
+  }
+  void restore(std::uint16_t segment, std::uint16_t offset, std::uint8_t bits) {
+    paint(segment, offset, 0, bits);
+  }
+
   void paint(std::uint16_t segment, std::uint16_t offset, std::uint8_t colour,
              std::uint8_t bits) {
     gc(gc_mode, 0);
@@ -1561,12 +1580,20 @@ class adapter_kept {
   std::uint8_t map_mask_{};
 };
 
-/// The same three questions of a screen of a byte a pixel (mode 13h). It has
-/// no registers to keep, and a byte's eight pixels are eight bytes, the
-/// leftmost first.
+/// The same questions of a screen of a byte a pixel (mode 13h). It has no
+/// registers to keep, and a byte's eight pixels are eight bytes, the leftmost
+/// first. Its ground is black too, but on a program that draws its text over
+/// a picture of paper: there it is the paper (glyph_pictures.h).
 class linear_screen {
  public:
-  explicit linear_screen(machine& box) : box_(box) {}
+  explicit linear_screen(machine& box) : box_(box) {
+    const program_profile* profile =
+        find_program_profile(box.seams().program());
+    if (profile != nullptr) {
+      ground_ = glyph_pictures::find(std::as_const(box).memory().ram(),
+                                     box.seams().image_base(), *profile);
+    }
+  }
 
   [[nodiscard]] std::uint8_t in_colour(std::uint16_t segment,
                                        std::uint16_t offset,
@@ -1580,6 +1607,27 @@ class linear_screen {
       }
     }
     return out;
+  }
+
+  [[nodiscard]] std::uint8_t bare(std::uint16_t segment, std::uint16_t offset,
+                                  std::uint8_t bits) {
+    std::uint8_t out = 0;
+    for (unsigned x = 0; x < 8; ++x) {
+      const auto bit = static_cast<std::uint8_t>(0x80U >> x);
+      if ((bits & bit) != 0) {
+        out |= in_colour(segment, offset, ground(offset, x), bit);
+      }
+    }
+    return out;
+  }
+
+  void restore(std::uint16_t segment, std::uint16_t offset, std::uint8_t bits) {
+    for (unsigned x = 0; x < 8; ++x) {
+      const auto bit = static_cast<std::uint8_t>(0x80U >> x);
+      if ((bits & bit) != 0) {
+        paint(segment, offset, ground(offset, x), bit);
+      }
+    }
   }
 
   void paint(std::uint16_t segment, std::uint16_t offset, std::uint8_t colour,
@@ -1596,8 +1644,14 @@ class linear_screen {
                                            unsigned x) noexcept {
     return static_cast<std::uint16_t>((offset * 8U) + x);
   }
+  [[nodiscard]] std::uint8_t ground(std::uint16_t offset, unsigned x) const {
+    const unsigned at = (offset * 8U) + x;
+    return glyph_pictures::paper_at(std::as_const(box_).memory().ram(), ground_,
+                                    at % frame_width, at / frame_width);
+  }
 
   machine& box_;
+  glyph_pictures::location ground_{};
 };
 
 /// What a program's margins are read and painted through.
@@ -1622,34 +1676,41 @@ using screen_of =
       (((row * selection_margins::lines) + line) * bytes_per_line) + column);
 }
 
-/// Whether the block at `row`, `column` is still one on the screen: its
-/// column 0 and its row 7, paper in every glyph, are its colour but for a
-/// descender or two. Something the program drew there some other way (the
+/// Whether the block at `row`, `column` is still one on the screen: the
+/// column and the row of its own margin, paper in every glyph, are its colour
+/// but for a descender or two. Something the program drew there some other way (the
 /// automap's panel over the roster) is not, and the block is forgotten.
 template <typename Screen>
 [[nodiscard]] bool still_a_block(Screen& adapter, std::uint16_t segment,
                                  unsigned row, unsigned column,
-                                 std::uint8_t colour) {
+                                 std::uint8_t colour,
+                                 selection_margins::side side) {
   constexpr unsigned enough = 6;
+  // The margin outside is on the one side, the one inside on the other.
+  const std::uint8_t inside =
+      side == selection_margins::side::right ? 0x80 : 0x01;
   const unsigned bottom = std::popcount(adapter.in_colour(
       segment, offset_of(row, column, selection_margins::lines - 1), colour,
       all_bits));
-  unsigned left = 0;
+  unsigned beside = 0;
   for (unsigned line = 0; line < selection_margins::lines; ++line) {
-    left += adapter.in_colour(segment, offset_of(row, column, line), colour,
-                              0x80) != 0
-                ? 1U
-                : 0U;
+    beside += adapter.in_colour(segment, offset_of(row, column, line), colour,
+                                inside) != 0
+                  ? 1U
+                  : 0U;
   }
-  return bottom >= enough && left >= enough;
+  return bottom >= enough && beside >= enough;
 }
 
 /// The cells whose margin may have changed, settled on one page: what each
 /// wants is painted and what it no longer wants is taken back.
 template <typename Screen, std::size_t N>
 void settle(machine& box, unsigned page, std::uint16_t segment,
-            const std::array<std::array<int, 2>, N>& cells, std::size_t count) {
+            const std::array<std::array<int, 2>, N>& cells, std::size_t count,
+            selection_margins::side side) {
   selection_margins& margins = box.margins();
+  // The column a block is in, from the cell its side margin lies in.
+  const int beside = side == selection_margins::side::right ? -1 : 1;
   std::optional<Screen> adapter;
   for (std::size_t i = 0; i < count; ++i) {
     const int row = cells[i][0];
@@ -1682,7 +1743,7 @@ void settle(machine& box, unsigned page, std::uint16_t segment,
     if (any_lost) {
       margins.done(page, r, c, lost, selection_margins::strip{});
     }
-    selection_margins::change change = margins.needed(page, r, c);
+    selection_margins::change change = margins.needed(page, r, c, side);
     if (change.empty()) {
       continue;
     }
@@ -1693,21 +1754,22 @@ void settle(machine& box, unsigned page, std::uint16_t segment,
     bool forgot = false;
     for (const std::array<int, 2> from :
          {std::array<int, 2>{row + 1, column},
-          std::array<int, 2>{row, column - 1},
-          std::array<int, 2>{row + 1, column - 1}}) {
+          std::array<int, 2>{row, column + beside},
+          std::array<int, 2>{row + 1, column + beside}}) {
       if (from[0] < 0 || from[1] < 0) {
         continue;
       }
       const auto fr = static_cast<unsigned>(from[0]);
       const auto fc = static_cast<unsigned>(from[1]);
       const std::uint8_t colour = margins.block(page, fr, fc);
-      if (colour != 0 && !still_a_block(*adapter, segment, fr, fc, colour)) {
+      if (colour != 0 &&
+          !still_a_block(*adapter, segment, fr, fc, colour, side)) {
         margins.forget_block(page, fr, fc);
         forgot = true;
       }
     }
     if (forgot) {
-      change = margins.needed(page, r, c);
+      change = margins.needed(page, r, c, side);
     }
     selection_margins::strip erased;
     selection_margins::strip painted;
@@ -1720,12 +1782,12 @@ void settle(machine& box, unsigned page, std::uint16_t segment,
       const std::uint8_t back = adapter->in_colour(
           segment, at, change.erase.colour[line], change.erase.bits[line]);
       if (back != 0) {
-        adapter->paint(segment, at, 0, back);
+        adapter->restore(segment, at, back);
       }
       erased.bits[line] = change.erase.bits[line];
-      // Painted only over black.
+      // Painted only where nothing is drawn.
       const std::uint8_t onto =
-          adapter->in_colour(segment, at, 0, change.paint.bits[line]);
+          adapter->bare(segment, at, change.paint.bits[line]);
       if (onto != 0) {
         adapter->paint(segment, at, change.paint.colour[line], onto);
       }
@@ -1795,20 +1857,23 @@ void at_cell_drawn(machine& box, seam_context& ctx) {
     if (!box.margins().any(page)) {
       continue;
     }
-    // The cell, and the three whose margin it can be: above, right, and
-    // above and right.
+    // The cell, and the three whose margin it can be: above, beside, and
+    // above and beside.
     const int r = row;
     const int c = column;
+    const int b =
+        F.margin_side == selection_margins::side::right ? c + 1 : c - 1;
     const std::array<std::array<int, 2>, 4> cells{
-        {{r, c}, {r - 1, c}, {r, c + 1}, {r - 1, c + 1}}};
-    settle<screen_of<F>>(box, page, segments[i], cells, cells.size());
+        {{r, c}, {r - 1, c}, {r, b}, {r - 1, b}}};
+    settle<screen_of<F>>(box, page, segments[i], cells, cells.size(),
+                         F.margin_side);
   }
   note_holding(box, ctx);
 }
 
 /// A fill's cells are its last four arguments: `bottom_at` above BP the
 /// bottom, and the right, the top and the left a word apart above it.
-template <typename Screen>
+template <const select_yellow_facts& F>
 void rectangle_changed(machine& box, seam_context& ctx, unsigned page,
                        std::uint16_t bottom_at) {
   const stack s = stack_of(box);
@@ -1845,23 +1910,23 @@ void rectangle_changed(machine& box, seam_context& ctx, unsigned page,
       cells[count++] = {row, column};
     }
   }
-  settle<Screen>(box, page, segment, cells, count);
+  settle<screen_of<F>>(box, page, segment, cells, count, F.margin_side);
   note_holding(box, ctx);
 }
 
 template <const select_yellow_facts& F>
 void at_rectangle_filled(machine& box, seam_context& ctx) {
   if constexpr (F.fill_takes_a_page) {
-    rectangle_changed<screen_of<F>>(
-        box, ctx, stack_of(box).byte_above_bp(fill_page), fill_bottom);
+    rectangle_changed<F>(box, ctx, stack_of(box).byte_above_bp(fill_page),
+                         fill_bottom);
   } else {
-    rectangle_changed<screen_of<F>>(box, ctx, 0, pageless_fill_bottom);
+    rectangle_changed<F>(box, ctx, 0, pageless_fill_bottom);
   }
 }
 
 template <const select_yellow_facts& F>
 void at_rectangle_cleared(machine& box, seam_context& ctx) {
-  rectangle_changed<screen_of<F>>(box, ctx, 0, clear_bottom);
+  rectangle_changed<F>(box, ctx, 0, clear_bottom);
 }
 
 // A picture the program lays over a margin (the frame's chain above a bar,
@@ -1872,11 +1937,12 @@ void at_rectangle_cleared(machine& box, seam_context& ctx) {
 // drawer finds its page through a line table of its own, not the blitter's
 // words, so every page that holds a margin is settled, and one the picture
 // did not touch has lost nothing.
-template <typename Screen>
+template <const select_yellow_facts& F>
 void at_picture_drawn(machine& box, seam_context& ctx) {
   const stack s = stack_of(box);
-  const std::uint16_t offset = s.above_bp(picture_pointer);
-  const std::uint16_t segment = s.above_bp(picture_pointer + 2);
+  constexpr std::uint16_t shift = F.picture_frame_shift;
+  const std::uint16_t offset = s.above_bp(picture_pointer + shift);
+  const std::uint16_t segment = s.above_bp(picture_pointer + 2 + shift);
   if (offset == 0 && segment == 0) {
     return;  // The drawer draws nothing for no picture.
   }
@@ -1886,8 +1952,9 @@ void at_picture_drawn(machine& box, seam_context& ctx) {
       segment, static_cast<std::uint16_t>(offset + picture_lines));
   const int bytes = s.cpu.read_word(
       segment, static_cast<std::uint16_t>(offset + picture_bytes));
-  const int row = static_cast<std::int16_t>(s.above_bp(picture_row));
-  const int column = static_cast<std::int16_t>(s.above_bp(picture_column));
+  const int row = static_cast<std::int16_t>(s.above_bp(picture_row + shift));
+  const int column =
+      static_cast<std::int16_t>(s.above_bp(picture_column + shift));
   const int top = std::max(row, 0);
   const int left = std::max(column, 0);
   const int bottom = std::min(row + ((lines + 7) / 8) - 1, rows - 1);
@@ -1904,10 +1971,10 @@ void at_picture_drawn(machine& box, seam_context& ctx) {
   }
   for (unsigned page = 0; page < selection_margins::pages; ++page) {
     if (box.margins().any(page)) {
-      settle<Screen>(box, page,
-                     static_cast<std::uint16_t>(first_page_segment +
-                                                (page * page_paragraphs)),
-                     cells, count);
+      settle<screen_of<F>>(box, page,
+                           static_cast<std::uint16_t>(first_page_segment +
+                                                      (page * page_paragraphs)),
+                           cells, count, F.margin_side);
     }
   }
   note_holding(box, ctx);
@@ -1975,7 +2042,7 @@ constexpr auto select_yellow_points_of() {
   // Inside batches too: the Fix's report borders itself through one.
   out[next++] = {.module = resident_image,
                  .offset = F.picture_drawn,
-                 .run = &at_picture_drawn<screen_of<F>>,
+                 .run = &at_picture_drawn<F>,
                  .inside_calls = true};
   if constexpr (clear_points != 0) {
     out[next++] = {.module = resident_image,
@@ -2027,7 +2094,7 @@ constexpr auto knights_select_yellow_point_table =
 static_assert(knights_select_yellow_point_table.size() ==
               knights_select_yellow_point_count);
 
-/// Every margin pixel this machine still holds, back to black through
+/// Every margin pixel this machine still holds, back to the ground through
 /// `Screen`, only where it is still this machine's colour.
 template <typename Screen>
 void take_back(machine& box) {
@@ -2053,7 +2120,7 @@ void take_back(machine& box) {
           const std::uint8_t back = adapter->in_colour(
               segment, at, held.colour[line], held.bits[line]);
           if (back != 0) {
-            adapter->paint(segment, at, 0, back);
+            adapter->restore(segment, at, back);
           }
         }
       }

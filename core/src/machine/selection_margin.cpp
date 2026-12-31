@@ -12,6 +12,8 @@ namespace {
 
 /// The leftmost pixel of a scanline: column 0 of a cell.
 constexpr std::uint8_t column_zero = 0x80;
+/// The rightmost: column 7.
+constexpr std::uint8_t column_seven = 0x01;
 /// Every pixel of a scanline: row 7 of a cell under a block's top.
 constexpr std::uint8_t whole_line = 0xFF;
 /// The cell's bottom scanline, where the block below draws its top.
@@ -86,33 +88,43 @@ std::uint8_t selection_margins::block(unsigned page, unsigned row,
   return inside(page, row, column) ? at(page, row, column).block : 0;
 }
 
-selection_margins::strip selection_margins::wanted(
-    unsigned page, unsigned row, unsigned column) const noexcept {
+selection_margins::strip selection_margins::wanted(unsigned page, unsigned row,
+                                                   unsigned column,
+                                                   side beside) const noexcept {
   strip out;
   if (!inside(page, row, column) || block(page, row, column) != 0) {
-    // A block's own column 0 and row 7 are its colour already.
+    // A block's own margins are its colour already.
     return out;
   }
+  // The cell on the side the block is on, seen from its margin: the one on
+  // the left for a right margin. Past an edge there is no cell.
+  const bool on_the_right = beside == side::right;
+  const std::uint8_t column_bit = on_the_right ? column_zero : column_seven;
+  const auto next_to = [&](unsigned of_row) {
+    if (on_the_right && column == 0) {
+      return std::uint8_t{0};
+    }
+    return block(page, of_row, on_the_right ? column - 1 : column + 1);
+  };
   const std::uint8_t below = block(page, row + 1, column);
-  const std::uint8_t left = column == 0 ? 0 : block(page, row, column - 1);
-  const std::uint8_t below_left =
-      column == 0 ? 0 : block(page, row + 1, column - 1);
+  const std::uint8_t at_side = next_to(row);
+  const std::uint8_t below_side = next_to(row + 1);
 
-  // Column 0, beside a block that ends on the left: its right margin.
-  if (left != 0) {
+  // The column beside a block that ends, or begins, next to it.
+  if (at_side != 0) {
     for (unsigned line = 0; line < bottom_line; ++line) {
-      out.bits[line] = column_zero;
-      out.colour[line] = left;
+      out.bits[line] = column_bit;
+      out.colour[line] = at_side;
     }
   }
   // Row 7: the top of the block below, end to end; or the corner of a
-  // block's right margin, from the block on the left or below it.
+  // block's side margin, from the block beside it or below that.
   if (below != 0) {
     out.bits[bottom_line] = whole_line;
     out.colour[bottom_line] = below;
-  } else if (left != 0 || below_left != 0) {
-    out.bits[bottom_line] = column_zero;
-    out.colour[bottom_line] = left != 0 ? left : below_left;
+  } else if (at_side != 0 || below_side != 0) {
+    out.bits[bottom_line] = column_bit;
+    out.colour[bottom_line] = at_side != 0 ? at_side : below_side;
   }
   return out;
 }
@@ -124,12 +136,12 @@ const selection_margins::strip& selection_margins::owned(
 }
 
 selection_margins::change selection_margins::needed(
-    unsigned page, unsigned row, unsigned column) const noexcept {
+    unsigned page, unsigned row, unsigned column, side beside) const noexcept {
   change out;
   if (!inside(page, row, column)) {
     return out;
   }
-  const strip want = wanted(page, row, column);
+  const strip want = wanted(page, row, column, beside);
   const strip& have = owned(page, row, column);
   for (unsigned line = 0; line < lines; ++line) {
     // A pixel this machine holds in a colour no longer wanted goes back to
