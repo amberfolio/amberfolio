@@ -61,6 +61,7 @@ constexpr module_at summary{.word = 0xFF0, .segment = 0x6F00};
 constexpr module_at menu{.word = 0x1170, .segment = 0x7300};
 constexpr module_at geometry{.word = 0x1240, .segment = 0x7400};
 constexpr module_at frames{.word = 0x1410, .segment = 0x7600};
+constexpr module_at pictures{.word = 0x14A0, .segment = 0x7680};
 constexpr module_at text{.word = 0x1580, .segment = 0x7700};
 constexpr module_at keys{.word = 0x16E0, .segment = 0x7900};
 
@@ -87,10 +88,12 @@ constexpr bar_call_site fight_bar{.module = fight, .offset = 0x0AE1};
 
 /// The points in overlays that other games have in the resident image.
 constexpr std::uint16_t key_pending = 0x05B4;
+constexpr std::uint16_t key_bios_read = 0x05AB;
 constexpr std::uint16_t region_clear = 0x0BD4;
 constexpr std::uint16_t text_clear = 0x100A;
 constexpr std::uint16_t screen_clear = 0x0C06;
 constexpr std::uint16_t message_box = 0x0717;
+constexpr std::uint16_t wide_picture = 0x2EFD;
 
 /// Overlays' points.
 constexpr std::uint16_t bar_entry = 0x1206;
@@ -128,6 +131,8 @@ constexpr std::uint16_t data_first_slots = 0x1500;
 constexpr std::uint16_t data_shape_columns = 0x150A;
 constexpr std::uint16_t data_shape_rows = 0x1514;
 constexpr std::uint16_t data_tile_banks = 0x7870;
+constexpr std::uint16_t data_bank_first_tile = 0x3188;
+constexpr std::uint16_t data_sky = 0x84FA;
 constexpr std::uint16_t data_large_sets = 0x84F2;
 constexpr std::uint16_t data_current = 0x77C0;
 constexpr std::uint16_t data_head = 0x77C4;
@@ -195,9 +200,9 @@ struct gateway_rig {
     box->attach(*video);
     put_byte(bda::segment, bda::video_mode, 0x13);
     box->seams().loaded(gateway_digest(), image_load_segment);
-    for (const module_at& m :
-         {vault, temple, treasure, shop, script, fight, aim, adventure, camp,
-          slots, roster, summary, menu, geometry, frames, text, keys}) {
+    for (const module_at& m : {vault, temple, treasure, shop, script, fight,
+                               aim, adventure, camp, slots, roster, summary,
+                               menu, geometry, frames, pictures, text, keys}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_word(bda::segment, bda::keyboard_buffer_head, ring_first);
@@ -364,8 +369,8 @@ struct gateway_rig {
 TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
   const gateway_rig r;
   for (const auto& [id, count] :
-       {std::pair<std::string_view, std::size_t>{"automap", 7},
-        {"journal", 10},
+       {std::pair<std::string_view, std::size_t>{"automap", 9},
+        {"journal", 11},
         // Home and End 1, Escape 1, hero keys 8, the menu's letters 4, the
         // selection block 13, text entry 2, aim watch 5.
         {"modern-controls", 34},
@@ -756,9 +761,9 @@ void press_tab(const gateway_rig& r) {
 TEST(GatewayAutomap, EveryPointIsInAnOverlay) {
   const gateway_rig r;
   const std::span<const seam_point> mine = r.points("automap");
-  const std::array<std::uint16_t, 7> offsets{
-      key_pending,  region_clear,     text_clear, screen_clear,
-      roster_drawn, roster_row_drawn, bar_entry};
+  const std::array<std::uint16_t, 9> offsets{
+      key_pending,  key_bios_read, region_clear,     text_clear, screen_clear,
+      wide_picture, roster_drawn,  roster_row_drawn, bar_entry};
   ASSERT_EQ(mine.size(), offsets.size());
   for (std::size_t i = 0; i < offsets.size(); ++i) {
     EXPECT_EQ(mine[i].offset, offsets[i]) << i;
@@ -780,6 +785,22 @@ TEST(GatewayAutomap, TabPutsUpThePanelAtThePartysBar) {
   EXPECT_TRUE(automap_state::seen(*map, 1, 10));
 }
 
+TEST(GatewayAutomap, ATabAfterThePollsPointIsTakenWhereTheKeyIsRead) {
+  // The poll's point has gone by and the BIOS then says a key is waiting:
+  // the program reads it at once, and is answered with a key no bar knows.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 1, 10, 0);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  r.step_on(keys.segment, key_bios_read);
+  const std::uint16_t head = r.word(bda::segment, bda::keyboard_buffer_head);
+  EXPECT_NE(head, r.word(bda::segment, bda::keyboard_buffer_tail));
+  EXPECT_EQ(r.word(bda::segment, head) & 0xFFU, '-');
+  poll(r, 6);
+  EXPECT_TRUE(r.box->automap().panel_on_screen());
+}
+
 TEST(GatewayAutomap, TheOverlandHasNoPanelAndEndsTheMap) {
   // The overland is a grid in the same mode: only the area record's 3D word
   // says that its squares are ground.
@@ -799,6 +820,66 @@ TEST(GatewayAutomap, TheOverlandHasNoPanelAndEndsTheMap) {
   ASSERT_NE(left, nullptr);
   ASSERT_EQ(left->marker_count, 1U);
   EXPECT_EQ(left->marker_kind[0], automap_marker::exit);
+}
+
+TEST(GatewayAutomap, OntoTheOverlandNothingOfThePanelIsLeft) {
+  // Out of a gate with the map up the program draws its roster row by row,
+  // and the bar that comes up is the party's own: between the rows and
+  // above them the map would stay, where there is no panel to replace it.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 3, 2, 15, 7, 2);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  const automap_state& state = r.box->automap();
+  ASSERT_TRUE(state.panel_on_screen());
+
+  r.grid(6, 21, 22, 10, 4, 2);
+  r.put_word(record_segment, area_3d, 0);
+  // Row 4 of the roster: bottom, right, top and left on the stack.
+  r.put_word(stack_segment, stack_top + 4, 4);
+  r.put_word(stack_segment, stack_top + 6, 0x26);
+  r.put_word(stack_segment, stack_top + 8, 4);
+  r.put_word(stack_segment, stack_top + 10, 0x11);
+  r.step_on(text.segment, text_clear);
+  ASSERT_TRUE(state.stranded());
+  r.step_on(summary.segment, roster_drawn);
+  ASSERT_TRUE(state.roster_over_stranded());
+
+  put_up_the_bar(r, party_bar);
+  ASSERT_TRUE(state.at_command_bar());
+  poll(r, 1);
+  EXPECT_FALSE(state.stranded());
+  EXPECT_FALSE(state.roster_over_stranded());
+  EXPECT_TRUE(state.panel_open()) << "off the screen, not closed";
+}
+
+TEST(GatewayAutomap, AWidePictureTakesThePanelsCells) {
+  // A script's wide picture goes over the window and the roster both, and
+  // nothing is cleared before it. The page under it is no longer behind the
+  // map, so nothing is given back over the picture.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 2, 2, 6);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  const automap_state& state = r.box->automap();
+  ASSERT_TRUE(state.panel_on_screen());
+  r.step_on(pictures.segment, wide_picture);
+  EXPECT_FALSE(state.panel_on_screen());
+  EXPECT_FALSE(state.stranded());
+  put_up_the_bar(r, script_bar);
+  poll(r, 1);
+  EXPECT_EQ(r.box->processor().regs()[cpu::sreg::cs], keys.segment)
+      << "the program is not called to draw its roster";
+  EXPECT_TRUE(state.panel_open());
+
+  r.step_on(summary.segment, roster_drawn);
+  put_up_the_bar(r, party_bar);
+  poll(r, 6);
+  EXPECT_TRUE(state.panel_on_screen());
 }
 
 TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
@@ -831,6 +912,38 @@ TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
   constexpr std::size_t top = std::size_t{5U} * automap_cell_pixels;
   EXPECT_EQ(r.box->automap().pixels()[(top * automap_panel_width) + top + 3U],
             2U);
+}
+
+TEST(GatewayAutomap, AWallOfAnOrdinarySetIsTheColourOfItsTiles) {
+  // A set of the shared numbering: a word a bank says which code is the
+  // bank's first, and the set's tiles are drawn in the lettering's sixteen
+  // colours. The sky's colour, which changes with the hour, is no part of it.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 5, 5, 0);
+  r.data(data_sky, 11);
+  r.put_far(data_shape_tiles, shape_segment);
+  r.data(data_first_slots, 0);
+  r.data(data_shape_columns, 1);
+  r.data(data_shape_rows, 1);
+  r.put_byte(shape_segment, 0, 0x2F);
+  r.data(data_large_sets + 0, 0);
+  r.data(data_bank_first_tile + 0, 0x01);
+  r.data(data_bank_first_tile + 2, 0x2E);
+  r.data(data_bank_first_tile + 4, 0x74);
+  r.put_far(data_tile_banks + 4, tile_segment);
+  r.put_word(tile_segment, 0x21, 64);
+  for (std::uint16_t pixel = 0; pixel < 64; ++pixel) {
+    r.put_byte(tile_segment, up(0x2C + 64, pixel), 6);
+  }
+  r.put_byte(map_segment, (5U * 16U) + 5U, 0x10);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  ASSERT_TRUE(r.box->automap().panel_on_screen());
+  constexpr std::size_t top = std::size_t{5U} * automap_cell_pixels;
+  EXPECT_EQ(r.box->automap().pixels()[(top * automap_panel_width) + top + 3U],
+            6U);
 }
 
 // --- The explored overlay ----------------------------------------------------
@@ -968,6 +1081,21 @@ TEST(GatewayExplored, SwitchedOnAtThePartysBarItIsThere) {
   r.ground_everywhere();
   r.wait_at(overland_bar);
   EXPECT_EQ(r.clear().size(), 121U);
+}
+
+TEST(GatewayExplored, TheJournalsReaderClosedOverTheMapIsNoticed) {
+  // The reader covers the window and has the program draw it again, through
+  // calls that pass no point: the first look for a key after it covers what
+  // nobody has stood on. While the reader is up nothing is drawn over it.
+  const overland_rig r;
+  r.show(22, 4, 12);
+  r.box->journal().set_reader(journal_reader_mode::listing);
+  r.ground_everywhere();
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 121U);
+  r.box->journal().set_reader(journal_reader_mode::closed);
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 1U);
 }
 
 TEST(GatewayExplored, APictureAndAnotherBarAreLeftAlone) {
@@ -1191,6 +1319,42 @@ TEST(GatewayCheats, KillAllDownsTheEnemiesAtTheEndCheck) {
   EXPECT_EQ(r.byte(party_segment, 0x0400 + record_hp), 0U);
   EXPECT_EQ(r.byte(gateway_rig::dgroup(), data_side_counts + 1), 0U);
   EXPECT_EQ(r.byte(party_segment, 0x0200 + record_hp), 20U);
+}
+
+TEST(GatewayCheats, KillAllClearsTheMapOfAFightThatGoesOn) {
+  constexpr std::uint16_t slot_records = 0x7FF0;
+  constexpr std::uint16_t slot_squares = 0x795E;
+  constexpr std::uint16_t square_slots = 0x7B12;
+  constexpr std::uint16_t walk_off = 0x402;
+  constexpr std::uint16_t area_segment = 0x6400;
+  for (const std::uint16_t goes_on : std::array<std::uint16_t, 2>{0, 1}) {
+    const gateway_rig r;
+    r.enable("cheat-kill-all");
+    ASSERT_EQ(r.box->seams().pull("cheat-kill-all", r.box->time()),
+              seam_reason::none);
+    r.data(data_mode, 4);
+    r.put_far(data_record, area_segment, 0);
+    r.put_word(area_segment, walk_off, goes_on);
+    r.put_far(data_head, party_segment, 0x0200);
+    r.data(data_side_counts, 1);
+    r.data(data_side_counts + 1, 1);
+    lay_fighter(r, 0x0200, 0, 20, 0x0400);
+    lay_fighter(r, 0x0400, 1, 9, 0);
+    r.data(slot_squares + 2, 2);
+    for (const std::uint16_t slot : std::array<std::uint16_t, 2>{1, 2}) {
+      r.put_far(static_cast<std::uint16_t>(slot_records + (slot * 4)),
+                party_segment, static_cast<std::uint16_t>(slot * 0x0200));
+      r.data(static_cast<std::uint16_t>(slot_squares + (slot * 4) + 3), 1);
+      r.data(static_cast<std::uint16_t>(square_slots + (slot * 51)),
+             static_cast<std::uint8_t>(slot));
+    }
+    r.step_on(fight.segment, end_check);
+    const std::uint16_t ds = gateway_rig::dgroup();
+    EXPECT_EQ(r.byte(ds, slot_squares + 4 + 3), 1U);
+    EXPECT_EQ(r.byte(ds, square_slots + 51), 1U);
+    EXPECT_EQ(r.byte(ds, slot_squares + 8 + 3), goes_on == 1 ? 0U : 1U);
+    EXPECT_EQ(r.byte(ds, square_slots + 102), goes_on == 1 ? 0U : 2U);
+  }
 }
 
 TEST(GatewayCheats, WoundPartyLeavesThePartyOnOneAtCamp) {

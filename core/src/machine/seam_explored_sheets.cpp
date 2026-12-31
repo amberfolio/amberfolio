@@ -20,12 +20,12 @@
 // covered. Nothing else has to be asked about pictures, scripts or a sheet
 // half changed, because the program has just drawn the map.
 //
-// The second point is for what arrives without a redraw, the seam being
-// switched on and a saved slot's record read in: the menu-bar routine at its
-// wait for a key, when it is the party's bar on the overland that waits and
-// the program's own word says the sheet is in the window. That word lets the
-// routine cycle the water's colours, and the routine takes it back when a
-// picture is up.
+// The second point is for what arrives without a redraw of the program's own,
+// the seam being switched on, a saved slot's record read in and the journal's
+// reader closed over the map: the menu-bar routine at its wait for a key, when
+// it is the party's bar on the overland that waits and the program's own word
+// says the sheet is in the window. That word lets the routine cycle the
+// water's colours, and the routine takes it back when a picture is up.
 //
 // **What it refuses.** A screen that is not a byte a pixel: the program as
 // it is sold runs mode 13h, and set up for an EGA it is left as it is.
@@ -43,6 +43,7 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
+#include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/program_profile.h"
@@ -244,6 +245,13 @@ void at_bar_waits(machine& box, seam_context& ctx) {
     return;
   }
   automap_state& state = box.automap();
+  if (box.journal().reader_open()) {
+    // The journal's reader is over the window, and what it puts back when it
+    // closes is the program's map: those calls are a seam's, and pass no
+    // point of this one's. The first look after it covers the map again.
+    state.set_explored_signature(0);
+    return;
+  }
   if (state.explored_signature() != signature_of(here, state.serial())) {
     fog<F>(box, ctx, here);
   }

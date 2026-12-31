@@ -214,6 +214,7 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/memory_map.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
@@ -244,6 +245,21 @@ struct cheat_facts {
   /// segment the module's load-segment word holds, wherever the manager
   /// has most recently put it.
   std::uint32_t end_check_offset;
+  /// The fight that does not end with its enemies, on the one program that
+  /// has it; zeros elsewhere.
+  struct standing_field {
+    /// In the area record: a word that is 1 while the party has to walk off
+    /// the fight's map whoever is left on it.
+    std::uint16_t area_walk_off;
+    /// The figures by slot, from one: far pointers to their records, and at
+    /// the same stride their column, row and, in the fourth byte, their
+    /// shape, which is zero for one that is not on the map. Slot 0's third
+    /// byte is the number of slots.
+    std::uint16_t data_slot_records;
+    std::uint16_t data_slot_squares;
+    /// The slot on each square, a byte each and zero for nobody.
+    std::uint16_t data_square_slots;
+  } field{};
 };
 
 // --- The character record ----------------------------------------------
@@ -449,11 +465,19 @@ constexpr cheat_facts knights_cheats{.profile = death_knights_of_krynn,
 /// the damage routine (overlay 30, `+0x2938`) is reached through its stub's
 /// entry in the resident image, `0x1087`, and the end check is in overlay 11
 /// (the profile's `combat_overlay`), with the continue-the-battle question.
+///
+/// The fights on the way into the plaza of its last city go on when the
+/// enemies are down, until somebody walks off the map, so there the downed
+/// are taken off it (`clear_the_field`).
 constexpr cheat_facts gateway_cheats{.profile = gateway_to_the_savage_frontier,
                                      .rec_scratch_offset = 0x18D,
                                      .data_side_counts = 0x824C,
                                      .damage_routine_offset = 0x1087,
-                                     .end_check_offset = 0x0BBC};
+                                     .end_check_offset = 0x0BBC,
+                                     .field = {.area_walk_off = 0x402,
+                                               .data_slot_records = 0x7FF0,
+                                               .data_slot_squares = 0x795E,
+                                               .data_square_slots = 0x7B12}};
 
 /// Treasures of the Savage Frontier's: Pools of Darkness' routine and end
 /// check again, the routine (overlay 28, `+0x2A5D`) reached through its
@@ -477,6 +501,21 @@ constexpr auto cheat_binaries =
 [[nodiscard]] std::uint16_t word_after(std::uint16_t at,
                                        std::uint16_t by) noexcept {
   return static_cast<std::uint16_t>(at + by);
+}
+
+/// Whether `segment:offset` can be read as a structure of the program's at
+/// all: inside conventional RAM, and not in segment 0.
+///
+/// The address-free points are offered at any step boundary, and there DS
+/// may be the overlay manager's or the display's. A read through such a
+/// segment is a bus cycle at an address nobody answers for, or one that
+/// loads the adapter's latches under a copy the program is making.
+[[nodiscard]] bool in_program_memory(std::uint16_t segment,
+                                     std::uint16_t offset) noexcept {
+  /// Further than any byte of a combatant's record these seams read.
+  constexpr std::uint32_t reach = 0x200;
+  return segment != 0 && cpu::physical_address(segment, offset) + reach <=
+                             conventional_ram_size;
 }
 
 /// At the damage routine's entry: zero the damage word when the target is
@@ -523,6 +562,63 @@ void spare_the_party(machine& box, seam_context& ctx) {
     return;
   }
   cpu.write_word(ss, word_after(sp, frame_damage), 0);
+}
+
+/// Take the downed enemies off the map of a fight that goes on without
+/// them, as the program's own routine for a figure that goes down does: its
+/// shape zeroed, and no square naming its slot. A record that is down and
+/// still on the map is struck at, and strikes whoever steps away from it.
+///
+/// Nothing is done in a fight that ends with its enemies: the map is given
+/// up with it.
+void clear_the_field(const cheat_facts& f, cpu::processor& cpu,
+                     std::uint16_t ds) {
+  constexpr std::uint16_t stride = 4;
+  constexpr std::uint16_t shape = 3;
+  constexpr std::uint16_t count = 2;
+  constexpr std::uint16_t squares = 50 * 25;
+  constexpr unsigned most_slots = 72;
+
+  const cheat_facts::standing_field& field = f.field;
+  if (field.data_slot_records == 0) {
+    return;
+  }
+  const std::uint16_t area = cpu.read_word(ds, f.profile.data_area_record);
+  const std::uint16_t area_segment =
+      cpu.read_word(ds, word_after(f.profile.data_area_record, 2));
+  if (area_segment == 0 ||
+      cpu.read_word(area_segment, word_after(area, field.area_walk_off)) != 1) {
+    return;
+  }
+  const unsigned slots =
+      cpu.read_byte(ds, word_after(field.data_slot_squares, count));
+  if (slots > most_slots) {
+    return;
+  }
+  std::array<bool, most_slots + 1> gone{};
+  for (unsigned slot = 1; slot <= slots; ++slot) {
+    const auto at = static_cast<std::uint16_t>(slot * stride);
+    const std::uint16_t record =
+        cpu.read_word(ds, word_after(field.data_slot_records, at));
+    const std::uint16_t segment =
+        cpu.read_word(ds, word_after(field.data_slot_records, at + 2));
+    if (segment == 0 ||
+        cpu.read_byte(segment, word_after(record, f.profile.record_side)) ==
+            static_cast<std::uint8_t>(side_party) ||
+        still_standing(cpu.read_byte(
+            segment, word_after(record, f.profile.record_status)))) {
+      continue;
+    }
+    gone[slot] = true;
+    cpu.write_byte(ds, word_after(field.data_slot_squares, at + shape), 0);
+  }
+  for (std::uint16_t square = 0; square < squares; ++square) {
+    const std::uint16_t at = word_after(field.data_square_slots, square);
+    const std::uint8_t slot = cpu.read_byte(ds, at);
+    if (slot <= slots && gone[slot]) {
+      cpu.write_byte(ds, at, 0);
+    }
+  }
 }
 
 /// Deal `debug_damage` to every standing non-party combatant on the
@@ -613,6 +709,7 @@ void strike_the_enemies(const cheat_facts& f, cpu::processor& cpu,
     offset = next_offset;
     segment = next_segment;
   }
+  clear_the_field(f, cpu, ds);
 }
 
 /// Whether the machine, at this arbitrary step boundary, is one this seam
@@ -668,7 +765,9 @@ void strike_the_enemies(const cheat_facts& f, cpu::processor& cpu,
 /// once, and the end check would have served the pull as it did before.
 [[nodiscard]] bool combat_roster_ready(const cheat_facts& f,
                                        cpu::processor& cpu, std::uint16_t ds) {
-  if (cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_combat) {
+  if (!in_program_memory(ds, f.profile.data_game_mode) ||
+      !in_program_memory(ds, f.profile.data_roster_head) ||
+      cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_combat) {
     return false;
   }
   std::uint16_t offset = cpu.read_word(ds, f.profile.data_roster_head);
@@ -684,7 +783,7 @@ void strike_the_enemies(const cheat_facts& f, cpu::processor& cpu,
     if (offset == 0 && segment == 0) {
       return party_standing && enemy_standing;
     }
-    if (segment == 0) {
+    if (!in_program_memory(segment, offset)) {
       return false;  // a link that is not a pointer
     }
     const auto side = static_cast<std::int8_t>(
@@ -773,7 +872,9 @@ void fell_the_enemies(machine& box, seam_context& ctx) {
 /// (§3a), so pulling this and then pressing ENCAMP serves it.
 [[nodiscard]] bool party_is_at_camp(const cheat_facts& f, cpu::processor& cpu,
                                     std::uint16_t ds) {
-  if (cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_camp) {
+  if (!in_program_memory(ds, f.profile.data_game_mode) ||
+      !in_program_memory(ds, f.profile.data_roster_head) ||
+      cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_camp) {
     return false;
   }
   std::uint16_t offset = cpu.read_word(ds, f.profile.data_roster_head);
@@ -788,7 +889,7 @@ void fell_the_enemies(machine& box, seam_context& ctx) {
     if (offset == 0 && segment == 0) {
       return true;
     }
-    if (segment == 0) {
+    if (!in_program_memory(segment, offset)) {
       return false;  // a link that is not a pointer
     }
     const std::uint16_t next_offset =

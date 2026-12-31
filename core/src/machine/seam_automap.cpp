@@ -831,11 +831,21 @@ constexpr automap_facts knights_automap{
 constexpr std::uint16_t gateway_roster_drawn_return = 0x0A1F;
 constexpr std::uint16_t gateway_roster_row_return = 0x0D74;
 
+/// Where the program reads a key from the BIOS, in the keys' overlay: straight
+/// after the poll that said one was waiting, and nowhere else. A key that
+/// comes between the poll's point and its answer is met here.
+constexpr std::uint16_t gateway_bios_key_read = 0x05AB;
+
 /// The entries of the two region clears and the screen clear, in the frames'
 /// overlay and the text's: every call comes through a stub or near.
 constexpr std::uint16_t gateway_region_clear = 0x0BD4;
 constexpr std::uint16_t gateway_text_clear = 0x100A;
 constexpr std::uint16_t gateway_screen_clear = 0x0C06;
+
+/// Where a picture is given the place its own file names, in the pictures'
+/// overlay: the wide ones a script draws over the window and the roster
+/// both, with nothing cleared first. Any other goes in the window.
+constexpr std::uint16_t gateway_wide_picture = 0x2EFD;
 
 /// The menu-bar routine's own entry, as on Champions of Krynn, and the byte
 /// that says the move mode is on.
@@ -855,7 +865,7 @@ constexpr automap_facts gateway_automap{
     .data_shape_columns = 0x150A,
     .data_shape_rows = 0x1514,
     .data_tile_banks = 0x7870,
-    .data_bank_first_tile = 0x318A,
+    .data_bank_first_tile = 0x3188,
     .data_frame_colour = 0x84FA,
     .data_ground_colour = 0x84FD,
     .roster_call_paragraph = gateway_to_the_savage_frontier.screen_paragraph,
@@ -2520,14 +2530,6 @@ void at_key_pending(machine& box, seam_context& ctx) {
     }
   }
 
-  // The overland under the party's own bar: this screen has no map, and the
-  // program put up the roster's rows over the town's and nothing round them.
-  if (overland_in_the_window(F, cpu, ds) &&
-      yield_to_the_program(F, box, ctx, ds)) {
-    note_batch(F, ctx);
-    return;
-  }
-
   // **The overland is recorded here too** (M5-E5b, #254). It is not this
   // panel's screen and never will be — the panel stays gated on the
   // interior view below — but it is the same *store*, so a player who has
@@ -2541,10 +2543,20 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   if (!adventuring(F, cpu, ds)) {
+    const bool overland =
+        on_the_overland(F, cpu, ds) || overland_in_the_window(F, cpu, ds);
+    if (overland && state.at_command_bar() &&
+        yield_to_the_program(F, box, ctx, ds)) {
+      // Out of a place with its map up, and the party's own bar is the
+      // overland's, where there is no panel: the program put up the roster's
+      // rows over the panel and nothing round them, and what is left goes.
+      note_batch(F, ctx);
+      return;
+    }
     if (F.overland_keeps_the_square) {
       const std::uint8_t kept_x = cpu.read_byte(ds, F.profile.data_party_x);
       const std::uint8_t kept_y = cpu.read_byte(ds, F.profile.data_party_y);
-      if (on_the_overland(F, cpu, ds) || overland_in_the_window(F, cpu, ds)) {
+      if (overland) {
         state.leave_for_overland(kept_x, kept_y);
       } else {
         state.hold_square(kept_x, kept_y, false);
@@ -3091,13 +3103,16 @@ constexpr std::array<seam_point, 8> knights_automap_points{
       .run = &and_say_what_it_holds<knights_automap,
                                     &at_command_bar<knights_automap>>}}};
 
-/// Gateway to the Savage Frontier's: all of them in overlays, and no key
-/// read, since the program never waits in one.
-constexpr std::array<seam_point, 7> gateway_automap_points{
+/// Gateway to the Savage Frontier's: all of them in overlays.
+constexpr std::array<seam_point, 9> gateway_automap_points{
     {{.module = gateway_to_the_savage_frontier.keys_overlay,
       .offset = gateway_to_the_savage_frontier.key_pending_entry,
       .run = &and_say_what_it_holds<gateway_automap,
                                     &at_key_pending<gateway_automap>>},
+     {.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_bios_key_read,
+      .run = &and_say_what_it_holds<gateway_automap,
+                                    &at_key_read<gateway_automap>>},
      {.module = gateway_to_the_savage_frontier.frames_overlay,
       .offset = gateway_region_clear,
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},
@@ -3106,6 +3121,9 @@ constexpr std::array<seam_point, 7> gateway_automap_points{
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},
      {.module = gateway_to_the_savage_frontier.text_overlay,
       .offset = gateway_screen_clear,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
+     {.module = gateway_to_the_savage_frontier_modules::pictures,
+      .offset = gateway_wide_picture,
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
      {.module = gateway_to_the_savage_frontier.summary_overlay,
       .offset = gateway_roster_drawn_return,

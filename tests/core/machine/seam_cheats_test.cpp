@@ -1081,6 +1081,34 @@ TEST(SeamCheatKillAll, DeclinesARosterThatIsNotAList) {
   }
 }
 
+TEST(SeamCheatKillAll, ReadsNothingOutsideTheProgramsMemory) {
+  // The point is offered wherever the program is, and there DS need not be
+  // the program's own: what looks like a roster then leads anywhere.
+  {
+    const rig r;
+    r.arm_kill_all();
+    r.load_combat_overlay();
+    lay_down_a_fight(r);
+    r.put_word(data_segment, data_roster_head + 2, 0xC298);
+    r.halt_at(elsewhere_segment, elsewhere_offset, data_segment, data_segment,
+              0x0400);
+    r.pc().step();
+    EXPECT_TRUE(r.pc().seams().waiting("cheat-kill-all"));
+    EXPECT_TRUE(r.log.notices.empty()) << "a record nobody answers for";
+  }
+  {
+    const rig r;
+    r.arm_kill_all();
+    r.load_combat_overlay();
+    lay_down_a_fight(r);
+    r.halt_at(elsewhere_segment, elsewhere_offset, 0xC298, data_segment,
+              0x0400);
+    r.pc().step();
+    EXPECT_TRUE(r.pc().seams().waiting("cheat-kill-all"));
+    EXPECT_TRUE(r.log.notices.empty()) << "a data segment that is not one";
+  }
+}
+
 TEST(SeamCheatKillAll, DeclinesARosterWithNobodyLeftToFight) {
   // Nothing to do is not "done": a pull served by damaging nobody would
   // answer a person's request with nothing at all.

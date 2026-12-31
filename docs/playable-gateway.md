@@ -9,8 +9,8 @@ Nothing in this repository can run any of it (PLAN.md §6).
 Legs 0 to 4 are keystrokes: the opening, the first town, the first fight,
 the way out of the gate, a camp with its Fix, a save and a load. Legs 5 to 7
 are the overland, a second town and the first dungeon, as squares and words:
-they were played by hand, not from a script. The story is not driven past
-them.
+they were played by hand, not from a script. The rest of the story, to its
+last page, is `docs/playable-gateway-story.md`.
 
 ---
 
@@ -217,9 +217,15 @@ goes in; the party stands beside it until then.
 | Neverwinter | 21, `4,10` | 6 | |
 | Port Llast | 21, `2,7` | 7 | |
 | Luskan | 21, `1,1` | 8 | |
+| Secomber | 25, `12,14` | 14 | `0,13`, or `15,14` from the east |
+| Loudwater | 26, `5,10` | 15 | `0,9`, or `15,9` from the east |
+| Llorkh | 26, `14,11` | 16 | `0,10` |
+| the Star Mounts | 26, `2,2` | 18 | `15,2`, after the event going N on `2,3` |
+| Ascore | 24, `13,1`, by day | 20 | `0,7` |
 
-Yartar, Nesme, Everlund, Sundabar and Neverwinter were walked to and asked;
-the first and third were gone into. The other three are the script's.
+Tuern, Gundarlun, Utheraal and Trisk are reached by sea only. A sheet's step
+byte says what may be walked on: `0x0A` is deep river, for a boat; `0x0C` a
+crossing; `0x0F` is waded.
 
 Everlund's gate is at `8,15`. The prisoner the story wants is under the
 stable at `0,6`: owlbears at `0,7`, a ramp behind the hidden door at `0,9`,
@@ -256,7 +262,7 @@ to stone. Trolls get up again, so a pull in their fight may take a second.
 | screen | how | keys |
 |---|---|---|
 | a new character | the party menu's `CREATE`: race, gender, class, alignment | `Return` on each; `N` at the reroll; the name and `Return`; `E` and `Y` keep the figure; `Y` saves. The name line takes letters and digits, and `Escape` accepts what is typed |
-| `MODIFY` | the party menu's row for it | `Up` and `Down` step the scores and the name, `A` and `S` change a score, `Escape` leaves |
+| `MODIFY` | the party menu's row for it | `Up` and `Down` step the scores and the name, `A` and `S` change a score, `Escape` leaves. A fighter's strength goes on past 18 by the percentage |
 | the aim | `A` in a fight | `N`, `P` step the targets, `M` is a cursor on the arrows, `C` centres, `Escape` leaves. A step into a friend asks `ATTACK ALLY` |
 | the temple | `9,10` | `H` lists the cures; `Return` on one asks |
 | a shop | `3,6` | `B` lists the goods, `PageUp` and `PageDown` turn its pages |
@@ -275,5 +281,6 @@ the view turns the party and one at its top steps.
 `GAME.EXE` and `GAME.OVR` are one pair of files in both stores, so every
 offset and every frame of a key is the same. The Steam copy's `GAME.CFG`
 names a mouse and the GOG copy's does not. On the GOG copy a character was
-made and added, and legs 1 and 4 driven with it, the save loaded by a new
-run.
+made and added, and legs 1, 2 and 4 driven with it alone, the save loaded by a
+new run, and entries 2 to 6, 9, 21, 24 and 25 read from the store its own
+journal makes.

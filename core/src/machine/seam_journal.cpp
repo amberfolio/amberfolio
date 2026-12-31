@@ -726,6 +726,10 @@ constexpr journal_facts gateway_journal{
     .data_overhead_view = 0x84FE,
     .read_poll_return = 0};
 
+/// Where Gateway reads a key from the BIOS, in the keys' overlay, straight
+/// after the poll that said one was waiting.
+constexpr std::uint16_t gateway_bios_key_read = 0x05AB;
+
 /// Gateway's `summary_overlay`: the automap's two returns there, and the
 /// entries of the two region clears and the screen clear, in the frames'
 /// overlay and the text's.
@@ -2614,12 +2618,15 @@ constexpr std::array<seam_point, 9> knights_journal_points{
       .offset = death_knights_of_krynn.view_bar_return,
       .run = &at_copy_bar_after<knights_journal>}}};
 
-/// On Gateway to the Savage Frontier: all of them in overlays, no key read,
-/// two region clears and two bars.
-constexpr std::array<seam_point, 10> gateway_journal_points{
+/// On Gateway to the Savage Frontier: all of them in overlays, two region
+/// clears and two bars.
+constexpr std::array<seam_point, 11> gateway_journal_points{
     {{.module = gateway_to_the_savage_frontier.keys_overlay,
       .offset = gateway_to_the_savage_frontier.key_pending_entry,
       .run = &at_key_pending<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_bios_key_read,
+      .run = &at_key_read<gateway_journal>},
      {.module = gateway_to_the_savage_frontier.text_overlay,
       .offset = gateway_journal.message_box_entry,
       .run = &at_message_box<gateway_journal>},
