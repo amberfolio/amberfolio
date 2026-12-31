@@ -555,7 +555,7 @@ struct home_and_end_facts {
 
 constexpr const program_profile& pools = pools_of_darkness;
 
-constexpr std::array<caller, 11> pools_stepping_callers{{
+constexpr std::array<caller, 12> pools_stepping_callers{{
     {.load_segment_at = pools.menu_overlay.load_segment_at,
      .return_offset = pools.pick_list_bar_return},  // every list
     {.load_segment_at = pools.adventure_overlay.load_segment_at,
@@ -577,7 +577,8 @@ constexpr std::array<caller, 11> pools_stepping_callers{{
     {.load_segment_at = pools.shop_load_segment_at,
      .return_offset = 0x0812},  // the shop's bar
     {.load_segment_at = pools.script_runner_load_segment_at,
-     .return_offset = 0x0FB1},  // the script prompts
+     .return_offset = 0x0FB1},                            // the script prompts
+    {.load_segment_at = 0x470, .return_offset = 0x0174},  // the vault's bar
 }};
 
 /// The two party-member pickers: the party menu's, and the one that asks
@@ -663,7 +664,7 @@ constexpr home_and_end_facts champions_home_and_end{
 
 constexpr const program_profile& knights = death_knights_of_krynn;
 
-constexpr std::array<caller, 11> knights_stepping_callers{{
+constexpr std::array<caller, 12> knights_stepping_callers{{
     {.load_segment_at = knights.menu_overlay.load_segment_at,
      .return_offset = knights.pick_list_bar_return},  // every list
     {.load_segment_at = knights.adventure_overlay.load_segment_at,
@@ -685,7 +686,8 @@ constexpr std::array<caller, 11> knights_stepping_callers{{
     {.load_segment_at = knights.shop_load_segment_at,
      .return_offset = 0x07EA},  // the shop's bar
     {.load_segment_at = knights.script_runner_load_segment_at,
-     .return_offset = 0x1699},  // the script prompts
+     .return_offset = 0x1699},                            // the script prompts
+    {.load_segment_at = 0x330, .return_offset = 0x0172},  // the vault's bar
 }};
 
 constexpr std::array<caller, 2> knights_pickers{{

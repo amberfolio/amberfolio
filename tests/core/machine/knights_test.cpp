@@ -52,6 +52,7 @@ struct module_at {
   std::uint16_t segment;
 };
 constexpr module_at script{.word = 0x300, .segment = 0x5400};
+constexpr module_at vault{.word = 0x330, .segment = 0x5500};
 constexpr module_at runner{.word = 0x420, .segment = 0x5600};
 constexpr module_at fight{.word = 0x4C0, .segment = 0x5800};
 constexpr module_at adventure{.word = 0x550, .segment = 0x5A00};
@@ -156,8 +157,8 @@ struct knights_rig {
     box->write_port8(ega::sequencer_data_port, 0x0F);
     put_byte(bda::segment, bda::video_mode, 0x0D);
     box->seams().loaded(knights_digest(), image_load_segment);
-    for (const module_at& m : {script, runner, fight, adventure, camp, slots,
-                               aim, view, summary, menu}) {
+    for (const module_at& m : {script, vault, runner, fight, adventure, camp,
+                               slots, aim, view, summary, menu}) {
       put_word(image_load_segment, m.word, m.segment);
     }
   }
@@ -605,6 +606,7 @@ TEST(Knights, HomeAndEndAreUpAndDownAtTheListsAndThePartysBars) {
         {camp, 0x2222},
         {camp, 0x1E06},
         {runner, 0x1699},
+        {vault, 0x0172},
         {view, 0x3095},
         {summary, 0x3493}}) {
     EXPECT_EQ(r.press(ring_home, from, returns_to), ring_up) << returns_to;

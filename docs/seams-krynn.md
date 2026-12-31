@@ -374,7 +374,7 @@ there is no menu cursor, no move mode and no edit keys.
 | fact | Death Knights of Krynn |
 | --- | --- |
 | the menu-bar routine's read call | overlay 28 `0x115D`; whether the bar has two rows, a byte at `BP-0x175` |
-| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x1E4A`; the party's bar, 13 `0x02B5`; camp, its Magic and Alter bars and the order screen, 14 `0x31BE`, `0x1AA5`, `0x2222`, `0x1E06`; the temple, 6 `0x088C`; the treasure's two, 7 `0x0E40`, `0x106E`; the shop, 8 `0x07EA`; the script prompts, 9 `0x1699`; the two member pickers, 20 `0x3095` and 25 `0x3493` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x1E4A`; the party's bar, 13 `0x02B5`; camp, its Magic and Alter bars and the order screen, 14 `0x31BE`, `0x1AA5`, `0x2222`, `0x1E06`; the temple, 6 `0x088C`; the treasure's two, 7 `0x0E40`, `0x106E`; the shop, 8 `0x07EA`; the script prompts, 9 `0x1699`; the vault, 4 `0x0172`, read and not driven; the two member pickers, 20 `0x3095` and 25 `0x3493` |
 | walking; the save slot bar | overlay 13 `0x0445`; overlay 15 `0x2834` |
 | the Yes/No prompt's return | overlay 28 `0x2085` |
 | the party | head `0xA2C2`, selected member `0xA2C6`, the member selected before `0xA2BA`, a record's next at `+0xB9` |

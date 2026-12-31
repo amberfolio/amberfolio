@@ -609,7 +609,7 @@ main menu cursor to draw and no move mode to make.
 | fact | Pools of Darkness |
 | --- | --- |
 | the menu-bar routine's read call | overlay 28 `0x137D`; whether the bar has two rows, a byte at `BP-0x186` |
-| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x2053`; the party's bar, 13 `0x0269`; camp, its Magic and Alter bars and the order screen, 14 `0x292E`, `0x1152`, `0x176E`, `0x14B3`; the temple, 6 `0x0B97`; the treasure's two, 7 `0x0FCF`, `0x11BA`; the shop, 8 `0x0812`; the script prompts, 9 `0x0FB1`; the two member pickers, 20 `0x35C2` and 25 `0x3561` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x2053`; the party's bar, 13 `0x0269`; camp, its Magic and Alter bars and the order screen, 14 `0x292E`, `0x1152`, `0x176E`, `0x14B3`; the temple, 6 `0x0B97`; the treasure's two, 7 `0x0FCF`, `0x11BA`; the shop, 8 `0x0812`; the script prompts, 9 `0x0FB1`; the vault, 4 `0x0174`, read and not driven; the two member pickers, 20 `0x35C2` and 25 `0x3561` |
 | walking; the save slot bar | overlay 13 `0x03D0`; overlay 15 `0x2A87` |
 | the Yes/No prompt's return | overlay 28 `0x2292` |
 | the party | head data-segment `0x9CF2`, selected member `0x9CEE`, the member selected before `0x9CEA`, a record's next at `+0x1E3` |
