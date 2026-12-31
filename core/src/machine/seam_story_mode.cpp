@@ -7,7 +7,7 @@
 // What the programs do, stated as facts
 // -------------------------------------
 //
-// Six of the seven share this, at addresses of their own; The Dark Queen of
+// Seven programs share this, at addresses of their own; The Dark Queen of
 // Krynn has the same shape in another program (seam_dark_queen_story.cpp).
 //
 // **The points of a blow stand in one variable** of the data segment, a
@@ -37,12 +37,16 @@
 // **Camp's Alter bar is one call of the menu-bar routine**, in a loop that
 // ends at `Exit`, Escape or a space and does nothing at an answer it does
 // not know. The routine copies the prompt and the bar it is handed into its
-// own frame before it looks at them. On four of the six it answers with the
+// own frame before it looks at them. On five of the seven it answers with the
 // word's letter, and with a byte of the caller's that is not zero when the
 // answer is a key instead. On Pools of Darkness and Death Knights of Krynn
 // it answers with the word's number, out of a table the caller fills, and
 // the byte is in the data segment. The bar's highlight is one byte every bar
 // shares, the number of a word counted from one.
+//
+// Gateway to the Savage Frontier has a demonstration, in which the program
+// plays by itself: the main routine leaves out the party menu and nothing
+// else, and a byte says so.
 //
 //
 // What the seam does
@@ -128,7 +132,8 @@ struct story_mode_facts {
   /// is after the question and the frame drawn next.
   std::uint16_t party_sets_out;
   /// The routine that draws the frame of the adventuring screen, from the
-  /// image base, on the programs that have drawn it by then and do not draw
+  /// image base, or its stub entry where the profile has a
+  /// `frames_paragraph`, on the programs that have drawn it by then and do not draw
   /// it again. Zero elsewhere.
   std::uint16_t screen_frame{};
   /// In the area record, what is zero until the party's story has begun: the
@@ -149,9 +154,17 @@ struct story_mode_facts {
   /// when the answer is a key. Zero elsewhere.
   std::uint16_t data_answers{};
   std::uint16_t data_answer_is_a_key{};
+  /// On a program with a demonstration, the byte that is not zero while it
+  /// runs. Zero elsewhere.
+  std::uint16_t data_demonstration{};
+  /// On a program that lights a bar's first word unless the bar is the one
+  /// before it, the sum of that one's letters, which `0xFF` stands in for:
+  /// whichever bar comes next keeps its light. Zero on a program that leaves
+  /// the light where it is.
+  std::uint16_t data_bar_sum{};
 };
 
-/// Where in the effect routine's frame its target is, in all six.
+/// Where in the effect routine's frame its target is, in all seven.
 constexpr std::uint16_t saved_target = 0x0C;
 
 constexpr story_mode_facts pool_of_radiance_story{
@@ -299,10 +312,36 @@ constexpr story_mode_facts knights_story{
     .data_answers = 0xC120,
     .data_answer_is_a_key = 0xC0F8};
 
-constexpr auto story_mode_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+constexpr story_mode_facts gateway_story{
+    .profile = gateway_to_the_savage_frontier,
+    // Overlay 29.
+    .effects =
+        {.file = "GAME.OVR",
+         .file_offset = 245811,
+         .length = 10669,
+         .digest = "4bf195242839be68500bb24d16bac2b0776c0662886d8daadfc7d8c6db7"
+                   "fc07a",
+         .load_segment_at = 0xF50},
+    .rolled_offset = 0x1A64,
+    .rolled_target = 0x10,
+    .saved_offset = 0x23B8,
+    .data_points = 0x8254,
+    .record_control = 0xF7,
+    .page = gateway_page,
+    .party_sets_out = 0x024E,
+    .screen_frame = 0x142F,
+    .camp = gateway_to_the_savage_frontier.camp_overlay,
+    .alter_return = 0x2025,
+    .bar_copied = 0x123B,
+    .copied_bar = 0x7C,
+    .data_demonstration = 0x5D8C,
+    .data_bar_sum = 0x85BA};
+
+constexpr auto story_mode_binaries =
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier}));
 
 /// Whether a record at `segment:offset` can be read: not in the vectors,
 /// and never through the video window, where a read is not free
@@ -375,10 +414,10 @@ constexpr unsigned fewest_words = 4;
 constexpr unsigned most_words = 9;
 constexpr unsigned screen_columns = 40;
 
-/// Where below its BP the menu-bar routine has the prompt, on all six.
+/// Where below its BP the menu-bar routine has the prompt, on all seven.
 constexpr std::uint16_t copied_prompt = 0x2A;
 
-/// Where the four programs' Alter loop has its byte, below its BP.
+/// Where the five programs' Alter loop has its byte, below its BP.
 constexpr std::uint16_t caller_answer_is_a_key = 3;
 
 /// An answer no Alter loop knows, a letter or a number.
@@ -398,11 +437,35 @@ constexpr std::uint8_t no_such_number = 7;
                                     profile.dgroup_paragraphs);
 }
 
+/// The word of a bar that is lit, and the sum of the bar it is lit on where
+/// the program keeps one.
+struct bar_light {
+  std::uint8_t word;
+  std::uint8_t sum;
+};
+constexpr std::uint8_t any_bar = 0xFF;
+
+[[nodiscard]] bar_light read_light(const story_mode_facts& f,
+                                   cpu::processor& cpu) {
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  return {
+      .word = cpu.read_byte(ds, f.profile.data_bar_highlight),
+      .sum = f.data_bar_sum != 0 ? cpu.read_byte(ds, f.data_bar_sum) : any_bar};
+}
+void set_light(const story_mode_facts& f, cpu::processor& cpu,
+               const bar_light& light) {
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  cpu.write_byte(ds, f.profile.data_bar_highlight, light.word);
+  if (f.data_bar_sum != 0) {
+    cpu.write_byte(ds, f.data_bar_sum, light.sum);
+  }
+}
+
 /// Call the menu-bar routine with `prompt` and `Yes No`, the word `lit` of
-/// it lit, to come back to the instruction the machine is at. `was_lit` is
-/// the highlight to put back.
+/// it lit, to come back to the instruction the machine is at. `was` is the
+/// light to put back.
 void ask(const story_mode_facts& f, machine& box, seam_context& ctx,
-         std::string_view prompt, std::uint8_t lit, std::uint8_t was_lit) {
+         std::string_view prompt, std::uint8_t lit, const bar_light& was) {
   cpu::processor& cpu = box.processor();
   const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
   asks::stack onto(cpu);
@@ -411,11 +474,12 @@ void ask(const story_mode_facts& f, machine& box, seam_context& ctx,
     return static_cast<std::uint16_t>(base + by);
   };
   cpu.write_word(onto.segment(), at(asks::at_mark), asks::mark);
-  onto.write(at(asks::at_highlight), was_lit);
+  onto.write(at(asks::at_highlight), was.word);
+  onto.write(at(asks::at_bar_sum), was.sum);
   onto.write(at(asks::at_kind), 0);
   onto.write_counted(at(asks::at_bar), asks::yes_or_no);
   onto.write_counted(at(asks::at_prompt), prompt);
-  cpu.write_byte(ds, f.profile.data_bar_highlight, lit);
+  set_light(f, cpu, {.word = lit, .sum = any_bar});
 
   onto.set_top(base);
   const auto push_pointer = [&](std::uint16_t by) {
@@ -464,7 +528,7 @@ void ask(const story_mode_facts& f, machine& box, seam_context& ctx,
 struct answered {
   asks::answer what;
   std::uint8_t lit;
-  std::uint8_t was_lit;
+  bar_light was;
 };
 [[nodiscard]] std::optional<answered> take_the_answer(const story_mode_facts& f,
                                                       machine& box) {
@@ -480,7 +544,8 @@ struct answered {
   };
   answered out{.what = asks::answer::neither,
                .lit = cpu.read_byte(ds, f.profile.data_bar_highlight),
-               .was_lit = onto.byte(at(asks::at_highlight))};
+               .was = {.word = onto.byte(at(asks::at_highlight)),
+                       .sum = onto.byte(at(asks::at_bar_sum))}};
   const std::uint8_t al = cpu.regs().get(cpu::reg8::al);
   const bool numbers = f.data_answers != 0;
   const bool a_key = (numbers ? cpu.read_byte(ds, f.data_answer_is_a_key)
@@ -496,7 +561,7 @@ struct answered {
   cpu.write_word(onto.segment(), base, 0);
   onto.set_top(at(asks::room));
   if (out.what != asks::answer::again) {
-    cpu.write_byte(ds, f.profile.data_bar_highlight, out.was_lit);
+    set_light(f, cpu, out.was);
   }
   return out;
 }
@@ -542,14 +607,14 @@ void at_the_start(const story_mode_facts& f, machine& box, seam_context& ctx) {
   }
   if (const std::optional<answered> said = take_the_answer(f, box)) {
     if (said->what == asks::answer::again && !ctx.stopping()) {
-      ask(f, box, ctx, asks::asked_at_the_start, said->lit, said->was_lit);
+      ask(f, box, ctx, asks::asked_at_the_start, said->lit, said->was);
       return;
     }
     story.set_on(said->what == asks::answer::yes && !ctx.stopping());
     ctx.hold_for_points(false);
     // The point is offered again after the call.
     if (f.screen_frame != 0 &&
-        ctx.call_program(image_paragraph(ctx), f.screen_frame, {})) {
+        call_entry(ctx, f.profile.frames_paragraph, f.screen_frame, {})) {
       ctx.set_scratch(frame_drawn, 1);
     }
     return;
@@ -558,14 +623,15 @@ void at_the_start(const story_mode_facts& f, machine& box, seam_context& ctx) {
     ctx.set_scratch(frame_drawn, 0);
     return;
   }
-  if (ctx.stopping() || under_way(f, cpu)) {
+  if (ctx.stopping() || under_way(f, cpu) ||
+      (f.data_demonstration != 0 &&
+       cpu.read_byte(cpu.regs()[cpu::sreg::ds], f.data_demonstration) != 0)) {
     return;
   }
   if (draw_the_page(f.page, ctx)) {
     return;
   }
-  ask(f, box, ctx, asks::asked_at_the_start, lit_no,
-      cpu.read_byte(cpu.regs()[cpu::sreg::ds], f.profile.data_bar_highlight));
+  ask(f, box, ctx, asks::asked_at_the_start, lit_no, read_light(f, cpu));
 }
 
 /// One of the two strings the menu-bar routine has copied into its frame.
@@ -722,8 +788,7 @@ void at_alters_answer(const story_mode_facts& f, machine& box,
 
   if (const std::optional<answered> said = take_the_answer(f, box)) {
     if (said->what == asks::answer::again && !ctx.stopping()) {
-      ask(f, box, ctx, asks::asked_in_camp(story.on()), said->lit,
-          said->was_lit);
+      ask(f, box, ctx, asks::asked_in_camp(story.on()), said->lit, said->was);
       return;
     }
     if (said->what == asks::answer::yes && !ctx.stopping()) {
@@ -761,7 +826,7 @@ void at_alters_answer(const story_mode_facts& f, machine& box,
     return;
   }
   ask(f, box, ctx, asks::asked_in_camp(story.on()), lit_yes,
-      cpu.read_byte(ds, f.profile.data_bar_highlight));
+      read_light(f, cpu));
 }
 
 /// One of the above on one program.
@@ -789,7 +854,7 @@ constexpr std::array<seam_point, 5> story_mode_points{
       .offset = F.alter_return,
       .run = &on<F, &at_alters_answer>}}};
 
-constexpr std::array<seam_program_points, 6> story_mode_programs{
+constexpr std::array<seam_program_points, 7> story_mode_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = story_mode_points<curse_story>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -800,6 +865,8 @@ constexpr std::array<seam_program_points, 6> story_mode_programs{
       .points = story_mode_points<champions_story>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = story_mode_points<knights_story>},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = story_mode_points<gateway_story>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::story_mode_points}}};
 
