@@ -50,8 +50,8 @@ amberfolio <dir> <program.exe> --journal J.pdf --journal-ocr none
   document itself - no OCR engine needed` and looks for none.
 - The store goes to the file of the game the edition is the journal of,
   `journal-pool.txt`, `journal-curse.txt`, `journal-blades.txt`,
-  `journal-pools.txt`, `journal-champions.txt`, `journal-knights.txt` or
-  `journal-queen.txt`, under the per-user data directory (SDL's `SDL_GetPrefPath`);
+  `journal-pools.txt`, `journal-champions.txt`, `journal-knights.txt`,
+  `journal-queen.txt`, `journal-gateway.txt` or `journal-treasures.txt`, under the per-user data directory (SDL's `SDL_GetPrefPath`);
   `--journal-store` says otherwise (§6).
 - An ingestion that goes wrong is one printed sentence; the run continues.
 - In a browser: the dev page's **read your own journal** file input. Both
@@ -65,7 +65,7 @@ amberfolio <dir> <program.exe> --seam journal
 
 ## 3. Adding an edition
 
-Fourteen editions are in the table:
+Eighteen editions are in the table:
 
 | edition | fingerprint | its words are | pieces | pictures |
 | --- | --- | --- | --- | --- |
@@ -83,6 +83,10 @@ Fourteen editions are in the table:
 | Death Knights of Krynn, the GOG release's | `3c61c623…245b8a` | the same | the same | the same |
 | The Dark Queen of Krynn, the Steam release's | `410a89b7…b9088e` | a scanner's text layer (§3b) | 67 items in 210 pieces | 4 on 4 entries |
 | The Dark Queen of Krynn, the GOG release's | `7b67f41b…cd46c18` | the same | the same | the same |
+| Gateway to the Savage Frontier, the Steam release's | `3b6dca71…1d1ddf` | text, read out of the document (§3a) | 62 items in 149 pieces | 7 on 7 entries |
+| Gateway to the Savage Frontier, the GOG release's | `1e3588f7…49ab41` | scans, enlarged here and read by an engine (§3c) | 62 items in 314 pieces | 7 on the same 7 entries |
+| Treasures of the Savage Frontier, the Steam release's | `2108bbfd…e259f8` | a scanner's text layer (§3b) | 83 items in 282 pieces | 6 on 4 entries |
+| Treasures of the Savage Frontier, the GOG release's | `0d220f6f…f283bd` | scans, enlarged here and read by an engine (§3c) | 83 items in 494 pieces | 6 on the same 4 entries |
 
 Curse's journal has two numbered sections, fifty-nine entries and
 sixty-two tavern tales. Its two editions have the same 121 items by the
@@ -118,8 +122,19 @@ Krynn's has sixty-five entries, 1 to 66 with **no entry 13**, on pages 19
 to 28, and The Dark Queen of Krynn's sixty-seven, 1 to 68 with no entry 13
 either, on pages 18 to 26; neither has another numbered section.
 
+**The two Savage Frontier games' journals** have one numbered section each
+and no gap: Gateway's entries 1 to 62, Treasures' 1 to 83. The two stores
+sell different documents of each. Treasures' two are one booklet scanned
+twice, line for line the same. Gateway's Steam document is the booklet
+typeset again, and the wording is not quite the print's: twelve entries
+differ from the GOG scans by a mark, a letter or a paragraph, 3, 4, 6, 11,
+25, 27, 31, 33, 37, 48, 55 and 61, and each edition is read as it is
+printed. One of them is a name: entry 48 is signed Selarn in print and
+Selam in the typeset text.
+
 The rest of this section is a **scanned** edition's row; §3a is a text
-edition's, and §3b a scanner's text layer's.
+edition's, §3b a scanner's text layer's, and §3c a scan's that this build
+enlarges.
 
 An edition is data in two places:
 
@@ -139,8 +154,9 @@ An edition is data in two places:
    `journal_facts_secret_gog.cpp`, `journal_facts_pools_steam.cpp` and
    `journal_facts_pools_gog.cpp` beside it, and the Krynn games' in
    `journal_facts_champions.cpp`, `journal_facts_knights.cpp` and
-   `journal_facts_queen.cpp`, because with them
-   `journal_facts.cpp` would be over the content guard's 256 KiB cap;
+   `journal_facts_queen.cpp`, and the Savage Frontier games' in
+   `journal_facts_gateway.cpp` and `journal_facts_treasures.cpp`, because
+   with them `journal_facts.cpp` would be over the content guard's 256 KiB cap;
    the table names them through those units' headers.
 
 CI checks the two against each other, and every row's shape: region
@@ -514,10 +530,34 @@ paragraphs set apart, 12.1 points between the baselines inside one and
 Its matter outside the grid is the section's title above entry 1 and the
 folios.
 
+**Gateway to the Savage Frontier's edition** has its entries on pages 12
+to 21, on the same four column margins as Secret's and Pools', and its
+paragraphs set apart, 12 points between the baselines inside one and 16
+or more where one opens (`paragraph_gap` is 14).
+
+- **A heading is a piece of its own**, because its title is 12 points
+  below it, as close as a line of one paragraph is to the next.
+- **The font's map gives a space as the white square** a font shows for a
+  character it does not have. The page draws nothing there, and it reads as
+  a space.
+- **Which boundaries are paragraph breaks is in the codes**, by Pools'
+  rule, with five exceptions: the last line of a paragraph has a space
+  after it in entries 5, 29, 31, 46 and 59. The GOG release's scans of
+  the booklet settled them.
+- **Entry 42 has a line that ends in a hyphen with a blank run after it.**
+  The piece is cut before the blank, or the word would be read as two.
+- **Entry 29 is the longest of any edition**, 4,196 bytes, which is why the
+  reader takes eight kilobytes and not four.
+
+Entries 36, 49 and 52 are messages in code, and their spacing is part of
+them. Its matter outside the grid is the map of the region above entry 5,
+the portraits with a line quoted beside them, the section's title and the
+folios.
+
 **What it read**, by hand, over the real document on both hosts:
 `entries=99 extracted=99 recognized=99`, `pictures=14/14`, and the same
 store fingerprint from the desktop host and the wasm module. The longest
-item is under two kilobytes, inside the reader's four.
+item is under two kilobytes, inside the reader's eight.
 
 ## 3b. A scanner's text layer
 
@@ -575,6 +615,20 @@ each store has its offsets (`journal_facts_krynn.h`).
 
 The digest is of the corrected text.
 
+**Treasures of the Savage Frontier's Steam edition** is the same kind, from
+another scanner's software, with the entries on thirteen pages, 15 to 28 but
+for 17. Two rules are its own:
+
+- **The layer writes its own spaces** and begins runs inside words as well,
+  so a run boundary is nothing (`journal_edition::layer_spaces`).
+- **A word broken at a line's end** ends in a soft hyphen, which is dropped;
+  a hyphen that is part of the word is an ordinary one, and is kept.
+
+`paragraph_gap` is 12, and there are 177 fixes. Entry 67's lines are stepped
+round the edge of entry 65's map, so each is a piece: its indent is the
+map's and opens no paragraph. What the booklet misprints is kept, in entries
+6, 54, 64, 71, 73 and 78.
+
 **Measuring** is §3a's method over the layer's runs, and three things more.
 The corrections were found by comparing every item, word by word, with an
 engine's reading of the same column, and each difference was settled on
@@ -588,6 +642,78 @@ of the maps, which is in the layer too and in no box; and the sections
 before and after the journal, which share a sheet with it on Champions'
 page 15 and Death Knights' page 28.
 
+## 3c. A scan this build enlarges
+
+The two Savage Frontier games' GOG documents are scans with no text under
+them, so an engine has to read them, and Treasures' are small: a printed
+page is a gray JPEG of about 360 by 559 samples, and a letter is four samples
+high. Handed a piece of that as it stands, Tesseract 5.5.1 reads 32% of its
+characters wrong. Enlarged three times it reads 4.0% wrong, which is one word
+in six, and nothing tried after that does better: twice to six times,
+two kinds of filter, sharpening, gamma, a margin of paper, and the
+engine's other page modes all come to the same.
+
+What is left is the engine's own, and the same on every player's machine as
+long as it is the same engine over the same samples. So three facts work
+together:
+
+- **`journal_image::enlarged`**: this build decodes the page itself, a
+  `/DCTDecode` one included, crops each piece, and enlarges it before an
+  engine sees it: twice for Gateway, three times for Treasures. `journal_enlarge()`
+  works in whole numbers, so every build on every host makes the same
+  samples. The scan is then a `gray` one (§4a), and an engine reads each
+  piece alone, as one block.
+- **`journal_fragment::one_paragraph` and `capitals`**: every heading, every
+  title and every paragraph is a piece of its own, measured to its ink. A
+  blank line an engine puts inside one is the engine's and is taken out, and
+  a heading or a title, set in capitals and small capitals, is put in
+  capitals.
+- **`journal_edition::line_fixes`**: where the pinned engines misread a line,
+  a row says at which byte, what the engine has there, and what is printed,
+  five bytes at most on either side, as §3b's fixes are.
+
+**A row is found by the reading.** `journal_line_fix::line` is the first four
+bytes of the SHA-256 of the line as the engine read it. The two pinned
+engines have one language model and are two versions, 5.5.1 linked and
+tesseract.js's own, and they read 44 of Gateway's 314 pieces and 284 of
+Treasures' 494 two ways, so a line read two ways has rows for each. A line
+read some third way, by a player's own Tesseract of another version, has no
+row and keeps that engine's reading: a correction is never put into a
+reading it was not measured on. Such an engine's reading is right wherever it
+reads as one of the two did, and otherwise about as good as the uncorrected
+ones here:
+
+| edition | characters | linked, uncorrected | tesseract.js, uncorrected | lines put right | rows |
+| --- | --- | --- | --- | --- | --- |
+| Gateway to the Savage Frontier | 37,213 | 0.45% | 0.44% | 150 | 201 |
+| Treasures of the Savage Frontier | 58,093 | 4.01% | 3.98% | 1,456 | 2,606 |
+
+With them both engines read every piece of both documents as it is printed.
+The rows are in `journal_facts_savage_fixes.cpp`, in order of `line`, which is
+no order of the booklet's. `journal_correct_piece()` (`journal_ocr.h`) is the
+one place all of it is done: both desktop engines call it, and the page
+does through `af_web_journal_part_text`.
+
+**The method**, for the next one. Read every piece with both engines over the
+samples this build makes, never over a picture of the page made some other
+way. Settle what is printed: Treasures' booklet is the one Steam's document
+scans, compared with it word by word on the page images, and its text is that
+edition's; Gateway's is its Steam edition's text put right against the scan
+wherever the two differ (§3). Align the reading and the print line by line,
+and write a row for each difference. A line whose newline is in the row's
+`read` is joined to the next, which is how a compound broken at its own
+hyphen keeps it.
+
+**What geometry had to do.** A piece one or two samples short loses a faint
+full stop at the end of a line, so a piece is grown over the marks beside it.
+An engine passes over the first line of a paragraph in entry 21 of
+Treasures', which opens with dots, so that line is a piece from its first
+word on. It passes over the last line of one in entry 19 too, one short word
+and dots, in any box: two rows put it back.
+
+**Matter outside the grid** is as in the Steam editions: the sections' titles,
+the map of the region, and the portraits with a line quoted beside them.
+
 ## 4. What the extractor decodes, and what it refuses
 
 Two questions, kept apart: whether an entry can reach an engine at all
@@ -599,7 +725,9 @@ into samples on the way (`journal_filter_decoded()`).
   by the standard luma weights); PNG predictors 10–15, all five row
   filters; `/Decode [1 0]` and `/ImageMask`. Output is eight bits of gray
   a pixel, cropped to the entry.
-- **Carried, not decoded**: `/DCTDecode` (§4a).
+- **Carried, not decoded**: `/DCTDecode` (§4a), but for an edition whose
+  rows say to enlarge it (§3c), whose pages this build decodes with the
+  pictures' own decoder (§11.4).
 - **Refused by name**: `/CCITTFaxDecode`, `/JBIG2Decode`, TIFF's
   predictor 2, and any bit depth or component count not listed. Each
   gets written when a document that needs it is in front of somebody.
@@ -1184,6 +1312,33 @@ The module under node, with the page's own `journal.mjs` and an engine
 loader that throws if it is called, makes the same six stores by
 `fingerprint()`. Not done: an entry opened in a game.
 
+**By hand, the Savage Frontier games' four documents**, through the desktop
+host and through the wasm module with the page's own `journal.mjs`, the
+Steam pair under node and the GOG pair in a browser (Chromium, headless):
+`entries=62 extracted=62 recognized=62` and `pictures=7/7` for both of
+Gateway's, 83 and `6/6` for both of Treasures'.
+
+| document | engine | time | store |
+| --- | --- | --- | --- |
+| Gateway, Steam | none | under a second | `cbf873e9…eb5545c`, the same on both hosts |
+| Gateway, GOG | linked, Tesseract 5.5.1 | 13 seconds | `374844d2…4a8c4b` |
+| | the same Tesseract run as a program | 30 seconds | `43d88c93…2e2a3c` |
+| | tesseract.js, in the browser | 36 seconds | `ccbaa330…5ca0f99` |
+| Treasures, Steam | none | under a second | `b913fa1a…5dd131`, the same on both hosts |
+| Treasures, GOG | linked, Tesseract 5.5.1 | 13 seconds | `f16b0f61…bc1b04` |
+| | the same Tesseract run as a program | 41 seconds | `8910eaf9…8c891a` |
+| | tesseract.js, in the browser | 42 seconds | `af85dec2…bb8913` |
+
+The two Tesseracts' GOG stores differ in the line that names the engine and
+nowhere else, and tesseract.js's in which way some quotation marks curl as
+well. Every entry of all six GOG readings was compared with the print
+as §3c settled it, once the reader had folded its quotation marks and joined
+its lines (§9): none differs. Treasures' GOG readings are its Steam edition's text
+entry for entry and paragraph for paragraph, and Gateway's differ from its
+Steam edition's in the twelve entries §3 lists. All twenty-six pictures were
+looked at decoded out of the stores. Not done: an engine of another version
+over the GOG scans, and an entry opened in a game.
+
 **By hand, the Steam edition** (§3a): every item through the desktop host
 and through the module under node with the page's own `journal.mjs`, one
 store fingerprint between them; in the game, `--cite-all-journal` and the
@@ -1461,6 +1616,18 @@ drawings of writing, and their words are in the picture and not in the
 entry's text. Not in the table: the drawings above Champions' tales, Death
 Knights' portraits, the band across the head of every page, and the
 pictures on the booklets' other pages.
+
+Gateway to the Savage Frontier has seven in both editions, maps under their
+entry's heading and title and no prose, on entries 1, 7, 19, 20, 39, 58 and
+61. In the GOG scans entry 7's is not a rectangle, and the one that holds
+all of it holds the first letters of three lines of entry 10 as well.
+Treasures of the Savage Frontier has six on four entries in both: the maps of
+entries 1 and 82 with their keys, and entries 65 and 83, each a drawing with
+writing under it on a torn sheet, in two pictures, because in one the
+names would be too small to read. The writing of those two is in the picture
+and not in the entry's text. The GOG scans are so small that the names of the
+symbols in the two keys can hardly be read, on the page as in the picture.
+Not in the table, in either game: the map of the region, and the portraits.
 
 The Steam edition's fourteen are the same drawings on the same entries,
 each an image of its own. Entry 37's first two maps are one image there,

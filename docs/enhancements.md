@@ -260,13 +260,17 @@ moves the file); the file input on the page.
 
 **What it needs.** An OCR engine: Tesseract, run as a program on the
 desktop, loaded as the pinned `tesseract.js` from the page's own origin on
-the web, never from a CDN. A recognised edition: the table has fourteen, seven
+the web, never from a CDN. A recognised edition: the table has eighteen, nine
 games' GOG and Steam journals (`docs/journal.md` §3 is how to add
 one); any other PDF is refused with its fingerprint. The
 Steam journals of Pool of Radiance, Curse of the Azure Bonds, Secret of the
-Silver Blades and Pools of Darkness are typeset as text, and all six of the
-Krynn games' carry a scanner's text; those ten are read with no engine at
-all. Every
+Silver Blades, Pools of Darkness and Gateway to the Savage Frontier are
+typeset as text, and all six of the Krynn games' and the Steam journal of
+Treasures of the Savage Frontier carry a scanner's text; those twelve are
+read with no engine at all. The two Savage Frontier journals from GOG are
+small scans, and what the engines these hosts carry misread in them is
+corrected as it is read; a Tesseract of another version gets fewer of those
+corrections (`docs/journal.md` §3c). Every
 build decodes the pages the pictures are on (`docs/journal.md` §11.4).
 
 ### The reader
