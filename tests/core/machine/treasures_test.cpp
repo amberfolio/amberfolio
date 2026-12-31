@@ -72,7 +72,6 @@ constexpr std::uint16_t data_x = 0xA0C2;
 constexpr std::uint16_t data_y = 0xA0C3;
 constexpr std::uint16_t data_facing = 0xA0C4;
 constexpr std::uint16_t data_overhead_view = 0xA0C0;
-constexpr std::uint16_t data_move_mode = 0xBC87;
 constexpr std::uint16_t data_map = 0xA0B8;
 constexpr std::uint16_t data_record = 0x7E10;
 constexpr std::uint16_t data_current = 0x9308;

@@ -194,7 +194,7 @@ void fog(machine& box, seam_context& ctx, const place& here) {
     for (int column = 0; column < F.squares_across; ++column) {
       const int x = first_column + column;
       const int y = first_row + row;
-      const bool the_partys = x == here.x && y == here.y;
+      const bool the_partys = x == int{here.x} && y == int{here.y};
       if (!the_partys && !walked_near(map, x, y)) {
         cover<F>(box.processor(), column, row);
       }

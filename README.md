@@ -59,11 +59,10 @@ keys by screen, the page in the box under the seam list and the desktop
 host on the right mouse button's second press, or the Menu key's
 ([`docs/hosts.md`](docs/hosts.md) §11).
 
-**The mouse:** Secret of the Silver Blades, Pools of Darkness and the
-three Krynn games read one, and the machine has one when it is asked for:
-`--mouse` on the desktop host, a checkbox on the page
-([`docs/hosts.md`](docs/hosts.md) §14). The first two games have no use
-for it.
+**The mouse:** every game but Pool of Radiance and Curse of the Azure Bonds
+reads one, and the machine has one when it is asked for: `--mouse` on the
+desktop host, a checkbox on the page
+([`docs/hosts.md`](docs/hosts.md) §14).
 
 ## Building from source
 

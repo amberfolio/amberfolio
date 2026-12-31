@@ -14,7 +14,7 @@ namespace amberfolio::machine {
 inline constexpr std::string_view story_mode_id = "story-mode";
 
 /// The byte of a record that says whose orders a figure takes, the same
-/// values in all seven programs: under 0x80 is a player's character, and
+/// values in every program: under 0x80 is a player's character, and
 /// 0xB3 is one a spell has turned on its friends for now. Anything else is
 /// a monster or a companion.
 inline constexpr std::uint8_t control_not_a_players = 0x80;
