@@ -353,12 +353,16 @@ class tokenizer {
 /// italic face and not an upright one, and an italic face is where they
 /// were found (#555): a cursive U+0438 is a `u`, and a cursive
 /// U+043F an `n`.
+///
+/// And the white square, which is what a map calls a font's glyph for a
+/// character it does not have. The face it was found in draws nothing
+/// there, so it reads as a space.
 [[nodiscard]] char32_t fold_look_alike(char32_t c) noexcept {
   struct pair {
     char32_t from;
     char32_t to;
   };
-  static constexpr std::array<pair, 24> twins{{
+  static constexpr std::array<pair, 25> twins{{
       {.from = U'\u0405', .to = U'S'}, {.from = U'\u0406', .to = U'I'},
       {.from = U'\u0408', .to = U'J'}, {.from = U'\u0410', .to = U'A'},
       {.from = U'\u0412', .to = U'B'}, {.from = U'\u0415', .to = U'E'},
@@ -371,6 +375,7 @@ class tokenizer {
       {.from = U'\u043E', .to = U'o'}, {.from = U'\u0440', .to = U'p'},
       {.from = U'\u0441', .to = U'c'}, {.from = U'\u0443', .to = U'y'},
       {.from = U'\u0445', .to = U'x'}, {.from = U'\u0455', .to = U's'},
+      {.from = U'\u25A1', .to = U' '},
   }};
   for (const pair& twin : twins) {
     if (twin.from == c) {
@@ -671,13 +676,16 @@ struct read_font {
   bool two_byte{false};
 };
 
-/// The map of a font whose codes are ASCII as they stand.
+/// The map of a font whose codes are ASCII as they stand. A layer may
+/// write the hyphen it saw at a line's end as the soft one.
 [[nodiscard]] journal_font_map ascii_map() {
+  constexpr std::size_t soft_hyphen = 0xADU;
   journal_font_map map;
   map.mapped.fill(true);
   for (std::size_t code = 0x20U; code < 0x7FU; ++code) {
     map.text.at(code).assign(1U, static_cast<char>(code));
   }
+  map.text.at(soft_hyphen) = "-";
   return map;
 }
 
@@ -835,6 +843,9 @@ struct read_page {
 struct assembly {
   /// Whether the lines are a scanner's (`journal_edition::scanned_layer`).
   bool scanned{false};
+  /// Whether such a layer writes its own spaces
+  /// (`journal_edition::layer_spaces`).
+  bool layer_spaces{false};
   std::vector<std::string> paragraphs{};
   /// The last line ended in a hyphen this route dropped, or in one the
   /// writer put there: either way the next line joins with no space.
@@ -853,7 +864,7 @@ struct assembly {
     }
     std::string text;
     for (std::size_t i = 0; i < count; ++i) {
-      if (scanned && spaced(text, one.runs[i].text)) {
+      if (scanned && !layer_spaces && spaced(text, one.runs[i].text)) {
         text.push_back(' ');
       }
       text += one.runs[i].text;
@@ -1028,7 +1039,8 @@ journal_trouble read_text_fragments(
   if (fragments.empty()) {
     return journal_trouble::no_such_entry;
   }
-  assembly built{.scanned = edition.scanned_layer};
+  assembly built{.scanned = edition.scanned_layer,
+                 .layer_spaces = edition.layer_spaces};
   const double same_line =
       edition.scanned_layer ? journal_text_layer_line : journal_text_line;
   read_page page;

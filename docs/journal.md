@@ -1002,7 +1002,7 @@ python3 scripts/journal-store.py disk/AFJOURN.TXT ledger.txt
 
 A blank line ends a paragraph and any other line break is a space. Curly
 quotes and dashes are written plain; a character the reader has no letter
-for, and an entry over 4096 characters, stop the script. The `edition` line
+for, and an entry over 8192 characters, stop the script. The `edition` line
 is the SHA-256 of the text, which no printed journal has, so the store is
 read as one written by hand is (§6).
 
@@ -1229,7 +1229,7 @@ The reader is a seam (`docs/seams.md` §10). This section is the join.
 - **The answer comes back in a buffer.** `serve()` returns `void`; the
   text goes into `machine::journal()`, observation and not machine state,
   dropped by `reset()` and absent from the state hash
-  (`machine/journal.h`, `docs/seams.md` §3). The cap is four kilobytes;
+  (`machine/journal.h`, `docs/seams.md` §3). The cap is eight kilobytes;
   a longer entry is delivered truncated and the reader says so.
 - **A correction is what the reader gets**; the reader cannot tell.
 - **A citation records and opens nothing** (#346). The game's own
