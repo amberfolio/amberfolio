@@ -453,8 +453,9 @@ Bonds is laid out the same way at `C:\CURSE`, with `CURSE.CFG`.
 Which configuration file a program reads, and which of its lines names
 the sound device and which the save directory, is a fact about the
 program (`launcher_configuration`, `machine/edition.h`): line 2 and line
-4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
-`POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
+4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 3 of `GAME.CFG`, and
+line 4 of `BLADES.CFG`, `POOL4.CFG`, `KRYNN.CFG`, `DKK.CFG` and
+`TREASURE.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
 
 **A program may read none** (`edition::configured()`), as The Candle Tithe
@@ -480,12 +481,16 @@ and nothing is asked about sidecars (§2b).
 | Death Knights of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | The Dark Queen of Krynn, Steam | `\DQK` | `C:\DQK` | `\DQK\SAVE` |
 | The Dark Queen of Krynn, GOG | `\` | `C:` | `\SAVE` |
+| Gateway to the Savage Frontier, Steam | `\GATEWAY` | `C:\GATEWAY\SAVE\` | `\GATEWAY\SAVE` |
+| Gateway to the Savage Frontier, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Treasures of the Savage Frontier, Steam | `\TREASURE` | `C:\TREASURE\SAVE\` | `\TREASURE\SAVE` |
+| Treasures of the Savage Frontier, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 
 The Dark Queen's file is a record of bytes and not lines: `DISK1\DQK.CFG`
 has the directory the game is in 78 bytes from its start, ended by a zero,
 and the program saves in `SAVE` under that.
 
-**The Krynn sequels are told where the game before them saved**
+**Three sequels are told where the game before them saved**
 (`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on their party
 menus loads a party from there:
 
@@ -493,9 +498,11 @@ menus loads a party from there:
 | --- | --- | --- | --- |
 | Death Knights of Krynn | line 5 of `DKK.CFG` | `C:\COK\SAVE\` | `C:\SAVE_CH\` |
 | The Dark Queen of Krynn | `DISK1\DQK.CFG`, 12 bytes in | `C:\DKK\SAVE` | `C:\SAVE_KN` |
+| Treasures of the Savage Frontier | line 5 of `TREASURE.CFG` | `C:\GATEWAY\SAVE\` | `C:\GATEWAY\SAVE\` |
 
 GOG has that folder in the copy. Steam ships it beside the copy's own,
-`GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts `GAME`. The
+`GAME\DKK\SAVE` by `GAME\DQK` and `GAME\GATEWAY\SAVE` by `GAME\TREASURE`,
+because its launcher mounts `GAME`. The
 desktop host is pointed at `GAME\DQK` and shows the program the other as
 well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves \DKK\SAVE,
 from …` in the log. `--previous-saves` names any other folder in its place.
@@ -2500,8 +2507,8 @@ worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
 Azure Bonds has two journals, on both of its rows for the same reason,
-and so have Secret of the Silver Blades, Pools of Darkness and the three
-Krynn games:
+and so have Secret of the Silver Blades, Pools of Darkness, the three
+Krynn games and the two Savage Frontier games:
 
 | document | kind | sha256 |
 | --- | --- | --- |
@@ -2521,6 +2528,10 @@ Krynn games:
 | Death Knights of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `3c61c623…245b8a` |
 | The Dark Queen of Krynn, the Steam release's Adventurer's Journal (PDF) | journal | `410a89b7…b9088e` |
 | The Dark Queen of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `7b67f41b…cd46c18` |
+| Gateway to the Savage Frontier, the Steam release's Adventurer's Journal (PDF) | journal | `3b6dca71…1d1ddf` |
+| Gateway to the Savage Frontier, the GOG release's Adventurer's Journal (PDF) | journal | `1e3588f7…49ab41` |
+| Treasures of the Savage Frontier, the Steam release's Adventurer's Journal (PDF) | journal | `2108bbfd…e259f8` |
+| Treasures of the Savage Frontier, the GOG release's Adventurer's Journal (PDF) | journal | `0d220f6f…f283bd` |
 
 A code wheel is a fact that gates nothing (#290). Every journal is
 read, by one of two routes (`docs/journal.md` §3). For Pool of Radiance,
