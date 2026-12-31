@@ -660,6 +660,40 @@ constexpr std::array<area_faces, 2> knights_area_faces{
     {{.disk = 1, .area = 32, .doors = 0x0039, .walls = 0x0040},
      {.disk = 2, .area = 50, .doors = 0x03D1, .walls = 0}}};
 
+/// A grid that is two places to the eye: its script hangs one group of wall
+/// sets on this side of a threshold and another on the far side, so the
+/// sets loaded now say only what the near side's faces are.
+struct two_sided_grid {
+  std::uint8_t disk;
+  std::uint8_t area;
+  /// The squares inside the threshold: a word a row, column 0 the low bit.
+  std::array<std::uint16_t, automap_map_side> inside;
+  /// The faces that are doors on either side of it.
+  std::uint16_t doors_inside;
+  std::uint16_t doors_outside;
+};
+
+/// Treasures of the Savage Frontier has two, the ends of one tunnel:
+/// Orlumbor (the thresholds are the south side of 4,9 and the west side of
+/// 7,15) and Farr Windward (the north and the east side of 11,7). Inside is
+/// the tunnel, wall set 2; outside the town, sets 10, 11 and 7.
+constexpr std::uint16_t tunnel_doors = 0x1E10;  // 4, 9, 10, 11, 12
+constexpr std::uint16_t island_doors = 0x9024;  // 2, 5, 12, 15
+constexpr std::array<two_sided_grid, 2> treasures_two_sided_grids{
+    {{.disk = 1,
+      .area = 27,
+      .inside = {0x001F, 0x001F, 0x0007, 0x0007, 0x0007, 0x0006, 0x0006, 0x0004,
+                 0x000C, 0x000C, 0x007C, 0x007E, 0x00FE, 0x00FC, 0x007C,
+                 0x0078},
+      .doors_inside = tunnel_doors,
+      .doors_outside = island_doors},
+     {.disk = 1,
+      .area = 47,
+      .inside = {0xF000, 0xF000, 0xF000, 0x7000, 0x3800, 0x3800, 0x1800,
+                 0x1000},
+      .doors_inside = tunnel_doors,
+      .doors_outside = island_doors}}};
+
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
 ///
@@ -850,6 +884,7 @@ struct place_tables {
   /// first.
   std::span<const whole_set_doors> whole_sets{};
   std::span<const area_faces> by_area{};
+  std::span<const two_sided_grid> two_sided{};
   std::span<const shared_place> shared{};
   std::span<const menu_place> menus{};
   /// A wall-set slot that holds nothing is zero, and the set before it goes
@@ -914,6 +949,7 @@ constexpr place_tables treasures_of_the_savage_frontier_tables{
     .sub_maps = treasures_sub_map_names,
     .lairs = {},
     .levels = {},
+    .two_sided = treasures_two_sided_grids,
     .empty_slot_is_zero = true};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
@@ -1064,6 +1100,18 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   return evidence;
+}
+
+std::uint16_t doors_at(const place_tables& places, std::uint8_t disk,
+                       std::uint8_t area, unsigned x, unsigned y,
+                       std::uint16_t loaded) noexcept {
+  for (const two_sided_grid& known : places.two_sided) {
+    if (known.disk == disk && known.area == area && y < known.inside.size()) {
+      return ((known.inside[y] >> x) & 1U) != 0 ? known.doors_inside
+                                                : known.doors_outside;
+    }
+  }
+  return loaded;
 }
 
 void hang_walls(const place_tables& places, std::uint8_t disk,

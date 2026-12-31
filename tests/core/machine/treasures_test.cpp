@@ -520,6 +520,35 @@ TEST(Treasures, TheMapTakesARosterKeyAndLeavesF10) {
   EXPECT_TRUE(waits_after_a_poll(ring_f10));
 }
 
+/// Orlumbor's script hangs the tunnel's walls or the town's as the party
+/// crosses between, and a face's number is a door in the one and not in the
+/// other: a square's doors are its own side's whichever are hung.
+TEST(Treasures, ATownsDoorsAreItsOwnWhileItsTunnelsWallsAreHung) {
+  constexpr std::uint16_t wall_sets = 0xA0C4;
+  constexpr std::uint8_t all_passable = 0x55;
+  constexpr std::array<std::uint16_t, 3> tunnel{2, 0, 0};
+  constexpr std::array<std::uint16_t, 3> town{10, 11, 7};
+  const treasures_rig r;
+  const auto faces = [&](std::uint8_t x, std::uint8_t y,
+                         const std::array<std::uint16_t, 3>& hung) {
+    r.grid(x, y, north, 27, 27);
+    for (std::size_t slot = 0; slot < hung.size(); ++slot) {
+      const auto by = static_cast<unsigned>(slot + 1) * 4U;
+      r.put_word(r.data(), up(wall_sets, by), hung[slot]);
+    }
+    const unsigned cell = (y * 16U) + x;
+    r.put_byte(map_segment, up(0, cell), 0x29);      // north 2, east 9
+    r.put_byte(map_segment, up(0x100, cell), 0x5C);  // south 5, west 12
+    r.put_byte(map_segment, up(0x300, cell), all_passable);
+    return r.read().view[0].faces;
+  };
+  using enum scene_face;
+  for (const auto& hung : {tunnel, town}) {
+    EXPECT_EQ(faces(2, 12, hung), (std::array{opening, door, opening, door}));
+    EXPECT_EQ(faces(10, 12, hung), (std::array{door, opening, door, door}));
+  }
+}
+
 TEST(Treasures, TheOverlandHasNoMapOfItsOwn) {
   const treasures_rig r;
   r.on("automap");

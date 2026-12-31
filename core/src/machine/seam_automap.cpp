@@ -1709,10 +1709,13 @@ void render(const automap_facts& f, automap_state& state,
   // A border as the panel draws it: on a page of a script's numbering, the
   // stored square's it was stood on, turned (`numbered_border_of`).
   const auto border_at = [&](unsigned cx, unsigned cy, unsigned lane) {
-    return now.numbered
-               ? map_format::numbered_border_of(grid, map, cx, cy, lane, doors,
-                                                seen_kinds)
-               : map_format::border_of(grid, cx, cy, lane, doors, seen_kinds);
+    return now.numbered ? map_format::numbered_border_of(
+                              grid, map, cx, cy, lane, doors, seen_kinds)
+                        : map_format::border_of(
+                              grid, cx, cy, lane,
+                              map_format::doors_at(f.places(), now.disk,
+                                                   now.area, cx, cy, doors),
+                              seen_kinds);
   };
 
   for (unsigned cy = 0; cy < automap_map_side; ++cy) {

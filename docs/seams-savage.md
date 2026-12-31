@@ -343,7 +343,9 @@ still remembers a right answer only.
   is zero holds nothing, and the set before it goes on into it.
 - **Doors.** No face of any grid is shut, so a door is a row of a wall set
   whose picture is a door, as on Pools of Darkness: eleven sets have some
-  (`treasures_door_table`).
+  (`treasures_door_table`). Orlumbor and Farr Windward hang the tunnel's set
+  or the town's three as the party crosses between, so there a square's doors
+  are its own side's (`treasures_two_sided_grids`).
 - **Names** are the ones the game's own lines use, twenty-nine of them, and
   one for a grid inside another place, the ship at Port Llast.
 - **On the overland Tab does nothing**: its grid says where a river or a
