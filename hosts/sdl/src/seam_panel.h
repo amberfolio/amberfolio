@@ -144,7 +144,7 @@ struct panel_row {
     const machine::seam_engine& seams);
 
 /// The row under the seams that is not one (#695): this host's
-/// fast-forward, on or off, how many times it has been held and how many
+/// fast-forward, on or off, how many times it has been started and how many
 /// times the wall clock it runs at.
 inline constexpr std::string_view fast_forward_row_id = "fast-forward";
 [[nodiscard]] panel_row fast_forward_row(const host::fast_forward& ahead);
@@ -212,6 +212,17 @@ class panel_painter {
   /// seam at `focus` picked out.
   void draw(SDL_Renderer* renderer, const std::vector<std::string>& lines,
             std::size_t focus);
+
+ private:
+  glyph_atlas atlas_;
+};
+
+/// A word in the top right corner of the picture: how fast it is going,
+/// while fast-forward is (#695). It goes on with nothing held, and silent,
+/// so the window has to say why.
+class mark_painter {
+ public:
+  void draw(SDL_Renderer* renderer, const std::string& text);
 
  private:
   glyph_atlas atlas_;

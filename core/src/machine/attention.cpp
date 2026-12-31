@@ -13,6 +13,8 @@
 #include "dark_queen.h"
 #include "scene_parts.h"
 #include "seam_builtin.h"
+#include "tithe.h"
+#include "tithe_scene.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -32,6 +34,9 @@ constexpr std::array<const program_profile*, 6> profiles{
         box.memory().ram(),
         seams.image_base() + dark_queen::at(dark_queen::dgroup_paragraph, 0));
     return now.data_word(dark_queen::data_mode) == dark_queen::mode_combat;
+  }
+  if (digest_is(seams.program(), tithe::fingerprint)) {
+    return tithe::is_fighting(box.memory().ram(), seams.image_base());
   }
   for (const program_profile* profile : profiles) {
     if (digest_is(seams.program(), profile->fingerprint)) {

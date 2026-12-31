@@ -8,9 +8,11 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 
+#include "amberfolio/host/carried_journal.h"
 #include "amberfolio/host/code_wheel_store.h"
 #include "amberfolio/host/journal_facts.h"
 #include "amberfolio/host/journal_store.h"
@@ -216,6 +218,29 @@ void load_journal_store_from(const std::string& path, const std::string& before,
                    " on\n",
                    path.c_str(), store.size(), store.corrections(),
                    store.picture_count(), before.c_str());
+      return;
+    }
+    // Or the program has it on its own disk, where the reader finds it for
+    // itself (`host/carried_journal.h`): the player has nothing to read in,
+    // and this file is not made.
+    host::journal_store carried;
+    if (const std::optional<host::journal_trouble> why =
+            host::read_carried_journal(box, carried);
+        why.has_value()) {
+      const std::string_view name = host::carried_journal_filename;
+      if (*why == host::journal_trouble::none) {
+        std::fprintf(stderr,
+                     "amberfolio: journal %.*s is on the program's own disk"
+                     " - entries=%zu pictures=%zu\n",
+                     static_cast<int>(name.size()), name.data(), carried.size(),
+                     carried.picture_count());
+      } else {
+        std::fprintf(stderr,
+                     "amberfolio: journal %.*s is on the program's own disk"
+                     " - %s\n",
+                     static_cast<int>(name.size()), name.data(),
+                     host::journal_trouble_name(*why));
+      }
       return;
     }
     std::fprintf(stderr,

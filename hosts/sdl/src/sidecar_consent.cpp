@@ -88,6 +88,8 @@ const char* sidecar_ask_name(sidecar_ask why) noexcept {
       return "nobody-is-asked";
     case sidecar_ask::nothing_to_write_beside:
       return "nothing-to-write-beside";
+    case sidecar_ask::program_names_no_saves:
+      return "program-names-no-saves";
   }
   return "unknown";
 }
@@ -112,6 +114,9 @@ sidecar_ask should_ask_about_sidecars(const sidecar_run& run) noexcept {
   }
   if (!run.have_game) {
     return sidecar_ask::nothing_to_write_beside;
+  }
+  if (run.saves_nowhere) {
+    return sidecar_ask::program_names_no_saves;
   }
   if (!run.can_remember) {
     return sidecar_ask::nowhere_to_remember;

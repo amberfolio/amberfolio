@@ -568,10 +568,14 @@ bool seam_engine::armed(std::string_view id) const noexcept {
 }
 
 void seam_engine::loaded(const sha256_digest& digest,
-                         std::uint16_t image_segment) {
+                         std::uint16_t image_segment, const edition* treat_as) {
   clear();
+  file_digest_ = digest;
   digest_ = digest;
   edition_ = find_edition(digest);
+  if (treat_as != nullptr && parse_digest(treat_as->fingerprint, digest_)) {
+    edition_ = treat_as;
+  }
   image_segment_ = image_segment;
   image_resident_ = true;
   have_program_ = true;
@@ -585,8 +589,9 @@ void seam_engine::loaded(const sha256_digest& digest,
   }
 }
 
-void seam_engine::expected(const sha256_digest& digest) {
-  loaded(digest, 0);
+void seam_engine::expected(const sha256_digest& digest,
+                           const edition* treat_as) {
+  loaded(digest, 0, treat_as);
   image_gone();
 }
 

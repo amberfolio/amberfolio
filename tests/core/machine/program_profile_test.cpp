@@ -219,13 +219,15 @@ TEST(ProgramProfile, ChampionsIsBetweenCurseAndSecret) {
   EXPECT_LT(champions.record_side, champions.record_hit_points);
 }
 
-/// Whether the program is the one whose facts are a file of their own
-/// (core/src/machine/dark_queen.h) and not a row of the profiles.
+/// Whether the program is one whose facts are a file of their own
+/// (core/src/machine/dark_queen.h and tithe.h) and not a row of the profiles.
 [[nodiscard]] bool has_facts_of_its_own(std::string_view fingerprint) {
   sha256_digest digest;
   const edition* known =
       parse_digest(fingerprint, digest) ? find_edition(digest) : nullptr;
-  return known != nullptr && known->name == "The Dark Queen of Krynn (DQK.EXE)";
+  return known != nullptr &&
+         (known->name == "The Dark Queen of Krynn (DQK.EXE)" ||
+          known->word == "tithe");
 }
 
 TEST(ProgramProfile, EverySeamIsAvailableOnlyOnProgramsWhoseFactsAreHere) {

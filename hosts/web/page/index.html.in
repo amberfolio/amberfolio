@@ -267,7 +267,7 @@
       footer a {
         color: #e0a33c;
       }
-      #fast-forward-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+      #fast-forward-run[aria-pressed='true'] { outline: 2px solid currentColor; }
 </style>
   </head>
   <body>
@@ -382,12 +382,12 @@
       </div>
       <div id="seams"></div>
       <!-- Fast-forward (#695): this page's own and not a seam's, so under
-           the table and not in it. Held, never toggled; the button is the
-           key for a screen that has none. -->
+           the table and not in it. The button is the key for a screen that
+           has none. -->
       <div class="controls">
         <label>
           <input id="fast-forward" type="checkbox" />
-          fast-forward while <kbd>`</kbd> (above Tab) is held
+          fast-forward: <kbd>`</kbd> (above Tab) starts and stops it
         </label>
         <label>
           <select id="fast-forward-factor">
@@ -398,7 +398,7 @@
             <option value="6">6 times</option>
           </select>
         </label>
-        <button id="fast-forward-hold" type="button" disabled>hold to run faster</button>
+        <button id="fast-forward-run" type="button" aria-pressed="false" disabled>run faster</button>
       </div>
       <p class="note">
         Files are read in your browser and never leave it. A file whose

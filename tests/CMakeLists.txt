@@ -91,6 +91,11 @@ add_executable(amberfolio-core-tests
   core/machine/seam_dark_queen_controls_test.cpp
   core/machine/seam_dark_queen_journal_test.cpp
   core/machine/seam_dark_queen_test.cpp
+  core/machine/seam_tithe_automap_test.cpp
+  core/machine/seam_tithe_font_test.cpp
+  core/machine/seam_tithe_journal_test.cpp
+  core/machine/seam_tithe_messages_test.cpp
+  core/machine/tithe_scene_test.cpp
   core/machine/seam_fanfare_test.cpp
   core/machine/seam_fanfare_curse_test.cpp
   core/machine/seam_moment_test.cpp
@@ -112,6 +117,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_modern_controls_secret_test.cpp
   core/machine/seam_modern_controls_test.cpp
   core/machine/seam_test.cpp
+  core/machine/treat_as_test.cpp
   core/machine/service_floor_test.cpp
   core/machine/sound_blaster_test.cpp
   core/machine/session_test.cpp

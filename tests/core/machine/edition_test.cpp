@@ -92,7 +92,7 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   // fourth's setup numbers its devices and names a driver beside the
   // program for each, so it starts on what its own file says.
   const std::span<const edition> table = known_editions();
-  ASSERT_EQ(table.size(), 7U);
+  ASSERT_EQ(table.size(), 8U);
   EXPECT_EQ(table[0].configuration.sounds, "PTS");
   EXPECT_EQ(table[1].configuration.sounds, "PTS");
   EXPECT_EQ(table[2].configuration.sounds, "ATPS");
@@ -104,6 +104,9 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   EXPECT_EQ(table[5].configuration.sounds, "ATPS");
   EXPECT_EQ(table[6].configuration.sounds, "");
   EXPECT_EQ(table[6].configuration.sound_line, 0U);
+  // And one keeps no choice anywhere: it reads no file.
+  EXPECT_FALSE(table[7].configured());
+  EXPECT_EQ(table[7].configuration.sound_line, 0U);
   for (const edition& known : table) {
     if (known.configuration.sound_line == 0) {
       continue;
@@ -116,7 +119,8 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
 TEST(EditionTable, EveryProgramStartsOnAMachineItIsAtEaseOn) {
   for (const edition& known : known_editions()) {
     const bool later = known.word == "pools" || known.word == "champions" ||
-                       known.word == "knights" || known.word == "queen";
+                       known.word == "knights" || known.word == "queen" ||
+                       known.word == "tithe";
     EXPECT_EQ(known.speed, later ? speed_preset::pc_386 : speed_preset::pc_xt)
         << known.name;
   }
@@ -132,8 +136,10 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
   const std::span<const edition> table = known_editions();
   for (std::size_t i = 0; i < table.size(); ++i) {
     const launcher_configuration& mine = table[i].configuration;
-    EXPECT_FALSE(mine.file.empty()) << table[i].name;
     EXPECT_FALSE(table[i].word.empty()) << table[i].name;
+    if (!table[i].configured()) {
+      continue;  // below
+    }
     EXPECT_EQ(mine.sound_line == 0, !table[i].launcher.empty())
         << table[i].name;
     // Where it saves is on a line, or at an offset with a directory under
@@ -151,6 +157,37 @@ TEST(EditionTable, EachProgramReadsAConfigurationFileOfItsOwn) {
   }
   EXPECT_EQ(find_configuration("OTHER.CFG"), nullptr);
   EXPECT_EQ(find_configuration("pool.cfg"), nullptr) << "names are upper case";
+}
+
+TEST(EditionTable, AProgramMayReadNoConfigurationFileAndHaveNoLauncher) {
+  const edition* const tithe = find_edition_by_word("tithe");
+  ASSERT_NE(tithe, nullptr);
+  EXPECT_EQ(tithe->name, "The Candle Tithe");
+  EXPECT_FALSE(tithe->configured());
+  EXPECT_TRUE(tithe->launcher.empty());
+  EXPECT_TRUE(tithe->sound_blaster);
+  EXPECT_EQ(tithe->speed, speed_preset::pc_386);
+  // So there is no line and no offset to look at, and a file with no name
+  // is nobody's.
+  EXPECT_EQ(tithe->configuration.save_line, 0U);
+  EXPECT_EQ(tithe->configuration.save_at, 0U);
+  EXPECT_EQ(find_configuration(""), nullptr);
+}
+
+TEST(EditionTable, OnlyAProgramKnownToHaveNoUseForTheRightButtonLosesIt) {
+  for (const edition& known : known_editions()) {
+    EXPECT_EQ(known.right_button, known.word != "tithe") << known.name;
+  }
+}
+
+TEST(EditionTable, AWordNamesItsEditionAndNothingElseDoes) {
+  for (const edition& known : known_editions()) {
+    EXPECT_EQ(find_edition_by_word(known.word), &known) << known.word;
+  }
+  EXPECT_EQ(find_edition_by_word(""), nullptr);
+  EXPECT_EQ(find_edition_by_word("POOL"), nullptr);
+  EXPECT_EQ(find_edition_by_word("poo"), nullptr);
+  EXPECT_EQ(find_edition_by_word(baseline().name), nullptr);
 }
 
 // --- The hex helpers -----------------------------------------------------

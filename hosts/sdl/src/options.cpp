@@ -44,6 +44,7 @@ void print_usage() {
       " [--watch OFF[:N]]\n"
       "                                      [--seam ID] [--seams]"
       " [--seam-panel] [--setting ID=VALUE]\n"
+      "                                      [--treat-as WORD]\n"
       "                                      [--vfs-list]"
       " [--vfs-get PATH] [--vfs-remove PATH]\n"
       "                                      [--save-layer]\n"
@@ -300,6 +301,19 @@ void settle_speed(options& opts, machine::machine& box) {
       opts.settings.push_back(std::move(choice));
     } else if (arg == "--install" && i + 1 < argc) {
       opts.install = argv[++i];
+    } else if (arg == "--treat-as" && i + 1 < argc) {
+      opts.treat_as = machine::find_edition_by_word(argv[++i]);
+      if (opts.treat_as == nullptr) {
+        std::string words;
+        for (const machine::edition& known : machine::known_editions()) {
+          words.append(words.empty() ? "" : ", ").append(known.word);
+        }
+        std::fprintf(stderr,
+                     "amberfolio: --treat-as wants an edition's word, one of"
+                     " %s\n",
+                     words.c_str());
+        return opts;
+      }
     } else if (arg == "--previous-saves" && i + 1 < argc) {
       opts.previous_saves = argv[++i];
     } else if (arg == "--vfs-list") {
@@ -645,6 +659,16 @@ void settle_speed(options& opts, machine::machine& box) {
                  "amberfolio: a recording cannot say the copy was started"
                  " as another sound device; --sound cannot be given with"
                  " --record\n");
+    return opts;
+  }
+
+  // And it names its program by fingerprint, with no line that says the
+  // facts it ran under were another file's.
+  if (opts.treat_as != nullptr &&
+      (!opts.record_path.empty() || !opts.replay_path.empty())) {
+    std::fprintf(stderr,
+                 "amberfolio: a recording names its program by fingerprint;"
+                 " --treat-as cannot be given with --record or --replay\n");
     return opts;
   }
 

@@ -1,6 +1,6 @@
 {
   "schema": "amberfolio.editions/2",
-  "about": "What each edition this build recognises is made of: the file that boots it, the directory it is installed in, every file it ships, the configuration file it is launched with (required by name), and the optional documents an enhancement is gated on. Facts only - a name, a size and a SHA-256 (CONTRIBUTING.md). docs/hosts.md section 5 is the format. This file is the table: hosts/common builds its C++ from it and the release attaches it beside manifest.json, so nothing spells any of it twice.",
+  "about": "What each edition this build recognises is made of: the file that boots it, the directory it is installed in, every file it ships, the configuration file it is launched with if it reads one (required by name), and the optional documents an enhancement is gated on. Facts only - a name, a size and a SHA-256 (CONTRIBUTING.md). docs/hosts.md section 5 is the format. This file is the table: hosts/common builds its C++ from it and the release attaches it beside manifest.json, so nothing spells any of it twice.",
   "editions": [
     {
       "id": "por-store",
@@ -1089,6 +1089,25 @@
         {"kind": "configuration", "name": "DISK1\\DQK.CFG", "required": true, "sha256": "7baf933eab6fa68bc7041582cf55ef95284aeed1b07245ea2b768af73033bcbd"},
         {"kind": "document", "document": "journal", "required": false, "about": "The Dark Queen of Krynn Adventurer's Journal, Steam release (PDF)", "sha256": "410a89b7dc04264bb92e5777628d178ebc42540250db03cb9f9ba9ff1bb9088e"},
         {"kind": "document", "document": "journal", "required": false, "about": "The Dark Queen of Krynn Adventurer's Journal, GOG release (PDF)", "sha256": "7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18"}
+      ]
+    },
+    {
+      "id": "tithe",
+      "name": "The Candle Tithe",
+      "about": "An original demo program for a VGA and a Sound Blaster: started by itself, with no configuration file and nothing saved.",
+      "boot": "TITHE.EXE",
+      "fingerprint": "0798b4367467b8332a1e22255866720396b28caf892dd4c30589b385b288ac17",
+      "install": "\\",
+      "artifacts": [
+        {"kind": "file", "name": "AFJOURN.TXT", "required": true, "size": 1493, "sha256": "a9e4a0fdbd565ee09ab34ab620db44e293e74f2610250ea5c27ee4592dbb6654"},
+        {"kind": "file", "name": "TITHE.EXE", "required": true, "size": 85228, "sha256": "0798b4367467b8332a1e22255866720396b28caf892dd4c30589b385b288ac17"},
+        {"kind": "file", "name": "TITHE1.DAT", "required": true, "size": 884480, "sha256": "346aca4a9795e8bb68518ef365c2becda4903316eb4c7beaa86993b327285ca3"},
+        {"kind": "file", "name": "TITHE2.DAT", "required": true, "size": 829184, "sha256": "daca30feb3f85d01b36852d9341f11af73d3aa84fc609c8807dd9cda768c25a1"},
+        {"kind": "file", "name": "TITHE3.DAT", "required": true, "size": 836752, "sha256": "e951fa71116c6208d5060276a0169ac74a91821c22451e72ae0148a259d4ce3b"},
+        {"kind": "file", "name": "TITHE4.DAT", "required": true, "size": 896784, "sha256": "ad1f5f418dfbb6c39e735f7ee58142d5dfbf2b1fc8ea2b57ac8a7ffd4671d14e"},
+        {"kind": "file", "name": "TITHE5.DAT", "required": true, "size": 898608, "sha256": "55f1122cccb8d22a897dc4fceec65a8ff645320c3b0e290bb11af692dfaa03eb"},
+        {"kind": "file", "name": "TITHE6.DAT", "required": true, "size": 892912, "sha256": "3b1ab7773b321e46f2330800ce3a33084b7b0f0c3bdd8733026be52d9ef1554b"},
+        {"kind": "file", "name": "TITHE7.DAT", "required": true, "size": 533232, "sha256": "028587bfb80d0bfabc91295e8d975762825f5abb0784fc459dff29b4568f7669"}
       ]
     }
   ]

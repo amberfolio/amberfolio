@@ -15,7 +15,7 @@ no milestone is open past it
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M12 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.6.1` is the current tag. Every one of the seven games
+defines, and `v1.7.0` is the current tag. Every one of the seven games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
@@ -59,7 +59,7 @@ Champions of Krynn and Death Knights of Krynn are rows in the same tables;
 The Dark Queen of Krynn is another program, with files of its own
 (`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches: #694.
 Fast-forward is a host's and no seam's: a key that runs the game faster
-while it is held, off by default (`docs/hosts.md` §15): #695.
+until it is pressed again, off by default (`docs/hosts.md` §15): #695.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the

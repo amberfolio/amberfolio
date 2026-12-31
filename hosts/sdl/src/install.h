@@ -22,6 +22,7 @@
 
 #include <string>
 
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/vfs.h"
 
 namespace amberfolio::sdl {
@@ -44,5 +45,10 @@ struct install_choice {
 [[nodiscard]] install_choice settle_install(const std::string& flag,
                                             const std::string& program,
                                             machine::filesystem& files);
+
+/// The edition `program`, a name in `files` seen at the root, is by its
+/// digest; null for one this build does not know or cannot read.
+[[nodiscard]] const machine::edition* edition_of(const std::string& program,
+                                                 machine::filesystem& files);
 
 }  // namespace amberfolio::sdl

@@ -176,7 +176,7 @@ const VOLUME_INPUT_ID = 'volume';
 const MUTE_CHECKBOX_ID = 'mute';
 const FAST_FORWARD_ID = 'fast-forward';
 const FAST_FORWARD_FACTOR_ID = 'fast-forward-factor';
-const FAST_FORWARD_HOLD_ID = 'fast-forward-hold';
+const FAST_FORWARD_RUN_ID = 'fast-forward-run';
 const MOUSE_CHECKBOX_ID = 'mouse';
 const HEALTH_ID = 'health';
 const DOCUMENT_INPUT_ID = 'document';
@@ -2600,12 +2600,13 @@ function wireFastForward(keptReady) {
   const ahead = new FastForward();
   const box = el(FAST_FORWARD_ID);
   const factor = el(FAST_FORWARD_FACTOR_ID);
-  const hold = el(FAST_FORWARD_HOLD_ID);
+  const runs = el(FAST_FORWARD_RUN_ID);
 
   const apply = () => {
     if (box) ahead.on = box.checked;
     if (factor) ahead.factor = Number(factor.value);
-    if (hold) hold.disabled = !ahead.on;
+    if (runs) runs.disabled = !ahead.on;
+    showFastForward(ahead);
   };
   let chosen = false;
   const onChange = () => {
@@ -2628,20 +2629,19 @@ function wireFastForward(keptReady) {
     apply();
   });
 
-  if (hold) {
-    // A finger is a key that can slide off: the capture keeps the release
-    // coming here, and a cancelled touch is one too.
-    hold.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      hold.setPointerCapture?.(event.pointerId);
-      ahead.key(true);
-    });
-    for (const up of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      hold.addEventListener(up, () => ahead.release());
-    }
-    hold.addEventListener('contextmenu', (event) => event.preventDefault());
-  }
+  // The key for a screen that has none: a press of it, whole.
+  runs?.addEventListener('click', () => {
+    ahead.key(true);
+    ahead.key(false);
+    showFastForward(ahead);
+  });
   return ahead;
+}
+
+/// Whether fast-forward is going, on its button: the key and a fight that
+/// starts change it as well as a click does.
+function showFastForward(ahead) {
+  el(FAST_FORWARD_RUN_ID)?.setAttribute('aria-pressed', String(ahead.held));
 }
 
 async function run(
@@ -2725,9 +2725,11 @@ async function run(
   const takenByKeyboard = new Set();
   const onKey = (down) => (event) => {
     // Fast-forward's key while that is on, and the machine's while it is
-    // not (#695). A Mac sends no key-up for a key let go of under Command,
-    // so Command lets go of it.
-    const ours = event.code === FAST_FORWARD_KEY && ahead.key(down, event.repeat);
+    // not (#695). Under Command it is a Mac's way from window to window: that
+    // press changes nothing, and no key-up follows it.
+    const ours =
+      event.code === FAST_FORWARD_KEY &&
+      (down && event.metaKey ? ahead.on : ahead.key(down, event.repeat));
     if (event.metaKey) ahead.release();
     if (ours) {
       event.preventDefault();
@@ -2871,10 +2873,11 @@ async function run(
   // at 100%, down to the last edge in the list and the last bit of the
   // frame.
   //
-  // And silent while fast-forward is held (#695): the device plays at one
+  // And silent while fast-forward is going (#695): the device plays at one
   // speed, so what the machine makes in less than its own time could only be
   // heard in pieces.
   let pace = 1;
+  let hurried = false; // what its button last said
   const sendGain = () => {
     const muted = pace !== 1 || (muteCheckbox ? muteCheckbox.checked : false);
     const volume = volumeInput ? Number(volumeInput.value) / 100 : 1;
@@ -3061,6 +3064,10 @@ async function run(
       pace = wanted;
       sendGain();
     }
+    if (ahead.held !== hurried) {
+      hurried = ahead.held;
+      showFastForward(ahead);
+    }
 
     // Where elapsed wall time says to run to, and how much of it that is.
     // The first callback anchors the clock and advances nothing; a
@@ -3148,8 +3155,8 @@ async function run(
     const audioFrames = Math.round((paced.advance / ticksPerSecond) * AUDIO_SAMPLE_RATE);
     if (audioFrames > 0) {
       // Rendered whole either way, so that the timeline is where the
-      // machine is when fast-forward is let go of; what is handed over is
-      // the wall time's worth, which nobody hears while it is held.
+      // machine is when fast-forward stops; what is handed over is the wall
+      // time's worth, which nobody hears while it is going.
       const { samples } = machine.renderAudio(audioFrames, AUDIO_SAMPLE_RATE);
       const played = pace === 1 ? samples : samples.slice(0, Math.round(audioFrames / pace));
       speakerNode.port.postMessage(played, [played.buffer]);
