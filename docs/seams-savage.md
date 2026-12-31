@@ -189,8 +189,12 @@ where the pixel is paper. Tests: `SeamFontOnGateway.*`. Sessions:
 
 `cheat-kill-all` ends a fight when the round it is pulled in is over; trolls
 get up again and take another. `cheat-invulnerable` is for damage, and a
-basilisk's look does none. **Driven** in the first fight, over the overland
-and in the hideout, and at camp. Tests: `GatewayCheats.*`. Sessions:
+basilisk's look does none. In the fights before Ascore's plaza, which end
+only when somebody walks off the map (area record `+0x402` is 1), the pull
+also takes the downed off it, as the program does with a figure it downs:
+their shape in the table of squares (`0x795E`, a stride of four, the fourth
+byte) and their slot on each square (`0x7B12`, 50 by 25). **Driven** in the
+first fight, over the overland and in the hideout, in Ascore, and at camp. Tests: `GatewayCheats.*`. Sessions:
 `gateway-fight-kill`, `gateway-fight-cheat`, `gateway-camp-wound`.
 
 ### The story mode

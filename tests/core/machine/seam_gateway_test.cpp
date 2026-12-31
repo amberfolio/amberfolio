@@ -1321,6 +1321,42 @@ TEST(GatewayCheats, KillAllDownsTheEnemiesAtTheEndCheck) {
   EXPECT_EQ(r.byte(party_segment, 0x0200 + record_hp), 20U);
 }
 
+TEST(GatewayCheats, KillAllClearsTheMapOfAFightThatGoesOn) {
+  constexpr std::uint16_t slot_records = 0x7FF0;
+  constexpr std::uint16_t slot_squares = 0x795E;
+  constexpr std::uint16_t square_slots = 0x7B12;
+  constexpr std::uint16_t walk_off = 0x402;
+  constexpr std::uint16_t area_segment = 0x6400;
+  for (const std::uint16_t goes_on : std::array<std::uint16_t, 2>{0, 1}) {
+    const gateway_rig r;
+    r.enable("cheat-kill-all");
+    ASSERT_EQ(r.box->seams().pull("cheat-kill-all", r.box->time()),
+              seam_reason::none);
+    r.data(data_mode, 4);
+    r.put_far(data_record, area_segment, 0);
+    r.put_word(area_segment, walk_off, goes_on);
+    r.put_far(data_head, party_segment, 0x0200);
+    r.data(data_side_counts, 1);
+    r.data(data_side_counts + 1, 1);
+    lay_fighter(r, 0x0200, 0, 20, 0x0400);
+    lay_fighter(r, 0x0400, 1, 9, 0);
+    r.data(slot_squares + 2, 2);
+    for (const std::uint16_t slot : std::array<std::uint16_t, 2>{1, 2}) {
+      r.put_far(static_cast<std::uint16_t>(slot_records + (slot * 4)),
+                party_segment, static_cast<std::uint16_t>(slot * 0x0200));
+      r.data(static_cast<std::uint16_t>(slot_squares + (slot * 4) + 3), 1);
+      r.data(static_cast<std::uint16_t>(square_slots + (slot * 51)),
+             static_cast<std::uint8_t>(slot));
+    }
+    r.step_on(fight.segment, end_check);
+    const std::uint16_t ds = gateway_rig::dgroup();
+    EXPECT_EQ(r.byte(ds, slot_squares + 4 + 3), 1U);
+    EXPECT_EQ(r.byte(ds, square_slots + 51), 1U);
+    EXPECT_EQ(r.byte(ds, slot_squares + 8 + 3), goes_on == 1 ? 0U : 1U);
+    EXPECT_EQ(r.byte(ds, square_slots + 102), goes_on == 1 ? 0U : 2U);
+  }
+}
+
 TEST(GatewayCheats, WoundPartyLeavesThePartyOnOneAtCamp) {
   const gateway_rig r;
   r.enable("cheat-wound-party");
