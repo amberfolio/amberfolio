@@ -203,10 +203,11 @@ TEST(ProgramProfile, TreasuresIsPoolsOfDarknessAVersionOn) {
   const program_profile& treasures = treasures_of_the_savage_frontier;
   // The area record is the same block of byte fields.
   EXPECT_TRUE(treasures.area_fields_are_bytes);
-  EXPECT_EQ(treasures.area_overland_column,
-            pools_of_darkness.area_overland_column);
-  EXPECT_EQ(treasures.area_overland_row, pools_of_darkness.area_overland_row);
   EXPECT_EQ(treasures.area_shown_in_3d, pools_of_darkness.area_shown_in_3d);
+  // The overland is maps of the adventuring mode, walked on the party's own
+  // square.
+  EXPECT_EQ(treasures.area_overland_column, 0U);
+  EXPECT_EQ(treasures.area_overland_row, 0U);
   // So is a character's record.
   EXPECT_EQ(treasures.record_next, pools_of_darkness.record_next);
   EXPECT_EQ(treasures.record_hit_points, pools_of_darkness.record_hit_points);

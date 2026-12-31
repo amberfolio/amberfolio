@@ -1730,10 +1730,10 @@ inline constexpr seam_module menu{
 }  // namespace treasures_modules
 
 /// Treasures of the Savage Frontier. Pools of Darkness' engine a version
-/// on: the same area record of byte fields, the same walked overland and
-/// the same bars. Its lettering is a picture a character, drawn over a
-/// picture of its paper (`data_glyph_images`), so the facts of a font of
-/// bits are zero.
+/// on: the same area record of byte fields and the same bars. Its overland
+/// is maps like any other, in the adventuring mode. Its lettering is a
+/// picture a character, drawn over a picture of its paper
+/// (`data_glyph_images`), so the facts of a font of bits are zero.
 inline constexpr program_profile treasures_of_the_savage_frontier{
     .name = "Treasures of the Savage Frontier",
     .fingerprint =
@@ -1797,8 +1797,8 @@ inline constexpr program_profile treasures_of_the_savage_frontier{
     .data_map_pointer = 0xA0B8,
     .data_area_record = 0x7E10,
     .area_fields_are_bytes = true,
-    .area_overland_column = 0x24,
-    .area_overland_row = 0x25,
+    .area_overland_column = {},  // the party's own square (scene.cpp)
+    .area_overland_row = {},
     .area_geometry_block = 0x12,
     .area_shown_in_3d = 0x21,
     .area_shown_column = {},
