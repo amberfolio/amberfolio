@@ -563,6 +563,40 @@ TEST(Treasures, TheOverlandHasNoMapOfItsOwn) {
   EXPECT_EQ(r.box->automap().find(1, 51, 52), nullptr);
 }
 
+/// A gate left on foot: the overland goes up in the window, the roster's rows
+/// are drawn over the town's map, and the party's own bar comes back.
+TEST(Treasures, TheTownsMapIsOffTheOverlandsScreen) {
+  constexpr std::uint16_t region_clear = 0x17A3;
+  constexpr std::uint16_t roster_drawn = 0x0A20;
+  const treasures_rig r;
+  r.on("automap");
+  r.lay_party(1, 0);
+  r.grid(3, 3, north, 16, 16);
+  put_up_the_partys_bar(r);
+  press_tab(r);
+  ASSERT_TRUE(r.box->automap().panel_on_screen());
+
+  // Bottom, right, top and left of one row, above the return address.
+  constexpr std::array<std::uint8_t, 4> row{4, 0x26, 4, 0x11};
+  unsigned at = stack_top + 4U;
+  for (const std::uint8_t edge : row) {
+    r.put_word(stack_segment, up(0, at), edge);
+    at += 2;
+  }
+  r.arrive(image_load_segment, region_clear);
+  r.arrive(summary.segment, roster_drawn);
+  r.grid(5, 5, north, 51, 52);
+  r.put_byte(area_segment, area_overland, 1);
+  put_up_the_partys_bar(r);
+  ASSERT_TRUE(r.box->automap().roster_over_stranded());
+  r.empty_the_ring();
+  r.arrive(image_load_segment, key_pending);
+  EXPECT_FALSE(r.box->automap().stranded());
+  EXPECT_FALSE(r.box->automap().roster_over_stranded())
+      << "the panel's rect cleared and the roster asked for again";
+  EXPECT_TRUE(r.box->automap().panel_open()) << "for the next town";
+}
+
 // --- The journal -------------------------------------------------------------
 
 /// The program is about to say `text`, as a new message or after the last.

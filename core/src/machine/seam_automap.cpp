@@ -2520,6 +2520,14 @@ void at_key_pending(machine& box, seam_context& ctx) {
     }
   }
 
+  // The overland under the party's own bar: this screen has no map, and the
+  // program put up the roster's rows over the town's and nothing round them.
+  if (overland_in_the_window(F, cpu, ds) &&
+      yield_to_the_program(F, box, ctx, ds)) {
+    note_batch(F, ctx);
+    return;
+  }
+
   // **The overland is recorded here too** (M5-E5b, #254). It is not this
   // panel's screen and never will be — the panel stays gated on the
   // interior view below — but it is the same *store*, so a player who has

@@ -349,7 +349,10 @@ still remembers a right answer only.
 - **Names** are the ones the game's own lines use, twenty-nine of them, and
   one for a grid inside another place, the ship at Port Llast.
 - **On the overland Tab does nothing**: its grid says where a river or a
-  mountain stops the party, and is no map of a place.
+  mountain stops the party, and is no map of a place. The bar there is the
+  party's own, and a gate left on foot draws the roster's rows over the
+  town's map without clearing round them, so the map is taken off there and
+  comes back in the next town.
 - **The panel's words** are the ink of the program's letters without their
   shadow, which black does not show.
 - **F10 does not close the panel**: the journal's reader uses it to bring the
