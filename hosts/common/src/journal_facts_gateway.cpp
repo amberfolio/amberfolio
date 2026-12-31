@@ -600,6 +600,533 @@ constexpr std::array<journal_text_fragment, 2> steam_entry062{{
      .begins_paragraph = true},
 }};
 
+// The GOG release: the printed booklet scanned, every page `/DCTDecode`, RGB,
+// eight bits a component, two printed pages to a spread of 1650 by 1275
+// samples, and the entries on ten of the spreads, pages 12 to 21. Entry for
+// entry it is the Steam release's booklet, in the wording of the print and
+// with lines and columns of its own, so its geometry is its own too.
+//
+// Every heading, every title and every paragraph is a piece: each hugs its own
+// ink, and no paragraph is left for an engine to find. This build decodes the
+// page and enlarges a piece twice before an engine sees it, so that every host
+// reads the same samples. Headings are printed red
+// after a checkbox, which no piece holds, titles red under them and the body
+// blue. A piece at the head of a column opens a paragraph where the Steam
+// release's text does, which is all but eight times: in entries 5 (twice), 29,
+// 31, 33, 37, 38 and 43 it carries a sentence on.
+//
+// Not in the table: the portraits and what they say, the spine's marks, the
+// map of the region above entry 5 and the section's title above entry 1. Entry
+// 7's map is not a rectangle, and the one that holds all of it holds the first
+// letters of three lines of entry 10 as well.
+
+/// A scan's stream: where its data starts, and `/Length`. From page 12.
+struct gog_scan {
+  std::uint64_t at{};
+  std::uint32_t bytes{};
+};
+
+constexpr std::array<gog_scan, 10> gog_scans{{
+    {.at = 4774378, .bytes = 401549},  // page 12
+    {.at = 5176422, .bytes = 554303},  // page 13
+    {.at = 5731220, .bytes = 421629},  // page 14
+    {.at = 6153344, .bytes = 406328},  // page 15
+    {.at = 6560167, .bytes = 487266},  // page 16
+    {.at = 7047928, .bytes = 534970},  // page 17
+    {.at = 7583393, .bytes = 455528},  // page 18
+    {.at = 8039416, .bytes = 479737},  // page 19
+    {.at = 8519648, .bytes = 422821},  // page 20
+    {.at = 8942966, .bytes = 310864},  // page 21
+}};
+
+constexpr journal_image gog_spread{.width = 1650,
+                                   .height = 1275,
+                                   .bits_per_component = 8,
+                                   .components = 3,
+                                   .filter = journal_filter::dct};
+
+/// One rectangle of the spread on `page`, by its edges.
+constexpr journal_fragment gog_art(std::uint16_t page, std::uint32_t left,
+                                   std::uint32_t top, std::uint32_t right,
+                                   std::uint32_t bottom) {
+  const gog_scan& from = gog_scans.at(page - 12U);
+  return {.page = page,
+          .offset = from.at,
+          .length = from.bytes,
+          .image = gog_spread,
+          .region = {.left = left,
+                     .top = top,
+                     .width = right - left,
+                     .height = bottom - top}};
+}
+
+/// The same, for a piece an engine reads.
+constexpr journal_fragment gog_piece(std::uint16_t page, std::uint32_t left,
+                                     std::uint32_t top, std::uint32_t right,
+                                     std::uint32_t bottom,
+                                     bool begins_paragraph = false,
+                                     bool capitals = false) {
+  journal_fragment piece = gog_art(page, left, top, right, bottom);
+  piece.image.enlarged = 2;
+  piece.begins_paragraph = begins_paragraph;
+  piece.one_paragraph = true;
+  piece.capitals = capitals;
+  return piece;
+}
+
+constexpr std::array<journal_fragment, 2> gog_entry001{{
+    gog_piece(12, 892, 229, 1105, 257, false, true),
+    gog_piece(12, 871, 254, 1220, 281, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry001_art{
+    {gog_art(12, 865, 298, 1231, 690)}};
+constexpr std::array<journal_fragment, 5> gog_entry002{{
+    gog_piece(12, 895, 727, 1110, 755, false, true),
+    gog_piece(12, 874, 752, 1098, 778, true, true),
+    gog_piece(12, 874, 783, 1225, 865, true),
+    gog_piece(12, 874, 871, 1222, 1079, true),
+    gog_piece(12, 876, 1085, 1228, 1166, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry003{{
+    gog_piece(12, 1273, 227, 1488, 255, false, true),
+    gog_piece(12, 1251, 252, 1520, 277, true, true),
+    gog_piece(12, 1252, 283, 1591, 385, true),
+    gog_piece(12, 1252, 396, 1601, 501, true),
+    gog_piece(12, 1254, 510, 1601, 612, true),
+    gog_piece(12, 1254, 624, 1604, 755, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry004{{
+    gog_piece(12, 1276, 775, 1491, 803, false, true),
+    gog_piece(12, 1255, 800, 1471, 826, true, true),
+    gog_piece(12, 1254, 832, 1589, 912, true),
+    gog_piece(12, 1255, 919, 1600, 1102, true),
+    gog_piece(12, 1256, 1109, 1593, 1164, true),
+}};
+constexpr std::array<journal_fragment, 10> gog_entry005{{
+    gog_piece(13, 64, 980, 279, 1009, false, true),
+    gog_piece(13, 43, 1006, 239, 1031, true, true),
+    gog_piece(13, 43, 1036, 380, 1114, true),
+    gog_piece(13, 45, 1125, 383, 1203, true),
+    gog_piece(13, 426, 976, 765, 1078),
+    gog_piece(13, 426, 1089, 773, 1219, true),
+    gog_piece(13, 871, 977, 1213, 1132, true),
+    gog_piece(13, 872, 1139, 1221, 1220, true),
+    gog_piece(13, 1252, 977, 1594, 1057),
+    gog_piece(13, 1252, 1065, 1598, 1170, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry006{{
+    gog_piece(14, 59, 390, 275, 418, false, true),
+    gog_piece(14, 38, 415, 256, 444, true, true),
+    gog_piece(14, 38, 446, 389, 599, true),
+    gog_piece(14, 39, 611, 378, 717, true),
+}};
+constexpr std::array<journal_fragment, 2> gog_entry007{{
+    gog_piece(14, 60, 738, 276, 766, false, true),
+    gog_piece(14, 40, 763, 301, 788, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry007_art{
+    {gog_art(14, 28, 795, 458, 1127)}};
+constexpr std::array<journal_fragment, 4> gog_entry008{{
+    gog_piece(14, 441, 88, 657, 116, false, true),
+    gog_piece(14, 420, 113, 686, 163, true, true),
+    gog_piece(14, 420, 169, 772, 250, true),
+    gog_piece(14, 420, 257, 774, 489, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry009{{
+    gog_piece(14, 443, 510, 659, 537, false, true),
+    gog_piece(14, 421, 535, 696, 560, true, true),
+    gog_piece(14, 421, 565, 771, 697, true),
+    gog_piece(14, 418, 704, 774, 907, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry010{{
+    gog_piece(14, 486, 932, 713, 960, false, true),
+    gog_piece(14, 465, 958, 640, 983, true, true),
+    gog_piece(14, 433, 989, 747, 1090, true),
+    gog_piece(14, 422, 1101, 744, 1207, true),
+    gog_piece(14, 871, 88, 1223, 245, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry011{{
+    gog_piece(14, 896, 266, 1121, 294, false, true),
+    gog_piece(14, 875, 291, 1112, 318, true, true),
+    gog_piece(14, 876, 320, 1226, 448, true),
+    gog_piece(14, 877, 459, 1228, 587, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry012{{
+    gog_piece(14, 899, 611, 1125, 640, false, true),
+    gog_piece(14, 878, 636, 1153, 662, true, true),
+    gog_piece(14, 878, 667, 1206, 799, true),
+    gog_piece(14, 879, 805, 1227, 937, true),
+    gog_piece(14, 880, 944, 1211, 1000, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry013{{
+    gog_piece(14, 1276, 89, 1502, 117, false, true),
+    gog_piece(14, 1254, 114, 1510, 140, true, true),
+    gog_piece(14, 1255, 145, 1602, 272, true),
+    gog_piece(14, 1256, 283, 1594, 490, true),
+    gog_piece(14, 1258, 496, 1602, 578, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry014{{
+    gog_piece(14, 1279, 599, 1506, 627, false, true),
+    gog_piece(14, 1260, 624, 1539, 652, true, true),
+    gog_piece(14, 1258, 655, 1596, 782, true),
+    gog_piece(14, 1259, 793, 1609, 950, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry015{{
+    gog_piece(14, 1281, 971, 1508, 998, false, true),
+    gog_piece(14, 1260, 996, 1600, 1022, true, true),
+    gog_piece(14, 1260, 1026, 1572, 1082, true),
+    gog_piece(14, 1261, 1090, 1602, 1169, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry016{{
+    gog_piece(15, 52, 94, 279, 121, false, true),
+    gog_piece(15, 31, 118, 299, 146, true, true),
+    gog_piece(15, 32, 149, 375, 279, true),
+    gog_piece(15, 32, 286, 376, 342, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry017{{
+    gog_piece(15, 53, 363, 280, 391, false, true),
+    gog_piece(15, 34, 389, 232, 414, true, true),
+    gog_piece(15, 32, 419, 377, 571, true),
+    gog_piece(15, 32, 582, 381, 740, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry018{{
+    gog_piece(15, 53, 760, 280, 788, false, true),
+    gog_piece(15, 32, 786, 350, 811, true, true),
+    gog_piece(15, 32, 817, 379, 923, true),
+    gog_piece(15, 32, 930, 382, 1087, true),
+}};
+constexpr std::array<journal_fragment, 2> gog_entry019{{
+    gog_piece(15, 436, 93, 663, 120, false, true),
+    gog_piece(15, 414, 118, 692, 170, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry019_art{
+    {gog_art(15, 412, 187, 774, 491)}};
+constexpr std::array<journal_fragment, 2> gog_entry020{{
+    gog_piece(15, 436, 543, 664, 571, false, true),
+    gog_piece(15, 415, 569, 706, 594, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry020_art{
+    {gog_art(15, 417, 622, 767, 1128)}};
+constexpr std::array<journal_fragment, 3> gog_entry021{{
+    gog_piece(15, 895, 89, 1119, 118, false, true),
+    gog_piece(15, 875, 115, 1024, 141, true, true),
+    gog_piece(15, 873, 144, 1226, 403, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry022{{
+    gog_piece(15, 899, 422, 1125, 451, false, true),
+    gog_piece(15, 878, 448, 1091, 474, true, true),
+    gog_piece(15, 879, 477, 1204, 585, true),
+    gog_piece(15, 880, 590, 1231, 723, true),
+    gog_piece(15, 881, 729, 1231, 786, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry023{{
+    gog_piece(15, 902, 806, 1128, 835, false, true),
+    gog_piece(15, 880, 831, 1147, 858, true, true),
+    gog_piece(15, 882, 862, 1201, 915, true),
+    gog_piece(15, 883, 925, 1229, 1057, true),
+    gog_piece(15, 884, 1063, 1235, 1239, true),
+    gog_piece(15, 1255, 84, 1609, 314, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry024{{
+    gog_piece(15, 1281, 633, 1508, 662, false, true),
+    gog_piece(15, 1262, 659, 1509, 684, true, true),
+    gog_piece(15, 1261, 689, 1607, 918, true),
+    gog_piece(15, 1263, 929, 1615, 1057, true),
+}};
+constexpr std::array<journal_fragment, 7> gog_entry025{{
+    gog_piece(16, 52, 87, 279, 115, false, true),
+    gog_piece(16, 31, 112, 312, 140, true, true),
+    gog_piece(16, 32, 143, 371, 244, true),
+    gog_piece(16, 31, 256, 383, 488, true),
+    gog_piece(16, 31, 495, 353, 576, true),
+    gog_piece(16, 31, 583, 375, 739, true),
+    gog_piece(16, 30, 747, 382, 904, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry026{{
+    gog_piece(16, 50, 925, 277, 952, false, true),
+    gog_piece(16, 29, 951, 276, 978, true, true),
+    gog_piece(16, 29, 982, 368, 1113, true),
+    gog_piece(16, 415, 86, 765, 191, true),
+    gog_piece(16, 415, 198, 741, 274, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry027{{
+    gog_piece(16, 436, 299, 664, 327, false, true),
+    gog_piece(16, 414, 325, 683, 375, true, true),
+    gog_piece(16, 415, 381, 763, 512, true),
+    gog_piece(16, 414, 520, 763, 697, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry028{{
+    gog_piece(16, 434, 722, 662, 749, false, true),
+    gog_piece(16, 414, 747, 533, 772, true, true),
+    gog_piece(16, 412, 779, 764, 1007, true),
+    gog_piece(16, 412, 1018, 744, 1149, true),
+}};
+constexpr std::array<journal_fragment, 20> gog_entry029{{
+    gog_piece(16, 886, 87, 1113, 115, false, true),
+    gog_piece(16, 864, 112, 1140, 139, true, true),
+    gog_piece(16, 866, 142, 1209, 296, true),
+    gog_piece(16, 864, 306, 1215, 487, true),
+    gog_piece(16, 867, 495, 1219, 724, true),
+    gog_piece(16, 868, 734, 1218, 912, true),
+    gog_piece(16, 869, 923, 1222, 1105, true),
+    gog_piece(16, 870, 1112, 1207, 1190, true),
+    gog_piece(16, 1246, 83, 1597, 289, true),
+    gog_piece(16, 1249, 590, 1596, 743, true),
+    gog_piece(16, 1250, 754, 1603, 961, true),
+    gog_piece(16, 1250, 969, 1588, 1149, true),
+    gog_piece(17, 43, 86, 394, 212, true),
+    gog_piece(17, 43, 523, 390, 726, true),
+    gog_piece(17, 43, 738, 390, 844, true),
+    gog_piece(17, 41, 852, 394, 1085, true),
+    gog_piece(17, 43, 1092, 393, 1195, true),
+    gog_piece(17, 425, 86, 763, 141),
+    gog_piece(17, 423, 148, 764, 228, true),
+    gog_piece(17, 426, 235, 776, 311, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry030{{
+    gog_piece(17, 447, 332, 674, 359, false, true),
+    gog_piece(17, 426, 357, 602, 382, true, true),
+    gog_piece(17, 426, 387, 780, 538, true),
+    gog_piece(17, 425, 549, 775, 681, true),
+}};
+constexpr std::array<journal_fragment, 9> gog_entry031{{
+    gog_piece(17, 446, 697, 672, 724, false, true),
+    gog_piece(17, 425, 722, 767, 749, true, true),
+    gog_piece(17, 426, 752, 776, 908, true),
+    gog_piece(17, 426, 915, 771, 1146, true),
+    gog_piece(17, 426, 1152, 776, 1232, true),
+    gog_piece(17, 860, 88, 1197, 168),
+    gog_piece(17, 860, 175, 1204, 356, true),
+    gog_piece(17, 861, 364, 1203, 496, true),
+    gog_piece(17, 861, 502, 1208, 584, true),
+}};
+constexpr std::array<journal_fragment, 3> gog_entry032{{
+    gog_piece(17, 882, 604, 1109, 631, false, true),
+    gog_piece(17, 861, 629, 1130, 656, true, true),
+    gog_piece(17, 862, 660, 1199, 766, true),
+}};
+constexpr std::array<journal_fragment, 14> gog_entry033{{
+    gog_piece(17, 882, 786, 1109, 814, false, true),
+    gog_piece(17, 862, 812, 1051, 837, true, true),
+    gog_piece(17, 861, 843, 1215, 949, true),
+    gog_piece(17, 862, 957, 1203, 1062, true),
+    gog_piece(17, 862, 1069, 1206, 1225, true),
+    gog_piece(17, 1240, 87, 1570, 168),
+    gog_piece(17, 1241, 175, 1591, 352, true),
+    gog_piece(17, 1242, 364, 1594, 647, true),
+    gog_piece(17, 1242, 654, 1573, 806, true),
+    gog_piece(17, 1242, 818, 1593, 1000, true),
+    gog_piece(17, 1242, 1007, 1581, 1209, true),
+    gog_piece(18, 49, 89, 387, 244, true),
+    gog_piece(18, 51, 563, 378, 618, true),
+    gog_piece(18, 51, 625, 400, 707, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry034{{
+    gog_piece(18, 72, 729, 299, 757, false, true),
+    gog_piece(18, 51, 754, 313, 779, true, true),
+    gog_piece(18, 51, 783, 397, 865, true),
+    gog_piece(18, 52, 872, 402, 1055, true),
+    gog_piece(18, 52, 1061, 398, 1219, true),
+    gog_piece(18, 431, 89, 784, 314, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry035{{
+    gog_piece(18, 454, 340, 681, 368, false, true),
+    gog_piece(18, 432, 366, 675, 393, true, true),
+    gog_piece(18, 432, 396, 776, 501, true),
+    gog_piece(18, 433, 509, 776, 737, true),
+}};
+constexpr std::array<journal_fragment, 3> gog_entry036{{
+    gog_piece(18, 455, 763, 683, 790, false, true),
+    gog_piece(18, 434, 787, 747, 815, true, true),
+    gog_piece(18, 435, 817, 785, 895, true),
+}};
+constexpr std::array<journal_fragment, 12> gog_entry037{{
+    gog_piece(18, 456, 921, 684, 949, false, true),
+    gog_piece(18, 434, 946, 701, 971, true, true),
+    gog_piece(18, 434, 975, 779, 1056, true),
+    gog_piece(18, 435, 1063, 775, 1219, true),
+    gog_piece(18, 870, 91, 1196, 199),
+    gog_piece(18, 873, 203, 1217, 309, true),
+    gog_piece(18, 873, 317, 1220, 420, true),
+    gog_piece(18, 876, 430, 1223, 511, true),
+    gog_piece(18, 876, 519, 1227, 651, true),
+    gog_piece(18, 876, 658, 1213, 765, true),
+    gog_piece(18, 878, 772, 1075, 802, true),
+    gog_piece(18, 877, 821, 1225, 876, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry038{{
+    gog_piece(18, 898, 893, 1126, 921, false, true),
+    gog_piece(18, 879, 918, 1168, 946, true, true),
+    gog_piece(18, 878, 948, 1228, 1078, true),
+    gog_piece(18, 878, 1086, 1203, 1164, true),
+    gog_piece(18, 1253, 89, 1591, 165),
+}};
+constexpr std::array<journal_fragment, 2> gog_entry039{{
+    gog_piece(18, 1275, 191, 1503, 219, false, true),
+    gog_piece(18, 1254, 216, 1595, 243, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry039_art{
+    {gog_art(18, 1252, 255, 1608, 500)}};
+constexpr std::array<journal_fragment, 4> gog_entry040{{
+    gog_piece(18, 1278, 552, 1505, 580, false, true),
+    gog_piece(18, 1256, 577, 1555, 604, true, true),
+    gog_piece(18, 1257, 607, 1608, 739, true),
+    gog_piece(18, 1258, 746, 1610, 873, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry041{{
+    gog_piece(18, 1280, 899, 1504, 927, false, true),
+    gog_piece(18, 1258, 925, 1526, 950, true, true),
+    gog_piece(18, 1259, 954, 1609, 1110, true),
+    gog_piece(19, 36, 94, 382, 199, true),
+    gog_piece(19, 36, 206, 385, 337, true),
+    gog_piece(19, 37, 344, 366, 400, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry042{{
+    gog_piece(19, 58, 421, 285, 448, false, true),
+    gog_piece(19, 37, 446, 344, 471, true, true),
+    gog_piece(19, 36, 476, 381, 629, true),
+    gog_piece(19, 38, 641, 365, 671, true),
+    gog_piece(19, 37, 679, 370, 734, true),
+    gog_piece(19, 36, 742, 385, 899, true),
+}};
+constexpr std::array<journal_fragment, 8> gog_entry043{{
+    gog_piece(19, 58, 920, 285, 947, false, true),
+    gog_piece(19, 38, 945, 206, 970, true, true),
+    gog_piece(19, 37, 976, 376, 1083, true),
+    gog_piece(19, 37, 1090, 380, 1142, true),
+    gog_piece(19, 38, 1153, 383, 1209, true),
+    gog_piece(19, 419, 93, 763, 198),
+    gog_piece(19, 420, 206, 772, 286, true),
+    gog_piece(19, 420, 293, 768, 400, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry044{{
+    gog_piece(19, 441, 420, 668, 448, false, true),
+    gog_piece(19, 420, 446, 600, 470, true, true),
+    gog_piece(19, 420, 476, 772, 629, true),
+    gog_piece(19, 420, 641, 760, 696, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry045{{
+    gog_piece(19, 441, 717, 668, 744, false, true),
+    gog_piece(19, 420, 742, 732, 769, true, true),
+    gog_piece(19, 419, 773, 773, 905, true),
+    gog_piece(19, 420, 912, 769, 968, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry046{{
+    gog_piece(19, 441, 988, 669, 1016, false, true),
+    gog_piece(19, 420, 1014, 744, 1039, true, true),
+    gog_piece(19, 420, 1045, 771, 1226, true),
+    gog_piece(19, 868, 88, 1220, 266, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry047{{
+    gog_piece(19, 892, 290, 1120, 318, false, true),
+    gog_piece(19, 873, 315, 1017, 341, true, true),
+    gog_piece(19, 870, 346, 1223, 473, true),
+    gog_piece(19, 872, 484, 1225, 615, true),
+    gog_piece(19, 872, 622, 1224, 830, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry048{{
+    gog_piece(19, 895, 851, 1122, 878, false, true),
+    gog_piece(19, 874, 876, 1088, 904, true, true),
+    gog_piece(19, 875, 906, 1202, 1012, true),
+    gog_piece(19, 1102, 1013, 1175, 1039, true),
+}};
+constexpr std::array<journal_fragment, 3> gog_entry049{{
+    gog_piece(19, 897, 1064, 1124, 1091, false, true),
+    gog_piece(19, 876, 1089, 1156, 1116, true, true),
+    gog_piece(19, 877, 1119, 1219, 1194, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry050{{
+    gog_piece(19, 1272, 89, 1499, 117, false, true),
+    gog_piece(19, 1250, 115, 1479, 140, true, true),
+    gog_piece(19, 1252, 145, 1602, 351, true),
+    gog_piece(19, 1254, 659, 1603, 866, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry051{{
+    gog_piece(19, 1276, 887, 1501, 915, false, true),
+    gog_piece(19, 1254, 912, 1506, 940, true, true),
+    gog_piece(19, 1255, 942, 1609, 1073, true),
+    gog_piece(19, 1256, 1080, 1607, 1186, true),
+}};
+constexpr std::array<journal_fragment, 3> gog_entry052{{
+    gog_piece(20, 59, 90, 286, 117, false, true),
+    gog_piece(20, 39, 115, 319, 141, true, true),
+    gog_piece(20, 40, 146, 373, 202, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry053{{
+    gog_piece(20, 60, 517, 287, 545, false, true),
+    gog_piece(20, 39, 543, 238, 568, true, true),
+    gog_piece(20, 40, 574, 383, 655, true),
+    gog_piece(20, 38, 663, 368, 841, true),
+    gog_piece(20, 40, 852, 390, 980, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry054{{
+    gog_piece(20, 443, 90, 670, 117, false, true),
+    gog_piece(20, 422, 115, 627, 139, true, true),
+    gog_piece(20, 422, 146, 771, 297, true),
+    gog_piece(20, 423, 310, 766, 465, true),
+    gog_piece(20, 422, 473, 769, 625, true),
+    gog_piece(20, 423, 637, 729, 688, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry055{{
+    gog_piece(20, 443, 713, 670, 741, false, true),
+    gog_piece(20, 423, 738, 658, 789, true, true),
+    gog_piece(20, 423, 795, 772, 1053, true),
+    gog_piece(20, 423, 1061, 775, 1216, true),
+    gog_piece(20, 860, 90, 1204, 223, true),
+}};
+constexpr std::array<journal_fragment, 4> gog_entry056{{
+    gog_piece(20, 883, 241, 1109, 269, false, true),
+    gog_piece(20, 862, 266, 1129, 292, true, true),
+    gog_piece(20, 863, 297, 1210, 378, true),
+    gog_piece(20, 864, 385, 1215, 517, true),
+}};
+constexpr std::array<journal_fragment, 6> gog_entry057{{
+    gog_piece(20, 884, 537, 1111, 565, false, true),
+    gog_piece(20, 863, 562, 1121, 589, true, true),
+    gog_piece(20, 863, 593, 1204, 698, true),
+    gog_piece(20, 865, 706, 1196, 787, true),
+    gog_piece(20, 863, 796, 1209, 952, true),
+    gog_piece(20, 865, 959, 1208, 1088, true),
+}};
+constexpr std::array<journal_fragment, 2> gog_entry058{{
+    gog_piece(20, 1262, 92, 1490, 119, false, true),
+    gog_piece(20, 1241, 117, 1477, 169, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry058_art{
+    {gog_art(20, 1235, 179, 1597, 561)}};
+constexpr std::array<journal_fragment, 8> gog_entry059{{
+    gog_piece(20, 1265, 592, 1492, 620, false, true),
+    gog_piece(20, 1243, 618, 1452, 642, true, true),
+    gog_piece(20, 1244, 649, 1592, 805, true),
+    gog_piece(20, 1245, 813, 1590, 1040, true),
+    gog_piece(20, 1246, 1052, 1595, 1107, true),
+    gog_piece(20, 1246, 1115, 1578, 1195, true),
+    gog_piece(21, 51, 89, 401, 244, true),
+    gog_piece(21, 51, 252, 333, 303, true),
+}};
+constexpr std::array<journal_fragment, 5> gog_entry060{{
+    gog_piece(21, 72, 328, 299, 356, false, true),
+    gog_piece(21, 53, 353, 301, 379, true, true),
+    gog_piece(21, 51, 384, 405, 515, true),
+    gog_piece(21, 52, 522, 396, 650, true),
+    gog_piece(21, 52, 661, 403, 818, true),
+}};
+constexpr std::array<journal_fragment, 2> gog_entry061{{
+    gog_piece(21, 73, 839, 297, 867, false, true),
+    gog_piece(21, 52, 864, 403, 892, true, true),
+}};
+constexpr std::array<journal_fragment, 1> gog_entry061_art{
+    {gog_art(21, 56, 905, 497, 1213)}};
+constexpr std::array<journal_fragment, 7> gog_entry062{{
+    gog_piece(21, 455, 91, 682, 119, false, true),
+    gog_piece(21, 433, 116, 606, 141, true, true),
+    gog_piece(21, 434, 146, 769, 222, true),
+    gog_piece(21, 435, 234, 786, 335, true),
+    gog_piece(21, 435, 347, 783, 453, true),
+    gog_piece(21, 435, 461, 783, 562, true),
+    gog_piece(21, 435, 574, 780, 650, true),
+}};
+
 }  // namespace
 
 constexpr std::array<journal_text_page, 10> gateway_steam_pages{{
@@ -1028,6 +1555,92 @@ constexpr std::array<journal_entry_fact, 62> gateway_steam_entries{{
      .text = steam_entry062,
      .text_sha256 =
          "442ab4e5df4039ec536397d912b1d774523d0b0e8fe5b39868720cae23a6506e"},
+}};
+
+constexpr std::array<journal_entry_fact, 62> gateway_gog_entries{{
+    {.kind = journal_kind::entry,
+     .number = 1,
+     .fragments = gog_entry001,
+     .art = gog_entry001_art},
+    {.kind = journal_kind::entry, .number = 2, .fragments = gog_entry002},
+    {.kind = journal_kind::entry, .number = 3, .fragments = gog_entry003},
+    {.kind = journal_kind::entry, .number = 4, .fragments = gog_entry004},
+    {.kind = journal_kind::entry, .number = 5, .fragments = gog_entry005},
+    {.kind = journal_kind::entry, .number = 6, .fragments = gog_entry006},
+    {.kind = journal_kind::entry,
+     .number = 7,
+     .fragments = gog_entry007,
+     .art = gog_entry007_art},
+    {.kind = journal_kind::entry, .number = 8, .fragments = gog_entry008},
+    {.kind = journal_kind::entry, .number = 9, .fragments = gog_entry009},
+    {.kind = journal_kind::entry, .number = 10, .fragments = gog_entry010},
+    {.kind = journal_kind::entry, .number = 11, .fragments = gog_entry011},
+    {.kind = journal_kind::entry, .number = 12, .fragments = gog_entry012},
+    {.kind = journal_kind::entry, .number = 13, .fragments = gog_entry013},
+    {.kind = journal_kind::entry, .number = 14, .fragments = gog_entry014},
+    {.kind = journal_kind::entry, .number = 15, .fragments = gog_entry015},
+    {.kind = journal_kind::entry, .number = 16, .fragments = gog_entry016},
+    {.kind = journal_kind::entry, .number = 17, .fragments = gog_entry017},
+    {.kind = journal_kind::entry, .number = 18, .fragments = gog_entry018},
+    {.kind = journal_kind::entry,
+     .number = 19,
+     .fragments = gog_entry019,
+     .art = gog_entry019_art},
+    {.kind = journal_kind::entry,
+     .number = 20,
+     .fragments = gog_entry020,
+     .art = gog_entry020_art},
+    {.kind = journal_kind::entry, .number = 21, .fragments = gog_entry021},
+    {.kind = journal_kind::entry, .number = 22, .fragments = gog_entry022},
+    {.kind = journal_kind::entry, .number = 23, .fragments = gog_entry023},
+    {.kind = journal_kind::entry, .number = 24, .fragments = gog_entry024},
+    {.kind = journal_kind::entry, .number = 25, .fragments = gog_entry025},
+    {.kind = journal_kind::entry, .number = 26, .fragments = gog_entry026},
+    {.kind = journal_kind::entry, .number = 27, .fragments = gog_entry027},
+    {.kind = journal_kind::entry, .number = 28, .fragments = gog_entry028},
+    {.kind = journal_kind::entry, .number = 29, .fragments = gog_entry029},
+    {.kind = journal_kind::entry, .number = 30, .fragments = gog_entry030},
+    {.kind = journal_kind::entry, .number = 31, .fragments = gog_entry031},
+    {.kind = journal_kind::entry, .number = 32, .fragments = gog_entry032},
+    {.kind = journal_kind::entry, .number = 33, .fragments = gog_entry033},
+    {.kind = journal_kind::entry, .number = 34, .fragments = gog_entry034},
+    {.kind = journal_kind::entry, .number = 35, .fragments = gog_entry035},
+    {.kind = journal_kind::entry, .number = 36, .fragments = gog_entry036},
+    {.kind = journal_kind::entry, .number = 37, .fragments = gog_entry037},
+    {.kind = journal_kind::entry, .number = 38, .fragments = gog_entry038},
+    {.kind = journal_kind::entry,
+     .number = 39,
+     .fragments = gog_entry039,
+     .art = gog_entry039_art},
+    {.kind = journal_kind::entry, .number = 40, .fragments = gog_entry040},
+    {.kind = journal_kind::entry, .number = 41, .fragments = gog_entry041},
+    {.kind = journal_kind::entry, .number = 42, .fragments = gog_entry042},
+    {.kind = journal_kind::entry, .number = 43, .fragments = gog_entry043},
+    {.kind = journal_kind::entry, .number = 44, .fragments = gog_entry044},
+    {.kind = journal_kind::entry, .number = 45, .fragments = gog_entry045},
+    {.kind = journal_kind::entry, .number = 46, .fragments = gog_entry046},
+    {.kind = journal_kind::entry, .number = 47, .fragments = gog_entry047},
+    {.kind = journal_kind::entry, .number = 48, .fragments = gog_entry048},
+    {.kind = journal_kind::entry, .number = 49, .fragments = gog_entry049},
+    {.kind = journal_kind::entry, .number = 50, .fragments = gog_entry050},
+    {.kind = journal_kind::entry, .number = 51, .fragments = gog_entry051},
+    {.kind = journal_kind::entry, .number = 52, .fragments = gog_entry052},
+    {.kind = journal_kind::entry, .number = 53, .fragments = gog_entry053},
+    {.kind = journal_kind::entry, .number = 54, .fragments = gog_entry054},
+    {.kind = journal_kind::entry, .number = 55, .fragments = gog_entry055},
+    {.kind = journal_kind::entry, .number = 56, .fragments = gog_entry056},
+    {.kind = journal_kind::entry, .number = 57, .fragments = gog_entry057},
+    {.kind = journal_kind::entry,
+     .number = 58,
+     .fragments = gog_entry058,
+     .art = gog_entry058_art},
+    {.kind = journal_kind::entry, .number = 59, .fragments = gog_entry059},
+    {.kind = journal_kind::entry, .number = 60, .fragments = gog_entry060},
+    {.kind = journal_kind::entry,
+     .number = 61,
+     .fragments = gog_entry061,
+     .art = gog_entry061_art},
+    {.kind = journal_kind::entry, .number = 62, .fragments = gog_entry062},
 }};
 
 }  // namespace amberfolio::host::journal_rows

@@ -121,6 +121,84 @@ TEST(SavageJournals, TreasuresSteamEditionIsALayerThatWritesItsSpaces) {
   CheckBoxesApart(steam);
 }
 
+/// The rules of an edition an engine reads from samples this build makes, and
+/// how many pieces it is in.
+[[nodiscard]] std::size_t CheckEnlarged(const journal_edition& edition,
+                                        std::uint8_t times) {
+  std::size_t pieces = 0;
+  EXPECT_FALSE(edition.reads_own_text());
+  for (const journal_entry_fact& fact : edition.entries) {
+    // The heading and the title, each on its own and each in capitals, and
+    // every piece of the body measured to one paragraph.
+    EXPECT_GE(fact.fragments.size(), 2U) << edition.name << fact.number;
+    std::size_t at = 0;
+    for (const journal_fragment& piece : fact.fragments) {
+      EXPECT_EQ(piece.image.filter, journal_filter::dct);
+      EXPECT_EQ(piece.image.enlarged, times);
+      EXPECT_TRUE(piece.one_paragraph);
+      EXPECT_EQ(piece.capitals, at < 2U) << edition.name << fact.number;
+      EXPECT_TRUE(piece.begins_paragraph || at != 1U);
+      ++at;
+      ++pieces;
+    }
+    for (const journal_fragment& picture : fact.art) {
+      EXPECT_EQ(picture.image.enlarged, 0U) << "a picture is not enlarged";
+    }
+  }
+  return pieces;
+}
+
+/// In order, so that a line's rows can be found; a letter or a mark at a
+/// time; and never a row that changes nothing.
+void CheckLineFixes(const journal_edition& edition) {
+  const journal_line_fix* before = nullptr;
+  for (const journal_line_fix& fix : edition.line_fixes) {
+    EXPECT_LE(fix.read.size(), journal_text_fix_max);
+    EXPECT_LE(fix.printed.size(), journal_text_fix_max);
+    EXPECT_NE(fix.read, fix.printed);
+    if (before != nullptr) {
+      EXPECT_LE(before->line, fix.line);
+      if (before->line == fix.line) {
+        EXPECT_LE(before->at + before->read.size(), fix.at);
+      }
+    }
+    before = &fix;
+  }
+}
+
+TEST(SavageJournals, GatewaysGogEditionIsScansReadEnlarged) {
+  const auto editions = editions_of(gateway_program);
+  ASSERT_EQ(editions.size(), 2U);
+  const journal_edition& gog = *editions[1];
+  CheckItems(gog, 62,
+             {{1, 1}, {7, 1}, {19, 1}, {20, 1}, {39, 1}, {58, 1}, {61, 1}});
+  EXPECT_EQ(CheckEnlarged(gog, 2U), 314U);
+  EXPECT_EQ(gog.line_fixes.size(), 201U);
+  CheckLineFixes(gog);
+}
+
+TEST(SavageJournals, TreasuresGogEditionIsSmallScansReadEnlarged) {
+  const auto editions = editions_of(treasures_program);
+  ASSERT_EQ(editions.size(), 2U);
+  const journal_edition& gog = *editions[1];
+  CheckItems(gog, 83, {{1, 1}, {65, 2}, {82, 1}, {83, 2}});
+  EXPECT_EQ(CheckEnlarged(gog, 3U), 494U);
+  EXPECT_EQ(gog.line_fixes.size(), 2606U);
+  CheckLineFixes(gog);
+}
+
+TEST(SavageJournals, OnlyAnEditionReadEnlargedHasLinesPutRight) {
+  for (const journal_edition& edition : known_journals()) {
+    bool enlarged = false;
+    for (const journal_entry_fact& fact : edition.entries) {
+      for (const journal_fragment& piece : fact.fragments) {
+        enlarged = enlarged || piece.image.enlarged != 0U;
+      }
+    }
+    EXPECT_EQ(enlarged, !edition.line_fixes.empty()) << edition.name;
+  }
+}
+
 TEST(SavageJournals, NoOtherEditionsLayerWritesItsSpaces) {
   for (const journal_edition& edition : known_journals()) {
     EXPECT_EQ(edition.layer_spaces,

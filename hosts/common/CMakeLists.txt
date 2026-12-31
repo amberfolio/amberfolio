@@ -183,6 +183,7 @@ add_library(amberfolio-host-services STATIC
   src/journal_facts_queen.cpp
   src/journal_facts_gateway.cpp
   src/journal_facts_treasures.cpp
+  src/journal_facts_savage_fixes.cpp
   src/journal_extract.cpp
   src/journal_ocr.cpp
   src/journal_store.cpp
