@@ -1083,6 +1083,21 @@ TEST(GatewayExplored, SwitchedOnAtThePartysBarItIsThere) {
   EXPECT_EQ(r.clear().size(), 121U);
 }
 
+TEST(GatewayExplored, TheJournalsReaderClosedOverTheMapIsNoticed) {
+  // The reader covers the window and has the program draw it again, through
+  // calls that pass no point: the first look for a key after it covers what
+  // nobody has stood on. While the reader is up nothing is drawn over it.
+  const overland_rig r;
+  r.show(22, 4, 12);
+  r.box->journal().set_reader(journal_reader_mode::listing);
+  r.ground_everywhere();
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 121U);
+  r.box->journal().set_reader(journal_reader_mode::closed);
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 1U);
+}
+
 TEST(GatewayExplored, APictureAndAnotherBarAreLeftAlone) {
   const overland_rig r;
   r.stand(22, 4, 12);
