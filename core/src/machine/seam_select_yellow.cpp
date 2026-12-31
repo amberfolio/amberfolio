@@ -160,6 +160,15 @@
 // another adapter the program keeps its own highlight and this piece does
 // nothing.
 //
+// **On Treasures of the Savage Frontier** a selection is white letters and
+// nothing else, and the letters are pictures over a picture of the paper
+// (glyph_pictures.h). A cell of a selection is filled in the selection's
+// colour before the program draws its letter in it, in black and without its
+// shadow (`lettering`); a cell that was one and is drawn again as another
+// text gets its paper back first, which the program had no need to do. The
+// letters are in columns 0 to 6, so the margin outside the block is on its
+// left, and what is painted over and put back is the paper.
+//
 // The selection already on the screen at a switch keeps its colour until
 // the program draws it again, as a face does. While the seam is switched
 // off and stopping (another piece giving back what only the program can
@@ -176,6 +185,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -190,6 +200,7 @@
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/program_profile.h"
+#include "amberfolio/machine/screen_text.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/selection_margin.h"
 #include "amberfolio/machine/service_floor.h"
@@ -291,6 +302,8 @@ struct select_yellow_facts {
   std::uint32_t score_string_call;
   std::uint32_t percentage_string_call;
   std::uint32_t mark_string_call;
+  /// The colour it chooses, a local this far below its BP.
+  std::uint16_t score_local_colour{0x2B};
 
   /// In the profile's `roster_overlay`: the string call that draws the
   /// character editor's name field highlighted, in light magenta at the
@@ -317,6 +330,23 @@ struct select_yellow_facts {
   std::uint16_t cell_paper;
   std::uint16_t data_adapter;
 
+  /// On a program whose glyphs are pictures, all zero on any other: in the
+  /// path that draws one, the instruction after its frame is up; the
+  /// instruction with a pixel that is drawn in AL, and the one that goes on to
+  /// the next without drawing it; and in the frame, above BP, the colour (a
+  /// byte pushed as a word) and the cell's top and left pixel. The path is
+  /// `row_write_depth` frames below the blitter's own, and the frame between
+  /// them returns to `picture_return`, a far one, when the blitter called.
+  struct lettering_path {
+    std::uint32_t cell_begun{0};
+    std::uint32_t pixel_chosen{0};
+    std::uint32_t pixel_done{0};
+    std::uint32_t picture_return{0};
+    std::uint16_t colour{0};
+    std::uint16_t top{0};
+    std::uint16_t left{0};
+  } lettering{};
+
   /// The resident image: the blitter's step to the next cell, `inc` of its
   /// column argument once a cell is drawn on the EGA; the rectangle fill's
   /// epilogue, `mov sp, bp`, once the rectangle is filled; and the picture
@@ -328,10 +358,13 @@ struct select_yellow_facts {
   /// A second rectangle fill's end, or zero; and the frame both have.
   std::uint32_t rectangle_cleared;
   bool fill_takes_a_page;
+  bool fill_takes_a_colour{true};
 
   /// How much further above its BP the picture drawer's arguments are than
   /// where most programs have them: one takes a picture's number first.
   std::uint16_t picture_frame_shift{0};
+  /// A second picture drawer's end, its frame like the first's, or zero.
+  std::uint32_t second_picture_drawn{0};
 
   /// Which side of a block its outer margin is on (selection_margin.h).
   selection_margins::side margin_side{selection_margins::side::right};
@@ -680,6 +713,72 @@ constexpr select_yellow_facts knights_select_yellow{
     .data_page_segments = {},
     .fixed_page_segment = 0xA000};
 
+/// Treasures of the Savage Frontier. Pools of Darkness' menus and rosters:
+/// the bar leaf (`0x04A2`) and the list's (`0x1AFB`) are overlay 31's, the
+/// roster drawer, its one-row redraw and the hit points' draw overlay 28's,
+/// Modify's score overlay 23's and its name field overlay 19's. The program
+/// draws no highlight but its white, and its letters are pictures: the
+/// blitter (paragraph `0x624`, `0x0222`) calls the program's picture routine,
+/// and that the path at `0x6175`.
+constexpr select_yellow_facts treasures_select_yellow{
+    .profile = treasures_of_the_savage_frontier,
+    .bar_group_call = 0x05C4,
+    .bar_letter_call = 0x0648,
+    .bar_rest_call = 0x0685,
+    .list_row_call = 0x1C10,
+    .caller_bar = treasures_of_the_savage_frontier.menu_local_bar,
+    .caller_bar_length = treasures_of_the_savage_frontier.menu_local_bar,
+    .caller_groups = 0x160,
+    .leaf_index = 3,
+    .longest_bar = 0x51,
+    .data_colour_lo = 0xA220,
+    .data_colour_hi = 0xA222,
+    .two_row_bars = true,
+    .highlight_on_paper = false,
+    .roster_selected_call = 0x0942,
+    .hit_points_chosen = 0x0CA2,
+    .hit_points_string_call = 0x0CDA,
+    .hit_points_highlighted = 8,
+    .hit_points_local_colour = 0x101,
+    .row_selected_call = 0x0AEE,
+    .row_selected_column = 9,
+    .row_selected_row = 0x0A,
+    .score_chosen = 0x0B82,
+    .score_string_call = 0x0BE7,
+    .percentage_string_call = 0x0CB5,
+    .mark_string_call = 0x0D17,
+    .score_local_colour = 0x2C,
+    .name_string_call = 0x2687,
+    .row_writes = {},
+    .row_write_count = 0,
+    .row_register = cpu::reg8::al,
+    .row_write_depth = 2,
+    .cell_begun = 0,
+    .cell_ink = 0,
+    .cell_paper = 0,
+    .data_adapter = 0x7E4C,
+    .lettering = {.cell_begun = 0x6178,
+                  .pixel_chosen = 0x61A0,
+                  .pixel_done = 0x61AD,
+                  .picture_return = 0x64DA,
+                  .colour = 8,
+                  .top = 0x10,
+                  .left = 0x12},
+    .cell_drawn = 0x64DA,
+    .rectangle_filled = 0x18CE,
+    .picture_drawn = 0x35DA,
+    .rectangle_cleared = 0x1877,
+    .fill_takes_a_page = false,
+    .fill_takes_a_colour = false,
+    .picture_frame_shift = 2,
+    .second_picture_drawn = 0x4CD4,
+    .margin_side = selection_margins::side::left,
+    .string_glyph_return = 0x65E8,
+    .glyph = {.colour = 8, .paper = 6, .row = 0x0A, .column = 0x0C},
+    .string = {.colour = 6, .paper = 4, .row = 8, .column = 0x0A},
+    .data_page_segments = {},
+    .fixed_page_segment = 0xA000};
+
 // --- The calls a store follows back to --------------------------------------
 
 /// Every call below is a direct far call, five bytes, so the return address
@@ -737,10 +836,9 @@ constexpr std::uint16_t roster_row = 6;
 constexpr std::uint16_t roster_member = 4;
 
 /// Modify's ability score draw: the first argument is above BP at +6 (a
-/// nonzero byte means "highlighted"), and the colour is a local, below BP.
-/// The hit points' draw keeps the same two, where the row says.
+/// nonzero byte means "highlighted"), and the colour is a local, below BP,
+/// where the row says. The hit points' draw keeps the same two.
 constexpr std::uint16_t score_highlighted = 6;
-constexpr std::uint16_t sheet_local_colour = 0x2B;
 
 /// A callee's frame, above its BP: the caller's BP, the far return address
 /// (offset, then segment) and the first of the arguments, the last pushed.
@@ -1283,7 +1381,7 @@ void at_ability_score(machine& box, seam_context& ctx) {
   if (!this_adapter<F>(box.processor(), ctx)) {
     return;
   }
-  choose_score_colour(box, ctx, score_highlighted, sheet_local_colour, false,
+  choose_score_colour(box, ctx, score_highlighted, F.score_local_colour, false,
                       F.profile.selection_colour);
 }
 
@@ -1473,6 +1571,91 @@ void at_cell_begun(machine& box, seam_context& ctx) {
   const std::uint8_t paper = s.byte_above_bp(F.cell_paper);
   s.cpu.write_byte(s.ss, static_cast<std::uint16_t>(s.bp + F.cell_ink), paper);
   s.cpu.write_byte(s.ss, static_cast<std::uint16_t>(s.bp + F.cell_paper), ink);
+}
+
+// --- The same where a glyph is a picture ------------------------------------
+
+/// What the high half of the path's colour word says once a cell is a
+/// block: the program pushes a byte, so nothing else puts anything there.
+constexpr std::uint8_t cell_is_a_block = 0x80;
+
+/// The path is about to draw a glyph's picture. A selection's cell is filled
+/// with the selection's colour, and its ink made black. A cell that holds a
+/// block and is no longer one gets its ground back, and so do the pixels of
+/// one that holds the margin of the block beside it or below: the path draws
+/// over them and leaves the rest of the cell as it is.
+template <const select_yellow_facts& F>
+void at_lettering_begun(machine& box, seam_context& ctx) {
+  const stack s = stack_of(box);
+  const std::uint16_t picture =
+      s.cpu.read_word(s.ss, static_cast<std::uint16_t>(s.bp + frame_saved_bp));
+  if (return_of(s, picture) != ctx.image_base() + F.lettering.picture_return) {
+    return;  // Some other picture.
+  }
+  const stack blitter = blitter_frame(s, F.row_write_depth);
+  const std::uint8_t row = blitter.byte_above_bp(frame_arguments + F.glyph.row);
+  const std::uint8_t column =
+      blitter.byte_above_bp(frame_arguments + F.glyph.column);
+  const std::uint16_t top = s.above_bp(F.lettering.top);
+  const std::uint16_t left = s.above_bp(F.lettering.left);
+  if (top > frame_height - text_cell_pixels ||
+      left > frame_width - text_cell_pixels) {
+    return;
+  }
+  const auto pixel = [&](unsigned x, unsigned y) {
+    return static_cast<std::uint16_t>(((top + y) * frame_width) + left + x);
+  };
+  if (draws_a_selection<F>(blitter, ctx)) {
+    const std::uint8_t colour = s.byte_above_bp(F.lettering.colour);
+    for (unsigned y = 0; y < text_cell_pixels; ++y) {
+      for (unsigned x = 0; x < text_cell_pixels; ++x) {
+        s.cpu.write_byte(first_page_segment, pixel(x, y), colour);
+      }
+    }
+    s.cpu.write_word(
+        s.ss, static_cast<std::uint16_t>(s.bp + F.lettering.colour),
+        static_cast<std::uint16_t>(std::uint16_t{cell_is_a_block} << 8U));
+    return;
+  }
+  const bool was_a_block = box.margins().block(0, row, column) != 0;
+  const selection_margins::strip margin = box.margins().owned(0, row, column);
+  if (!was_a_block && std::ranges::all_of(margin.bits, [](std::uint8_t bits) {
+        return bits == 0;
+      })) {
+    return;
+  }
+  const std::span<const std::uint8_t> ram = std::as_const(box).memory().ram();
+  const glyph_pictures::location ground =
+      glyph_pictures::find(ram, ctx.image_base(), F.profile);
+  for (unsigned y = 0; y < text_cell_pixels; ++y) {
+    for (unsigned x = 0; x < text_cell_pixels; ++x) {
+      const bool ours =
+          (margin.bits[y] & (0x80U >> x)) != 0 &&
+          s.cpu.read_byte(first_page_segment, pixel(x, y)) == margin.colour[y];
+      if (!was_a_block && !ours) {
+        continue;
+      }
+      s.cpu.write_byte(
+          first_page_segment, pixel(x, y),
+          glyph_pictures::paper_at(ram, ground, left + x, top + y));
+    }
+  }
+}
+
+/// A pixel the path is about to draw: a letter in a block has no shadow.
+template <const select_yellow_facts& F>
+void at_lettering_pixel(machine& box, seam_context& ctx) {
+  cpu::registers& regs = box.processor().regs();
+  if (regs.get(cpu::reg8::al) != glyph_pictures::shadow) {
+    return;
+  }
+  const stack s = stack_of(box);
+  if (s.byte_above_bp(F.lettering.colour + 1U) != cell_is_a_block) {
+    return;
+  }
+  ctx.redirect(regs[cpu::sreg::cs], static_cast<std::uint16_t>(
+                                        regs.ip + (F.lettering.pixel_done -
+                                                   F.lettering.pixel_chosen)));
 }
 
 // --- Points 10 to 12: the margin outside the block ---------------------------
@@ -1920,7 +2103,9 @@ void at_rectangle_filled(machine& box, seam_context& ctx) {
     rectangle_changed<F>(box, ctx, stack_of(box).byte_above_bp(fill_page),
                          fill_bottom);
   } else {
-    rectangle_changed<F>(box, ctx, 0, pageless_fill_bottom);
+    rectangle_changed<F>(
+        box, ctx, 0,
+        F.fill_takes_a_colour ? pageless_fill_bottom : clear_bottom);
   }
 }
 
@@ -1992,8 +2177,11 @@ constexpr auto select_yellow_points_of() {
   constexpr std::size_t row_points = F.row_selected_call != 0 ? 1 : 0;
   constexpr std::size_t cell_points = F.cell_begun != 0 ? 1 : 0;
   constexpr std::size_t clear_points = F.rectangle_cleared != 0 ? 1 : 0;
+  constexpr std::size_t lettering_points = F.lettering.cell_begun != 0 ? 2 : 0;
+  constexpr std::size_t picture_points = F.second_picture_drawn != 0 ? 1 : 0;
   std::array<seam_point, 10 + F.row_write_count + name_points + row_points +
-                             cell_points + clear_points>
+                             cell_points + clear_points + lettering_points +
+                             picture_points>
       out{{{.module = F.profile.menu_overlay,
             .offset = F.bar_group_call,
             .run = &at_bar_group<F>},
@@ -2044,6 +2232,22 @@ constexpr auto select_yellow_points_of() {
                  .offset = F.picture_drawn,
                  .run = &at_picture_drawn<F>,
                  .inside_calls = true};
+  if constexpr (lettering_points != 0) {
+    out[next++] = {.module = resident_image,
+                   .offset = F.lettering.cell_begun,
+                   .run = &at_lettering_begun<F>,
+                   .inside_calls = true};
+    out[next++] = {.module = resident_image,
+                   .offset = F.lettering.pixel_chosen,
+                   .run = &at_lettering_pixel<F>,
+                   .inside_calls = true};
+  }
+  if constexpr (picture_points != 0) {
+    out[next++] = {.module = resident_image,
+                   .offset = F.second_picture_drawn,
+                   .run = &at_picture_drawn<F>,
+                   .inside_calls = true};
+  }
   if constexpr (clear_points != 0) {
     out[next++] = {.module = resident_image,
                    .offset = F.rectangle_cleared,
@@ -2093,6 +2297,11 @@ constexpr auto knights_select_yellow_point_table =
     select_yellow_points_of<knights_select_yellow>();
 static_assert(knights_select_yellow_point_table.size() ==
               knights_select_yellow_point_count);
+
+constexpr auto treasures_select_yellow_point_table =
+    select_yellow_points_of<treasures_select_yellow>();
+static_assert(treasures_select_yellow_point_table.size() ==
+              treasures_select_yellow_point_count);
 
 /// Every margin pixel this machine still holds, back to the ground through
 /// `Screen`, only where it is still this machine's colour.
@@ -2152,6 +2361,10 @@ std::span<const seam_point> champions_select_yellow_points() noexcept {
 
 std::span<const seam_point> knights_select_yellow_points() noexcept {
   return knights_select_yellow_point_table;
+}
+
+std::span<const seam_point> treasures_select_yellow_points() noexcept {
+  return treasures_select_yellow_point_table;
 }
 
 // The seam switched off with a margin on the screen (#655). The program

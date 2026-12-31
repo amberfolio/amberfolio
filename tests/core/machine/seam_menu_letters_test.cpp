@@ -69,7 +69,7 @@ struct program_facts {
   std::uint16_t string_entry;
 };
 
-constexpr std::array<program_facts, 4> programs{{
+constexpr std::array<program_facts, 5> programs{{
     {.name = "Secret",
      .fingerprint =
          "8b937984878ec72aa531335dd381a21bda67675408b5fd8e716a35ccd049999e",
@@ -162,6 +162,29 @@ constexpr std::array<program_facts, 4> programs{{
      .bright_at = 0xC14A,
      .plain_at = 0xC148,
      .string_entry = 0x51AA},
+    {.name = "Treasures",
+     .fingerprint =
+         "50bc5fa7f04b611eb5446d02c2b4d5bfe76d35b34f2fb5c57a8cfce8f6a3e86f",
+     .dgroup_paragraphs = 0xC3E,
+     .word_menu = 0x1220,
+     .word_loop = 0x840,
+     .read_point = 0x152D,
+     .list_return = 0x234D,
+     .key_next = 0x23C9,
+     .rows_drawn = 0x1A4E,
+     .row_unlit = 0x1D91,
+     .menu_return = 0x02C5,
+     .head_at = 0x16,
+     .last_row_at = 0x1A,
+     .first_row_at = 0x1E,
+     .column_at = 0x20,
+     .data_top = 0xA1CA,
+     .data_mode = 0x7E24,
+     .data_pushback = 0xF2D1,
+     .colours_in_frame = false,
+     .bright_at = 0xA222,
+     .plain_at = 0xA220,
+     .string_entry = 0x6569},
 }};
 
 void PrintTo(const program_facts& p, std::ostream* out) { *out << p.name; }

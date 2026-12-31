@@ -710,6 +710,59 @@ constexpr home_and_end_facts knights_home_and_end{
     .save_slots = knights_save_slots,
     .two_rows_below_bp = 0x175};
 
+// --- Treasures of the Savage Frontier: Home and End --------------------------
+//
+// Pools of Darkness' callers and its cursor's rule, at their own addresses.
+
+constexpr const program_profile& treasures = treasures_of_the_savage_frontier;
+
+constexpr std::array<caller, 11> treasures_stepping_callers{{
+    {.load_segment_at = treasures.menu_overlay.load_segment_at,
+     .return_offset = treasures.pick_list_bar_return},  // every list
+    {.load_segment_at = treasures.adventure_overlay.load_segment_at,
+     .return_offset = treasures.view_bar_return},  // the party's bar
+    {.load_segment_at = treasures.camp_overlay.load_segment_at,
+     .return_offset = 0x2F19},  // the camp bar
+    {.load_segment_at = treasures.camp_overlay.load_segment_at,
+     .return_offset = 0x127A},  // camp's Magic bar
+    {.load_segment_at = treasures.camp_overlay.load_segment_at,
+     .return_offset = 0x1901},  // camp's Alter bar
+    {.load_segment_at = treasures.camp_overlay.load_segment_at,
+     .return_offset = 0x15F3},  // the party-order screen
+    {.load_segment_at = treasures.temple_load_segment_at,
+     .return_offset = 0x0C02},  // the temple's bar
+    {.load_segment_at = treasures.post_combat_load_segment_at,
+     .return_offset = 0x1093},  // the post-combat Take bar
+    {.load_segment_at = treasures.post_combat_load_segment_at,
+     .return_offset = 0x1286},  // the post-combat treasure bar
+    {.load_segment_at = treasures.shop_load_segment_at,
+     .return_offset = 0x0859},  // the shop's bar
+    {.load_segment_at = treasures.script_runner_load_segment_at,
+     .return_offset = 0x11B8},  // the script prompts
+}};
+
+constexpr std::array<caller, 2> treasures_pickers{{
+    {.load_segment_at = treasures.view_overlay.load_segment_at,
+     .return_offset = 0x3E52},
+    {.load_segment_at = treasures.summary_overlay.load_segment_at,
+     .return_offset = 0x38F7},
+}};
+
+constexpr std::array<caller, 1> treasures_walking{
+    {{.load_segment_at = treasures.adventure_overlay.load_segment_at,
+      .return_offset = treasures.move_bar_return}}};
+constexpr std::array<caller, 1> treasures_save_slots{
+    {{.load_segment_at = treasures.slots_overlay.load_segment_at,
+      .return_offset = 0x2F2F}}};
+
+constexpr home_and_end_facts treasures_home_and_end{
+    .profile = treasures_of_the_savage_frontier,
+    .stepping_callers = treasures_stepping_callers,
+    .pickers = treasures_pickers,
+    .walking = treasures_walking,
+    .save_slots = treasures_save_slots,
+    .two_rows_below_bp = 0x16B};
+
 void select_the_member(const program_profile& profile, machine& box,
                        seam_context& ctx, bool back, std::uint16_t key_at) {
   cpu::processor& cpu = box.processor();
@@ -839,6 +892,9 @@ constexpr std::array<seam_point, 1> champions_list_arrows_point_table{
 constexpr std::array<seam_point, 1> knights_list_arrows_point_table =
     home_and_end_points_of<knights_home_and_end>();
 
+constexpr std::array<seam_point, 1> treasures_list_arrows_point_table =
+    home_and_end_points_of<treasures_home_and_end>();
+
 }  // namespace
 
 std::span<const seam_point> list_arrows_points() noexcept {
@@ -859,6 +915,10 @@ std::span<const seam_point> champions_list_arrows_points() noexcept {
 
 std::span<const seam_point> knights_list_arrows_points() noexcept {
   return knights_list_arrows_point_table;
+}
+
+std::span<const seam_point> treasures_list_arrows_points() noexcept {
+  return treasures_list_arrows_point_table;
 }
 
 }  // namespace amberfolio::machine

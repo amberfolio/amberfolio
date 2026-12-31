@@ -597,6 +597,34 @@ constexpr bar_keys_facts knights_bar_keys{
     .picker_takes_enter = false,
     .arrow_callers = {}};
 
+// --- Treasures of the Savage Frontier ---------------------------------------
+//
+// Pools of Darkness' bars, and Escape for No is what is left here too.
+
+constexpr const program_profile& treasures = treasures_of_the_savage_frontier;
+
+constexpr std::array<caller, 1> treasures_yes_no_caller{
+    {{.load_segment_at = treasures.menu_overlay.load_segment_at,
+      .return_offset = 0x2594}}};
+constexpr std::array<caller, 1> treasures_script_caller{
+    {{.load_segment_at = treasures.script_runner_load_segment_at,
+      .return_offset = 0x11B8}}};
+
+constexpr bar_keys_facts treasures_bar_keys{
+    .profile = treasures_of_the_savage_frontier,
+    .rewrites_enter = false,
+    .rewrites_arrows = false,
+    .local_enter_allowed = 0,
+    .local_group_count = 0,
+    .enter_callers = {},
+    .yes_no_caller = treasures_yes_no_caller,
+    .script_caller = treasures_script_caller,
+    .runner_allow_enter = 0,
+    .pick_list_caller = {},
+    .list_callers_dropping_enter = {},
+    .picker_takes_enter = false,
+    .arrow_callers = {}};
+
 // --- The keys, as the BIOS ring holds them: scan code high, character low --
 
 constexpr std::uint16_t key_left = 0x4B00;
@@ -857,6 +885,9 @@ constexpr std::array<seam_point, 1> champions_bar_keys_point_table =
 constexpr std::array<seam_point, 1> knights_bar_keys_point_table =
     bar_keys_points_of<knights_bar_keys>();
 
+constexpr std::array<seam_point, 1> treasures_bar_keys_point_table =
+    bar_keys_points_of<treasures_bar_keys>();
+
 }  // namespace
 
 std::span<const seam_point> bar_keys_points() noexcept {
@@ -877,6 +908,10 @@ std::span<const seam_point> champions_bar_keys_points() noexcept {
 
 std::span<const seam_point> knights_bar_keys_points() noexcept {
   return knights_bar_keys_point_table;
+}
+
+std::span<const seam_point> treasures_bar_keys_points() noexcept {
+  return treasures_bar_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

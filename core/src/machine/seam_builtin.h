@@ -89,10 +89,10 @@ inline constexpr std::size_t move_mode_point_count = 5;
 inline constexpr std::size_t text_entry_point_count = 2;
 inline constexpr std::size_t aim_watch_point_count = 5;
 
-/// The party menu's letters (seam_menu_letters.cpp, #706), on the four
+/// The party menu's letters (seam_menu_letters.cpp, #706), on the five
 /// programs whose party menu is a pick-list: Secret of the Silver Blades,
-/// Pools of Darkness, Champions of Krynn and Death Knights of Krynn. After
-/// the hero keys on each.
+/// Pools of Darkness, Champions of Krynn, Death Knights of Krynn and
+/// Treasures of the Savage Frontier. After the hero keys on each.
 inline constexpr std::size_t menu_letters_point_count = 4;
 [[nodiscard]] std::span<const seam_point> secret_menu_letters_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_menu_letters_points() noexcept;
@@ -100,6 +100,8 @@ inline constexpr std::size_t menu_letters_point_count = 4;
 champions_menu_letters_points() noexcept;
 [[nodiscard]] std::span<const seam_point>
 knights_menu_letters_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+treasures_menu_letters_points() noexcept;
 
 /// Curse of the Azure Bonds' points (#555), for the pieces ported to it:
 /// the list arrows, the bar keys, the menu cursor, the hero keys, the edit
@@ -202,6 +204,25 @@ inline constexpr std::size_t knights_modern_controls_point_count =
 knights_select_yellow_points() noexcept;
 [[nodiscard]] std::span<const seam_point> knights_text_entry_points() noexcept;
 [[nodiscard]] std::span<const seam_point> knights_aim_watch_points() noexcept;
+
+/// Treasures of the Savage Frontier's: Pools of Darkness', with a selection
+/// block of its own kind: its letters are pictures.
+inline constexpr std::size_t treasures_select_yellow_point_count = 16;
+inline constexpr std::size_t treasures_modern_controls_point_count =
+    pools_list_arrows_point_count + bar_keys_point_count +
+    pools_hero_keys_point_count + menu_letters_point_count +
+    edit_keys_point_count + treasures_select_yellow_point_count +
+    text_entry_point_count + aim_watch_point_count;
+[[nodiscard]] std::span<const seam_point>
+treasures_list_arrows_points() noexcept;
+[[nodiscard]] std::span<const seam_point> treasures_bar_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> treasures_hero_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point> treasures_edit_keys_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+treasures_select_yellow_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+treasures_text_entry_points() noexcept;
+[[nodiscard]] std::span<const seam_point> treasures_aim_watch_points() noexcept;
 
 /// The seam's own word `text-entry` notes the line editor in: one while the
 /// program is inside it. `move-mode` holds words 0 to 4.

@@ -108,10 +108,12 @@ namespace {
 /// and Death Knights of Krynn, those and what their own keys leave to do.
 /// The seam is available on these
 /// and on no other binary.
-constexpr auto modern_controls_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+/// Treasures of the Savage Frontier has Pools of Darkness' pieces.
+constexpr auto modern_controls_binaries =
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &treasures_of_the_savage_frontier}));
 
 constexpr std::size_t point_total =
     list_arrows_point_count + bar_keys_point_count + menu_cursor_point_count +
@@ -226,6 +228,24 @@ struct knights_point_table {
   }
 };
 
+/// Treasures of the Savage Frontier's, in the same order.
+struct treasures_point_table {
+  std::array<seam_point, treasures_modern_controls_point_count> point{};
+
+  treasures_point_table() {
+    std::size_t next = 0;
+    for (const std::span<const seam_point> piece :
+         {treasures_list_arrows_points(), treasures_bar_keys_points(),
+          treasures_hero_keys_points(), treasures_menu_letters_points(),
+          treasures_edit_keys_points(), treasures_select_yellow_points(),
+          treasures_text_entry_points(), treasures_aim_watch_points()}) {
+      for (const seam_point& each : piece) {
+        point[next++] = each;
+      }
+    }
+  }
+};
+
 /// Switched off with a selection block on the screen (#655): the margin the
 /// selection block painted beside it goes, which the program would never
 /// draw over (seam.h's "A point at a moment", the stop; `select-yellow`
@@ -256,7 +276,8 @@ const seam_definition& modern_controls_seam() noexcept {
   static const pools_point_table pools_points;
   static const champions_point_table champions_points;
   static const knights_point_table knights_points;
-  static const std::array<seam_program_points, 6> programs{
+  static const treasures_point_table treasures_points;
+  static const std::array<seam_program_points, 7> programs{
       {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
         .points = curse_points.point},
        {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -267,6 +288,8 @@ const seam_definition& modern_controls_seam() noexcept {
         .points = champions_points.point},
        {.fingerprint = death_knights_of_krynn.fingerprint,
         .points = knights_points.point},
+       {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+        .points = treasures_points.point},
        {.fingerprint = dark_queen::fingerprint,
         .points = dark_queen::controls_points}}};
   static const seam_definition definition{

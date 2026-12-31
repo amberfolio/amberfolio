@@ -193,6 +193,17 @@ constexpr menu_letters_facts knights_menu_letters{
     .data_plain = 0xC148,
     .data_bright = 0xC14A};
 
+constexpr menu_letters_facts treasures_menu_letters{
+    .profile = treasures_of_the_savage_frontier,
+    .menu_return = 0x02C5,
+    .rows_drawn = 0x1A4E,
+    .row_unlit = 0x1D91,
+    .key_next = 0x23C9,
+    .frame = frame_without_colours,
+    .data_top = 0xA1CA,
+    .data_plain = 0xA220,
+    .data_bright = 0xA222};
+
 /// The list routine's call into the menu-bar routine, and the party menu's
 /// into the list routine.
 template <const menu_letters_facts& F>
@@ -550,6 +561,10 @@ std::span<const seam_point> champions_menu_letters_points() noexcept {
 
 std::span<const seam_point> knights_menu_letters_points() noexcept {
   return menu_letters_point_table<knights_menu_letters>;
+}
+
+std::span<const seam_point> treasures_menu_letters_points() noexcept {
+  return menu_letters_point_table<treasures_menu_letters>;
 }
 
 }  // namespace amberfolio::machine
