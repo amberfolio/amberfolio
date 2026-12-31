@@ -365,7 +365,9 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
         {"journal", 10},
         // Home and End 1, Escape 1, hero keys 8, the menu's letters 4, the
         // selection block 13, text entry 2, aim watch 5.
-        {"modern-controls", 34}}) {
+        {"modern-controls", 34},
+        {"font-sans", 1},
+        {"font-chisel", 1}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
