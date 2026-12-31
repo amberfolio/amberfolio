@@ -253,6 +253,30 @@ constexpr seam_definition anchored_seam{
     .fingerprints = claimed_binaries,
     .points = anchored_points};
 
+/// A point in that module whose handler calls a routine that moves it, as
+/// the program's overlay manager does to make room for another.
+constexpr std::uint16_t moved_from = 0x5000;
+constexpr std::uint16_t moved_to = 0x5100;
+constexpr std::uint16_t moved_point = 0x0040;
+constexpr std::uint16_t mover_offset = 0x0080;
+
+bool mover_asked = false;
+
+void ask_the_mover(machine& /*box*/, seam_context& ctx) {
+  if (!mover_asked) {
+    mover_asked = true;
+    static_cast<void>(ctx.call_program(routine_segment, mover_offset, {}));
+  }
+}
+
+constexpr std::array<seam_point, 1> mover_points{
+    {{.module = moved_module, .offset = moved_point, .run = &ask_the_mover}}};
+constexpr seam_definition mover_seam{
+    .id = "test-mover",
+    .about = "calls out of a module that the call moves",
+    .fingerprints = claimed_binaries,
+    .points = mover_points};
+
 struct rig {
   rig() : box(std::make_unique<machine>(memory_layout::pc, &log)) {
     handler_runs = 0;
@@ -268,11 +292,13 @@ struct rig {
     anchored_runs = 0;
     inside_call_refused = false;
     inside_place_refused = false;
+    mover_asked = false;
     EXPECT_TRUE(box->seams().add(call_seam));
     EXPECT_TRUE(box->seams().add(quiet_seam));
     EXPECT_TRUE(box->seams().add(inside_seam));
     EXPECT_TRUE(box->seams().add(outside_seam));
     EXPECT_TRUE(box->seams().add(anchored_seam));
+    EXPECT_TRUE(box->seams().add(mover_seam));
     box->seams().loaded(claimed_digest(), image_load_segment);
 
     // The routine, and the one that never returns, in their own segment.
@@ -311,6 +337,40 @@ struct rig {
   void put_byte(std::uint16_t segment, std::uint16_t offset,
                 std::uint8_t value) const {
     box->memory().ram()[cpu::physical_address(segment, offset)] = value;
+  }
+
+  void put_word(std::uint16_t segment, std::uint16_t offset,
+                std::uint16_t value) const {
+    put_byte(segment, offset, static_cast<std::uint8_t>(value));
+    put_byte(segment, static_cast<std::uint16_t>(offset + 1U),
+             static_cast<std::uint8_t>(value >> 8U));
+  }
+
+  /// The machine on the point of the module that moves, over a routine
+  /// that writes `to` in the program's word for it. `jmp $` stands at the
+  /// point wherever the module goes.
+  void stand_where_the_module_moves(std::uint16_t to) const {
+    // push ds; mov ax, image; mov ds, ax; mov word ptr [word], to; pop ds;
+    // retf
+    const std::array<std::uint16_t, 7> mover{
+        0xB81EU,
+        image_load_segment,
+        0xD88EU,
+        0x06C7U,
+        static_cast<std::uint16_t>(moved_word),
+        to,
+        0xCB1FU};
+    std::uint16_t at = mover_offset;
+    for (const std::uint16_t word : mover) {
+      put_word(routine_segment, at, word);
+      at = static_cast<std::uint16_t>(at + 2U);
+    }
+    put_word(image_load_segment, moved_word, moved_from);
+    put_word(moved_from, moved_point, 0xFEEB);
+    put_word(moved_to, moved_point, 0xFEEB);
+    stand_on_the_point();
+    regs()[cpu::sreg::cs] = moved_from;
+    regs().ip = moved_point;
   }
 
   /// The machine standing on the point, with a stack and a data segment
@@ -611,6 +671,61 @@ TEST(SeamCallProgram, LeavesAnInsideCallsPointInAModuleThatIsNotLoaded) {
 
   EXPECT_EQ(r.word_at(data_segment, call_count), 2u);
   EXPECT_EQ(anchored_runs, 0u) << "the word says the module is out";
+}
+
+TEST(SeamCallProgram, GoesBackToAModuleWhereTheCallMovedIt) {
+  const rig r;
+  ASSERT_EQ(r.box->seams().enable("test-mover"), seam_reason::none);
+  r.stand_where_the_module_moves(moved_to);
+
+  for (unsigned i = 0; i < 24; ++i) {
+    r.box->step();
+  }
+
+  ASSERT_TRUE(mover_asked);
+  EXPECT_EQ(r.regs()[cpu::sreg::cs], moved_to);
+  EXPECT_EQ(r.regs().ip, moved_point);
+  EXPECT_EQ(r.regs()[cpu::reg16::sp], stack_pointer);
+}
+
+/// The way back into a dropped module is the program's own: its record's
+/// trap, with the offset beside it, and the frame that offset was kept for
+/// given it back.
+TEST(SeamCallProgram, GoesBackToADroppedModuleThroughItsRecord) {
+  const rig r;
+  constexpr auto record =
+      static_cast<std::uint16_t>(image_load_segment + (moved_word >> 4U) - 1U);
+  ASSERT_EQ(r.box->seams().enable("test-mover"), seam_reason::none);
+  r.stand_where_the_module_moves(0);
+  r.put_word(record, 0, 0x3FCD);
+  r.put_word(record, 2, 0x1234);
+  // Two frames: one of another module's, then one of this.
+  constexpr std::uint16_t first = stack_pointer + 0x10U;
+  constexpr std::uint16_t second = stack_pointer + 0x20U;
+  r.put_word(stack_segment, first, second);
+  r.put_word(stack_segment, first + 4U, 0x2222);
+  r.put_word(stack_segment, second, 0);
+  r.put_word(stack_segment, second + 4U, record);
+  r.regs()[cpu::reg16::bp] = first;
+
+  // Where the program's manager would be: `jmp $`.
+  constexpr std::uint16_t manager = 0x00C0;
+  r.put_word(routine_segment, manager, 0xFEEB);
+  r.put_word(0, 0x3F * 4, manager);
+  r.put_word(0, (0x3F * 4) + 2, routine_segment);
+
+  for (unsigned i = 0; i < 24; ++i) {
+    r.box->step();
+  }
+
+  ASSERT_TRUE(mover_asked);
+  EXPECT_EQ(r.regs().ip, manager);
+  const std::uint16_t sp = r.regs()[cpu::reg16::sp];
+  EXPECT_EQ(r.word_at(stack_segment, sp), 2u) << "past the trap";
+  EXPECT_EQ(r.word_at(stack_segment, sp + 2U), record);
+  EXPECT_EQ(r.word_at(record, 2), moved_point);
+  EXPECT_EQ(r.word_at(stack_segment, second + 2U), 0x1234u);
+  EXPECT_EQ(r.word_at(stack_segment, first + 2U), 0u);
 }
 
 TEST(SeamCallProgram, RefusesABatchFromInsideABatch) {

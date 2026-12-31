@@ -187,6 +187,12 @@ Properties:
   sequence would act exactly once per arrival.
 - **An interrupt during the batch is survivable**: the frame is one the
   program could have built, on the program's own stack.
+- **The way back follows an overlay that moved.** A call can have the
+  program's overlay manager load another overlay, and make room by moving
+  or dropping the one the handler was called in. CS is restored to where
+  the program's own record says that overlay is now; a dropped one is
+  gone back into through its record's trap, as the manager sends a
+  routine of the program's.
 - **A batch finishes even if the seam is switched off while it runs**;
   `armed()` stays true until it returns.
 - **Nothing is written to make it work.** The power-on image is machine

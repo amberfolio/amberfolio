@@ -1150,7 +1150,7 @@ bool seam_engine::advance_batch(machine& box) noexcept {
   if (call_.next == call_.count) {
     // Every call made. Put the machine back: the instruction the handler
     // was called at has still not run, and now it will.
-    regs = call_.saved;
+    restore_saved(box);
     call_ = call_batch{};
     return true;
   }
@@ -1181,9 +1181,63 @@ bool seam_engine::advance_batch(machine& box) noexcept {
   return false;
 }
 
+// An overlay's record begins with an `INT 3Fh`, which is where the manager
+// points the return address of a routine whose overlay it has dropped. The
+// word after it is that routine's offset, the innermost one's where there
+// are several: the others keep theirs in their frames. The word at `+10`
+// is the segment, `seam_module::load_segment_at`.
+namespace overlay_record {
+constexpr std::uint8_t trap[]{0xCD, 0x3F};
+constexpr std::uint16_t return_offset = 0x02;
+constexpr std::uint32_t load_segment = 0x10;
+/// The most frames looked at: a chain longer than this is not one.
+constexpr unsigned deepest = 64;
+}  // namespace overlay_record
+
+void seam_engine::restore_saved(machine& box) noexcept {
+  cpu::processor& cpu = box.processor();
+  cpu::registers& regs = cpu.regs();
+  regs = call_.saved;
+  if (!call_.anchor.known() || regs[cpu::sreg::cs] != call_.anchored) {
+    return;
+  }
+  const std::uint16_t now = segment_now(call_.anchor);
+  if (now != 0) {
+    regs[cpu::sreg::cs] = now;
+    return;
+  }
+  // Dropped. Do what the manager does to a routine it drops, for the one
+  // it could not see: go back through the record's trap.
+  const std::uint32_t at = call_.anchor.at - overlay_record::load_segment;
+  const auto record = static_cast<std::uint16_t>(at >> 4U);
+  if (call_.anchor.loaded_bits != 0 || (at & 0xFU) != 0 ||
+      cpu.read_byte(record, 0) != overlay_record::trap[0] ||
+      cpu.read_byte(record, 1) != overlay_record::trap[1]) {
+    return;  // not such a record: nothing here knows the way back.
+  }
+  const std::uint16_t innermost =
+      cpu.read_word(record, overlay_record::return_offset);
+  if (innermost != 0) {
+    const std::uint16_t ss = regs[cpu::sreg::ss];
+    std::uint16_t bp = regs[cpu::reg16::bp];
+    for (unsigned i = 0; bp != 0 && i < overlay_record::deepest; ++i) {
+      const std::uint16_t link = cpu.read_word(ss, bp);
+      if ((link & 1U) == 0 &&
+          cpu.read_word(ss, static_cast<std::uint16_t>(bp + 4U)) == record) {
+        cpu.write_word(ss, static_cast<std::uint16_t>(bp + 2U), innermost);
+        break;
+      }
+      bp = static_cast<std::uint16_t>(link & ~1U);
+    }
+  }
+  cpu.write_word(record, overlay_record::return_offset, regs.ip);
+  regs[cpu::sreg::cs] = record;
+  regs.ip = 0;
+}
+
 void seam_engine::abandon_batch(machine& box, seam_reason why) noexcept {
   const std::string_view id = call_.owner;
-  box.processor().regs() = call_.saved;
+  restore_saved(box);
   call_ = call_batch{};
   report(id, seam_event_kind::inert, why);
 }
@@ -1371,6 +1425,8 @@ void seam_engine::dispatch(machine& box, std::uint32_t at) {
       if (!ctx.declined_) {
         ++owner.fired;
       }
+      call_.anchor = point.anchor;
+      call_.anchored = static_cast<std::uint16_t>(base / 16U);
       advance_batch(box);
       return;
     }
