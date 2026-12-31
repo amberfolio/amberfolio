@@ -1795,6 +1795,12 @@ class linear_screen {
   [[nodiscard]] std::uint8_t bare(std::uint16_t segment, std::uint16_t offset,
                                   std::uint8_t bits) {
     std::uint8_t out = 0;
+    // On paper the top text row is the frame's, and its worn edge shows
+    // some of it: a shop's first row would have a margin there in pieces.
+    if (ground_.paper != 0 &&
+        offset < bytes_per_line * selection_margins::lines) {
+      return out;
+    }
     for (unsigned x = 0; x < 8; ++x) {
       const auto bit = static_cast<std::uint8_t>(0x80U >> x);
       if ((bits & bit) != 0) {

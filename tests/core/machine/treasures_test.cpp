@@ -874,6 +874,18 @@ TEST(Treasures, ACellDrawnOverABlockGetsItsPaperBackFirst) {
   EXPECT_FALSE(r.box->margins().any(0));
 }
 
+TEST(Treasures, ABlockUnderTheFrameHasNoMarginInIt) {
+  treasures_rig r;
+  r.attach_mode_13h();
+  r.on("modern-controls");
+  draw_a_cell(r, lit, 1, 10);
+  EXPECT_EQ(r.pixel(80, 8), lit);
+  EXPECT_EQ(r.pixel(79, 12), lit) << "beside it there is one";
+  for (unsigned x = 79; x < 88; ++x) {
+    EXPECT_EQ(r.pixel(x, 7), texture(x, 7)) << x;
+  }
+}
+
 TEST(Treasures, ALetterDrawnBesideABlockTakesItsMarginWithIt) {
   // The program puts a prompt over a bar a cell at a time from the left, and
   // draws a letter's ink and shadow only: what this machine had in the cell
