@@ -564,7 +564,8 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
 Gateway to the Savage Frontier and Treasures of the Savage Frontier at the
 bar the first seven meet (§1): each from Steam and from GOG, boots, plays
 and saves as sold; a session library and its legs, from the opening to the
-end of the story (`docs/playable-gateway.md` and `-treasures`); every
+end of the story (`docs/playable-gateway.md`, `-treasures` and the
+`-story` of each); every
 enhancement that fits each game; the shells per game; and a party that goes
 from the first into the second.
 
@@ -669,6 +670,6 @@ batch files differ.
   collection's is text, read out of the document (#398). Every other
   journal is refused as unrecognized, which is the fail-closed direction.
   Curse has both stores' journals in the table as well, and so have
-  Secret of the Silver Blades, Pools of Darkness and the three Krynn
-  games. Which re-scans or
-  reissues to add is open.
+  Secret of the Silver Blades, Pools of Darkness, the three Krynn games
+  and the two Savage Frontier games. Which re-scans or reissues to add is
+  open.
