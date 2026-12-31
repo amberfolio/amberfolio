@@ -540,6 +540,14 @@ TEST(Treasures, ACitationIsInTheNarration) {
   EXPECT_EQ(r.box->journal().reader(), journal_reader_mode::closed);
 }
 
+TEST(Treasures, TheNumberTheBookletDoesNotHaveIsTheScenesEntry) {
+  const treasures_rig r;
+  r.on("journal");
+  says(r, "YOU MAKE A NOTE OF IT AS JOURNAL ENTRY #109.", true);
+  ASSERT_EQ(r.box->journal().seen().size(), 1U);
+  EXPECT_EQ(r.box->journal().seen().front().what.number, 15);
+}
+
 /// The menu-bar routine has cut `bar` into groups, one a capital, for the
 /// call that returns to `returns_to`, over a fresh answer table.
 void routine_has_cut(const treasures_rig& r, std::string_view bar,

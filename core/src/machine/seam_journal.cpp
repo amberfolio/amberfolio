@@ -476,6 +476,11 @@ struct journal_facts {
   /// that loads a picture for the window does on Treasures of the Savage
   /// Frontier. The key is then put in once the screen is there.
   bool composing_drops_keys{};
+
+  /// A number the narration cites that the booklet does not have, and the
+  /// entry the scene is. Zeros where there is none.
+  std::uint16_t entry_misprinted{};
+  std::uint16_t entry_meant{};
 };
 
 /// The largest entry number a citation command is given, a byte's.
@@ -696,7 +701,8 @@ constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
 /// Treasures of the Savage Frontier. Pools of Darkness' bar and table of
 /// answers at its own addresses. **It cites in its narration**: the citation
 /// command is there and no script uses it, so the point is the message box,
-/// with Curse's frame. **The bar has no `Area` where the view is refused**,
+/// with Curse's frame. One scene cites a number past the booklet's 83, and
+/// is entry 15's. **The bar has no `Area` where the view is refused**,
 /// the overland and many a place, and `Notes` is a word more there. **It is
 /// answered with 8**: the loop has a command for 7 as well, a word it only
 /// puts on the bar for the developers' switch. **Escape is no way back to
@@ -724,7 +730,9 @@ constexpr journal_facts treasures_journal{
     .notes_answer = 8,
     .bar_return_scan = 0x44,
     .bar_return_ascii = 0,
-    .composing_drops_keys = true};
+    .composing_drops_keys = true,
+    .entry_misprinted = 109,
+    .entry_meant = 15};
 
 /// Treasures' overlay 28 (the profile's `summary_overlay`): the same two.
 constexpr std::uint16_t treasures_roster_drawn_return = 0x0A20;
@@ -1861,7 +1869,11 @@ void at_message_box(machine& box, seam_context& ctx) {
   const wall_time when = box.wall().at(box.time());
   const std::span<const journal_citation> all = state.cited_all();
   for (std::size_t i = all.size(); i > 0; --i) {
-    state.note_seen(all[i - 1], when.month, when.day, when.hour, when.minute);
+    journal_citation what = all[i - 1];
+    if (f.entry_misprinted != 0 && what.number == f.entry_misprinted) {
+      what.number = f.entry_meant;
+    }
+    state.note_seen(what, when.month, when.day, when.hour, when.minute);
   }
   tell_the_host_the_log_moved(box, ctx);
 
