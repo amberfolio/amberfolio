@@ -272,6 +272,9 @@ struct message_pause_facts {
 
   /// Whether the approach's count is a byte and not a word.
   bool approach_is_a_byte{false};
+
+  /// The bytes of locals under the script opcode's frame.
+  std::uint16_t script_locals{0};
 };
 
 /// Pool of Radiance.
@@ -445,7 +448,8 @@ constexpr message_pause_facts treasures_message_pause{
     .animation_return_offset = 0x2455,
     .delay_runs_short = true,
     .script_delay_push = 0x1CE8,
-    .approach_is_a_byte = true};
+    .approach_is_a_byte = true,
+    .script_locals = 2};
 
 constexpr auto message_pause_binaries = tithe::and_this_program(
     dark_queen::and_this_program(fingerprints_of(std::array{
@@ -652,7 +656,9 @@ void lengthen_the_script_wait(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  if (ds != dgroup_of<F>(ctx) || regs[cpu::reg16::bp] != regs[cpu::reg16::sp]) {
+  if (ds != dgroup_of<F>(ctx) ||
+      regs[cpu::reg16::bp] !=
+          static_cast<std::uint16_t>(regs[cpu::reg16::sp] + F.script_locals)) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }

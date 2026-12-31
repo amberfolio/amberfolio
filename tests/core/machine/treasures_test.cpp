@@ -874,14 +874,15 @@ TEST(Treasures, ALetterDrawnBesideABlockTakesItsMarginWithIt) {
 // --- message-pause -----------------------------------------------------------
 
 /// AX after the `push ax` of a wait at `segment:offset`, called from
-/// `script.segment:return_offset`.
+/// `script.segment:return_offset`, over `locals` bytes of its own.
 [[nodiscard]] std::uint16_t waits(const treasures_rig& r, std::uint16_t segment,
                                   std::uint16_t offset, std::uint16_t ax,
-                                  std::uint16_t return_offset = 0x0100) {
+                                  std::uint16_t return_offset = 0x0100,
+                                  std::uint16_t locals = 0) {
   r.put_word(stack_segment, stack_top + 2, return_offset);
   r.put_word(stack_segment, stack_top + 4, script.segment);
   cpu::registers& regs = r.stand_on(segment, offset);
-  regs[cpu::reg16::bp] = stack_top;
+  regs[cpu::reg16::bp] = up(stack_top, locals);
   regs[cpu::reg16::ax] = ax;
   r.box->step();
   return r.box->processor().regs()[cpu::reg16::ax];
@@ -913,13 +914,16 @@ TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach) {
   const treasures_rig r;
   r.put_far(data_record, area_segment);
   r.on("message-pause");
-  EXPECT_EQ(waits(r, script.segment, script_push, script_delay), script_delay);
+  const auto scripts_wait = [&r] {
+    return waits(r, script.segment, script_push, script_delay, 0x0100, 2);
+  };
+  EXPECT_EQ(scripts_wait(), script_delay);
   prints_a_line(r);
-  EXPECT_EQ(waits(r, script.segment, script_push, script_delay), 1500U);
-  EXPECT_EQ(waits(r, script.segment, script_push, script_delay), script_delay);
+  EXPECT_EQ(scripts_wait(), 1500U);
+  EXPECT_EQ(scripts_wait(), script_delay);
   prints_a_line(r);
   r.put_byte(area_segment, area_approach, 2);
-  EXPECT_EQ(waits(r, script.segment, script_push, script_delay), script_delay);
+  EXPECT_EQ(scripts_wait(), script_delay);
 }
 
 // --- The faces ---------------------------------------------------------------
