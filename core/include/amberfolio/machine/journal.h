@@ -48,9 +48,9 @@
 // An entry may be up to `journal_max_entry_bytes` — sixty-four kilobytes
 // — in a host's store, because that is what an OCR engine is allowed to
 // hand back. Core allocates nothing (PLAN.md §4), so what crosses is a
-// fixed buffer, and `journal_page_bytes` is the size of it: four
-// kilobytes, which is about thirteen screens of the panel this reader
-// draws in and past any entry a page of a printed journal can hold. A
+// fixed buffer, and `journal_page_bytes` is the size of it: eight
+// kilobytes, twice the longest entry of any journal tabled (Gateway to the
+// Savage Frontier's twenty-ninth, a little over four). A
 // longer text is delivered truncated and says so (`truncated()`), because
 // a reader that silently stopped mid-sentence would be a transcription
 // with a hole in it and nothing downstream could tell.
@@ -66,7 +66,7 @@
 namespace amberfolio::machine {
 
 /// The most text one entry may cross the host boundary as.
-inline constexpr std::size_t journal_page_bytes = 4096;
+inline constexpr std::size_t journal_page_bytes = 8192;
 
 // ---------------------------------------------------------------------------
 // The entries that are pictures (#328)
