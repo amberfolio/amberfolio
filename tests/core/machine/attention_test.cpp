@@ -71,6 +71,9 @@ constexpr std::array places{
     mode_at{.fingerprint = death_knights_of_krynn.fingerprint,
             .paragraph = 0xBCE,
             .offset = 0x8C4E},
+    mode_at{.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+            .paragraph = 0xC3E,
+            .offset = 0x7E24},
 };
 
 TEST(Attention, AFightIsKnownWithEverySeamOff) {
@@ -86,8 +89,8 @@ TEST(Attention, AFightIsKnownWithEverySeamOff) {
 TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
   // The Dark Queen of Krynn's mode is a word of its own, and The Candle
   // Tithe's is in a block that says what it is.
-  // The two Savage Frontier games have no profile yet.
-  EXPECT_EQ(known_editions().size(), places.size() + 4);
+  // Gateway to the Savage Frontier has no profile yet.
+  EXPECT_EQ(known_editions().size(), places.size() + 3);
   const edition* const last_krynn = find_edition_by_word("queen");
   ASSERT_NE(last_krynn, nullptr);
   const mode_at queen{.fingerprint = last_krynn->fingerprint,

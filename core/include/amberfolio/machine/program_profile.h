@@ -336,6 +336,15 @@ struct program_profile {
   std::uint16_t record_held;
   std::uint16_t record_side;
   std::uint16_t record_hit_points;
+
+  // --- Lettering that is pictures --------------------------------------------
+
+  /// On a program whose lettering is a picture a character, drawn over a
+  /// picture of its paper, the far pointers to the two (`glyph_pictures.h`
+  /// has their shape); zero on every other, whose font is
+  /// `data_font_pointer`'s.
+  std::uint16_t data_glyph_images{0};
+  std::uint16_t data_paper_image{0};
 };
 
 /// Pool of Radiance's overlay modules, which its profile below names.
@@ -1612,6 +1621,206 @@ inline constexpr program_profile death_knights_of_krynn{
     .record_held = 0xC8,
     .record_side = 0xC9,
     .record_hit_points = 0xD6,
+};
+
+/// The overlay modules of Treasures of the Savage Frontier (PC release).
+/// Numbers count its stub records from one.
+namespace treasures_modules {
+
+/// Overlay 1: the title pictures.
+inline constexpr seam_module titles{
+    .file = "GAME.OVR",
+    .file_offset = 8,
+    .length = 781,
+    .digest =
+        "757f2331a07b09f68ba60eedd94216fa8c3fc190e0e209b66fe0b5d8c826b523",
+    .load_segment_at = 0x410};
+
+/// Overlay 2: the script interpreter.
+inline constexpr seam_module interpreter{
+    .file = "GAME.OVR",
+    .file_offset = 889,
+    .length = 13711,
+    .digest =
+        "5f985a3a56c37d8f8a8e3e6f4252cbf69790a2080d492c1522fecb4392dfa191",
+    .load_segment_at = 0x440};
+
+/// Overlay 10: the fight's round loop and its end check.
+inline constexpr seam_module combat{
+    .file = "GAME.OVR",
+    .file_offset = 36558,
+    .length = 6269,
+    .digest =
+        "862f1caa0111636d1f51c6938b7dde2272fa3eb3be7c3d46708d21a64e4e8821",
+    .load_segment_at = 0x630};
+
+/// Overlay 22: aiming, attacking and moving in a fight.
+inline constexpr seam_module aim{
+    .file = "GAME.OVR",
+    .file_offset = 157250,
+    .length = 21107,
+    .digest =
+        "79507e283b051c9bf3e1b8884075e5f17278c76f14a6d1d3f82c25ed43d0cf7e",
+    .load_segment_at = 0xBB0};
+
+/// Overlay 13: the adventure screen's loop and its bars.
+inline constexpr seam_module adventure{
+    .file = "GAME.OVR",
+    .file_offset = 59455,
+    .length = 2052,
+    .digest =
+        "a7956e33114d7afba26993ec925a79bf789fee4864fb2a65fcd0ec146e7e0bf3",
+    .load_segment_at = 0x6C0};
+
+/// Overlay 16: the camp and its menus, Fix among them.
+inline constexpr seam_module camp{
+    .file = "GAME.OVR",
+    .file_offset = 72031,
+    .length = 12315,
+    .digest =
+        "8d7803666e50d4c1fa63d9af77db2ef1491269473a9d52747bff440df5d5f8a0",
+    .load_segment_at = 0x750};
+
+/// Overlay 19: the party menu and the character editor.
+inline constexpr seam_module roster{
+    .file = "GAME.OVR",
+    .file_offset = 104308,
+    .length = 23972,
+    .digest =
+        "c9fc1d1e706d408d44b0306b7c7105476488f8d3cb255e7b4f04134c724562c5",
+    .load_segment_at = 0x840};
+
+/// Overlay 18: saving and loading.
+inline constexpr seam_module slots{
+    .file = "GAME.OVR",
+    .file_offset = 88462,
+    .length = 14716,
+    .digest =
+        "bf3429168f01361af1f08bf99f72733bfb4d6dc893a758df1a34e34b98f2df9c",
+    .load_segment_at = 0x7D0};
+
+/// Overlay 23: the character sheet, the item list and the picker.
+inline constexpr seam_module view{
+    .file = "GAME.OVR",
+    .file_offset = 179233,
+    .length = 17712,
+    .digest =
+        "3fcbb38c73913353236cc6e9c0ba59b5608b8f123de7876a014d22b98874709f",
+    .load_segment_at = 0xC40};
+
+/// Overlay 28: the roster panel, the screen composer, the status
+/// line and damage.
+inline constexpr seam_module summary{
+    .file = "GAME.OVR",
+    .file_offset = 253149,
+    .length = 17863,
+    .digest =
+        "40ce44e0a1450a6ab3b734e61040febe7ac9936475f87bf36b700a2afc26d358",
+    .load_segment_at = 0x1060};
+
+/// Overlay 31: the bar, the option table and the lists.
+inline constexpr seam_module menu{
+    .file = "GAME.OVR",
+    .file_offset = 277134,
+    .length = 10202,
+    .digest =
+        "9cb6003bfb25d618a8c13698c2fba068551b291cce1e8fdd9352ce9aef80a65c",
+    .load_segment_at = 0x1220};
+
+}  // namespace treasures_modules
+
+/// Treasures of the Savage Frontier. Pools of Darkness' engine a version
+/// on: the same area record of byte fields, the same walked overland and
+/// the same bars. Its lettering is a picture a character, drawn over a
+/// picture of its paper (`data_glyph_images`), so the facts of a font of
+/// bits are zero.
+inline constexpr program_profile treasures_of_the_savage_frontier{
+    .name = "Treasures of the Savage Frontier",
+    .fingerprint =
+        "50bc5fa7f04b611eb5446d02c2b4d5bfe76d35b34f2fb5c57a8cfce8f6a3e86f",
+    .dgroup_paragraphs = 0xC3E,
+    .screen_paragraph = 0x0105,
+    .roster_draw_offset = 0x002F,
+    .screen_composer_offset = 0x00DE,
+    .key_pending_entry = 0x9A4B,
+    .key_read_entry = 0x9A5D,
+    .clear_region_entry = 0x187B,
+    .clear_screen_entry = 0x71FD,
+    .draw_frame_entry = {},
+    .draw_string_entry = 0x6569,
+    .command_bar_entry = 0x1244,
+    .roster_drawn_return = {},
+    .titles_overlay = treasures_modules::titles,
+    .interpreter_overlay = treasures_modules::interpreter,
+    .combat_overlay = treasures_modules::combat,
+    .aim_overlay = treasures_modules::aim,
+    .adventure_overlay = treasures_modules::adventure,
+    .camp_overlay = treasures_modules::camp,
+    .roster_overlay = treasures_modules::roster,
+    .slots_overlay = treasures_modules::slots,
+    .view_overlay = treasures_modules::view,
+    .menu_overlay = treasures_modules::menu,
+    .summary_overlay = treasures_modules::summary,
+    .temple_load_segment_at = 0x500,         // overlay 6
+    .post_combat_load_segment_at = 0x530,    // overlay 7
+    .shop_load_segment_at = 0x560,           // overlay 8
+    .script_runner_load_segment_at = 0x590,  // overlay 9
+    .rest_load_segment_at = 0xCC0,           // overlay 24
+    .appraise_load_segment_at = 0xCF0,       // overlay 25
+    .death_load_segment_at = 0x1510,         // overlay 36
+    .menu_key_read_call = 0x152D,
+    .menu_local_bar = 0x26E,
+    .menu_bar_capacity = 0xFF,
+    .pick_list_bar_return = 0x234D,
+    .selection_colour = 0x0E,
+    .area_bar_call = {},
+    .area_bar_return = {},
+    .view_bar_call = 0x0323,
+    .view_bar_return = 0x0328,
+    .move_bar_return = 0x04D5,
+    .data_game_mode = 0x7E24,
+    .mode_camp = 2,
+    .mode_travel = 3,
+    .mode_adventure = 4,
+    .mode_combat = 5,
+    .data_view_kind = {},
+    .view_kind_grid = {},
+    .view_kind_first_overland = {},
+    .view_kind_last_overland = {},
+    .data_in_transition = 0x709D,
+    .data_disk_number = {},
+    .data_area_id = 0xBC76,
+    .data_party_x = 0xA0C2,
+    .data_party_y = 0xA0C3,
+    .data_party_facing = 0xA0C4,
+    .data_wall_set = 0xA0C4,
+    .data_map_pointer = 0xA0B8,
+    .data_area_record = 0x7E10,
+    .area_fields_are_bytes = true,
+    .area_overland_column = 0x24,
+    .area_overland_row = 0x25,
+    .area_geometry_block = 0x12,
+    .area_shown_in_3d = 0x21,
+    .area_shown_column = {},
+    .area_shown_row = {},
+    .area_shown_turn = {},
+    .area_level = {},
+    .data_area_bar = {},
+    .data_view_bar = 0x301C,
+    .data_current_member = 0x9308,
+    .data_roster_head = 0x930C,
+    .data_bar_highlight = 0xA1CC,
+    .data_key_pushback = 0xF2D1,
+    .data_font_pointer = {},
+    .data_view_column_bias = {},
+    .data_sound_busy = {},
+    .record_next = 0x1E3,
+    .record_status = 0x1ED,
+    .record_held = 0x1EE,
+    .record_side = 0x1EF,
+    .record_hit_points = 0x1FC,
+    .data_glyph_images = 0x7032,
+    .data_paper_image = 0x702E,
 };
 
 /// Every program with a profile.
