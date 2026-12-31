@@ -10,11 +10,12 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.7.** `v1.7.0` is the current release. 1.7 knows a program that
-is no older game: The Candle Tithe, an original demo made for the
-emulator, with the lettering, the message pause, the automap and the
-journal behind the same switches. In every game, a key runs it faster and
-back again, when that is switched on.
+**Status: 1.8.** `v1.8.0` is the current release. 1.8 has a *story mode* in
+all seven games: in a fight the party takes half damage and deals double.
+The Candle Tithe, an original demo made for the emulator, came with 1.7,
+with the lettering, the message pause, the automap and the journal behind
+the same switches. In every game, a key runs it faster and back again,
+when that is switched on.
 The Krynn series came with 1.6: Champions of Krynn, Death Knights of Krynn
 and The Dark Queen of Krynn, their Steam and GOG copies with the controls,
 the lettering, the message pause, the automap and the journal (both
