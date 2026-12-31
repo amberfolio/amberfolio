@@ -85,7 +85,8 @@
 //      edition this was written for does, five times. Such a code point is
 //      the Latin letter it was printed as; the reader draws sixty-four
 //      glyphs and would otherwise draw a substitute where the page has a
-//      `T`.
+//      `T`. A white square is a font's sign for a glyph it does not have,
+//      and what it stands for on the page is a blank: it reads as a space.
 //
 // **A scanner's text layer** (`journal_edition::scanned_layer`) is the
 // same route with these differences:
@@ -98,7 +99,8 @@
 //   * two runs of a line with a letter or a digit on both sides of the
 //     boundary, or a comma or a double quote before it, have a space
 //     between them: the layer starts a new run there instead of writing
-//     one;
+//     one. A layer that writes its spaces has none added
+//     (`journal_edition::layer_spaces`);
 //   * the hyphen a word was broken with is the last character of the
 //     line's last run, so it is dropped when a letter is before it and a
 //     small letter opens the next line, and kept otherwise;

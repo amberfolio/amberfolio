@@ -295,7 +295,7 @@ struct journal_text_font {
   /// whose font has a `/ToUnicode` map that leaves out most of the codes
   /// its pages use. The four facts above are nothing for one. A code that
   /// is not a printable character is a mark the scanner had no letter
-  /// for, and reads as nothing.
+  /// for, and reads as nothing; the soft hyphen is a hyphen.
   bool ascii{false};
 };
 
@@ -494,6 +494,11 @@ struct journal_edition {
   /// runs stand for the spaces between them, and the hyphen a line was
   /// broken with is part of the line.
   bool scanned_layer{false};
+  /// Whether a scanner's layer **writes the spaces between its words**
+  /// (`scanned_layer`). Off, a run boundary between two words is a space
+  /// the layer left out; on, every space is in a run and a boundary is
+  /// nothing, because the layer starts runs inside words as well.
+  bool layer_spaces{false};
 
   /// Whether this edition's words are read out of the document itself,
   /// with no OCR engine anywhere (`journal_text.h`).
