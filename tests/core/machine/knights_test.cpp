@@ -310,7 +310,7 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
   for (const auto& [id, count] : {
            std::pair<std::string_view, std::size_t>{"automap", 8},
            {"journal", 9},
-           {"modern-controls", 28},
+           {"modern-controls", 32},
            {"message-pause", 7},
            {"story-mode", 5},
            {"font-sans", 1},

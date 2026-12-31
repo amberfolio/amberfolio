@@ -38,7 +38,7 @@ leg 6 drive it as they stand. Snapshot the directory and restore it between runs
 |---|---|---|
 | the titles | four pictures | `Space` ends them |
 | `PLAY DEMO` | under the titles | `P`, `D` |
-| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is not a command here** |
+| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is a command here with `modern-controls` on**, and not without it |
 | a page of story | `PRESS <ENTER>/<RETURN> TO CONTINUE` | `Return` |
 | the outpost | two bars: `INN HALL COMMANDANT ARMOURY NEXT LEAVE` and `VAULT TEMPLE BAR PREV LEAVE` | the letters |
 | the overland | a party on a map, over `MOVE ENCAMP` | in the move mode the arrows, `Home`, `End`, `PageUp` and `PageDown` walk in eight directions; `E` or `Return` ends it |

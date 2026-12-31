@@ -233,9 +233,9 @@ TEST(KeyCard, SecretOfTheSilverBladesIsShownOnlyItsOwnScreens) {
 }
 
 TEST(KeyCard, SecretOfTheSilverBladesShowsNoRowOfAPieceItHasNot) {
-  // With every seam on: modern-controls is on this program with one piece
-  // that takes a key, the number row at the party menu's picker, one that
-  // draws the selection as a block (a row of the bars' card), and otherwise
+  // With every seam on: modern-controls is on this program with two pieces
+  // that take a key, the party menu's letters and the number row at its
+  // picker, one that draws the selection as a block (a row of the bars' card), and otherwise
   // for a host's reads; the Encamp Fix is not on it at all. The
   // message pause is, and a key ends it; the automap is, on Tab; the
   // journal is, Notes in Area's place on the party's bar (#609).

@@ -264,8 +264,9 @@ TEST(SeamModernControlsOnSecret,
      IsTheHeroKeysTheSelectionBlockAndTheTwoPiecesThatObserve) {
   const std::span<const seam_point> mine =
       points_on(definition(), secret_digest());
-  // Hero keys 8, the selection block 13, text entry 2, aim watch 5.
-  ASSERT_EQ(mine.size(), 28U);
+  // Hero keys 8, the menu letters 4, the selection block 13, text entry 2,
+  // aim watch 5.
+  ASSERT_EQ(mine.size(), 32U);
   EXPECT_NE(mine.data(), definition().points.data());
   EXPECT_EQ(mine[0].offset, read_point);
   EXPECT_EQ(mine[0].module.load_segment_at, word_menu);
@@ -282,6 +283,11 @@ TEST(SeamModernControlsOnSecret,
     EXPECT_EQ(mine[i].module.load_segment_at, word_summary) << i;
     EXPECT_TRUE(mine[i].inside_calls) << i;
   }
+  // The menu letters' four, whose own suite is seam_menu_letters_test.cpp.
+  for (std::size_t i = 8; i < 12; ++i) {
+    EXPECT_EQ(mine[i].module.load_segment_at, word_menu) << i;
+    EXPECT_FALSE(mine[i].inside_calls) << i;
+  }
   // The selection block's thirteen: the seven that choose a colour, the
   // row write and the three that settle the margin, the name field's, and
   // the selected member's in the routine that draws one row again.
@@ -292,32 +298,32 @@ TEST(SeamModernControlsOnSecret,
       word_menu,    word_menu, word_summary, word_picker,
       word_summary, word_menu, word_menu};
   for (std::size_t i = 0; i < colours.size(); ++i) {
-    EXPECT_EQ(mine[8 + i].offset, colours[i]) << i;
-    EXPECT_EQ(mine[8 + i].module.load_segment_at, words[i]) << i;
-    EXPECT_EQ(mine[8 + i].inside_calls, i == 2) << i;
+    EXPECT_EQ(mine[12 + i].offset, colours[i]) << i;
+    EXPECT_EQ(mine[12 + i].module.load_segment_at, words[i]) << i;
+    EXPECT_EQ(mine[12 + i].inside_calls, i == 2) << i;
   }
   for (std::size_t i = 0; i < blitter_points.size(); ++i) {
-    EXPECT_EQ(mine[15 + i].offset, blitter_points[i]) << i;
-    EXPECT_TRUE(mine[15 + i].module.is_resident_image()) << i;
-    EXPECT_TRUE(mine[15 + i].inside_calls) << i;
+    EXPECT_EQ(mine[19 + i].offset, blitter_points[i]) << i;
+    EXPECT_TRUE(mine[19 + i].module.is_resident_image()) << i;
+    EXPECT_TRUE(mine[19 + i].inside_calls) << i;
   }
-  EXPECT_EQ(mine[19].offset, name_string_call);
-  EXPECT_EQ(mine[19].module.load_segment_at, word_roster);
-  EXPECT_FALSE(mine[19].inside_calls);
-  EXPECT_EQ(mine[20].offset, row_selected_call);
-  EXPECT_EQ(mine[20].module.load_segment_at, word_summary);
-  EXPECT_TRUE(mine[20].inside_calls) << "a picker's step is drawn in a batch";
+  EXPECT_EQ(mine[23].offset, name_string_call);
+  EXPECT_EQ(mine[23].module.load_segment_at, word_roster);
+  EXPECT_FALSE(mine[23].inside_calls);
+  EXPECT_EQ(mine[24].offset, row_selected_call);
+  EXPECT_EQ(mine[24].module.load_segment_at, word_summary);
+  EXPECT_TRUE(mine[24].inside_calls) << "a picker's step is drawn in a batch";
 
-  EXPECT_EQ(mine[21].offset, editor_entry);
-  EXPECT_EQ(mine[22].offset, editor_return);
-  for (std::size_t i = 21; i < 23; ++i) {
+  EXPECT_EQ(mine[25].offset, editor_entry);
+  EXPECT_EQ(mine[26].offset, editor_return);
+  for (std::size_t i = 25; i < 27; ++i) {
     EXPECT_TRUE(mine[i].module.is_resident_image()) << i;
   }
   for (std::size_t i = 0; i < aim_points.size(); ++i) {
-    EXPECT_EQ(mine[23 + i].offset, aim_points[i]) << i;
-    EXPECT_EQ(mine[23 + i].module.load_segment_at, word_aim) << i;
+    EXPECT_EQ(mine[27 + i].offset, aim_points[i]) << i;
+    EXPECT_EQ(mine[27 + i].module.load_segment_at, word_aim) << i;
   }
-  for (std::size_t i = 21; i < mine.size(); ++i) {
+  for (std::size_t i = 25; i < mine.size(); ++i) {
     EXPECT_FALSE(mine[i].inside_calls) << i;
   }
   for (const seam_point& p : mine) {

@@ -224,7 +224,7 @@ the sweep and on the wasm module (`drive.mjs --install '\CURSE'
 
 ### Secret of the Silver Blades
 
-Sixty-two sessions, `secret-*`, on the Steam copy at `--speed 386` and
+Sixty-five sessions, `secret-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#608, #609, #668), each `disk external`: `secret-load` is
 pinned to the disk `secret-save` wrote (the `secret-saved` snapshot), the
 nineteen from the mine's lift to the end of the story each to the disk
@@ -248,7 +248,8 @@ from the mended staff through the dungeon, the glacier and the castle to
 the end of the story (`secret-descent` to `secret-dreadlord`, legs 24 to
 37), the party menu's
 member picker answered with the number row (`secret-pick`) and Modify's
-fields stepped (`secret-modify`), each with no seam, a cure at the temple on a party the wound cheat has hurt
+fields stepped (`secret-modify`), letters at that menu
+(`secret-menu-letters`), which takes none, each with no seam, a cure at the temple on a party the wound cheat has hurt
 (`secret-heal`), the automap's two pairs, `secret-camp-automap` `identical
 secret-camp` (Tab never pressed) and `secret-town-map` `contrast
 secret-town` (the walk with the map up), and over the ruins
@@ -268,19 +269,19 @@ message pause reached) and `secret-fight-pause` `contrast secret-fight`
 identical, to the answer as the party sets out); and `modern-controls`', whose
 hero keys number the party menu's roster on sight, whose selection block
 draws the first selection on the screen, the title's lit `PLAY`, as a
-block with a margin, and whose other two pieces on this program only
+block with a margin, whose menu letters mark that menu's rows, and whose other two pieces on this program only
 observe. So, as on the first two programs, no `identical` pair can exist
 for it here: every run differs from its seam-off run from tick
 11,951,486. `secret-pick-heroes` `contrast secret-pick` (3, 6 and 1 at
 the picker choose Epona, Morgaine and Guy where the seam-off run shows
 Guy three times; 5 of 68 identical) and `secret-modify-block` `contrast
-secret-modify` (Modify's fields each a white block in turn; 5 of 53) are
-the exercised pairs. `secret-name-controls`, `secret-fight-controls` and
-`secret-aim-controls`, the seam on through leg 10, leg 4 and leg 9 (the
-line editor and the aim watched), carry no relation: each differs from
-its run without the seam from that tick and is the same again in
-stretches where nothing the seam drew is left (13 of 40, 27 of 371 and
-27 of 406 identical), which neither relation describes; and the journal's:
+secret-modify` (Modify's fields each a white block in turn; 5 of 53) and
+`secret-menu-letters-taken` `contrast secret-menu-letters` (the letters
+load slot A and open `PICK CHARACTER`; 5 of 28) are
+the exercised pairs, and `secret-name-controls`, `secret-fight-controls`
+and `secret-aim-controls`, the seam on through leg 10, leg 4 and leg 9 (the
+line editor and the aim watched), are each a `contrast` with the run without
+the seam (5 of 40, 371 and 406); and the journal's:
 `secret-boot-journal` `identical secret-boot` (the watch never reached),
 `secret-camp-journal` `contrast secret-camp` (entry 37 cited by the
 opening and logged, `NOTES` on the party's bar in `AREA`'s place and
@@ -293,21 +294,21 @@ host through the sweep.
 
 ### Pools of Darkness
 
-Thirty-five sessions, `pools-*`, on the Steam copy at `--speed 386` and
+Thirty-eight sessions, `pools-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: those that fight on the copy with a
 slot D saved on the overland map (the `pools-moonsea` snapshot), the rest
 on the copy with its shipped slots A and B (`pools-pristine`).
 `docs/playable-pools.md` has the legs.
 
-Fifteen have no seam: `pools-boot` (a batch file, a resident driver and
+Sixteen have no seam: `pools-boot` (a batch file, a resident driver and
 three programs, to the party menu), `pools-camp`, `pools-look`,
 `pools-council` (the scene that cites entry 25), `pools-temple`,
 `pools-name`, `pools-fight` (the overland map, and a fight to its end),
 `pools-spell` (spells memorized, the rest that keeps them, and a fireball
 thrown at the party in the next fight), `pools-aim`, `pools-pick`,
 `pools-modify` and `pools-mouse` (a machine with a mouse plugged in: a
-fight's bars and squares clicked); and three pressing keys this program does nothing with,
-for a pair to answer: `pools-walk` (Tab, over steps six frames apart),
+fight's bars and squares clicked); and four pressing keys this program does nothing with,
+for a pair to answer: `pools-menu-letters` (letters at the party menu), `pools-walk` (Tab, over steps six frames apart),
 `pools-keys` (Home, End and Escape) and `pools-notes-keys` (the reader's).
 
 The pairs: `pools-boot-quiet` `identical pools-boot` and
@@ -322,26 +323,27 @@ and a `contrast` each with the run it is named after for the map
 (`pools-fight-pause`), the cheats (`pools-camp-wound`,
 `pools-fight-kill`, `pools-spell-cheat`) and `modern-controls`
 (`pools-keys-controls`, `pools-temple-controls`, `pools-name-controls`,
-`pools-pick-heroes`, `pools-modify-block`, `pools-aim-controls`), whose
+`pools-pick-heroes`, `pools-modify-block`, `pools-aim-controls`,
+`pools-menu-letters-taken`), whose
 selection block draws the first selection on the screen, so that no
 `identical` pair can exist for it here.
 
 ### Champions of Krynn
 
-Thirty-five sessions, `champions-*`, on the Steam copy at `--speed 386` and
+Thirty-eight sessions, `champions-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: the two `champions-ending*` on the copy
 with slot H saved in the keep at Kernen (the `champions-kernen` snapshot),
 the rest on the copy with its shipped slots A and B (`champions-pristine`).
 `docs/playable-champions.md` has the legs.
 
-Fourteen have no seam: `champions-boot`, `champions-camp`,
+Fifteen have no seam: `champions-boot`, `champions-camp`,
 `champions-look`, `champions-pick`, `champions-modify`, `champions-name`
 (a character made and saved), `champions-fight` (the overland, a fight the
 computer plays to its end, and the story after), `champions-aim`,
 `champions-mouse` (the pointer alone, from the party menu to a fight's
 turn) and `champions-question` (nine saves in camp, the rule book's question
-at the next, and two wrong words); and four pressing keys this program does nothing with, for a pair
-to answer: `champions-walk` (Tab), `champions-keys` (Home, End and
+at the next, and two wrong words); and five pressing keys this program does nothing with, for a pair
+to answer: `champions-menu-letters` (letters at the party menu), `champions-walk` (Tab), `champions-keys` (Home, End and
 Escape), `champions-temple` (Home and End) and `champions-notes-keys` (the
 reader's). `champions-ending` is the last two fights, ended by
 `cheat-kill-all` with the party invulnerable, and the story to its last
@@ -362,7 +364,8 @@ the reader over `tests/visual/champions-reader-store.txt`
 `champions-fight-kill`, `champions-fight-cheat`) and `modern-controls`
 (`champions-keys-controls`, `champions-temple-controls`,
 `champions-pick-heroes`, `champions-modify-block`,
-`champions-name-controls`, `champions-aim-controls`), whose selection
+`champions-name-controls`, `champions-aim-controls`,
+`champions-menu-letters-taken`), whose selection
 block draws the first selection on the screen, so that no `identical` pair
 can exist for it here.
 
@@ -370,21 +373,21 @@ On the wasm module a replay of these is given `--install COK`.
 
 ### Death Knights of Krynn
 
-Thirty-eight sessions, `knights-*`, on the Steam copy at `--speed 386` and
+Forty-one sessions, `knights-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: those in the outpost and on the
 overland map on the copy with slots D and E saved there (the
 `knights-outpost` snapshot), the two `knights-ending*` on the copy with slot
 H saved on the last floor (`knights-dargaard`), the rest on the copy with
 its shipped slots A and B (`knights-pristine`). `docs/playable-knights.md` has the legs.
 
-Sixteen have no seam: `knights-boot`, `knights-camp`, `knights-look`,
+Seventeen have no seam: `knights-boot`, `knights-camp`, `knights-look`,
 `knights-journey` (the overland map, and a meeting that cannot be fled),
 `knights-temple`, `knights-name`, `knights-fight` (a fight met on the
 overland map, to its end), `knights-spell` (a fireball aimed by hand at the
 party's own square), `knights-aim`, `knights-pick`, `knights-modify`,
 `knights-mouse` and `knights-question` (nine saves in camp, the rule book's
-question at the last, and two wrong words); and three pressing keys this program does nothing with,
-for a pair to answer: `knights-walk` (Tab), `knights-keys` (Home, End and
+question at the last, and two wrong words); and four pressing keys this program does nothing with,
+for a pair to answer: `knights-menu-letters` (letters at the party menu), `knights-walk` (Tab), `knights-keys` (Home, End and
 Escape) and `knights-notes-keys` (the walk to the scene that cites entry
 40, and the reader's keys). `knights-ending` is the last fight, ended by
 `cheat-kill-all`, and the story's scene to its last page.
@@ -402,7 +405,7 @@ question answered before (`knights-question-answered`), the reader over
 `knights-fight-kill`, `knights-spell-cheat`) and `modern-controls`
 (`knights-keys-controls`, `knights-temple-controls`,
 `knights-name-controls`, `knights-pick-heroes`, `knights-modify-block`,
-`knights-aim-controls`), which draws on the first screen here as on Pools.
+`knights-aim-controls`, `knights-menu-letters-taken`), which draws on the first screen here as on Pools.
 
 ### The Dark Queen of Krynn
 
@@ -474,7 +477,7 @@ there is one disk and no slot to say. The journal's text is on that disk
 | `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes`; on Champions `champions-notes`; on Death Knights `knights-notes`; on Dark Queen `queen-notes`, `queen-journey-notes`; on The Candle Tithe `tithe-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet`; on Champions `champions-camp-quiet` (an `identical`: the overland's bar has no `NOTES`); on Death Knights `knights-boot-quiet`; on Dark Queen `queen-boot-quiet`; on The Candle Tithe `tithe-quiet-journal` (a `contrast`: `NOTES` on the party's bar) |
 | `explored` | `wild-trail` | `quiet-explored` |
 | the cheats | `fight-cheat`; `camp-fix` pulls `cheat-wound-party`; on Curse `curse-fight-cheat`, `curse-fight-kill`, `curse-camp-wound`; on Secret `secret-fight-cheat`, `secret-fight-kill`, `secret-camp-wound`; on Pools `pools-spell-cheat`, `pools-fight-kill`, `pools-camp-wound`; on Champions `champions-fight-cheat`, `champions-fight-kill`, `champions-camp-wound`; on Death Knights `knights-spell-cheat`, `knights-fight-kill`, `knights-camp-wound`; on Dark Queen `queen-fight-cheat`, `queen-fight-kill`, `queen-camp-wound` | `quiet-cheats`; on Curse `curse-quiet-cheats` and `curse-quiet-all`; on Secret `secret-camp-cheats`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet` |
-| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above; on Champions `champions-keys-controls`, `champions-temple-controls`, `champions-pick-heroes`, `champions-modify-block`, `champions-name-controls`, `champions-aim-controls`; on Death Knights `knights-keys-controls`, `knights-temple-controls`, `knights-pick-heroes`, `knights-modify-block`, `knights-name-controls`, `knights-aim-controls`, and `knights-notes-keys` with the journal; on Dark Queen `queen-keys-controls`, `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls` | on Secret, Pools and the Krynn games none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
+| `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes`, `secret-modify-block`, `secret-menu-letters-taken`, `secret-name-controls` and `secret-aim-controls`; on Pools the seven above; on Champions `champions-menu-letters-taken`, `champions-keys-controls`, `champions-temple-controls`, `champions-pick-heroes`, `champions-modify-block`, `champions-name-controls`, `champions-aim-controls`; on Death Knights `knights-menu-letters-taken`, `knights-keys-controls`, `knights-temple-controls`, `knights-pick-heroes`, `knights-modify-block`, `knights-name-controls`, `knights-aim-controls`, and `knights-notes-keys` with the journal; on Dark Queen `queen-keys-controls`, `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls` | on Secret, Pools and the Krynn games none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (a `contrast`) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
 | `quick-steps` | `walk-quick`; on Pools `pools-walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click; on Pools `pools-camp-quiet` |
 | `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause`; on Champions `champions-fight-pause`; on Death Knights `knights-fight-pause`; on Dark Queen `queen-fight-pause`; on The Candle Tithe `tithe-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`; on The Candle Tithe `tithe-walk-message-pause` |
 | `story-mode` | `fight-story-mode`; and `-fight-story-mode` after `curse`, `secret`, `pools`, `champions`, `knights` and `queen`: each a fight in story mode, a `contrast` with the same run with story mode declined, `-story-no`, which has the seam on as well. Chosen as the party sets out on Curse, Secret and Champions, and at camp's Alter on the others, where the party is in play or, on Dark Queen, has said no at the start; there the party that loses the regular fight wins | `quiet-story-mode`, and `quiet-all`; on Curse `curse-journey-story-mode`; on Secret `secret-load-story-mode`; on Pools `pools-boot-quiet`; on Champions `champions-boot-quiet`; on Death Knights `knights-boot-quiet`; on Dark Queen `queen-ending-story-mode` |

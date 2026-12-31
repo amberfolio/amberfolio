@@ -52,7 +52,7 @@ from this table.
 | screen | what it is | keys |
 |---|---|---|
 | the titles | pictures and credits, then `PLAY DEMO` | any key skips to `PLAY DEMO`; `Return` or `Escape` takes `PLAY`, and `D` plays the demonstration |
-| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down` move the highlight, `Return` takes the row. **A letter is not a command here** |
+| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down` move the highlight, `Return` takes the row. **A letter is a command here with `modern-controls` on**, and not without it |
 | a prompt on the bottom line | `LOAD WHICH GAME: A B`, `YES NO` | the letter |
 | a page of story | text under a picture, `PRESS <ENTER>/<RETURN> TO CONTINUE` | `Return` |
 | a command bar | words on the bottom line, the first one lit | the word's first letter; `Return` takes the lit one |
@@ -74,7 +74,8 @@ rows below, as a player reads it.
 | where | key | what it does |
 |---|---|---|
 | the party menu | `8`, `2` on the number row or the keypad | as `Up` and `Down`; `Up` on the first row goes to the last |
-| the party menu | a letter, `Home`, `End` | nothing |
+| the party menu | `Home`, `End` | nothing |
+| the party menu | a letter | nothing; with `modern-controls` on, takes the row that begins with it |
 | a pick list | `8`, `2`; `Escape` | as `Up` and `Down`; `Escape` leaves it (the party menu's `INITIALIZE MOUSE/JOYSTICK` list, leg 7's shop) |
 | the party menu's `PICK CHARACTER` | `8`, `2`, `4`, `6`; `1`, `3`, `5`, `7`, `9` | as the arrows: the member, and `SELECT` or `EXIT`; the first member (leg 13). With `modern-controls` on, the number row's `1` to `8` are the member of that number and the keypad's stay the arrows |
 | the adventuring bar | `8`, `2`, `4`, `6`, the number row's or the keypad's | as the arrows: the current member, and the lit word |
@@ -1115,9 +1116,11 @@ its shipped slots (`secret-slots`).
 | `secret-fight-story-mode` | story-mode, chosen there | `contrast secret-fight-story-no` | 39 of 374 identical, divergent from tick 66,637,986, the answer |
 | `secret-aim` | | | leg 9 |
 | `secret-name` | | | leg 10 |
-| `secret-fight-controls` | modern-controls | | leg 4, no key of the seam's pressed; the roster numbered and every selection a block, so 27 of 371 checkpoints are `secret-fight`'s: different from tick 11,951,486, the title's lit `PLAY`, and the same again in stretches with nothing the seam drew left, the first from 114,563,246. No relation describes a difference that does not last |
-| `secret-aim-controls` | modern-controls | | the aim watched at every key of the aim; 27 of 406 `secret-aim`'s, the same way |
-| `secret-name-controls` | modern-controls | | the line editor watched from entry to return; the lists' blocks, so 13 of 40 `secret-name`'s, the same again while the name is typed |
+| `secret-fight-controls` | modern-controls | `contrast secret-fight` | leg 4, no key of the seam's pressed; the roster numbered, the menu's letters marked and every selection a block: 5 of 371 identical, divergent from tick 11,951,486, the title's lit `PLAY` |
+| `secret-aim-controls` | modern-controls | `contrast secret-aim` | the aim watched at every key of the aim; 5 of 406 identical, the same way |
+| `secret-name-controls` | modern-controls | `contrast secret-name` | the line editor watched from entry to return; the lists' blocks: 5 of 40 identical, the same way |
+| `secret-menu-letters` | | | letters at the party menu, which takes none |
+| `secret-menu-letters-taken` | modern-controls | `contrast secret-menu-letters` | 5 of 28 identical; the same letters load slot A and open `PICK CHARACTER` |
 | `secret-pick` | | | leg 13 |
 | `secret-pick-heroes` | modern-controls | `contrast secret-pick` | 5 of 68 identical, divergent from tick 11,951,486, the title's lit `PLAY`; the roster numbered, the digits choose |
 | `secret-modify` | | | leg 14 |

@@ -23,6 +23,7 @@ to pull.
 | bar keys | `seam_bar_keys.cpp` | Left and Right step a command bar's highlight, Enter takes it, Esc answers No | 1 |
 | menu cursor | `seam_menu_cursor.cpp` | a cursor on the main menu | 2 |
 | hero keys | `seam_hero_keys.cpp` | at the main menu, the number row's 1 to 8 select a member and the party list shows each number | 5 |
+| menu letters | `seam_menu_letters.cpp` | on the four programs whose party menu is a pick-list, a letter takes its row there, and each row's letter is drawn as a bar's key letter | 4, on those alone |
 | edit keys | `seam_edit_keys.cpp` | an extended key types nothing at a text prompt | 1 |
 | selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the later programs), a key letter a white one, with a margin all round | 11 |
 | move mode | `seam_move_mode.cpp` | on the party's own bar walking is a mode: `Move` starts it, `Exit` ends it, and in between Left and Right step the bar; `Area` is gone | 5 (3 on Curse) |
@@ -53,8 +54,8 @@ summed over the pieces.
   the programs of one engine; The Dark Queen of Krynn's points are its own,
   thirteen, in the last section. Every piece keys on the baseline
   edition (`docs/seams.md` §5), nine of them on Curse of the Azure Bonds
-  too, four on Secret of the Silver Blades, seven on Pools of Darkness and
-  six on Champions of Krynn (`docs/seams-krynn.md`), with points of their
+  too, five on Secret of the Silver Blades, eight on Pools of Darkness and
+  seven on Champions of Krynn and Death Knights of Krynn (`docs/seams-krynn.md`), with points of their
   own, so the definition names them all. The modules are the
   pieces': overlay 25 for five of them, overlay 16 for the menu cursor's loop
   call, overlay 19 for Modify's score, overlay 14 for the move mode's party
@@ -66,28 +67,29 @@ summed over the pieces.
   key. The journal's reader asks
   `modern_controls_on(box)` (`seam_builtin.h`) for its bars' keys and
   highlight and for its cursor row (`docs/seams.md` §10 on the journal).
-- **Off is the plain machine, on is all eight.** There is no setting between,
+- **Off is the plain machine, on is every piece.** There is no setting between,
   so no piece's handlers run with another's off.
 - **Switched off, it is off once what it drew is the program's again**
-  (#665). Two things the seam draws the program never draws over by
-  itself: the main menu's cursor row on the first two programs, which the
-  program draws again only with the whole menu, and the numbered party
+  (#665). Three things the seam draws the program never draws over by
+  itself: the main menu's cursor row on the first two programs and the party
+  menu's marked letters on the next four, which the program draws again only
+  with the whole menu, and the numbered party
   list at Secret of the Silver Blades' party menu, whose picker draws one
   row again over it without clearing it. While either is on the screen
   the seam holds its switch-off for its own points
   (`seam_context::hold_for_points`, `docs/seams.md` §3b): the piece that
   drew it sets its bit in the seam's word 11
-  (`modern_controls_held_scratch`; the menu cursor `1`, the hero keys `2`)
+  (`modern_controls_held_scratch`; the menu cursor `1`, the hero keys `2`, the menu letters `4`)
   and the engine is told whether any bit is set. A switch-off then leaves
   the seam on, stopping, until the next key at that screen's read: there
-  the row or the list is drawn again as the program draws it, by the
+  the row, the letters or the list is drawn again as the program draws it, by the
   program's own routines, before the key is read; the switch-off is
   finished after that batch, and the key is the program's. **While
   stopping nothing new starts**: no key is taken, no cursor or number is
   drawn, and the selection block draws nothing as a block, so whatever the
   program draws meanwhile is drawn as it is with the seam off. With
-  neither on the screen a switch-off is at once, as before. The two
-  sections below have each, and what was driven.
+  none of them on the screen a switch-off is at once. The sections below
+  have each, and what was driven.
 - **A seam is armed while any module its points name is resident** (`docs/seams.md` §4),
   and this one has points in the resident image, so with the seam on the
   panel reads `on armed` from the first step. A piece whose overlay (25, 16,
@@ -96,8 +98,9 @@ summed over the pieces.
 
 **State**: the move mode's few words (its section); the menu cursor is held
 in an enable byte the program owns while it is drawn; word 11, what the
-pieces hold for their own points (above), configuration that an enable
-starts at zero. **Host services**: none. **Keys**: each
+pieces hold for their own points (above); words 12 and 13, the menu letters'
+row between its key and the list's step, and which draw of theirs is under
+way; configuration that an enable starts at zero. **Host services**: none. **Keys**: each
 piece's, in its section, and on the key card as rows naming `modern-controls`
 (`hosts/common/src/key_card.cpp`).
 
@@ -359,12 +362,12 @@ selected member, asked in combat and out.
   `SeamCallProgram.FindsAnInsideCallsPointInAModuleTheProgramMoves`.
 
 **On Secret of the Silver Blades** (#609) the seam is available with
-four pieces: the hero keys, the selection block, and the two that only
-observe, text entry and the aim watch, each the same mechanism with that
+five pieces: the hero keys, the menu letters (their own section, below),
+the selection block, and the two that only observe, text entry and the aim watch, each the same mechanism with that
 program's facts in a row of its own (`hero_keys_facts`,
 `select_yellow_facts`, `text_entry_facts`, `aim_watch_facts`) and their
-twenty-eight points in the definition's `programs`, in the baseline's
-order: the hero keys' eight, the selection block's thirteen, text entry's
+thirty-two points in the definition's `programs`, in the baseline's
+order: the hero keys' eight, the menu letters' four, the selection block's thirteen, text entry's
 two, the aim watch's five. The observing pieces are there for a host's
 reads, the text-entry signal (`docs/hosts.md` §10) and the scene's aim
 (`docs/hosts.md` §13).
@@ -505,8 +508,9 @@ roster drawer is the first two games' routine, and the party menu's list
   at the stats' `REROLL` question before it or on the figure's editor
   after it.
 - **Fidelity**: the observing pieces write nothing of the machine's, and
-  two pieces draw on sight: the hero keys number the party menu's roster
-  from the first time it is drawn with a party in it, and the selection
+  three pieces draw on sight: the hero keys number the party menu's roster
+  from the first time it is drawn with a party in it, the menu letters are
+  marked from the first time that menu is, and the selection
   block draws the first selection on the screen, the title's lit `PLAY`,
   as a block with a margin. So there is no `identical` for the seam on
   this program either: every run that reaches the title's `PLAY DEMO`
@@ -514,14 +518,10 @@ roster drawer is the first two games' routine, and the party menu's list
   session here. `secret-pick-heroes` `contrast secret-pick` (the
   picker's digits: 5 of 68 checkpoints identical, then divergent to the
   end) and `secret-modify-block` `contrast secret-modify` (Modify's
-  fields: 5 of 53) are the exercised pairs. `secret-name-controls`,
+  fields: 5 of 53) are exercised pairs, and `secret-name-controls`,
   `secret-fight-controls` and `secret-aim-controls` (on through leg 10,
-  leg 4 and leg 9) carry no relation: each differs from its seam-off run
-  from that tick and is the same again where nothing the seam drew is
-  left on the screen or in memory (13 of 40, 27 of 371 and 27 of 406
-  checkpoints identical; in the fights the first such stretch is from
-  tick 114,563,246, the treasure's notice below), which neither
-  `identical` nor `contrast` describes. Unit:
+  leg 4 and leg 9) are each a `contrast` with the run without the seam (5
+  of 40, 371 and 406). Unit:
   `SeamModernControlsOnSecret.*`, `SceneOnSecret.*` (the aim watch's
   frames read through the scene).
 
@@ -595,10 +595,10 @@ status colour) and Modify's highlighted field (light magenta).
   decline of the bar points was the treasure notice's (read with a
   temporary print, removed).
 
-**On Pools of Darkness** the seam has seven pieces, thirty points in the
+**On Pools of Darkness** the seam has eight pieces, thirty-four points in the
 definition's `programs`, in this order: list arrows (1), bar keys (1),
-hero keys (6), edit keys (1), selection block (14), text entry (2), aim
-watch (5). The program is Secret's kin: its lists and party bars take Up
+hero keys (6), menu letters (4), edit keys (1), selection block (14), text
+entry (2), aim watch (5). The program is Secret's kin: its lists and party bars take Up
 and Down, its bars Left, Right and Return, its party walks in a mode of
 its own that Return, `E` and Escape end, and its overland is walked in
 eight directions. What it does not do is what the pieces add. It has no
@@ -645,14 +645,14 @@ main menu cursor to draw and no move mode to make.
   run: the temple's, the shop's and the treasure's bars. Unit:
   `SeamModernControlsOnPools.*`.
 
-**On Champions of Krynn** the seam has six pieces, twenty-six points: list
-arrows (1), bar keys (1), hero keys (5), selection block (12), text entry
-(2), aim watch (5). Its facts are in
+**On Champions of Krynn** the seam has seven pieces, thirty points: list
+arrows (1), bar keys (1), hero keys (5), menu letters (4), selection block
+(12), text entry (2), aim watch (5). Its facts are in
 [`docs/seams-krynn.md`](seams-krynn.md).
 
-**On Death Knights of Krynn** the seam has six pieces, twenty-eight points:
-list arrows (1), bar keys (1), hero keys (6), selection block (13), text
-entry (2), aim watch (5). Its facts are in
+**On Death Knights of Krynn** the seam has seven pieces, thirty-two points:
+list arrows (1), bar keys (1), hero keys (6), menu letters (4), selection
+block (13), text entry (2), aim watch (5). Its facts are in
 [`docs/seams-krynn.md`](seams-krynn.md).
 
 ## The list arrows (#423, #435, #447, #469)
@@ -1707,6 +1707,65 @@ not consulted (`docs/seams.md` §7). Unit: `SeamHeroKeys.*` (#656:
 `SwitchedOffAndOnItWaitsForTheWholeRosterAgain`,
 `SeamModernControlsOnSecret.SwitchedOn*`); stand-ins: `hero_keys_probe_off`,
 `hero_keys_probe_on`.
+
+## The menu letters (#706)
+
+`seam_menu_letters.cpp`. On Secret of the Silver Blades, Pools of Darkness,
+Champions of Krynn and Death Knights of Krynn the party menu is a pick-list,
+and no letter takes a row of it. With the seam on, a letter does what moving
+the highlight to its row and pressing Return does, in either case of the
+letter, and each row's first letter is drawn as a command bar draws a key
+letter. The training hall's menu is the same list from the same call, so it
+is there too. No other list is touched: `INITIALIZE MOUSE/JOYSTICK`, the
+characters to add, and `PICK CHARACTER`'s bar keep their keys.
+
+| fact | Secret | Pools | Champions | Death Knights |
+| --- | --- | --- | --- | --- |
+| the menu overlay; the list routine | 29; `0x13EE` | 28; `0x1D45` | 27; `0x1368` | 28; `0x1B82` |
+| its call's return, in the party menu's loop | overlay 20 `0x0379` | 16 `0x02B5` | 19 `0x0369` | 16 `0x02B9` |
+| after the menu-bar routine's return, the selected row drawn unlit and the key not acted on | `0x165F` | `0x20CF` | `0x15E0` | `0x1EC3` |
+| every row drawn, in the routine that draws them | `0x0F17` | `0x1890` | `0x0E91` | `0x1670` |
+| one row drawn unlit, in the routine that does | `0x1151` | `0x1ABE` | `0x10CB` | `0x189E` |
+| the list routine's frame: the list; the last and first screen row; the column | `BP+0x14`; `+0x18`, `+0x1C`; `+0x1E` | `BP+0x16`; `+0x1A`, `+0x1E`; `+0x20` | as Secret | as Pools |
+| the selection, a far pointer to a word | `BP+0x0A` | the same | the same | the same |
+| the row at the top of the screen, data-segment | `0x8A5F` | `0xAAE3` | `0x6E0D` | `0xC0F5` |
+| the bright and the plain colour | `BP+0x20`, `BP+0x22` | data-segment `0xAB38`, `0xAB36` | as Secret | data-segment `0xC14A`, `0xC148` |
+
+A node of the list is a string, a heading's flag at `+0x29` and a far pointer
+to the next at `+0x2A`. The two row routines are handed the list routine's
+BP at `BP+6`, and the second its row at `BP+8`.
+
+- **No two rows begin alike**, in any state of the menu on any of the four:
+  Create, Drop, Modify, Train, Human or Knight, View, Add, Remove, Load,
+  Save, Begin, Initialize, Exit. If two did, the letter would be the first
+  one's and only the first would be marked.
+- **The key.** The menu-bar routine drops a letter that is not on its bar,
+  so at its read the letter becomes Return and the row is noted; once the
+  list has drawn the old row unlit, the row noted becomes the selection.
+  Both are where Down and Return would have left them. A letter that begins
+  no row is the program's, so `S` with no `SAVE CURRENT GAME` on the menu
+  still takes the lit row, as the bar's `SELECT`.
+- **The mark** is the program's own string call for one letter, over the row
+  it has just drawn, so a host reading the screen as text finds the ink a
+  bar's key letter has. The lit row is one block, its letter too, as a bar's
+  lit word is here.
+- **Switched on with the menu up**, a letter works at once, and the marks
+  come with the menu's next draw. **Switched off** with them up, the piece
+  holds the switch-off until the menu is drawn again or its next key, before
+  which the letters are drawn in the plain colour.
+- **Fidelity**: on, the menu differs as soon as it is drawn. The drawing is
+  the program's and takes its time, so what follows runs some thousands of
+  ticks later than without it. A `contrast` for each program: `*-menu-letters`
+  presses `L`, a slot and `V` with no seam, and the menu takes none of them;
+  `*-menu-letters-taken` is the same keys with the seam on, and ends at `PICK
+  CHARACTER` over a loaded party.
+- **Driven** on the Steam copies: on all four `L`, a slot, `V` and a sheet; on
+  Secret `D`, `B`, `S` with nothing to save, a letter of no row, and the
+  arrows between; on Champions `A` and `E`; on Death Knights `B`, with the
+  story mode's question after it. Switched off at the menu on Secret and Death
+  Knights, every still from the next key on is that of the run with the seam
+  never on, pixel for pixel. A training hall's menu was not driven. Unit:
+  `SeamMenuLetters.*`.
 
 ## The selection block (#453, #483)
 

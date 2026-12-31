@@ -159,9 +159,9 @@ face, at image `0x5FFD`. Tests: `SeamFontOnChampions.*`.
 
 ### Modern controls
 
-Six pieces, twenty-six points in the definition's `programs`, in this
-order: list arrows (1), bar keys (1), hero keys (5), selection block (12),
-text entry (2), aim watch (5).
+Seven pieces, thirty points in the definition's `programs`, in this
+order: list arrows (1), bar keys (1), hero keys (5), menu letters (4),
+selection block (12), text entry (2), aim watch (5).
 
 What the program does itself decides the set. Every list and every
 party's bar takes Up and Down, lists take PageUp and PageDown, bars take
@@ -194,6 +194,8 @@ no move mode and no edit keys.
   the program takes only Return and `E`.
 - **The hero keys** number the roster at the party menu and pick a member
   by digit at its picker, `4` and `6` included.
+- **The menu letters** are in [`modern-controls.md`](modern-controls.md),
+  with their facts.
 - **The block is white**, the program's own highlight.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, the
   character lists, a name, camp and its bars, the save bar, a sheet, items,
@@ -361,9 +363,9 @@ one met on the overland, and at camp. Tests:
 
 ### Modern controls
 
-Six pieces, twenty-eight points in the definition's `programs`, in this
-order: list arrows (1), bar keys (1), hero keys (6), selection block (13),
-text entry (2), aim watch (5).
+Seven pieces, thirty-two points in the definition's `programs`, in this
+order: list arrows (1), bar keys (1), hero keys (6), menu letters (4),
+selection block (13), text entry (2), aim watch (5).
 
 What the program does itself decides the set, and it is what Pools of
 Darkness does, but that its line editor types nothing at an arrow. So
@@ -396,6 +398,8 @@ there is no menu cursor, no move mode and no edit keys.
   by digit at its picker. The roster's heading is printed out of the data
   segment and not off a copy in the frame, so the point there checks what
   is on its stack and no string.
+- **The menu letters** are in [`modern-controls.md`](modern-controls.md),
+  with their facts.
 - **The block is white**, the program's own highlight.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, a new
   character and its name, camp and its bars, the save bar, a sheet, a

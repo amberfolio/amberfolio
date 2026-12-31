@@ -42,7 +42,7 @@ floor.
 |---|---|---|
 | the titles | four pictures and the credits | `Return` ends one |
 | `PLAY DEMO` | under the credits, when the tune is over or a key is pressed | `P`, `D` |
-| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is not a command here** |
+| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is a command here with `modern-controls` on**, and not without it |
 | `LOAD FROM WHERE?`, `ADD FROM WHERE?` | `DEATH CHAMPIONS EXIT` | `D`, `C`; then the slot's letter |
 | a page of story | `PRESS BUTTON OR ENTER TO CONTINUE` | `Return` |
 | the adventuring bar | `MOVE AREA CAST VIEW ENCAMP SEARCH LOOK` | the letters. `M` is the move mode, whose bar is `EXIT`: `Up` steps, `Left` and `Right` turn, `Down` turns round, `E`, `Return` or `Escape` ends it |

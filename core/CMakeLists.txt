@@ -112,6 +112,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_journal.cpp
   src/machine/seam_list_arrows.cpp
   src/machine/seam_menu_cursor.cpp
+  src/machine/seam_menu_letters.cpp
   src/machine/seam_quick_steps.cpp
   src/machine/seam_message_pause.cpp
   src/machine/seam_fanfare.cpp

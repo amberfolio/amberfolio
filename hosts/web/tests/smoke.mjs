@@ -686,8 +686,8 @@ if (missing.length === 0) {
   );
   // Secret of the Silver Blades: its own screens, Notes among them, and with
   // every seam on only the message pause's rows, the automap's, the
-  // journal's and modern-controls' two, the number row at the party menu's
-  // picker and the selection's block on the bars' card.
+  // journal's and modern-controls' three, the party menu's letters, the
+  // number row at its picker and the selection's block on the bars' card.
   check(
     has(blades, 'explore') && has(blades, 'combat') && !has(blades, 'wilderness') &&
       !has(blades, 'journey') && has(blades, 'journal'),

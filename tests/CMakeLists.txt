@@ -112,6 +112,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_journal_test.cpp
   core/machine/seam_list_arrows_test.cpp
   core/machine/seam_menu_cursor_test.cpp
+  core/machine/seam_menu_letters_test.cpp
   core/machine/seam_roster_fix_test.cpp
   core/machine/seam_timer_fix_test.cpp
   core/machine/seam_modern_controls_curse_test.cpp

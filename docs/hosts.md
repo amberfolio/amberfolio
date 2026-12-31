@@ -2722,7 +2722,7 @@ line in `key_card.cpp`, in the context where the key is pressed.
 row for a seam that was renamed or never merged is a red test; the four
 seams that take a key today (automap, journal, Encamp Fix and
 `modern-controls`) are pinned there as the floor. `modern-controls` has a
-row in every context where one of its six pieces takes a key or draws a
+row in every context where one of its pieces takes a key or draws a
 selection, shown while it is on. Each
 shell has its own context for the keys it takes for itself (the desktop's
 are in §2's table); the page has none, because it takes none.
@@ -2803,7 +2803,7 @@ and Return on `MOVE` starting the program's own walk, and in it Up and
 and `E` ending it and Escape doing nothing; a bar's letters, Return,
 Y and N, Escape leaving camp and a member's sheet, and `E` then `N`
 leaving a treasure screen; the party menu's Up, Down, `8` and `2`, and
-its letters, Home and End doing nothing; a list's Up, Down, `8`, `2` and
+Home and End doing nothing, its letters too but with `modern-controls`; a list's Up, Down, `8`, `2` and
 Return, Home and End doing nothing, `E` leaving it and Escape leaving a
 shop's list and the one the party menu opens; in a fight `M` and the
 arrows moving the fighter, the bar counting the moves left, an arrow at
@@ -2816,9 +2816,7 @@ else (`docs/playable-secret.md`). Left off because nothing drove them:
 the member picker and Modify, PgUp and PgDn, combat's diagonals, `2`
 while walking, and Home and End at the party's bar, where `End` was seen
 to step the member back once and `Home` to do nothing, too little to
-write a row from. No `modern-controls` or `journal` row is on this
-card: on this program the one changes no key and the other has no
-`Notes`.
+write a row from.
 
 **Pools of Darkness' rows** are its own on every screen but the journal's,
 whose rows are Secret's. Driven on the Steam copy, seam off unless one is
@@ -2827,7 +2825,7 @@ the lit word, Escape doing nothing; the walk's start on `M`, `8`, `2`, `4`
 and `6`, and its end on Return, `E` and Escape; the overland's four
 directions and its diagonals, `E` and Escape; Escape leaving camp, a
 sheet, a list and the member picker, where `E` does nothing; the party
-menu's arrows and Return, `L` and Home doing nothing; in a fight the arrows over
+menu's arrows and Return, `L` and Home doing nothing with no seam; in a fight the arrows over
 the two rows, `M` and a move, Escape putting the fighter back, a diagonal,
 Aim's N, P and M and its cursor, Use, View, Guard, Delay, Quick and End;
 Modify's arrows, its name field, `K`, `E` and Escape; and every row that
@@ -2847,7 +2845,7 @@ a list.
 **Death Knights of Krynn's rows** are Pools of Darkness', which its bars,
 lists, walk, overland and fights are, and Secret's for a line of text and
 the journal. Driven on the Steam copy: the party menu's arrows and Return,
-its letters doing nothing; the picker and Modify; the walk's keys; the
+its letters doing nothing with no seam; the picker and Modify; the walk's keys; the
 overland's eight directions; Escape leaving camp, a sheet, a list, a walk
 and a fight's move; the fight's two rows, its aim and cursor; and every row
 that names `modern-controls` with it on. Resting on a reading: PgUp and

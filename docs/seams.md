@@ -818,6 +818,7 @@ and never triggered.
 | `secret-fight-pause` | contrast | `secret-fight` (the pause as the encounter opens, and every combat line after it, stand longer) |
 | `secret-pick-heroes` | contrast | `secret-pick` (`modern-controls` on Secret of the Silver Blades: the party menu's roster numbered, and the number row choosing at its member picker) |
 | `secret-modify-block` | contrast | `secret-modify` (`modern-controls` on Secret of the Silver Blades: every selection a white block from the title's lit `PLAY` on, and Modify's highlighted fields) |
+| `secret-menu-letters-taken`, and `-menu-letters-taken` after `pools`, `champions` and `knights` | contrast | `*-menu-letters` (letters at the party menu, which takes none without `modern-controls`) |
 | `secret-camp-automap` | identical | `secret-camp` (the automap on Secret of the Silver Blades, Tab never pressed) |
 | `curse-quiet-fanfare` | contrast | `curse-quiet` (Curse's piece from the end of the boot's loading to its end, the titles' own sound it plays over, and the driver's ticks it kept off the chip) |
 
@@ -831,9 +832,9 @@ machine wherever it finds nothing to fix. Reserved for a failure no
 player could want; a fix that changed a run a player might prefer is a
 seam.
 
-**`modern-controls` has no `identical` pair.** Four of its pieces draw as
-soon as there is something to draw on (the main menu's cursor, the roster's
-numbers there, a highlight, the party's bar), so a run with it on differs from the plain run at
+**`modern-controls` has no `identical` pair.** Five of its pieces draw as
+soon as there is something to draw on (the main menu's cursor, its rows'
+letters, the roster's numbers there, a highlight, the party's bar), so a run with it on differs from the plain run at
 the first main menu whatever keys are pressed, as a face does. Every pair
 above with the seam on at one end only is a `contrast` that agrees with its
 baseline up to that frame (58 checkpoints) and differs from there to the
@@ -1090,7 +1091,7 @@ to carry.
 | `automap` | a map of where the party has been, over the roster, on **Tab** | the resident image |
 | `journal` | what the game cites goes on a list; **Notes** on the party's own bar opens it on the game's screen, out of the player's ingested journal | the resident image, and the adventuring loop's module |
 | `explored` | fog of war on the overworld map: a black checker over every square the party has not stood on; a setting, no key | the resident image |
-| `modern-controls` | the controls a later game has, nine pieces in one seam: Up and Down step the pick-lists and the selected party member; Left, Right, Enter and Esc work at the command bars; walking is a mode the party's bar starts with `Move` and ends with `Exit`, `Area` gone; the main menu has a cursor, and its number row's 1 to 8 select a party member with each number shown; the arrows no longer type letters at a text prompt; every selection is a yellow block with its key letter a white one; and it notes when the program is reading a line of text and where the combat aim bar keeps its cursor, for a host to ask (§10) | overlay 25 (the menu-bar and list routines), overlays 13, 14, 16 and 19, and the resident image |
+| `modern-controls` | the controls a later game has, ten pieces in one seam: Up and Down step the pick-lists and the selected party member; Left, Right, Enter and Esc work at the command bars; walking is a mode the party's bar starts with `Move` and ends with `Exit`, `Area` gone; the main menu has a cursor, and its number row's 1 to 8 select a party member with each number shown; on the later programs, whose party menu is a list, a letter takes its row there and is marked; the arrows no longer type letters at a text prompt; every selection is a yellow block with its key letter a white one; and it notes when the program is reading a line of text and where the combat aim bar keeps its cursor, for a host to ask (§10) | overlay 25 (the menu-bar and list routines), overlays 13, 14, 16 and 19, and the resident image |
 | `quick-steps` | a turn, and the next step, do not wait for the footstep's click; the click still plays, and a step's two clicks keep their spacing | the resident image, and the call sites in overlays 14 and 3 |
 | `message-pause` | a message the program moves on from by itself stands at least the seam's number of milliseconds, 1500 unless the player chose otherwise, and any key ends it; the encounter menu waits as long before it wipes a line the script just printed | the resident image, and overlays 3 and 31 (on Curse, 3 and 33) |
 | `story-mode` | asks whether in a fight the party takes half the points of a blow and its enemies twice them, and does it if so | the main routine, the camp's overlay and the menu's; overlays 13 and 24, the aim's and the effects'; on The Dark Queen of Krynn four sections and the resident image |
@@ -2487,14 +2488,14 @@ over leg 4 through its fight to a camp after it, is 0, 4, 2, 5 and 6,
 and never 3. Nothing is
 ported.
 
-### Modern controls (#423, #425, #434, #439, #453, #455, #473, #479)
+### Modern controls (#423, #425, #434, #439, #453, #455, #473, #479, #706)
 
 `seam_modern_controls.cpp`: arrows, Enter, Esc and the number keys at
 every list, bar and prompt, a cursor on the main menu, the walking mode
 on the party's bar and a selection block instead of a colour. Its fact
 tables, on Pool of Radiance, on Curse of the Azure Bonds and, for the hero
-keys, the selection block and the two pieces that only observe, on Secret
-of the Silver Blades, and on Pools of Darkness, are
+keys, the menu letters, the selection block and the two pieces that only
+observe, on Secret of the Silver Blades, and on Pools of Darkness, are
 [`docs/modern-controls.md`](modern-controls.md), a document of its own
 because it is as long as the rest of this section together.
 
