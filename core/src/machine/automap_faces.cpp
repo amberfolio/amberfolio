@@ -112,6 +112,53 @@ constexpr std::array<door_graphics, 11> champions_door_table{
      {.disk = 3, .block = 13, .rows = 0x018},
      {.disk = 3, .block = 17, .rows = 0x004}}};
 
+/// Gateway to the Savage Frontier's door graphics, by (disk, block, row) as
+/// Curse's are. Every row of a wall set that is a door in the picture is one,
+/// whether a map has it shut anywhere or not: a set is the same picture on
+/// every disk it is on, and the rows left out are walls, hedges, windows,
+/// water and open archways.
+constexpr std::array<door_graphics, 22> gateway_door_table{
+    {{.disk = 2, .block = 3, .rows = 0x01},
+     {.disk = 2, .block = 5, .rows = 0x14},
+     {.disk = 2, .block = 12, .rows = 0x0A},
+     {.disk = 2, .block = 31, .rows = 0x01},
+     {.disk = 2, .block = 36, .rows = 0x17},
+     {.disk = 3, .block = 2, .rows = 0x12},
+     {.disk = 3, .block = 3, .rows = 0x01},
+     {.disk = 3, .block = 4, .rows = 0x14},
+     {.disk = 3, .block = 9, .rows = 0x12},
+     {.disk = 3, .block = 12, .rows = 0x0A},
+     {.disk = 3, .block = 30, .rows = 0x06},
+     {.disk = 3, .block = 36, .rows = 0x17},
+     {.disk = 4, .block = 4, .rows = 0x14},
+     {.disk = 4, .block = 8, .rows = 0x10},
+     {.disk = 4, .block = 9, .rows = 0x12},
+     {.disk = 4, .block = 31, .rows = 0x01},
+     {.disk = 5, .block = 4, .rows = 0x14},
+     {.disk = 5, .block = 7, .rows = 0x12},
+     {.disk = 5, .block = 9, .rows = 0x12},
+     {.disk = 5, .block = 30, .rows = 0x06},
+     {.disk = 6, .block = 5, .rows = 0x14},
+     {.disk = 6, .block = 30, .rows = 0x06}}};
+
+/// Treasures of the Savage Frontier's door graphics. No face on its grids is
+/// shut, so the rows are the ones whose head-on picture is a door leaf, as
+/// `whole_set_doors` has them for its elder; but its scripts hang up to
+/// three wall sets at a time, five faces from each. A set whose next slot is
+/// empty goes on into it, which blocks 1 and 2 are drawn for.
+constexpr std::array<door_graphics, 11> treasures_door_table{
+    {{.disk = 1, .block = 1, .rows = 0x2CCC},     // 3, 4, 7, 8, 11, 12, 14
+     {.disk = 1, .block = 2, .rows = 0x0F08},     // 4, 9, 10, 11, 12
+     {.disk = 1, .block = 7, .rows = 0x0012},     // 2, 5
+     {.disk = 1, .block = 8, .rows = 0x0014},     // 3, 5
+     {.disk = 1, .block = 9, .rows = 0x0012},     // 2, 5
+     {.disk = 1, .block = 10, .rows = 0x0012},    // 2, 5
+     {.disk = 1, .block = 12, .rows = 0x0014},    // 3, 5
+     {.disk = 1, .block = 13, .rows = 0x0017},    // 1, 2, 3, 5
+     {.disk = 1, .block = 14, .rows = 0x0001},    // 1
+     {.disk = 1, .block = 15, .rows = 0x0010},    // 5
+     {.disk = 1, .block = 16, .rows = 0x0010}}};  // 5
+
 /// Is this face a door?
 ///
 /// A shut one always is. A passable one is a door when its nibble is a
@@ -392,6 +439,35 @@ constexpr std::array<zone_name, 18> champions_zone_names{
      {.disk = 3, .area = 98, .name = "KERNEN"},
      {.disk = 3, .area = 99, .name = "OGRE BASE"}}};
 
+/// Gateway to the Savage Frontier's maps, by (disk, area) as Champions of
+/// Krynn's are: the names are the ones the game's own lines use for each
+/// place, and the journal's for the two islands. Area 27 is a maze of four
+/// grids under one name. Without a row: 21, the overland, whose sheets are
+/// named below (`gateway_sub_map_names`); 28 and 82, the story's last pages;
+/// and 98 and 99, the makers' own.
+constexpr std::array<zone_name, 21> gateway_zone_names{
+    {{.disk = 2, .area = 1, .name = "YARTAR"},
+     {.disk = 2, .area = 2, .name = "KRAKEN HIDEOUT"},
+     {.disk = 2, .area = 3, .name = "NESME"},
+     {.disk = 2, .area = 4, .name = "SILVERY|MOON"},
+     {.disk = 3, .area = 5, .name = "EVERLUND"},
+     {.disk = 3, .area = 6, .name = "NEVER|WINTER"},
+     {.disk = 3, .area = 7, .name = "PORT LLAST"},
+     {.disk = 3, .area = 9, .name = "HOST|TOWER"},
+     {.disk = 3, .area = 14, .name = "SECOMBER"},
+     {.disk = 3, .area = 15, .name = "LOUD|WATER"},
+     {.disk = 4, .area = 8, .name = "LUSKAN"},
+     {.disk = 4, .area = 10, .name = "TUERN"},
+     {.disk = 4, .area = 11, .name = "GUNDAR|LUN"},
+     {.disk = 4, .area = 12, .name = "UTHERAAL"},
+     {.disk = 4, .area = 13, .name = "TRISK"},
+     {.disk = 5, .area = 16, .name = "LLORKH"},
+     {.disk = 5, .area = 17, .name = "LLORKH DUNGEON"},
+     {.disk = 5, .area = 18, .name = "STAR MOUNTS"},
+     {.disk = 5, .area = 19, .name = "SUNDABAR"},
+     {.disk = 6, .area = 20, .name = "ASCORE"},
+     {.disk = 6, .area = 27, .name = "ASCORE MAZE"}}};
+
 /// Death Knights of Krynn's maps, by (disk, area): the disk is the number in
 /// the script file's name. The names are the ones the overland's script asks
 /// about each place by, and the crypts', the ship's and the keep's floors
@@ -421,6 +497,42 @@ constexpr std::array<zone_name, 21> knights_zone_names{
      {.disk = 3, .area = 97, .name = "DARGAARD KEEP"},
      {.disk = 3, .area = 98, .name = "DARGAARD KEEP"},
      {.disk = 3, .area = 99, .name = "DAVE'S CHAL|LENGE"}}};
+
+/// Treasures of the Savage Frontier's maps, by script block as Pools of
+/// Darkness' are: one disk holds them all. The names are the ones the game's
+/// own lines use for each place. Area 21 is the harbour south of Waterdeep;
+/// the city itself is only its gate and a scene. Area 51 is the overland, a
+/// picture in sheets, one geometry block to a sheet.
+constexpr std::array<zone_name, 29> treasures_zone_names{
+    {{.disk = 1, .area = 16, .name = "LLORKH"},
+     {.disk = 1, .area = 17, .name = "GEIL|DARR'S KEEP"},
+     {.disk = 1, .area = 18, .name = "LOUD|WATER"},
+     {.disk = 1, .area = 19, .name = "SECOMBER"},
+     {.disk = 1, .area = 20, .name = "LEILON"},
+     {.disk = 1, .area = 21, .name = "SMUG|GLER'S DOCK"},
+     {.disk = 1, .area = 22, .name = "WATER|DEEP CAVERNS"},
+     {.disk = 1, .area = 23, .name = "YARTAR"},
+     {.disk = 1, .area = 24, .name = "TRIBOAR"},
+     {.disk = 1, .area = 25, .name = "LONG|SADDLE"},
+     {.disk = 1, .area = 26, .name = "MINTARN"},
+     {.disk = 1, .area = 27, .name = "ORLUMBOR"},
+     {.disk = 1, .area = 28, .name = "NEVER|WINTER"},
+     {.disk = 1, .area = 29, .name = "PORT LLAST"},
+     {.disk = 1, .area = 30, .name = "MIRABAR"},
+     {.disk = 1, .area = 31, .name = "LUSKAN"},
+     {.disk = 1, .area = 32, .name = "RUATHYM"},
+     {.disk = 1, .area = 33, .name = "FIRE|SHEAR"},
+     {.disk = 1, .area = 34, .name = "FIRE|MINES"},
+     {.disk = 1, .area = 35, .name = "AURILSS|BAARG"},
+     {.disk = 1, .area = 36, .name = "BJORN'S HOLD"},
+     {.disk = 1, .area = 37, .name = "ICEWOLF"},
+     {.disk = 1, .area = 38, .name = "FREEZE|FIRE'S LAIR"},
+     {.disk = 1, .area = 39, .name = "DAGGER|FORD"},
+     {.disk = 1, .area = 40, .name = "WAY INN"},
+     {.disk = 1, .area = 47, .name = "FARR WIND|WARD"},
+     {.disk = 1, .area = 49, .name = "TOWER OF TWILIGHT"},
+     {.disk = 1, .area = 50, .name = "WANDER|ING DWARVES"},
+     {.disk = 1, .area = 51, .name = "SAVAGE FRONTIER"}}};
 
 /// A script that carries on in another script's place: the same grid, the
 /// same squares, entered by walking on. Its map is the other's.
@@ -548,6 +660,40 @@ constexpr std::array<area_faces, 2> knights_area_faces{
     {{.disk = 1, .area = 32, .doors = 0x0039, .walls = 0x0040},
      {.disk = 2, .area = 50, .doors = 0x03D1, .walls = 0}}};
 
+/// A grid that is two places to the eye: its script hangs one group of wall
+/// sets on this side of a threshold and another on the far side, so the
+/// sets loaded now say only what the near side's faces are.
+struct two_sided_grid {
+  std::uint8_t disk;
+  std::uint8_t area;
+  /// The squares inside the threshold: a word a row, column 0 the low bit.
+  std::array<std::uint16_t, automap_map_side> inside;
+  /// The faces that are doors on either side of it.
+  std::uint16_t doors_inside;
+  std::uint16_t doors_outside;
+};
+
+/// Treasures of the Savage Frontier has two, the ends of one tunnel:
+/// Orlumbor (the thresholds are the south side of 4,9 and the west side of
+/// 7,15) and Farr Windward (the north and the east side of 11,7). Inside is
+/// the tunnel, wall set 2; outside the town, sets 10, 11 and 7.
+constexpr std::uint16_t tunnel_doors = 0x1E10;  // 4, 9, 10, 11, 12
+constexpr std::uint16_t island_doors = 0x9024;  // 2, 5, 12, 15
+constexpr std::array<two_sided_grid, 2> treasures_two_sided_grids{
+    {{.disk = 1,
+      .area = 27,
+      .inside = {0x001F, 0x001F, 0x0007, 0x0007, 0x0007, 0x0006, 0x0006, 0x0004,
+                 0x000C, 0x000C, 0x007C, 0x007E, 0x00FE, 0x00FC, 0x007C,
+                 0x0078},
+      .doors_inside = tunnel_doors,
+      .doors_outside = island_doors},
+     {.disk = 1,
+      .area = 47,
+      .inside = {0xF000, 0xF000, 0xF000, 0x7000, 0x3800, 0x3800, 0x1800,
+                 0x1000},
+      .doors_inside = tunnel_doors,
+      .doors_outside = island_doors}}};
+
 /// A sub-map that is a district of its own, by the geometry block its
 /// parent's script loads. Looked up before `zone_names`.
 ///
@@ -565,6 +711,22 @@ struct sub_map_name {
 
 constexpr std::array<sub_map_name, 1> sub_map_names{
     {{.disk = 1, .area = 24, .geo = 31, .name = "WEALTHY AREA"}}};
+
+/// Gateway to the Savage Frontier's overland: one script over six grids of
+/// sixteen by sixteen squares, four in a row from west to east and two south
+/// of the middle ones, four squares further east than the grid above.
+constexpr std::array<sub_map_name, 6> gateway_sub_map_names{
+    {{.disk = 6, .area = 21, .geo = 21, .name = "FRONTIER, FAR WEST"},
+     {.disk = 6, .area = 21, .geo = 22, .name = "FRONTIER, WEST"},
+     {.disk = 6, .area = 21, .geo = 23, .name = "FRONTIER, EAST"},
+     {.disk = 6, .area = 21, .geo = 24, .name = "FRONTIER, FAR EAST"},
+     {.disk = 6, .area = 21, .geo = 25, .name = "FRONTIER, SOUTH-WEST"},
+     {.disk = 6, .area = 21, .geo = 26, .name = "FRONTIER, SOUTH-EAST"}}};
+
+/// Treasures of the Savage Frontier has one: the ship Port Llast's script
+/// puts the party on.
+constexpr std::array<sub_map_name, 1> treasures_sub_map_names{
+    {{.disk = 1, .area = 29, .geo = 48, .name = "SINKING SHIP"}}};
 
 /// The lairs inside a wilderness area's grid, each by the square the
 /// area's script puts the party on when it enters it. Looked up before
@@ -722,8 +884,12 @@ struct place_tables {
   /// first.
   std::span<const whole_set_doors> whole_sets{};
   std::span<const area_faces> by_area{};
+  std::span<const two_sided_grid> two_sided{};
   std::span<const shared_place> shared{};
   std::span<const menu_place> menus{};
+  /// A wall-set slot that holds nothing is zero, and the set before it goes
+  /// on into it (Treasures of the Savage Frontier).
+  bool empty_slot_is_zero{false};
 };
 
 namespace {
@@ -771,6 +937,20 @@ constexpr place_tables death_knights_of_krynn_tables{
     .by_area = knights_area_faces,
     .shared = knights_shared_places,
     .menus = knights_menu_places};
+constexpr place_tables gateway_to_the_savage_frontier_tables{
+    .doors = gateway_door_table,
+    .zones = gateway_zone_names,
+    .sub_maps = gateway_sub_map_names,
+    .lairs = {},
+    .levels = {}};
+constexpr place_tables treasures_of_the_savage_frontier_tables{
+    .doors = treasures_door_table,
+    .zones = treasures_zone_names,
+    .sub_maps = treasures_sub_map_names,
+    .lairs = {},
+    .levels = {},
+    .two_sided = treasures_two_sided_grids,
+    .empty_slot_is_zero = true};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -819,8 +999,16 @@ const place_tables& champions_of_krynn_places() noexcept {
   return champions_of_krynn_tables;
 }
 
+const place_tables& gateway_to_the_savage_frontier_places() noexcept {
+  return gateway_to_the_savage_frontier_tables;
+}
+
 const place_tables& death_knights_of_krynn_places() noexcept {
   return death_knights_of_krynn_tables;
+}
+
+const place_tables& treasures_of_the_savage_frontier_places() noexcept {
+  return treasures_of_the_savage_frontier_tables;
 }
 
 unsigned cell_of(unsigned x, unsigned y) noexcept {
@@ -875,7 +1063,14 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
   for (std::uint8_t nibble = 1; nibble <= 15; ++nibble) {
     std::uint16_t block = block_serving(blocks, nibble);
     auto row = static_cast<unsigned>((nibble - 1U) % wall_faces_per_slot);
-    if (block == wall_set_unknown && nibble > wall_faces_per_slot) {
+    if (places.empty_slot_is_zero) {
+      unsigned back = nibble;
+      while (block == 0 && back > wall_faces_per_slot) {
+        back -= wall_faces_per_slot;
+        block = block_serving(blocks, static_cast<std::uint8_t>(back));
+        row += wall_faces_per_slot;
+      }
+    } else if (block == wall_set_unknown && nibble > wall_faces_per_slot) {
       // The slot before may hold a block of two sets, this slot its second.
       block = block_serving(
           blocks, static_cast<std::uint8_t>(nibble - wall_faces_per_slot));
@@ -905,6 +1100,18 @@ door_evidence door_kinds(const place_tables& places, const grid& map,
     }
   }
   return evidence;
+}
+
+std::uint16_t doors_at(const place_tables& places, std::uint8_t disk,
+                       std::uint8_t area, unsigned x, unsigned y,
+                       std::uint16_t loaded) noexcept {
+  for (const two_sided_grid& known : places.two_sided) {
+    if (known.disk == disk && known.area == area && y < known.inside.size()) {
+      return ((known.inside[y] >> x) & 1U) != 0 ? known.doors_inside
+                                                : known.doors_outside;
+    }
+  }
+  return loaded;
 }
 
 void hang_walls(const place_tables& places, std::uint8_t disk,

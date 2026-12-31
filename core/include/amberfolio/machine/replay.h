@@ -688,8 +688,13 @@ struct verify_result {
 /// recorder's checkpoints are at *its* boundaries, and a checker with a
 /// coarser slice runs past them and is told so.
 ///
+/// What the program prints to DOS's console is read after every slice and
+/// thrown away, because undrained bytes are state and a recording's host
+/// drains them there.
+///
 /// Everything the recording names as an initial condition is applied
-/// first: the speed, the mouse and the seams. Then `check_initial()`, then the
+/// first: the speed, the mouse and the seams. What the program prints is
+/// taken off the console every slice, and dropped. Then `check_initial()`, then the
 /// loop. `player` is the caller's so that `report()` can be read after,
 /// whichever way it went.
 verify_result verify_recording(machine& box, filesystem* fs,

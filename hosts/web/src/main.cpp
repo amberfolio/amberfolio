@@ -631,6 +631,24 @@ uint32_t af_web_journal_part_begins_paragraph(uint32_t which) {
   return part != nullptr && part->begins_paragraph ? 1U : 0U;
 }
 
+/// What piece `which` says, from `read`, what the page's engine read in it:
+/// `host::journal_correct_piece`, which both desktop engines pass their own
+/// readings through. The page calls it on every piece before it joins them.
+/// `read` itself for a piece that is not there.
+uint32_t af_web_journal_part_text(uint32_t which, const char* read, char* out,
+                                  uint32_t cap) {
+  if (read == nullptr) {
+    return 0U;
+  }
+  const amberfolio::host::journal_part* part = journal_part_at(which);
+  if (part == nullptr) {
+    return hand_out(read, out, cap);
+  }
+  return hand_out(amberfolio::host::journal_correct_piece(
+                      journal().ingester.scan(), *part, read),
+                  out, cap);
+}
+
 /// What the page's engine read for the item `citation` names. Replaces
 /// the scan and leaves any correction alone, which is what makes a
 /// correction survive a re-ingestion (`host/journal_store.h`).

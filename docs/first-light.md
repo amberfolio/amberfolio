@@ -271,6 +271,52 @@ mouse (`docs/hosts.md` §14); `unclaimed_port_read at 00201`, the joystick
 this machine has none of; and `unclaimed_port_read at 000A1`, a second
 interrupt controller, which a machine of this kind has none of either.
 
+### Gateway to the Savage Frontier
+
+The Steam copy (version 1.2) runs from `C:\GATEWAY`, where its edition row
+(`gateway-steam`) puts it, and the GOG copy (`gateway-gog`) from the root;
+the program is the same file. Name `GAME.EXE`; the host starts the copy's
+own `GO.BAT`, the file its setup program writes for the sound driver
+chosen, and the log says `started by \GATEWAY\GO.BAT, which gets to
+GAME.EXE` and `save directory \GATEWAY\SAVE`, read off `GAME.CFG`'s third
+line. The edition starts at `386`. With every seam off and no key, to where
+each screen first appears:
+
+| the maker's | the publisher's | series title | title | credits | play or demo | the demo |
+|---|---|---|---|---|---|---|
+| 0:02 | 0:05 | 0:08 | 0:18 | 0:38 | 1:00 | 1:30 |
+
+The demo starts by itself: a party of four walks into the opening town.
+Keys to the party menu are `docs/playable-gateway.md`, leg 0.
+
+The boot log carries `a Sound Blaster at 220h, IRQ 7, DMA 1`, the card the
+batch file's driver looks for; `undisplayable_video_mode at 00003 value=03`
+and `unmapped_memory_read at B8000`, the text screen that driver prints
+its name on; `unclaimed_port_write at 00228` and `00229`, as Pools of
+Darkness has them; and `absent_driver_called at 00033`, the program asking
+for a mouse (`docs/hosts.md` §14).
+
+### Treasures of the Savage Frontier
+
+The Steam copy (version 1.00) runs from `C:\TREASURE`, where its edition
+row (`treasures-steam`) puts it, and the GOG copy (`treasures-gog`) from
+the root; the program is the same file. Name `GAME.EXE`; the host starts
+the copy's own `START.BAT`, and the log says `started by
+\TREASURE\START.BAT, which gets to GAME.EXE` and `save directory
+\TREASURE\SAVE`, read off `TREASURE.CFG`'s fourth line. The edition starts
+at `386`. With every seam off and no key, to where each screen first
+appears:
+
+| the maker's | the publisher's | series title | title | credits | play or demo | the demo |
+|---|---|---|---|---|---|---|
+| 0:01 | 0:27 | 0:52 | 1:17 | 2:08 | 2:58 | 3:28 |
+
+The demo starts by itself, and tells the story's opening and plays a
+fight. Keys to the party menu are `docs/playable-treasures.md`, leg 0.
+
+The boot log's lines are Pools of Darkness', the text cursor's ports and the
+one `absent_driver_called at 00033` among them.
+
 ### Reading the boot log
 
 A healthy run prints a load line, three notices, and no stop:

@@ -134,6 +134,10 @@ struct aim_watch_facts {
   bool manual_line_is_far{};
   std::uint16_t data_bar_words{};
   std::uint8_t target_word{};
+
+  /// A byte of the data segment without which manual does not offer Target,
+  /// whatever the line's says; zero on a program that has none.
+  std::uint16_t data_target_allowed{};
 };
 
 /// The table of a bar's words: twenty pairs, a word's number and its
@@ -269,6 +273,42 @@ constexpr aim_watch_facts knights_aim_watch{.profile = death_knights_of_krynn,
                                             .data_bar_words = 0xC120,
                                             .target_word = 3};
 
+/// Gateway to the Savage Frontier: overlay 16, Curse of the Azure Bonds' two
+/// routines with their arguments two bytes further up again and their locals
+/// a byte or two further down, target to target at `0x3366` and manual at
+/// `0x36E6`. Two things are this program's own. While manual's bar is up the
+/// cursor is two bytes of the data segment, which a mouse moves
+/// (`scene.cpp`); and Target is in the bar only while the byte at DGROUP
+/// `0x8256` is set as well as the line's. A click on the map takes manual
+/// round its loop without a bar, so it is decided past that branch.
+constexpr aim_watch_facts gateway_aim_watch{
+    .profile = gateway_to_the_savage_frontier,
+    .target_decided = 0x3493,
+    .target_returned = 0x3518,
+    .manual_line_ends = 0x3880,
+    .manual_decided = 0x3A72,
+    .manual_returned = 0x3AAB,
+    .target_attack = 0x0A,
+    .target_bar = -0x2A,
+    .manual_attack = 0x12,
+    .manual_line = -0x3B,
+    .data_target_allowed = 0x8256};
+
+constexpr aim_watch_facts treasures_aim_watch{
+    .profile = treasures_of_the_savage_frontier,
+    .target_decided = 0x2EAE,
+    .target_returned = 0x2EEC,
+    .manual_line_ends = 0x31D2,
+    .manual_decided = 0x337D,
+    .manual_returned = 0x33CC,
+    .target_attack = 0x10,
+    .target_bar = 0,
+    .manual_attack = 0x1A,
+    .manual_line = 0x12,
+    .manual_line_is_far = true,
+    .data_bar_words = 0xA1F8,
+    .target_word = 3};
+
 struct frame {
   std::uint16_t segment;
   std::uint16_t bp;
@@ -351,7 +391,10 @@ void manual_bar_up(machine& box, seam_context& ctx) {
   const frame at = frame_now(box);
   auto flags = static_cast<std::uint16_t>(ctx.scratch(aim_flags_scratch) &
                                           aim_range_shown);
-  if (manual_line_byte<F>(box, at) != 0) {
+  cpu::processor& cpu = box.processor();
+  if (manual_line_byte<F>(box, at) != 0 &&
+      (F.data_target_allowed == 0 ||
+       cpu.read_byte(cpu.regs()[cpu::sreg::ds], F.data_target_allowed) != 0)) {
     flags |= aim_offered;
   }
   note(ctx, scene_aim_mode::manual, at, flags);
@@ -402,6 +445,12 @@ constexpr std::array<seam_point, 5> champions_aim_watch_point_table =
 constexpr std::array<seam_point, 5> knights_aim_watch_point_table =
     aim_watch_points_of<knights_aim_watch>();
 
+constexpr std::array<seam_point, 5> gateway_aim_watch_point_table =
+    aim_watch_points_of<gateway_aim_watch>();
+
+constexpr std::array<seam_point, 5> treasures_aim_watch_point_table =
+    aim_watch_points_of<treasures_aim_watch>();
+
 }  // namespace
 
 std::span<const seam_point> aim_watch_points() noexcept {
@@ -426,6 +475,14 @@ std::span<const seam_point> champions_aim_watch_points() noexcept {
 
 std::span<const seam_point> knights_aim_watch_points() noexcept {
   return knights_aim_watch_point_table;
+}
+
+std::span<const seam_point> gateway_aim_watch_points() noexcept {
+  return gateway_aim_watch_point_table;
+}
+
+std::span<const seam_point> treasures_aim_watch_points() noexcept {
+  return treasures_aim_watch_point_table;
 }
 
 bool aim_watch_now(const machine& box, scene_aim_frame& out) noexcept {

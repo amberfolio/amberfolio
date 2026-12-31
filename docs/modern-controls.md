@@ -23,9 +23,9 @@ to pull.
 | bar keys | `seam_bar_keys.cpp` | Left and Right step a command bar's highlight, Enter takes it, Esc answers No | 1 |
 | menu cursor | `seam_menu_cursor.cpp` | a cursor on the main menu | 2 |
 | hero keys | `seam_hero_keys.cpp` | at the main menu, the number row's 1 to 8 select a member and the party list shows each number | 5 |
-| menu letters | `seam_menu_letters.cpp` | on the four programs whose party menu is a pick-list, a letter takes its row there, and each row's letter is drawn as a bar's key letter | 4, on those alone |
+| menu letters | `seam_menu_letters.cpp` | on the programs whose party menu is a pick-list, a letter takes its row there, and each row's letter is drawn as a bar's key letter | 4, on those alone |
 | edit keys | `seam_edit_keys.cpp` | an extended key types nothing at a text prompt | 1 |
-| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the later programs), a key letter a white one, with a margin all round | 11 |
+| selection block | `seam_select_yellow.cpp` | every selection a block, yellow (white on the later programs but Treasures of the Savage Frontier), a key letter a white one, with a margin all round | 11 |
 | move mode | `seam_move_mode.cpp` | on the party's own bar walking is a mode: `Move` starts it, `Exit` ends it, and in between Left and Right step the bar; `Area` is gone | 5 (3 on Curse) |
 | text entry | `seam_text_entry.cpp` | nothing on the screen: a host can ask whether the program is reading a line of text | 2 |
 | aim watch | `seam_aim_watch.cpp` | nothing on the screen: a host's scene says where the combat aim cursor is, who is under it and the range | 5 |
@@ -55,8 +55,10 @@ summed over the pieces.
   thirteen, in the last section. Every piece keys on the baseline
   edition (`docs/seams.md` §5), nine of them on Curse of the Azure Bonds
   too, five on Secret of the Silver Blades, eight on Pools of Darkness and
-  seven on Champions of Krynn and Death Knights of Krynn (`docs/seams-krynn.md`), with points of their
-  own, so the definition names them all. The modules are the
+  on Treasures of the Savage Frontier, and seven on Champions of Krynn, Death
+  Knights of Krynn (`docs/seams-krynn.md`) and Gateway to the Savage Frontier
+  (`docs/seams-savage.md`), with points of their own, so the definition names
+  them all. The modules are the
   pieces': overlay 25 for five of them, overlay 16 for the menu cursor's loop
   call, overlay 19 for Modify's score, overlay 14 for the move mode's party
   bar (15 on Curse), overlay 13 for the aim watch, the resident image for the rest, and
@@ -607,7 +609,7 @@ main menu cursor to draw and no move mode to make.
 | fact | Pools of Darkness |
 | --- | --- |
 | the menu-bar routine's read call | overlay 28 `0x137D`; whether the bar has two rows, a byte at `BP-0x186` |
-| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x2053`; the party's bar, 13 `0x0269`; camp, its Magic and Alter bars and the order screen, 14 `0x292E`, `0x1152`, `0x176E`, `0x14B3`; the temple, 6 `0x0B97`; the treasure's two, 7 `0x0FCF`, `0x11BA`; the shop, 8 `0x0812`; the script prompts, 9 `0x0FB1`; the two member pickers, 20 `0x35C2` and 25 `0x3561` |
+| the callers that step a member or a list on Up and Down, by their returns | the list routine, overlay 28 `0x2053`; the party's bar, 13 `0x0269`; camp, its Magic and Alter bars and the order screen, 14 `0x292E`, `0x1152`, `0x176E`, `0x14B3`; the temple, 6 `0x0B97`; the treasure's two, 7 `0x0FCF`, `0x11BA`; the shop, 8 `0x0812`; the script prompts, 9 `0x0FB1`; the vault, 4 `0x0174`, read and not driven; the two member pickers, 20 `0x35C2` and 25 `0x3561` |
 | walking; the save slot bar | overlay 13 `0x03D0`; overlay 15 `0x2A87` |
 | the Yes/No prompt's return | overlay 28 `0x2292` |
 | the party | head data-segment `0x9CF2`, selected member `0x9CEE`, the member selected before `0x9CEA`, a record's next at `+0x1E3` |
@@ -654,6 +656,19 @@ arrows (1), bar keys (1), hero keys (5), menu letters (4), selection block
 list arrows (1), bar keys (1), hero keys (6), menu letters (4), selection
 block (13), text entry (2), aim watch (5). Its facts are in
 [`docs/seams-krynn.md`](seams-krynn.md).
+
+**On Gateway to the Savage Frontier** the seam has seven pieces, thirty-four
+points: list arrows (1), bar keys (1), hero keys (8), menu letters (4),
+selection block (13), text entry (2), aim watch (5). Its facts are in
+[`docs/seams-savage.md`](seams-savage.md), but for the menu letters', which
+are below.
+
+**On Treasures of the Savage Frontier** the seam has eight pieces, thirty-six
+points: list arrows (1), bar keys (1), hero keys (6), menu letters (4), edit
+keys (1), selection block (16), text entry (2), aim watch (5). Its lettering
+is pictures, so the block is made another way: yellow, and with its outer
+margin on the left. Its facts are in [`docs/seams-savage.md`](seams-savage.md),
+but for the menu letters', which are below.
 
 ## The list arrows (#423, #435, #447, #469)
 
@@ -1711,34 +1726,36 @@ not consulted (`docs/seams.md` §7). Unit: `SeamHeroKeys.*` (#656:
 ## The menu letters (#706)
 
 `seam_menu_letters.cpp`. On Secret of the Silver Blades, Pools of Darkness,
-Champions of Krynn and Death Knights of Krynn the party menu is a pick-list,
-and no letter takes a row of it. With the seam on, a letter does what moving
+Champions of Krynn, Death Knights of Krynn and the two Savage Frontier games
+the party menu is a pick-list, and no letter takes a row of it. With the seam on, a letter does what moving
 the highlight to its row and pressing Return does, in either case of the
 letter, and each row's first letter is drawn as a command bar draws a key
 letter. The training hall's menu is the same list from the same call, so it
 is there too. No other list is touched: `INITIALIZE MOUSE/JOYSTICK`, the
 characters to add, and `PICK CHARACTER`'s bar keep their keys.
 
-| fact | Secret | Pools | Champions | Death Knights |
-| --- | --- | --- | --- | --- |
-| the menu overlay; the list routine | 29; `0x13EE` | 28; `0x1D45` | 27; `0x1368` | 28; `0x1B82` |
-| its call's return, in the party menu's loop | overlay 20 `0x0379` | 16 `0x02B5` | 19 `0x0369` | 16 `0x02B9` |
-| after the menu-bar routine's return, the selected row drawn unlit and the key not acted on | `0x165F` | `0x20CF` | `0x15E0` | `0x1EC3` |
-| every row drawn, in the routine that draws them | `0x0F17` | `0x1890` | `0x0E91` | `0x1670` |
-| one row drawn unlit, in the routine that does | `0x1151` | `0x1ABE` | `0x10CB` | `0x189E` |
-| the list routine's frame: the list; the last and first screen row; the column | `BP+0x14`; `+0x18`, `+0x1C`; `+0x1E` | `BP+0x16`; `+0x1A`, `+0x1E`; `+0x20` | as Secret | as Pools |
-| the selection, a far pointer to a word | `BP+0x0A` | the same | the same | the same |
-| the row at the top of the screen, data-segment | `0x8A5F` | `0xAAE3` | `0x6E0D` | `0xC0F5` |
-| the bright and the plain colour | `BP+0x20`, `BP+0x22` | data-segment `0xAB38`, `0xAB36` | as Secret | data-segment `0xC14A`, `0xC148` |
+| fact | Secret | Pools | Champions | Death Knights | Gateway | Treasures |
+| --- | --- | --- | --- | --- | --- | --- |
+| the menu overlay; the list routine | 29; `0x13EE` | 28; `0x1D45` | 27; `0x1368` | 28; `0x1B82` | 32; `0x1EDC` | 31; `0x2037` |
+| its call's return, in the party menu's loop | overlay 20 `0x0379` | 16 `0x02B5` | 19 `0x0369` | 16 `0x02B9` | 22 `0x05D0` | 19 `0x02C5` |
+| after the menu-bar routine's return, the selected row drawn unlit and the key not acted on | `0x165F` | `0x20CF` | `0x15E0` | `0x1EC3` | `0x2165` | `0x23C9` |
+| every row drawn, in the routine that draws them | `0x0F17` | `0x1890` | `0x0E91` | `0x1670` | `0x199C` | `0x1A4E` |
+| one row drawn unlit, in the routine that does | `0x1151` | `0x1ABE` | `0x10CB` | `0x189E` | `0x1BEA` | `0x1D91` |
+| the list routine's frame: the list; the last and first screen row; the column | `BP+0x14`; `+0x18`, `+0x1C`; `+0x1E` | `BP+0x16`; `+0x1A`, `+0x1E`; `+0x20` | as Secret | as Pools | as Secret | as Pools |
+| the selection, a far pointer to a word | `BP+0x0A` | the same | the same | the same | the same | the same |
+| the row at the top of the screen, data-segment | `0x8A5F` | `0xAAE3` | `0x6E0D` | `0xC0F5` | `0x858C` | `0xA1CA` |
+| the bright and the plain colour | `BP+0x20`, `BP+0x22` | data-segment `0xAB38`, `0xAB36` | as Secret | data-segment `0xC14A`, `0xC148` | as Secret | data-segment `0xA222`, `0xA220` |
 
 A node of the list is a string, a heading's flag at `+0x29` and a far pointer
 to the next at `+0x2A`. The two row routines are handed the list routine's
 BP at `BP+6`, and the second its row at `BP+8`.
 
-- **No two rows begin alike**, in any state of the menu on any of the four:
-  Create, Drop, Modify, Train, Human or Knight, View, Add, Remove, Load,
-  Save, Begin, Initialize, Exit. If two did, the letter would be the first
-  one's and only the first would be marked.
+- **No two rows begin alike** on all but one of the games, in any state of the
+  menu: Create, Drop, Modify, Train, Human or Knight, View, Add, Remove, Load,
+  Save, Begin, Initialize, Exit. Where two do, the letter is the first one's
+  and only the first is marked: on Gateway to the Savage Frontier `I` is `ICON
+  SELECT`'s while a party is in the menu, and `INITIALIZE JOYSTICK/MOUSE`'s
+  before.
 - **The key.** The menu-bar routine drops a letter that is not on its bar,
   so at its read the letter becomes Return and the row is noted; once the
   list has drawn the old row unlit, the row noted becomes the selection.
@@ -1758,13 +1775,16 @@ BP at `BP+6`, and the second its row at `BP+8`.
   ticks later than without it. A `contrast` for each program: `*-menu-letters`
   presses `L`, a slot and `V` with no seam, and the menu takes none of them;
   `*-menu-letters-taken` is the same keys with the seam on, and ends at `PICK
-  CHARACTER` over a loaded party.
-- **Driven** on the Steam copies: on all four `L`, a slot, `V` and a sheet; on
+  CHARACTER` over a loaded party. Gateway's copy has no save, so its pair
+  presses `L`, `A` and `V`, over a member added.
+- **Driven** on the Steam copies: on the others `L`, a slot, `V` and a sheet; on
   Secret `D`, `B`, `S` with nothing to save, a letter of no row, and the
   arrows between; on Champions `A` and `E`; on Death Knights `B`, with the
-  story mode's question after it. Switched off at the menu on Secret and Death
+  story mode's question after it; on Gateway `A` with nobody in the party, `V`
+  and `B`. Switched off at the menu on Secret and Death
   Knights, every still from the next key on is that of the run with the seam
-  never on, pixel for pixel. A training hall's menu was not driven. Unit:
+  never on, pixel for pixel. A training hall's menu was driven on Treasures,
+  `T` and the picker. Unit:
   `SeamMenuLetters.*`.
 
 ## The selection block (#453, #483)

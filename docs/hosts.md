@@ -120,7 +120,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, the three Krynn games and The Candle Tithe, `xt` for the first three. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, the three Krynn games, the two Savage Frontier games and The Candle Tithe, `xt` for the first three. Not a fast-forward. |
 | `--treat-as WORD` | load the program as the edition this word names (`edition::word`: `pool`, `curse`, `tithe`, …), whatever the file hashes to (§5a). For somebody writing a program. Loud on stderr, never remembered, and refused with `--record` and `--replay`. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster until it is pressed again (§15). `off` for this run, whatever the config file says. |
@@ -453,8 +453,9 @@ Bonds is laid out the same way at `C:\CURSE`, with `CURSE.CFG`.
 Which configuration file a program reads, and which of its lines names
 the sound device and which the save directory, is a fact about the
 program (`launcher_configuration`, `machine/edition.h`): line 2 and line
-4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
-`POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
+4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 3 of `GAME.CFG`, and
+line 4 of `BLADES.CFG`, `POOL4.CFG`, `KRYNN.CFG`, `DKK.CFG` and
+`TREASURE.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
 
 **A program may read none** (`edition::configured()`), as The Candle Tithe
@@ -480,12 +481,16 @@ and nothing is asked about sidecars (§2b).
 | Death Knights of Krynn, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 | The Dark Queen of Krynn, Steam | `\DQK` | `C:\DQK` | `\DQK\SAVE` |
 | The Dark Queen of Krynn, GOG | `\` | `C:` | `\SAVE` |
+| Gateway to the Savage Frontier, Steam | `\GATEWAY` | `C:\GATEWAY\SAVE\` | `\GATEWAY\SAVE` |
+| Gateway to the Savage Frontier, GOG | `\` | `C:\SAVE\` | `\SAVE` |
+| Treasures of the Savage Frontier, Steam | `\TREASURE` | `C:\TREASURE\SAVE\` | `\TREASURE\SAVE` |
+| Treasures of the Savage Frontier, GOG | `\` | `C:\SAVE\` | `\SAVE` |
 
 The Dark Queen's file is a record of bytes and not lines: `DISK1\DQK.CFG`
 has the directory the game is in 78 bytes from its start, ended by a zero,
 and the program saves in `SAVE` under that.
 
-**The Krynn sequels are told where the game before them saved**
+**Three sequels are told where the game before them saved**
 (`read_earlier_saves_directory()`), and `LOAD FROM WHERE?` on their party
 menus loads a party from there:
 
@@ -493,9 +498,11 @@ menus loads a party from there:
 | --- | --- | --- | --- |
 | Death Knights of Krynn | line 5 of `DKK.CFG` | `C:\COK\SAVE\` | `C:\SAVE_CH\` |
 | The Dark Queen of Krynn | `DISK1\DQK.CFG`, 12 bytes in | `C:\DKK\SAVE` | `C:\SAVE_KN` |
+| Treasures of the Savage Frontier | line 5 of `TREASURE.CFG` | `C:\GATEWAY\SAVE\` | `C:\GATEWAY\SAVE\` |
 
 GOG has that folder in the copy. Steam ships it beside the copy's own,
-`GAME\DKK\SAVE` by `GAME\DQK`, because its launcher mounts `GAME`. The
+`GAME\DKK\SAVE` by `GAME\DQK` and `GAME\GATEWAY\SAVE` by `GAME\TREASURE`,
+because its launcher mounts `GAME`. The
 desktop host is pointed at `GAME\DQK` and shows the program the other as
 well (`hosts/sdl/src/joined_vfs.h`), read-only: `previous saves \DKK\SAVE,
 from …` in the log. `--previous-saves` names any other folder in its place.
@@ -1322,7 +1329,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.9): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.10): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1369,7 +1376,9 @@ A page that never plugs one in has the machine it had. 3.7 adds
 at (§5), and the palette is 256 entries long, for a program that draws a
 byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
 fighting or holding a line up to be read (§15). 3.9 adds
-`af_machine_load_from_vfs_as`, the load as a named edition (§5a).
+`af_machine_load_from_vfs_as`, the load as a named edition (§5a). 3.10
+adds `af_web_journal_part_text`, what a piece of a scan says given what the
+page's engine read in it (`docs/journal.md` §3c).
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -2495,13 +2504,13 @@ desktop's rebuilds the rows from the engine anyway.
 
 ### The documents this build recognises
 
-Sixteen (`machine/document.cpp`). Pool of Radiance has four, two releases'
+Twenty (`machine/document.cpp`). Pool of Radiance has four, two releases'
 worth, the same four `document` artifacts on both of its rows of
 `data/editions.json`, because any of them serves the one program; the
 GOG release's two are named `archive release` in the table. Curse of the
 Azure Bonds has two journals, on both of its rows for the same reason,
-and so have Secret of the Silver Blades, Pools of Darkness and the three
-Krynn games:
+and so have Secret of the Silver Blades, Pools of Darkness, the three
+Krynn games and the two Savage Frontier games:
 
 | document | kind | sha256 |
 | --- | --- | --- |
@@ -2521,6 +2530,10 @@ Krynn games:
 | Death Knights of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `3c61c623…245b8a` |
 | The Dark Queen of Krynn, the Steam release's Adventurer's Journal (PDF) | journal | `410a89b7…b9088e` |
 | The Dark Queen of Krynn, the GOG release's Adventurer's Journal (PDF) | journal | `7b67f41b…cd46c18` |
+| Gateway to the Savage Frontier, the Steam release's Adventurer's Journal (PDF) | journal | `3b6dca71…1d1ddf` |
+| Gateway to the Savage Frontier, the GOG release's Adventurer's Journal (PDF) | journal | `1e3588f7…49ab41` |
+| Treasures of the Savage Frontier, the Steam release's Adventurer's Journal (PDF) | journal | `2108bbfd…e259f8` |
+| Treasures of the Savage Frontier, the GOG release's Adventurer's Journal (PDF) | journal | `0d220f6f…f283bd` |
 
 A code wheel is a fact that gates nothing (#290). Every journal is
 read, by one of two routes (`docs/journal.md` §3). For Pool of Radiance,
@@ -2528,8 +2541,10 @@ Curse, Secret and Pools of Darkness each GOG release's pages are scans and
 go through an OCR engine, and **each Steam release's are text and are read
 out of the document with no engine at all** (#398, `docs/journal.md` §3a).
 The Krynn games' six are read with no engine too, out of the text layer
-their scans carry (§3b there). So on the page a player who picks one of
-those ten fetches no OCR engine and nothing from `vendor/tesseract/`:
+their scans carry (§3b there). Of the two Savage Frontier games' four,
+Gateway's Steam journal is text and Treasures' has a text layer, and the two
+GOG ones are scans that go through an engine (§3c there). So on the page a
+player who picks one of those twelve fetches no OCR engine and nothing from `vendor/tesseract/`:
 `ingestJournal()` asks the module `af_web_journal_reads_own_text()` first
 and calls its engine loader only for a scanned edition. Both land in the
 same store format, version 5, whose `engine` line then says `document
@@ -2619,6 +2634,13 @@ and that reading counts only when it is one character or a blank. Nothing about 
   drawn, and the read makes the sixty-four out of those. The journal's
   `Notes` on its party bar ends in the last column, under the side of its
   button, and is read as `NOTE`.
+- **Treasures of the Savage Frontier's letters are pictures**, in ink and a
+  black shadow over a picture of the paper (`glyph_pictures.h`), so no cell
+  of its frame has two colours. A cell is a character when every pixel of the
+  letter's ink is one colour, every pixel of its shadow black and every other
+  the paper's own. A message's lines are nine pixels apart, off the grid, and
+  are given in the nearest rows. Both faces and a selection's block, which has
+  no shadow, are read as well.
 
 It is a read, like the framebuffer: taken between runs, computed on the
 spot, not machine state, in no hash and no recording.
@@ -2681,16 +2703,18 @@ a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
 six contexts of its own and no other; The Candle Tithe has three, with only
 the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
-Krynn and Death Knights of Krynn have ten each, the overland among them,
-with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
+Krynn, Death Knights of Krynn and Gateway to the Savage Frontier have ten
+each, the overland among them, with Secret's rows for the journal; Treasures
+of the Savage Frontier has nine, its overland being walked as a town is; and
+The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
 and Secret of the Silver Blades' and The Dark Queen of Krynn's are their
-own, as is the one Pools of Darkness, Champions of Krynn and Death Knights
-of Krynn share),
+own, as is the one Pools of Darkness, Champions of Krynn, Death Knights of
+Krynn and the two Savage Frontier games share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2864,6 +2888,31 @@ name's letters, with Left rubbing one out and Escape giving the character
 up; and every row that names a seam with it on. Resting on a reading: Alt
 with S and with T, PgUp and PgDn in a list, and Space in a fight.
 
+**Gateway to the Savage Frontier's rows** are Pools of Darkness', which its
+bars, lists, picker, fights and Modify are, but for its own on the overland,
+where the party turns and steps as in a town, and Secret's for a line of text
+and the journal. Driven on the Steam copy, off unless `modern-controls` is
+named: the party menu's arrows and Return; the picker, and its digits with the
+seam on; Up, Down, `8` and `2` stepping the member at the party's bar, and
+Left, Right, `4` and `6` the word; the walk's keys and its end on Return, `E`,
+Escape and `0`; the overland's; Escape leaving camp, a sheet, a list and the
+picker, and doing nothing at a question; a fight's two rows, a move and its
+diagonals, Escape putting the fighter back, and Aim's N, P, M and C; PgUp and
+PgDn in a shop's list; Modify's fields and its name; a name's letters, where
+the arrows type nothing and Escape accepts it; and every row that names a seam
+with it on.
+
+**Treasures of the Savage Frontier's rows** are its own for exploring, the
+overland with it, for the bars and for a line of text, Pools of Darkness' for
+the party menu, the lists, the picker, a fight and Modify, and Secret's for
+the journal. Driven on the Steam copy, off unless one is named: Up and Down
+picking a member at the party's bar and Escape starting a walk there; the
+walk's keys, `8 4 6 2` among them, and its end on Return, `E` and Escape; the
+same on the overland; Escape leaving camp, a sheet, a list and the picker;
+PgUp and PgDn in a shop's list; the fight's two rows, a move and its Escape,
+Aim and its cursor; Modify's fields; a name, where Escape accepts it and the
+arrows type digits; and every row that names a seam with it on.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
@@ -2947,7 +2996,8 @@ The overland (game mode 3, view kinds 2 to 4):
 ```
 
 The overland walked on a picture (game mode 3 of Pools of Darkness and of
-the Krynn games):
+the Krynn games, and mode 4 of Treasures of the Savage Frontier), or on a
+sheet of its own (Gateway to the Savage Frontier):
 
 ```json
 {"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
@@ -3038,7 +3088,9 @@ A fight (game mode 5, the tactical grid):
   one). **`null` where the overland is a picture** (Pools of Darkness,
   the Krynn games): such a program asks no table whether a square can be
   walked, only the
-  area's script once the party is on it.
+  area's script once the party is on it. `null` on Gateway to the Savage
+  Frontier's sheets too, whose grid has pictures of ground and no terrain
+  numbers.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
   overland is a picture of the region with the party's mark on it, and
   the party goes from place to place off a list: there is no grid to
@@ -3376,6 +3428,20 @@ A fight (game mode 5, the tactical grid):
   outpost's vault, a menu, is `null`. Unit: `Knights.TheSceneSaysWhereThePartyIs`,
   `Knights.TheOverlandIsASquareOfThePicture`,
   `Knights.AScriptWithNoGridIsNoScene`.
+- **On Treasures of the Savage Frontier** the grid, the overland and a fight,
+  with that program's facts (`treasures_scene`, and its profile). `disk` is
+  always 1. The overland is up in the adventuring mode, 4, while the area
+  record's `+0x3F` is 1: `screen` is `travel`, the square and the facing are
+  the party's own, 0 to 15 each way, and `window` is `null`. A fight's tables
+  are Pools of Darkness' at their own places: the figures' records `0x9BC6`
+  and squares `0x9534`, whose count is the byte at `+2`, the fallen `0x9CEA`
+  (count `0x9D22`), the block `0x9D24`, the ground's cost `0x43F8`; a record
+  is 510 bytes, whose computer flag is `+0x1F0` and armour class `+0x1F2`;
+  the aim bar's frames are Pools of Darkness' too, in overlay 22, and
+  manual's cursor is at `0xA5D7` and `0xA5D8`. **Driven** in Llorkh, in the
+  keep, over the overland and in their fights, with both of the aim's
+  cursors. Unit: `Treasures.TheSceneSaysWhereThePartyIs`,
+  `Treasures.TheOverlandIsASquareOfItsPicture`.
 
 - **On Champions of Krynn** the grid, the overland walked on its picture,
   and a fight, with that program's facts (`champions_scene`, and its
@@ -3387,11 +3453,24 @@ A fight (game mode 5, the tactical grid):
   409 bytes, whose computer flag is `+0x18B` and armour class `+0x18D`.
   Unit: `ChampionsScene.*`.
 
+- **On Gateway to the Savage Frontier** the grid, the overland and a fight,
+  with that program's facts (`gateway_scene`, and its profile). The mode is 3
+  on the walls and on the overland, and the area record's `+0x1CC` tells them
+  apart; the square is in the same three bytes on both. The overland's is 0
+  to 15 each way on one of six sheets, and `zone` says which, as `FRONTIER,
+  WEST`. A fight's mode is 4, and its tables are in Curse of the Azure Bonds'
+  order: the figures' records `0x7FF0` and squares `0x795E`, whose count is
+  the byte at `+2`, the fallen `0x8114` (count `0x814C`), the block `0x814E`,
+  the ground's cost `0x31AC`; a record is 422 bytes, whose computer flag is
+  `+0x198` and armour class `+0x19A`; manual's cursor is at `0xA1C7` and
+  `0xA1C8`. **Driven** in three places, over the overland and in their fights,
+  with both of the aim's cursors. Unit: `GatewayScene.*`.
+
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
 a person asks: Pool of Radiance and Curse of the Azure Bonds do not read
-one, the other five games do, and a program that finds a driver is a
+one, the other games do, and a program that finds a driver is a
 different run from its first question on. `docs/machine.md` §5 has the
 driver and the cursor; this is the host's half.
 
@@ -3442,9 +3521,10 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
-the games answering it (`docs/playable-secret.md`, `-pools`,
-`-champions`, `-knights` and `-queen`, "The mouse").
+`pools-mouse`, `champions-mouse`, `knights-mouse`, `queen-mouse`,
+`gateway-mouse` and `treasures-mouse` are the games answering it
+(`docs/playable-secret.md`, `-pools`, `-champions`, `-knights`, `-queen`,
+`-gateway` and `-treasures`, "The mouse").
 
 ---
 
@@ -3480,7 +3560,7 @@ with it ends in the state of one made without. `host::fast_forward`
   option under a held key strands nothing. The on-screen keyboard's own
   `` ` `` is the machine's, always.
 - **The factor is 2 to 6, and 4 unless chosen.** The wasm build runs the
-  seven games at ten to twelve times real time at `386` on a desktop
+  games at ten to twelve times real time at `386` on a desktop
   computer; six is what the page's clamp leaves at sixty callbacks a
   second (§5).
 - **Silent while it is going.** The device plays at one speed, so the sound

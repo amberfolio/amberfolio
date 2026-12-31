@@ -178,12 +178,31 @@ struct place_tables;
 /// Death Knights of Krynn's: its maps' names, by disk and script block.
 [[nodiscard]] const place_tables& death_knights_of_krynn_places() noexcept;
 
+/// Gateway to the Savage Frontier's: its maps' names, by disk and script
+/// block, and its door graphics by (disk, block, row) as Curse's are.
+[[nodiscard]] const place_tables&
+gateway_to_the_savage_frontier_places() noexcept;
+
+/// Treasures of the Savage Frontier's: its maps by script block, its wall
+/// sets three to a map.
+[[nodiscard]] const place_tables&
+treasures_of_the_savage_frontier_places() noexcept;
+
 /// Which wall faces of this map are doors: its own shut faces, and the
 /// table's answer for the wall sets loaded with it, or for the area.
 [[nodiscard]] door_evidence door_kinds(const place_tables& places,
                                        const grid& map, std::uint8_t disk,
                                        std::uint8_t area,
                                        const wall_set_blocks& blocks) noexcept;
+
+/// Which wall faces are doors where square (x, y) is. `loaded`, what
+/// `door_kinds` says of the wall sets loaded now, but on a grid whose script
+/// hangs other sets on the far side of a threshold: there a square's doors
+/// are its own side's, wherever the party stands.
+[[nodiscard]] std::uint16_t doors_at(const place_tables& places,
+                                     std::uint8_t disk, std::uint8_t area,
+                                     unsigned x, unsigned y,
+                                     std::uint16_t loaded) noexcept;
 
 /// Make solid, in a copy of the map, the ways through that a player sees as
 /// a wall and that the area's script asks about (`area_faces::walls`).

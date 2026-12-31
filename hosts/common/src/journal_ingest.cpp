@@ -89,7 +89,9 @@ journal_trouble journal_ingester::extract(std::size_t index) {
     return edition_ == nullptr ? journal_trouble::unrecognized_edition
                                : journal_trouble::no_such_entry;
   }
-  return extract_scan(document_, *fact, scan_);
+  const journal_trouble why = extract_scan(document_, *fact, scan_);
+  scan_.line_fixes = edition_->line_fixes;
+  return why;
 }
 
 journal_trouble journal_ingester::read_text(std::size_t index,

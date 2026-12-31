@@ -1896,6 +1896,11 @@ class seam_engine {
     /// word, IP and SP included. Restoring it is how the machine gets
     /// back to the instruction it was about to execute.
     cpu::registers saved{};
+    /// The program's record of the module the handler's point is in, and
+    /// the segment the module was at then: a call can have the program's
+    /// overlay manager move it, or drop it, under the saved CS.
+    module_anchor anchor{};
+    std::uint16_t anchored{};
     /// Which seam's, for the diagnostics line if the batch has to be
     /// abandoned.
     std::string_view owner{};
@@ -1921,6 +1926,11 @@ class seam_engine {
   /// the snapshot and close the batch. True when the batch is finished,
   /// which is when the caller offers the point again (#189).
   bool advance_batch(machine& box) noexcept;
+
+  /// Restore the snapshot, with CS where the point's module is now. A
+  /// module the calls had the program drop is brought back by the
+  /// program's own overlay manager (seam.cpp).
+  void restore_saved(machine& box) noexcept;
 
   /// Put the machine back and drop the batch, with a line saying why.
   void abandon_batch(machine& box, seam_reason why) noexcept;

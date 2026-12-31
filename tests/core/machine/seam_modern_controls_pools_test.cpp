@@ -46,6 +46,7 @@ struct module_at {
   std::uint16_t word;
   std::uint16_t segment;
 };
+constexpr module_at vault{.word = 0x470, .segment = 0x5B00};
 constexpr module_at fight{.word = 0x600, .segment = 0x5C00};
 constexpr module_at script{.word = 0x560, .segment = 0x5D00};
 constexpr module_at adventure{.word = 0x690, .segment = 0x5E00};
@@ -65,6 +66,7 @@ struct bar_call_site {
 constexpr bar_call_site list_bar{.module = menu, .offset = 0x2053};
 constexpr bar_call_site yes_no{.module = menu, .offset = 0x2292};
 constexpr bar_call_site script_bar{.module = script, .offset = 0x0FB1};
+constexpr bar_call_site vault_bar{.module = vault, .offset = 0x0174};
 constexpr bar_call_site party_bar{.module = adventure, .offset = 0x0269};
 constexpr bar_call_site walking_bar{.module = adventure, .offset = 0x03D0};
 constexpr bar_call_site camp_bar{.module = camp, .offset = 0x292E};
@@ -121,7 +123,7 @@ struct pools_rig {
     EXPECT_TRUE(parse_digest(pools_fingerprint, digest));
     box->seams().loaded(digest, image_load_segment);
     for (const module_at& m :
-         {fight, script, adventure, camp, slots, view, summary, menu}) {
+         {vault, fight, script, adventure, camp, slots, view, summary, menu}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_byte(data_segment(), data_adapter, 2);
@@ -278,7 +280,7 @@ TEST(SeamModernControlsOnPools, HomeAndEndAreUpAndDownAtAListAndAPartysBar) {
   const pools_rig r;
   r.arm();
   for (const bar_call_site& from :
-       {list_bar, party_bar, camp_bar, script_bar, picker_bar}) {
+       {list_bar, party_bar, camp_bar, script_bar, vault_bar, picker_bar}) {
     EXPECT_EQ(r.press(ring_home, from), ring_up) << from.offset;
     EXPECT_EQ(r.press(ring_end, from), ring_down) << from.offset;
     EXPECT_EQ(r.press(ring_up, from), ring_up) << from.offset;

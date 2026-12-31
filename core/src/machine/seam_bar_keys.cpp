@@ -597,6 +597,66 @@ constexpr bar_keys_facts knights_bar_keys{
     .picker_takes_enter = false,
     .arrow_callers = {}};
 
+// --- Gateway to the Savage Frontier ----------------------------------------
+//
+// Escape for No is what is left: the bars take Left, Right and Return, and
+// Escape ends the walk. The program has two Yes/No prompts, one with Yes lit
+// and one with No.
+
+constexpr const program_profile& gateway = gateway_to_the_savage_frontier;
+
+constexpr std::array<caller, 2> gateway_yes_no_callers{
+    {{.load_segment_at = gateway.menu_overlay.load_segment_at,
+      .return_offset = 0x23C5},
+     {.load_segment_at = gateway.menu_overlay.load_segment_at,
+      .return_offset = 0x245B}}};
+constexpr std::array<caller, 1> gateway_script_caller{
+    {{.load_segment_at = gateway.script_runner_load_segment_at,
+      .return_offset = 0x191F}}};
+
+constexpr bar_keys_facts gateway_bar_keys{
+    .profile = gateway_to_the_savage_frontier,
+    .rewrites_enter = false,
+    .rewrites_arrows = false,
+    .local_enter_allowed = 0,
+    .local_group_count = 0,
+    .enter_callers = {},
+    .yes_no_caller = gateway_yes_no_callers,
+    .script_caller = gateway_script_caller,
+    .runner_allow_enter = 0,
+    .pick_list_caller = {},
+    .list_callers_dropping_enter = {},
+    .picker_takes_enter = false,
+    .arrow_callers = {}};
+
+// --- Treasures of the Savage Frontier ---------------------------------------
+//
+// Pools of Darkness' bars, and Escape for No is what is left here too.
+
+constexpr const program_profile& treasures = treasures_of_the_savage_frontier;
+
+constexpr std::array<caller, 1> treasures_yes_no_caller{
+    {{.load_segment_at = treasures.menu_overlay.load_segment_at,
+      .return_offset = 0x2594}}};
+constexpr std::array<caller, 1> treasures_script_caller{
+    {{.load_segment_at = treasures.script_runner_load_segment_at,
+      .return_offset = 0x11B8}}};
+
+constexpr bar_keys_facts treasures_bar_keys{
+    .profile = treasures_of_the_savage_frontier,
+    .rewrites_enter = false,
+    .rewrites_arrows = false,
+    .local_enter_allowed = 0,
+    .local_group_count = 0,
+    .enter_callers = {},
+    .yes_no_caller = treasures_yes_no_caller,
+    .script_caller = treasures_script_caller,
+    .runner_allow_enter = 0,
+    .pick_list_caller = {},
+    .list_callers_dropping_enter = {},
+    .picker_takes_enter = false,
+    .arrow_callers = {}};
+
 // --- The keys, as the BIOS ring holds them: scan code high, character low --
 
 constexpr std::uint16_t key_left = 0x4B00;
@@ -790,11 +850,11 @@ void at_key_read(machine& box, seam_context& ctx) {
     if (menu_bar::called_from(cpu, ctx, F.yes_no_caller) ||
         (menu_bar::called_from(cpu, ctx, F.script_caller) &&
          bar_is_yes_no<F>(cpu))) {
-      cpu.write_word(bda::segment, head,
-                     static_cast<std::uint16_t>(scan_enter | 'N'));
+      menu_bar::answer_key(cpu, F.profile, head,
+                           static_cast<std::uint16_t>(scan_enter | 'N'));
     } else if (menu_bar::called_from(cpu, ctx, F.walking_callers)) {
-      cpu.write_word(bda::segment, head,
-                     static_cast<std::uint16_t>(scan_enter | 'E'));
+      menu_bar::answer_key(cpu, F.profile, head,
+                           static_cast<std::uint16_t>(scan_enter | 'E'));
     }
     return;
   }
@@ -821,7 +881,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     }
     const std::uint16_t answer = letter_for_enter<F>(cpu, ctx);
     if (answer != 0) {
-      cpu.write_word(bda::segment, head, answer);
+      menu_bar::answer_key(cpu, F.profile, head, answer);
     }
     return;
   }
@@ -830,7 +890,8 @@ void at_key_read(machine& box, seam_context& ctx) {
     // A caller that uses the arrows keeps them.
     return;
   }
-  cpu.write_word(bda::segment, head, key == key_left ? key_comma : key_period);
+  menu_bar::answer_key(cpu, F.profile, head,
+                       key == key_left ? key_comma : key_period);
 }
 
 /// A program's one point: the routine's read.
@@ -857,6 +918,12 @@ constexpr std::array<seam_point, 1> champions_bar_keys_point_table =
 constexpr std::array<seam_point, 1> knights_bar_keys_point_table =
     bar_keys_points_of<knights_bar_keys>();
 
+constexpr std::array<seam_point, 1> gateway_bar_keys_point_table =
+    bar_keys_points_of<gateway_bar_keys>();
+
+constexpr std::array<seam_point, 1> treasures_bar_keys_point_table =
+    bar_keys_points_of<treasures_bar_keys>();
+
 }  // namespace
 
 std::span<const seam_point> bar_keys_points() noexcept {
@@ -877,6 +944,14 @@ std::span<const seam_point> champions_bar_keys_points() noexcept {
 
 std::span<const seam_point> knights_bar_keys_points() noexcept {
   return knights_bar_keys_point_table;
+}
+
+std::span<const seam_point> gateway_bar_keys_points() noexcept {
+  return gateway_bar_keys_point_table;
+}
+
+std::span<const seam_point> treasures_bar_keys_points() noexcept {
+  return treasures_bar_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

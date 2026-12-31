@@ -151,13 +151,15 @@ TEST(ProgramProfile, SecretsIsThePartItsSeamsAndItsReadsUse) {
 }
 
 TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
-  ASSERT_EQ(program_profiles().size(), 6U);
+  ASSERT_EQ(program_profiles().size(), 8U);
   EXPECT_EQ(program_profiles().front(), &pool_of_radiance);
   EXPECT_EQ(program_profiles()[1], &curse_of_the_azure_bonds);
   EXPECT_EQ(program_profiles()[2], &secret_of_the_silver_blades);
   EXPECT_EQ(program_profiles()[3], &pools_of_darkness);
   EXPECT_EQ(program_profiles()[4], &champions_of_krynn);
   EXPECT_EQ(program_profiles()[5], &death_knights_of_krynn);
+  EXPECT_EQ(program_profiles()[6], &gateway_to_the_savage_frontier);
+  EXPECT_EQ(program_profiles()[7], &treasures_of_the_savage_frontier);
   EXPECT_EQ(pool_of_radiance.dgroup_offset(),
             std::uint32_t{pool_of_radiance.dgroup_paragraphs} * 16U);
   // The facts the cheats and the host reads use on Curse (#554, #555), and
@@ -198,6 +200,29 @@ TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
   EXPECT_EQ(curse_of_the_azure_bonds.area_bar_return, 0U);
 }
 
+TEST(ProgramProfile, TreasuresIsPoolsOfDarknessAVersionOn) {
+  const program_profile& treasures = treasures_of_the_savage_frontier;
+  // The area record is the same block of byte fields.
+  EXPECT_TRUE(treasures.area_fields_are_bytes);
+  EXPECT_EQ(treasures.area_shown_in_3d, pools_of_darkness.area_shown_in_3d);
+  // The overland is maps of the adventuring mode, walked on the party's own
+  // square.
+  EXPECT_EQ(treasures.area_overland_column, 0U);
+  EXPECT_EQ(treasures.area_overland_row, 0U);
+  // So is a character's record.
+  EXPECT_EQ(treasures.record_next, pools_of_darkness.record_next);
+  EXPECT_EQ(treasures.record_hit_points, pools_of_darkness.record_hit_points);
+  // Its lettering is pictures over a paper, and no font of bits; no other
+  // program's is.
+  EXPECT_NE(treasures.data_glyph_images, 0U);
+  EXPECT_NE(treasures.data_paper_image, 0U);
+  EXPECT_EQ(treasures.data_font_pointer, 0U);
+  for (const program_profile* known : program_profiles()) {
+    EXPECT_NE(known->data_font_pointer == 0, known->data_glyph_images == 0)
+        << known->name;
+  }
+}
+
 TEST(ProgramProfile, ChampionsIsBetweenCurseAndSecret) {
   const program_profile& champions = champions_of_krynn;
   // Secret's bars: the call into the bar is a thunk's five bytes, and the
@@ -217,6 +242,38 @@ TEST(ProgramProfile, ChampionsIsBetweenCurseAndSecret) {
   EXPECT_EQ(champions.data_view_bar, 0U);
   EXPECT_LT(champions.record_next, champions.record_status);
   EXPECT_LT(champions.record_side, champions.record_hit_points);
+}
+
+TEST(ProgramProfile, GatewayKeepsItsTextItsFramesAndItsKeysInOverlays) {
+  const program_profile& gateway = gateway_to_the_savage_frontier;
+  for (const seam_module* const overlaid :
+       {&gateway.text_overlay, &gateway.frames_overlay,
+        &gateway.keys_overlay}) {
+    EXPECT_TRUE(overlaid->has_load_segment());
+    EXPECT_FALSE(overlaid->is_resident_image());
+  }
+  // A call into one goes through its stub's record: the entry is five bytes
+  // a routine, past the record's first thirty-two.
+  EXPECT_EQ(gateway.text_overlay.load_segment_at,
+            (gateway.text_paragraph * 16U) + 0x10U);
+  EXPECT_EQ(gateway.frames_overlay.load_segment_at,
+            (gateway.frames_paragraph * 16U) + 0x10U);
+  for (const std::uint16_t entry :
+       {gateway.draw_string_entry, gateway.clear_screen_entry}) {
+    EXPECT_EQ((entry - (gateway.text_paragraph * 16U) - 0x20U) % 5U, 0U);
+  }
+  EXPECT_EQ(
+      (gateway.clear_region_entry - (gateway.frames_paragraph * 16U) - 0x20U) %
+          5U,
+      0U);
+  // A key the program has asked for is off the BIOS ring, so there is no slot
+  // to push one back into.
+  EXPECT_EQ(gateway.data_key_pushback, 0U);
+  EXPECT_NE(gateway.data_keys_held, 0U);
+  EXPECT_NE(gateway.data_held_key, 0U);
+  // No mode for travelling: the walls and the overland are one mode.
+  EXPECT_EQ(gateway.mode_travel, 0U);
+  EXPECT_NE(gateway.area_shown_in_3d, 0U);
 }
 
 /// Whether the program is one whose facts are a file of their own

@@ -548,8 +548,162 @@ constexpr save_layer queen{
     .files = queen_files,
 };
 
-constexpr std::array<const save_layer*, 7> table{
-    {&baseline, &curse, &secret, &pools, &champions, &knights, &queen}};
+/// Gateway to the Savage Frontier, with Curse of the Azure Bonds' names, and a
+/// vault that is a slot's: `VAULT.DAT` is the party's own while it plays, and a
+/// save keeps it as `VAULT.` and the slot's letter.
+constexpr std::array<save_file, 13> gateway_files{{
+    {.pattern = "SAVGAM<S>.DAT",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about = "the saved game; the load menu lists the slots whose file "
+              "is there"},
+    {.pattern = "CHRDAT<S><N>.SAV",
+     .kind = save_file_kind::member,
+     .required = true,
+     .about = "one party member's record, written for every member of the "
+              "party the save was taken from"},
+    {.pattern = "CHRDAT<S><N>.SWG",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "what that member carries; absent for a member who carries "
+              "nothing"},
+    {.pattern = "CHRDAT<S><N>.FX",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "the effects that member is under; absent for a member "
+              "under none"},
+    {.pattern = "VAULT.<S>",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party had in the vault when slot <S> was written"},
+    {.pattern = "VAULT.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party being played has in the vault, between one "
+              "save and the next"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot "
+              "<S> was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited "
+              "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
+    {.pattern = "GAME.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the "
+              "setup program beside it: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.GUY",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose; the party "
+              "menu's ADD lists them, and a save takes away the ones that "
+              "joined"},
+    {.pattern = "<NAME>.SWG",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "what that character carries"},
+    {.pattern = "<NAME>.FX",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "the effects that character is under"},
+}};
+
+constexpr save_layer gateway{
+    .fingerprint =
+        "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = gateway_files,
+};
+
+/// Treasures of the Savage Frontier, with Pools of Darkness' names.
+constexpr std::array<save_file, 13> treasures_files{{
+    {.pattern = "SAVGAM<S>.PTY",
+     .kind = save_file_kind::slot,
+     .required = true,
+     .about = "the saved game; the load menu lists the slots whose file "
+              "is there"},
+    {.pattern = "CHRDAT<S><N>.SAV",
+     .kind = save_file_kind::member,
+     .required = true,
+     .about = "one party member's record, written for every member of the "
+              "party the save was taken from"},
+    {.pattern = "CHRDAT<S><N>.THG",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "what that member carries; absent for a member who carries "
+              "nothing"},
+    {.pattern = "CHRDAT<S><N>.EFX",
+     .kind = save_file_kind::member,
+     .required = false,
+     .about = "the effects that member is under; absent for a member "
+              "under none"},
+    {.pattern = "VAULT<S>.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party had in the vault when slot <S> was written"},
+    {.pattern = "TMPVAULT.DAT",
+     .kind = save_file_kind::vault,
+     .required = false,
+     .about = "what the party being played has in the vault, between one "
+              "save and the next"},
+    {.pattern = "AFMAP<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: what the automap had explored when slot "
+              "<S> was written"},
+    {.pattern = "AFSEEN<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: which journal entries the game had cited "
+              "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
+    {.pattern = "TREASURE.CFG",
+     .kind = save_file_kind::config,
+     .required = false,
+     .about = "the program's settings, read at boot and written by the "
+              "setup program beside it: a game file, not a playthrough's",
+     .anchor = save_file_anchor::current_directory},
+    {.pattern = "<NAME>.PC",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "a character kept under a name the player chose; a member "
+              "removed from the party is written as one"},
+    {.pattern = "<NAME>.THG",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "what that character carries"},
+    {.pattern = "<NAME>.EFX",
+     .kind = save_file_kind::character,
+     .required = false,
+     .about = "the effects that character is under"},
+}};
+
+constexpr save_layer treasures{
+    .fingerprint =
+        "50bc5fa7f04b611eb5446d02c2b4d5bfe76d35b34f2fb5c57a8cfce8f6a3e86f",
+    .slots = "ABCDEFGHIJ",
+    .members = 8,
+    .files = treasures_files,
+};
+
+constexpr std::array<const save_layer*, 9> table{
+    {&baseline, &curse, &secret, &pools, &champions, &knights, &queen, &gateway,
+     &treasures}};
 
 /// The whole of one component's text. A `dos_name` is canonical and
 /// upper-cased already, so nothing here folds case.

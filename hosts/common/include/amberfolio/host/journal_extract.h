@@ -187,6 +187,10 @@ struct journal_part {
   /// and not about how this build got the picture, so an edition this
   /// build decodes and one it carries through answer the same way.
   bool begins_paragraph{false};
+
+  /// The fragment's own two, for `journal_correct_piece` (`journal_ocr.h`).
+  bool one_paragraph{false};
+  bool capitals{false};
 };
 
 /// One entry's scan: its pieces, in reading order.
@@ -197,6 +201,10 @@ struct journal_part {
 struct journal_scan {
   journal_encoding encoding{journal_encoding::gray};
   std::vector<journal_part> parts;
+  /// The edition's own (`journal_edition::line_fixes`), for whoever reads
+  /// the parts. `extract_scan` is told an entry and not its edition, so the
+  /// ingester puts them here.
+  std::span<const journal_line_fix> line_fixes{};
 
   /// Whether there is anything here to read at all.
   [[nodiscard]] bool empty() const noexcept { return parts.empty(); }
@@ -260,6 +268,13 @@ struct journal_scan {
 [[nodiscard]] journal_trouble crop(const journal_bitmap& image,
                                    const journal_region& region,
                                    journal_bitmap& out);
+
+/// `image` made `times` bigger each way, 1 to `journal_enlarged_max`
+/// (`journal_image::enlarged`). Cubic between samples, the edge repeated
+/// beyond it, and worked in whole numbers, so that every build on every
+/// host makes the same samples.
+[[nodiscard]] journal_bitmap journal_enlarge(const journal_bitmap& image,
+                                             unsigned times);
 
 /// One colour sample as this project's gray.
 ///

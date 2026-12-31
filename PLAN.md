@@ -1,11 +1,13 @@
 # Amber Folio — Project Plan
 
-*M0 to M12 are done; no milestone is open. Last revised 2026-12-28.*
+*M0 to M13 are done; no milestone is open. Last revised 2026-12-31.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
 1.1, Curse of the Azure Bonds as 1.2, Secret of the Silver Blades as
-1.3 and 1.4, Pools of Darkness as 1.5, and the Krynn series, Champions of
-Krynn, Death Knights of Krynn and The Dark Queen of Krynn, as 1.6 (§1, §7).
+1.3 and 1.4, Pools of Darkness as 1.5, the Krynn series, Champions of
+Krynn, Death Knights of Krynn and The Dark Queen of Krynn, as 1.6, and the
+Savage Frontier series, Gateway to the Savage Frontier and Treasures of the
+Savage Frontier, as 1.11 (§1, §7).
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -31,7 +33,8 @@ for it, and 1.1 added the controller layer (M8). **Curse of the Azure
 Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
 M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness**,
 the fourth game and the last of the series, was M11 and shipped as 1.5.
-**The Krynn series**, three games, was M12 and shipped as 1.6.
+**The Krynn series**, three games, was M12 and shipped as 1.6. **The
+Savage Frontier series**, two games, was M13 and shipped as 1.11.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -558,6 +561,43 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
 | Encamp (F)ix, roster fix, timer fix | Not needed: each camp has its own Fix. | Not needed. | Not needed. |
 | `fanfare` | Not needed: the titles have a tune. | Not needed. | Not needed. |
 
+### Done: the Savage Frontier series (M13)
+
+Gateway to the Savage Frontier and Treasures of the Savage Frontier at the
+bar the first seven meet (§1): each from Steam and from GOG, boots, plays
+and saves as sold; a session library and its legs, from the opening to the
+end of the story (`docs/playable-gateway.md`, `-treasures` and the
+`-story` of each); every
+enhancement that fits each game; the shells per game; and a party that goes
+from the first into the second. *Exit: 1.11.*
+
+**What these games are, measured on the store copies.** Both are the
+engine the earlier series run on, and no part of the machine had to be
+added for either. Gateway, version 1.2, is the sibling of Curse of the
+Azure Bonds and Champions of Krynn, in sixteen colours, with more of its
+code moved into overlays. Treasures, version 1.00, is Pools of Darkness'
+sibling, in 256 colours, and is told where Gateway saved. The two stores
+sell the same program and data files, and only the configuration and the
+batch files differ.
+
+**The seams on the two games** (`docs/seams-savage.md`):
+
+| Seam | Gateway | Treasures |
+|---|---|---|
+| debug cheats | Ported. | Ported. |
+| `code-wheel` | Ported: the question comes with `PLAY` after the demonstration, and once is enough. | Ported: asked at a run's first `BEGIN ADVENTURING`, and once is enough. |
+| screen text, scene, aim, text entry | Ported. | Ported; its letters are pictures and are read as such. |
+| `modern-controls` | Ported where the program lacks something, as on Champions of Krynn. | The same, as on Pools of Darkness. Its block is yellow, for its own selection is white words among green ones. |
+| `font-sans`, `font-chisel` | Ported. | Ported. |
+| `message-pause` | Ported. | Ported. |
+| `story-mode` | Ported. | Ported. |
+| `automap` | Ported. | Ported. |
+| journal | Ported, both stores' editions. | Ported, both. |
+| `explored` | Ported: the frontier is six sheets of country, each remembered by itself. | Not needed: the overland is shown whole. |
+| `quick-steps` | Not needed: nothing waits for a footstep. | Not needed. |
+| Encamp (F)ix, roster fix, timer fix | Not needed: the camp has its own Fix. | Not needed. |
+| `fanfare` | Not needed: the titles have a tune. | Not needed. |
+
 ## 8. Risks and mitigations
 
 - **Emulation fidelity gaps** (CPU flag corner cases, EGA latch/ALU
@@ -584,21 +624,22 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
   for (§7, M10), and the shells say how to ask.
 - **The journal's cost is per edition** (#357, #361), though the
   typeset Steam editions need no OCR.
-- **Scope creep toward the rest of the family.** The Savage Frontier
-  games share the engine lineage, but no milestone is open for them.
+- **Scope creep toward the rest of the family.** Other games share parts
+  of the engine's lineage, and no milestone is open for them.
 
 ## 9. Out of scope
 
 - The amberfolio.org website and hosted player (separate initiative;
   the reference shell here is its future substrate).
-- Gold Box titles past the Krynn series.
+- Gold Box titles past the Savage Frontier series.
 - Hillsfar character import into Curse.
 - Putting an earlier game's party where the next game's import reads
   it, in that game's own save directory: Pool of Radiance into Curse,
   Curse into Secret of the Silver Blades, Secret into Pools of Darkness.
   It will be solved through the web page, not in a milestone here. The
-  Krynn sequels read the earlier copy's own directory, which their
-  launchers show them and the desktop host does too (`docs/hosts.md` §2c).
+  Krynn sequels and Treasures of the Savage Frontier read the earlier
+  copy's own directory, which their launchers show them and the desktop
+  host does too (`docs/hosts.md` §2c).
 - Other audio hardware (the OPL3, Roland), a Sound Blaster for a program
   that is not started with one, a joystick, a mouse for a program that reads one any other
   way than through the seven driver calls §7 names,
@@ -621,7 +662,8 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
   #396). Curse has its Steam and GOG copies, one v1.3 image in two
   rows, and so has Secret of the Silver Blades, one version 1.30 image
   in two rows, and Pools of Darkness, one version 1.10 image in two rows,
-  and the three Krynn games, one image each in two rows.
+  and the three Krynn games and the two Savage Frontier games, one image
+  each in two rows.
   Other builds of any of the programs are open.
 - Which **document** editions to fingerprint. The table
   (`machine/document.cpp`) has a code wheel (a fact; it gates nothing
@@ -630,6 +672,6 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
   collection's is text, read out of the document (#398). Every other
   journal is refused as unrecognized, which is the fail-closed direction.
   Curse has both stores' journals in the table as well, and so have
-  Secret of the Silver Blades, Pools of Darkness and the three Krynn
-  games. Which re-scans or
-  reissues to add is open.
+  Secret of the Silver Blades, Pools of Darkness, the three Krynn games
+  and the two Savage Frontier games. Which re-scans or reissues to add is
+  open.

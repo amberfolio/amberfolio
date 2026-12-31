@@ -59,7 +59,7 @@ namespace {
 /// **The three Krynn games' journals**, two each: the booklets scanned,
 /// with a scanner's text layer over the pages. The two stores' documents
 /// have the same pages and are different files.
-constexpr std::array<document_edition, 16> table{{
+constexpr std::array<document_edition, 20> table{{
     {.fingerprint =
          "0db301aeac4d2ec1e63b409ca6d3c9d39c63381d6712ff2ce7edc0528c6586fd",
      .name = "Pool of Radiance code wheel, archive release (PDF)",
@@ -128,6 +128,26 @@ constexpr std::array<document_edition, 16> table{{
     {.fingerprint =
          "7b67f41be2dd934aa6be2ab8d2d9f654a34eeeb23459467ee9292911acd46c18",
      .name = "The Dark Queen of Krynn Adventurer's Journal, GOG release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "3b6dca71d0a3090366bbf14e457eaf7692228b6a8613159ae558c181620d1ddf",
+     .name = "Gateway to the Savage Frontier Adventurer's Journal, Steam "
+             "release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "1e3588f7738933d802d57499ff9648277dc7f824662240ded6a8f7b19d49ab41",
+     .name = "Gateway to the Savage Frontier Adventurer's Journal, GOG release "
+             "(PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "2108bbfd9f7bfd8b40b0ea5f891dba6b2ca58ca6f9ab7bd26f4e833d06e259f8",
+     .name = "Treasures of the Savage Frontier Adventurer's Journal, Steam "
+             "release (PDF)",
+     .kind = document_kind::journal},
+    {.fingerprint =
+         "0d220f6f39f0d8aaa5300e110dfc3acf6b87a9be190b16cdb226f56901f283bd",
+     .name = "Treasures of the Savage Frontier Adventurer's Journal, GOG "
+             "release (PDF)",
      .kind = document_kind::journal},
 }};
 

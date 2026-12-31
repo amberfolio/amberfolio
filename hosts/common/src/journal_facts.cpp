@@ -17,6 +17,7 @@
 #include "journal_facts_krynn.h"
 #include "journal_facts_pools_gog.h"
 #include "journal_facts_pools_steam.h"
+#include "journal_facts_savage.h"
 #include "journal_facts_secret_gog.h"
 
 namespace amberfolio::host {
@@ -5777,12 +5778,19 @@ constexpr std::string_view knights_program =
 constexpr std::string_view queen_program =
     "6b0a9ac5c873997087f1f3f626334a71092fe7c8d1e92ce7f72869a59931f837";
 
+/// GAME.EXE of Gateway to the Savage Frontier and of Treasures of the Savage
+/// Frontier, for the same reason.
+constexpr std::string_view gateway_program =
+    "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00";
+constexpr std::string_view treasures_program =
+    "50bc5fa7f04b611eb5446d02c2b4d5bfe76d35b34f2fb5c57a8cfce8f6a3e86f";
+
 /// The editions this build knows the insides of.
 ///
 /// Each fingerprint is the same one `machine::known_documents()` carries
 /// for the gate: one artifact seen twice, and the suite checks that the
 /// two agree.
-constexpr std::array<journal_edition, 14> table{{
+constexpr std::array<journal_edition, 18> table{{
     {.fingerprint =
          "67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c",
      .name = "Pool of Radiance Adventurer's Journal, archive release",
@@ -5877,6 +5885,38 @@ constexpr std::array<journal_edition, 14> table{{
      .pages = journal_rows::queen_gog_pages,
      .paragraph_gap = 14,
      .scanned_layer = true},
+    {.fingerprint =
+         "3b6dca71d0a3090366bbf14e457eaf7692228b6a8613159ae558c181620d1ddf",
+     .name = "Gateway to the Savage Frontier Adventurer's Journal, Steam "
+             "release",
+     .program = gateway_program,
+     .entries = journal_rows::gateway_steam_entries,
+     .pages = journal_rows::gateway_steam_pages,
+     .paragraph_gap = 14},
+    {.fingerprint =
+         "1e3588f7738933d802d57499ff9648277dc7f824662240ded6a8f7b19d49ab41",
+     .name = "Gateway to the Savage Frontier Adventurer's Journal, GOG "
+             "release",
+     .program = gateway_program,
+     .entries = journal_rows::gateway_gog_entries,
+     .line_fixes = journal_rows::gateway_gog_line_fixes},
+    {.fingerprint =
+         "2108bbfd9f7bfd8b40b0ea5f891dba6b2ca58ca6f9ab7bd26f4e833d06e259f8",
+     .name = "Treasures of the Savage Frontier Adventurer's Journal, Steam "
+             "release",
+     .program = treasures_program,
+     .entries = journal_rows::treasures_steam_entries,
+     .pages = journal_rows::treasures_steam_pages,
+     .paragraph_gap = 12,
+     .scanned_layer = true,
+     .layer_spaces = true},
+    {.fingerprint =
+         "0d220f6f39f0d8aaa5300e110dfc3acf6b87a9be190b16cdb226f56901f283bd",
+     .name = "Treasures of the Savage Frontier Adventurer's Journal, GOG "
+             "release",
+     .program = treasures_program,
+     .entries = journal_rows::treasures_gog_entries,
+     .line_fixes = journal_rows::treasures_gog_line_fixes},
 }};
 
 }  // namespace

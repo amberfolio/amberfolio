@@ -134,7 +134,7 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
 
 TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 8U);
+  ASSERT_EQ(programs.size(), 10U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
@@ -142,7 +142,9 @@ TEST(KeyCard, AProgramsWordIsItsEditions) {
   EXPECT_EQ(key_card_program(&programs[4]), "champions");
   EXPECT_EQ(key_card_program(&programs[5]), "knights");
   EXPECT_EQ(key_card_program(&programs[6]), "queen");
-  EXPECT_EQ(key_card_program(&programs[7]), "tithe");
+  EXPECT_EQ(key_card_program(&programs[7]), "gateway");
+  EXPECT_EQ(key_card_program(&programs[8]), "treasures");
+  EXPECT_EQ(key_card_program(&programs[9]), "tithe");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");
@@ -352,6 +354,30 @@ TEST(KeyCard, DeathKnightsOfKrynnHasPoolsOfDarknessScreens) {
   }
 }
 
+TEST(KeyCard, TreasuresHasPoolsOfDarknessScreensAndAnOverlandWalkedAsATown) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "treasures", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  EXPECT_FALSE(has_context(card, "overland"));
+  EXPECT_EQ(card.size() + 1U, pools.size());
+  const std::set<std::string_view> its_own{"explore", "bars", "text",
+                                           "journal"};
+  for (const key_page& page : card) {
+    const std::string_view id = page.context->id;
+    EXPECT_TRUE(page.context->program == "treasures" ||
+                page.context->shell == card_shell::desktop)
+        << id;
+    const auto same = std::ranges::find_if(pools, [&id](const key_page& other) {
+      return other.context->id == id;
+    });
+    ASSERT_NE(same, pools.end()) << id;
+    if (!its_own.contains(id)) {
+      EXPECT_EQ(page.rows, same->rows) << id;
+    }
+  }
+}
+
 TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
   const std::vector<key_page> card =
       key_card_for(card_shell::desktop, "queen", everything);
@@ -384,6 +410,30 @@ TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
                                         "modern-controls"}));
 }
 
+TEST(KeyCard, GatewayHasPoolsOfDarknessScreensAndAnOverlandOfItsOwn) {
+  const std::vector<key_page> gateway =
+      key_card_for(card_shell::desktop, "gateway", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  ASSERT_EQ(gateway.size(), pools.size());
+  for (std::size_t i = 0; i < gateway.size(); ++i) {
+    const std::string_view id = gateway[i].context->id;
+    EXPECT_EQ(id, pools[i].context->id);
+    EXPECT_TRUE(gateway[i].context->program == "gateway" ||
+                gateway[i].context->shell == card_shell::desktop)
+        << id;
+    if (id != "text" && id != "overland") {
+      EXPECT_EQ(gateway[i].rows, pools[i].rows) << id;
+    }
+    // Its overland is turned and stepped on; nothing there walks aslant.
+    for (const key_row* row : gateway[i].rows) {
+      EXPECT_FALSE(id == "overland" &&
+                   row->keys.find("PgUp") != std::string_view::npos)
+          << row->keys;
+    }
+  }
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -398,6 +448,8 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
   EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
   EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("gateway"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("treasures"), key_card_legend("pools"));
   EXPECT_NE(key_card_legend("queen"), key_card_legend());
   EXPECT_NE(key_card_legend("queen"), key_card_legend("pools"));
 }

@@ -60,6 +60,7 @@ add_library(amberfolio-core STATIC
   src/machine/fanfare_score_curse.cpp
   src/machine/fingerprint.cpp
   src/machine/font.cpp
+  src/machine/glyph_pictures.cpp
   src/machine/int10.cpp
   src/machine/journal.cpp
   src/machine/journal_reader.cpp
@@ -108,6 +109,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_dark_queen_story.cpp
   src/machine/seam_encamp_fix.cpp
   src/machine/seam_explored.cpp
+  src/machine/seam_explored_sheets.cpp
   src/machine/seam_font.cpp
   src/machine/seam_journal.cpp
   src/machine/seam_list_arrows.cpp

@@ -10,10 +10,15 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.10.** `v1.10.0` is the current release. In 1.10 a letter takes
-its row on the party menu of Secret of the Silver Blades, Pools of Darkness,
-Champions of Krynn and Death Knights of Krynn, with the modern controls on.
-The *story mode*, in all seven games, is chosen in the game: asked when a new
+**Status: 1.11.** `v1.11.0` is the current release, the first that plays the
+Savage Frontier series as well: Gateway to the Savage Frontier and Treasures
+of the Savage Frontier, their Steam and GOG copies with the controls, the
+lettering, the message pause, the automap, the story mode and the journal
+(both editions), fog of war on Gateway's overland, and a party that goes from
+the first into the second.
+With the modern controls on, a letter takes its row on every game's party
+menu.
+The *story mode*, in all nine games, is chosen in the game: asked when a new
 party sets out, changed at camp at any time, and in a fight the party takes
 half damage and deals double.
 The Candle Tithe, an original demo made for the emulator, came with 1.7,
@@ -59,11 +64,10 @@ keys by screen, the page in the box under the seam list and the desktop
 host on the right mouse button's second press, or the Menu key's
 ([`docs/hosts.md`](docs/hosts.md) §11).
 
-**The mouse:** Secret of the Silver Blades, Pools of Darkness and the
-three Krynn games read one, and the machine has one when it is asked for:
-`--mouse` on the desktop host, a checkbox on the page
-([`docs/hosts.md`](docs/hosts.md) §14). The first two games have no use
-for it.
+**The mouse:** every game but Pool of Radiance and Curse of the Azure Bonds
+reads one, and the machine has one when it is asked for: `--mouse` on the
+desktop host, a checkbox on the page
+([`docs/hosts.md`](docs/hosts.md) §14).
 
 ## Building from source
 

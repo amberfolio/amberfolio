@@ -317,6 +317,7 @@
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
+#include "seam_menu_bar.h"
 #include "seam_pixels.h"
 #include "seam_tithe.h"
 #include "tithe.h"
@@ -431,6 +432,16 @@ struct journal_facts {
   std::uint16_t menu_groups_parsed;
   std::uint16_t menu_group_table;
   std::uint8_t bar_word_replaced;
+  /// Whether the program leaves that command off its bar where it is of no
+  /// use (Treasures of the Savage Frontier): `Notes` is then a word more, in
+  /// the place that command has on the others.
+  bool bar_word_may_be_missing{};
+
+  /// The return of the loop's call with a second bar that has not got the
+  /// replaced word and has room for one more (Gateway to the Savage
+  /// Frontier's overland): `Notes` goes after its last group instead, a
+  /// group of its own. Zero on a program with one bar.
+  std::uint16_t short_bar_return{};
 
   /// The byte that says the program's overhead view is up, which the
   /// replaced command toggles: while it is set the bar is left the
@@ -468,13 +479,24 @@ struct journal_facts {
   /// anything, for the give-back (`give_the_screen_back()`).
   std::uint8_t bar_return_scan{key_space_scan};
   std::uint8_t bar_return_ascii{key_space_ascii};
+  /// Whether composing the screen can empty the key buffer: the routine
+  /// that loads a picture for the window does on Treasures of the Savage
+  /// Frontier. The key is then put in once the screen is there.
+  bool composing_drops_keys{};
+
+  /// A number the narration cites that the booklet does not have, and the
+  /// entry the scene is. Zeros where there is none.
+  std::uint16_t entry_misprinted{};
+  std::uint16_t entry_meant{};
 };
 
 /// The largest entry number a citation command is given, a byte's.
 constexpr std::uint16_t largest_entry = 0xFF;
 
-/// The pairs in `journal_facts::data_menu_answers`.
+/// The pairs in `journal_facts::data_menu_answers`, and the letter of one
+/// that is not used.
 constexpr unsigned menu_answer_entries = 20;
+constexpr std::uint8_t menu_answer_free = 0xFF;
 
 /// Pool of Radiance, the baseline edition. Five of the resident points are
 /// the profile's, and the automap's points too, so those have been reached
@@ -683,11 +705,86 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
 constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
 constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
 
-constexpr auto journal_binaries =
-    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &secret_of_the_silver_blades, &pools_of_darkness,
-                   &champions_of_krynn, &death_knights_of_krynn})));
+/// Gateway to the Savage Frontier. Champions of Krynn's row at this
+/// program's addresses, but for three things: the message box is in an
+/// overlay; the program only ever asks for a key, so no read is owed an
+/// answer; and the overland is walked from the same loop with a bar that
+/// has no `Area`, where `Notes` is a seventh word.
+constexpr journal_facts gateway_journal{
+    .profile = gateway_to_the_savage_frontier,
+    .message_box_entry = 0x0717,  // in the text's overlay
+    .box_frame_string_offset = 4,
+    .box_frame_string_segment = 6,
+    .box_frame_clear = 8,
+    .box_clear_is_byte = true,
+    .frame_out_flag = 0x04,
+    .page = gateway_page,
+    .menu_groups_parsed = 0x12AD,
+    .menu_group_table = 0xB2,
+    .bar_word_replaced = 'A',
+    .short_bar_return = 0x09C6,
+    .data_overhead_view = 0x84FE,
+    .read_poll_return = 0};
+
+/// Where Gateway reads a key from the BIOS, in the keys' overlay, straight
+/// after the poll that said one was waiting.
+constexpr std::uint16_t gateway_bios_key_read = 0x05AB;
+
+/// Gateway's `summary_overlay`: the automap's two returns there, and the
+/// entries of the two region clears and the screen clear, in the frames'
+/// overlay and the text's.
+constexpr std::uint16_t gateway_roster_drawn_return = 0x0A1F;
+constexpr std::uint16_t gateway_roster_row_return = 0x0D74;
+constexpr std::uint16_t gateway_region_clear = 0x0BD4;
+constexpr std::uint16_t gateway_text_clear = 0x100A;
+constexpr std::uint16_t gateway_screen_clear = 0x0C06;
+
+/// Treasures of the Savage Frontier. Pools of Darkness' bar and table of
+/// answers at its own addresses. **It cites in its narration**: the citation
+/// command is there and no script uses it, so the point is the message box,
+/// with Curse's frame. One scene cites a number past the booklet's 83, and
+/// is entry 15's. **The bar has no `Area` where the view is refused**,
+/// the overland and many a place, and `Notes` is a word more there. **It is
+/// answered with 8**: the loop has a command for 7 as well, a word it only
+/// puts on the bar for the developers' switch. **Escape is no way back to
+/// the bar here**: the loop answers it with the move mode. The give-back's
+/// key is F10, a key no screen of the program's knows: the bar routine hands
+/// the loop every extended key, and the loop answers one it does not know by
+/// drawing the current member's row, the status line and the bar again.
+constexpr journal_facts treasures_journal{
+    .profile = treasures_of_the_savage_frontier,
+    .message_box_entry = 0x6A8A,
+    .box_frame_string_offset = 4,
+    .box_frame_string_segment = 6,
+    .box_frame_clear = 8,
+    .box_clear_is_byte = true,
+    .frame_out_flag = 0,
+    .page = treasures_page,
+    .menu_groups_parsed = 0x1453,
+    .menu_group_table = 0x160,
+    .bar_word_replaced = 'A',
+    .bar_word_may_be_missing = true,
+    .data_overhead_view = 0xA0C0,
+    .read_poll_return = 0x8865,
+    .data_menu_answers = 0xA1F8,
+    .data_menu_out_flag = 0xA1CD,
+    .notes_answer = 8,
+    .bar_return_scan = 0x44,
+    .bar_return_ascii = 0,
+    .composing_drops_keys = true,
+    .entry_misprinted = 109,
+    .entry_meant = 15};
+
+/// Treasures' overlay 28 (the profile's `summary_overlay`): the same two.
+constexpr std::uint16_t treasures_roster_drawn_return = 0x0A20;
+constexpr std::uint16_t treasures_roster_row_return = 0x0BD4;
+
+constexpr auto journal_binaries = tithe::and_this_program(
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier,
+        &treasures_of_the_savage_frontier})));
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -862,6 +959,11 @@ constexpr unsigned word_spliced_bar = 1;
 /// and goes with its frame.
 constexpr unsigned word_copy_spliced = 2;
 
+/// On a program whose composer empties the key buffer
+/// (`composing_drops_keys`): non-zero from the give-back to the first
+/// arrival after it, which puts the bar's key in.
+constexpr unsigned word_bar_key_owed = 3;
+
 /// The most groups the menu-bar routine's table has room for: forty bytes,
 /// two to a group.
 constexpr std::uint8_t menu_most_groups = 20;
@@ -915,8 +1017,8 @@ struct far_pointer {
 [[nodiscard]] bool has_roster(const journal_facts& f, cpu::processor& cpu,
                               std::uint16_t ds) {
   const std::uint8_t mode = cpu.read_byte(ds, f.profile.data_game_mode);
-  return mode == f.profile.mode_camp || mode == f.profile.mode_travel ||
-         mode == f.profile.mode_adventure;
+  return mode == f.profile.mode_camp || mode == f.profile.mode_adventure ||
+         (f.profile.mode_travel != 0 && mode == f.profile.mode_travel);
 }
 
 // ---------------------------------------------------------------------------
@@ -1004,7 +1106,7 @@ void blit_art(machine& box, const journal_state& state) {
 [[nodiscard]] claimable claim_key(const journal_facts& f, cpu::processor& cpu,
                                   std::uint16_t ds, journal_reader_mode mode,
                                   bool bar_keys, std::uint16_t& taken) {
-  if (cpu.read_byte(ds, f.profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, f.profile, ds)) {
     return claimable::none;
   }
   const std::uint16_t head =
@@ -1135,10 +1237,9 @@ constexpr auto bar_selected_key_colour =
 /// extra calls are extra bytes of string each and are budgeted where the
 /// rows are: `list_rows_per_pass` and `page_rows_per_pass`.
 [[nodiscard]] bool draw_the_bar(const journal_facts& f, seam_context& ctx,
-                                std::uint16_t image, list_line& line,
-                                const bar_word_set& words,
+                                list_line& line, const bar_word_set& words,
                                 const bar_look& look) {
-  if (!draw_page_line(f.page, ctx, image, line, bar_word_colour, list_exit_row,
+  if (!draw_page_line(f.page, ctx, line, bar_word_colour, list_exit_row,
                       list_exit_column)) {
     return false;
   }
@@ -1156,14 +1257,13 @@ constexpr auto bar_selected_key_colour =
       // way, as the program's own bars of one are.
       list_line lit;
       lit.add(word);
-      if (!draw_page_line(f.page, ctx, image, lit, bar_selected_key_colour,
+      if (!draw_page_line(f.page, ctx, lit, bar_selected_key_colour,
                           list_exit_row, at_column)) {
         return false;
       }
       list_line tail;
       tail.add(word.substr(1));
-      if (!draw_page_line(f.page, ctx, image, tail, selected_colour(f),
-                          list_exit_row,
+      if (!draw_page_line(f.page, ctx, tail, selected_colour(f), list_exit_row,
                           static_cast<std::uint16_t>(at_column + 1U))) {
         return false;
       }
@@ -1171,8 +1271,8 @@ constexpr auto bar_selected_key_colour =
     }
     list_line initial;
     initial.add(word.substr(0, 1));
-    if (!draw_page_line(f.page, ctx, image, initial, bar_key_colour,
-                        list_exit_row, at_column)) {
+    if (!draw_page_line(f.page, ctx, initial, bar_key_colour, list_exit_row,
+                        at_column)) {
       return false;
     }
   }
@@ -1192,7 +1292,6 @@ constexpr auto bar_selected_key_colour =
 [[nodiscard]] bool draw_the_list(const journal_facts& f, machine& box,
                                  seam_context& ctx) {
   journal_state& state = box.journal();
-  const auto image = static_cast<std::uint16_t>(ctx.image_base() / 16U);
   const std::span<const journal_seen_row> rows = state.seen();
   std::size_t done = state.screen_drawn();
 
@@ -1208,7 +1307,7 @@ constexpr auto bar_selected_key_colour =
     // is the shape M5-E1e's residue (#298) taught.
     list_line title;
     title.add("ADVENTURER'S JOURNAL");
-    if (!draw_page_frame(f.page, ctx, image, title, list_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, title, list_title_colour)) {
       return false;
     }
     if (rows.empty()) {
@@ -1217,13 +1316,11 @@ constexpr auto bar_selected_key_colour =
       // either side of the one that says so (#341).
       list_line nothing;
       nothing.add("THE GAME HAS NOT SENT YOU HERE YET.");
-      static_cast<void>(draw_page_line(f.page, ctx, image, nothing,
-                                       list_row_colour, list_first_row + 1,
-                                       list_name_column));
+      static_cast<void>(draw_page_line(f.page, ctx, nothing, list_row_colour,
+                                       list_first_row + 1, list_name_column));
       const bar_word_set words = active_bar_words(0, 1);
       list_line bar = screen_bar(words, 0, 1, false);
-      return draw_the_bar(f, ctx, image, bar, words,
-                          look_of_the_bar(box, words));
+      return draw_the_bar(f, ctx, bar, words, look_of_the_bar(box, words));
     }
   }
 
@@ -1255,8 +1352,7 @@ constexpr auto bar_selected_key_colour =
     list_line line = list_row_text(row);
     line.pad_to(list_when_column - list_name_column);
     list_row_when(row, line);
-    if (!draw_page_line(f.page, ctx, image, line, colour, at_row,
-                        list_name_column)) {
+    if (!draw_page_line(f.page, ctx, line, colour, at_row, list_name_column)) {
       break;  // the batch is full; the next arrival carries on from here
     }
   }
@@ -1269,7 +1365,7 @@ constexpr auto bar_selected_key_colour =
   const auto list_page_count = static_cast<unsigned>(list_pages(rows.size()));
   const bar_word_set words = active_bar_words(list_page, list_page_count);
   list_line bar = screen_bar(words, list_page, list_page_count, false);
-  return draw_the_bar(f, ctx, image, bar, words, look_of_the_bar(box, words));
+  return draw_the_bar(f, ctx, bar, words, look_of_the_bar(box, words));
 }
 
 /// A page's own numbers, beside the listing's.
@@ -1321,7 +1417,6 @@ constexpr std::size_t page_rows_per_pass = 4;
 [[nodiscard]] bool draw_the_page(const journal_facts& f, machine& box,
                                  seam_context& ctx) {
   journal_state& state = box.journal();
-  const auto image = static_cast<std::uint16_t>(ctx.image_base() / 16U);
   std::size_t done = state.screen_drawn();
 
   // What this page holds, worked out on every pass rather than kept: it
@@ -1346,7 +1441,7 @@ constexpr std::size_t page_rows_per_pass = 4;
 
   if (done == 0) {
     list_line title = page_title(state);
-    if (!draw_page_frame(f.page, ctx, image, title, page_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, title, page_title_colour)) {
       return false;
     }
     if (picture) {
@@ -1358,7 +1453,7 @@ constexpr std::size_t page_rows_per_pass = 4;
       // and the arrival after this one paints into it — which is #303's
       // ordering with the program first and the seam after.
       page_footer_bar bar = page_footer(page, total, more, false);
-      if (!draw_the_bar(f, ctx, image, bar.line, bar.words,
+      if (!draw_the_bar(f, ctx, bar.line, bar.words,
                         look_of_the_bar(box, bar.words))) {
         return false;
       }
@@ -1375,13 +1470,13 @@ constexpr std::size_t page_rows_per_pass = 4;
         list_line said;
         said.add(line);
         static_cast<void>(draw_page_line(
-            f.page, ctx, image, said, page_body_colour,
+            f.page, ctx, said, page_body_colour,
             static_cast<std::uint16_t>(page_first_row + 8U + nth),
             page_centred_column(line.size())));
         ++nth;
       }
       page_footer_bar footer = page_footer(page, total, more, false);
-      return draw_the_bar(f, ctx, image, footer.line, footer.words,
+      return draw_the_bar(f, ctx, footer.line, footer.words,
                           look_of_the_bar(box, footer.words));
     }
   }
@@ -1401,7 +1496,7 @@ constexpr std::size_t page_rows_per_pass = 4;
       list_line said;
       said.add(line);
       static_cast<void>(draw_page_line(
-          f.page, ctx, image, said, page_body_colour,
+          f.page, ctx, said, page_body_colour,
           static_cast<std::uint16_t>(page_first_row + 8U + line_nth),
           page_centred_column(line.size())));
       ++line_nth;
@@ -1417,7 +1512,7 @@ constexpr std::size_t page_rows_per_pass = 4;
     }
     list_line row;
     row.add(line);
-    if (!draw_page_line(f.page, ctx, image, row, page_body_colour,
+    if (!draw_page_line(f.page, ctx, row, page_body_colour,
                         static_cast<std::uint16_t>(page_first_row + done),
                         list_frame_left)) {
       break;  // the batch is full; the next arrival carries on from here
@@ -1429,7 +1524,7 @@ constexpr std::size_t page_rows_per_pass = 4;
   }
 
   page_footer_bar footer = page_footer(page, total, more, state.truncated());
-  return draw_the_bar(f, ctx, image, footer.line, footer.words,
+  return draw_the_bar(f, ctx, footer.line, footer.words,
                       look_of_the_bar(box, footer.words));
 }
 
@@ -1474,6 +1569,10 @@ void give_the_screen_back(const journal_facts& f, machine& box,
   // adventuring loop answers a letter it does not know by going round
   // again - so the whole visible effect is the bar being drawn. Escape on
   // a program whose routine keeps a space to itself (`bar_return_scan`).
+  if (f.composing_drops_keys) {
+    ctx.set_scratch(word_bar_key_owed, 1);
+    return;
+  }
   static_cast<void>(
       ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
 }
@@ -1596,6 +1695,11 @@ void give_the_screen_back(const journal_facts& f, machine& box,
     // With the reader down no key is this seam's: `Notes` is a command on
     // the party's own bar, and the routine answers its letter.
     claimed = false;
+    if (ctx.scratch(word_bar_key_owed) != 0) {
+      ctx.set_scratch(word_bar_key_owed, 0);
+      static_cast<void>(
+          ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
+    }
     return false;
   }
   std::uint16_t key = 0;
@@ -1800,7 +1904,11 @@ void at_message_box(machine& box, seam_context& ctx) {
   const wall_time when = box.wall().at(box.time());
   const std::span<const journal_citation> all = state.cited_all();
   for (std::size_t i = all.size(); i > 0; --i) {
-    state.note_seen(all[i - 1], when.month, when.day, when.hour, when.minute);
+    journal_citation what = all[i - 1];
+    if (f.entry_misprinted != 0 && what.number == f.entry_misprinted) {
+      what.number = f.entry_meant;
+    }
+    state.note_seen(what, when.month, when.day, when.hour, when.minute);
   }
   tell_the_host_the_log_moved(box, ctx);
 
@@ -2036,19 +2144,20 @@ void switched_off(machine& box, seam_context& ctx) {
   ctx.set_scratch(word_spliced_bar, 0);
 }
 
-/// On a program whose bar answers with a word's number, make the replaced
-/// command's entry in its table `Notes`' (`data_menu_answers`). False, and
-/// nothing written, when the table has no such entry; true at once where
-/// the routine answers with the letter.
+/// On a program whose bar answers with a word's number, make the entry of
+/// `letter` in its table `Notes`' (`data_menu_answers`): the replaced
+/// command's, or `menu_answer_free` for a word more. False, and nothing
+/// written, when the table has no such entry; true at once where the
+/// routine answers with the letter.
 [[nodiscard]] bool answer_for_notes(const journal_facts& f, cpu::processor& cpu,
-                                    std::uint16_t ds) {
+                                    std::uint16_t ds, std::uint8_t letter) {
   if (f.data_menu_answers == 0) {
     return true;
   }
   for (unsigned nth = 0; nth < menu_answer_entries; ++nth) {
     const auto entry =
         at(f.data_menu_answers, static_cast<std::uint16_t>(2U * nth));
-    if (cpu.read_byte(ds, at(entry, 1)) == f.bar_word_replaced) {
+    if (cpu.read_byte(ds, at(entry, 1)) == letter) {
       cpu.write_byte(ds, entry, f.notes_answer);
       cpu.write_byte(ds, at(entry, 1), notes_key_ascii);
       return true;
@@ -2071,6 +2180,74 @@ void switched_off(machine& box, seam_context& ctx) {
       regs[cpu::sreg::ss],
       static_cast<std::uint16_t>(regs[cpu::reg16::bp] - f.frame_out_flag));
   return out_flag == 0 && regs.get(cpu::reg8::al) == notes_key_ascii;
+}
+
+/// `Notes` as one more group at the end of the routine's copy of a bar
+/// (`short_bar_return`). False, and nothing written, when there is no room.
+[[nodiscard]] bool append_notes(const journal_facts& f, cpu::processor& cpu,
+                                std::uint16_t ss, std::uint16_t bar,
+                                std::uint16_t table) {
+  const std::uint8_t length = cpu.read_byte(ss, bar);
+  const std::uint8_t groups = cpu.read_byte(ss, at(table, 1));
+  if (length == 0 || groups == 0 || groups >= menu_most_groups ||
+      length + notes_item_length >
+          std::min<unsigned>(f.profile.menu_bar_capacity, menu_bar_capacity)) {
+    return false;
+  }
+  for (unsigned put = 0; put < notes_item_length; ++put) {
+    cpu.write_byte(ss, at(bar, static_cast<std::uint16_t>(length + 1U + put)),
+                   notes_item[put]);
+  }
+  const unsigned nth = groups + 1U;
+  cpu.write_byte(ss, bar,
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  cpu.write_byte(ss, at(table, static_cast<std::uint16_t>(2U * nth)),
+                 static_cast<std::uint8_t>(length + 2U));
+  cpu.write_byte(ss, at(table, static_cast<std::uint16_t>((2U * nth) + 1U)),
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  cpu.write_byte(ss, at(table, 1), static_cast<std::uint8_t>(nth));
+  return true;
+}
+
+/// `Notes` in the menu-bar routine's copy of a bar without the replaced
+/// command (`at_menu_groups_parsed()`): after the first word, with a group
+/// of its own.
+void put_notes_after_the_first(const journal_facts& f, cpu::processor& cpu,
+                               std::uint16_t ds, std::uint16_t ss,
+                               std::uint16_t bar, std::uint16_t table,
+                               std::uint8_t length, std::uint8_t groups,
+                               seam_context& ctx) {
+  const std::uint8_t last = cpu.read_byte(ss, at(table, 3));
+  if (last == 0 || last >= length || groups >= menu_most_groups ||
+      length + notes_item_length > menu_bar_capacity ||
+      !answer_for_notes(f, cpu, ds, menu_answer_free)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const auto along = [&](std::uint16_t where) {
+    return static_cast<std::uint8_t>(cpu.read_byte(ss, where) +
+                                     notes_item_length);
+  };
+  for (unsigned from = length; from > last; --from) {
+    const auto where = at(bar, static_cast<std::uint16_t>(from));
+    cpu.write_byte(ss, at(where, notes_item_length), cpu.read_byte(ss, where));
+  }
+  for (unsigned put = 0; put < notes_item_length; ++put) {
+    cpu.write_byte(ss, at(bar, static_cast<std::uint16_t>(last + 1U + put)),
+                   notes_item[put]);
+  }
+  cpu.write_byte(ss, bar,
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  for (unsigned group = groups; group > 1; --group) {
+    const auto was = at(table, static_cast<std::uint16_t>(2U * group));
+    cpu.write_byte(ss, at(was, 2), along(was));
+    cpu.write_byte(ss, at(was, 3), along(at(was, 1)));
+  }
+  cpu.write_byte(ss, at(table, 4), static_cast<std::uint8_t>(last + 2U));
+  cpu.write_byte(ss, at(table, 5),
+                 static_cast<std::uint8_t>(last + notes_item_length));
+  cpu.write_byte(ss, at(table, 1), static_cast<std::uint8_t>(groups + 1U));
+  ctx.set_scratch(word_copy_spliced, 1);
 }
 
 /// The menu-bar routine has cut its own copy of the bar it was handed into
@@ -2097,6 +2274,11 @@ void switched_off(machine& box, seam_context& ctx) {
 /// The routine matches a key against the bar's capitals, so `N` is
 /// answered and the replaced command's letter is none of the bar's.
 ///
+/// **A bar without the replaced command** is one the program made so on a
+/// row that says it does (`bar_word_may_be_missing`): `Notes` goes in after
+/// the first word, a group more, and the bar has the words and the numbering
+/// it has where the command is there.
+///
 /// **Not while the overhead view is up** (`data_overhead_view`): the
 /// replaced command is the one that takes it down, and with this seam on
 /// from the start nothing puts it up.
@@ -2113,8 +2295,11 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
   const std::uint16_t ss = regs[cpu::sreg::ss];
   const std::uint16_t bp = regs[cpu::reg16::bp];
   const std::uint16_t adventure = adventure_segment(f, cpu, ctx);
+  const std::uint16_t returns_to = cpu.read_word(ss, at(bp, 2));
+  const bool short_bar =
+      f.short_bar_return != 0 && returns_to == f.short_bar_return;
   if (adventure == 0 || cpu.read_word(ss, at(bp, 4)) != adventure ||
-      cpu.read_word(ss, at(bp, 2)) != f.profile.view_bar_return) {
+      (returns_to != f.profile.view_bar_return && !short_bar)) {
     return;
   }
   box.journal().set_bar_live(true);
@@ -2127,6 +2312,14 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
   const std::uint8_t groups = cpu.read_byte(ss, at(table, 1));
   if (find_notes(cpu, ss, bar, length) != 0) {
     return;  // offered again: already there
+  }
+  if (short_bar) {
+    if (!append_notes(f, cpu, ss, bar, table)) {
+      ctx.decline(seam_reason::point_not_recognized);
+      return;
+    }
+    ctx.set_scratch(word_copy_spliced, 1);
+    return;
   }
   if (length == 0 || length > f.profile.menu_bar_capacity || groups == 0 ||
       groups > menu_most_groups) {
@@ -2149,13 +2342,17 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
       nth = group;
     }
   }
+  if (nth == 0 && f.bar_word_may_be_missing) {
+    put_notes_after_the_first(f, cpu, ds, ss, bar, table, length, groups, ctx);
+    return;
+  }
   const unsigned word = notes_item_length - 1U;  // without its separator
   const unsigned was = nth == 0 ? 0U : (last - first) + 1U;
   // The routine's string may be longer than the screen is wide.
   const unsigned room =
       std::min(f.profile.menu_bar_capacity, menu_bar_capacity);
   if (nth == 0 || was > word || length + (word - was) > room ||
-      !answer_for_notes(f, cpu, ds)) {
+      !answer_for_notes(f, cpu, ds, f.bar_word_replaced)) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
@@ -2421,9 +2618,76 @@ constexpr std::array<seam_point, 9> knights_journal_points{
       .offset = death_knights_of_krynn.view_bar_return,
       .run = &at_copy_bar_after<knights_journal>}}};
 
+/// On Gateway to the Savage Frontier: all of them in overlays, two region
+/// clears and two bars.
+constexpr std::array<seam_point, 11> gateway_journal_points{
+    {{.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_to_the_savage_frontier.key_pending_entry,
+      .run = &at_key_pending<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_bios_key_read,
+      .run = &at_key_read<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_journal.message_box_entry,
+      .run = &at_message_box<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.frames_overlay,
+      .offset = gateway_region_clear,
+      .run = &at_clear_region},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_text_clear,
+      .run = &at_clear_region},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_screen_clear,
+      .run = &at_clear_screen},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = gateway_to_the_savage_frontier.menu_overlay,
+      .offset = gateway_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.adventure_overlay,
+      .offset = gateway_to_the_savage_frontier.view_bar_return,
+      .run = &at_copy_bar_after<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.adventure_overlay,
+      .offset = gateway_journal.short_bar_return,
+      .run = &at_copy_bar_after<gateway_journal>}}};
+
+/// Treasures': the same nine.
+constexpr std::array<seam_point, 9> treasures_journal_points{
+    {{.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_pending_entry,
+      .run = &at_key_pending<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_read_entry,
+      .run = &at_key_read<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_journal.message_box_entry,
+      .run = &at_message_box<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.clear_region_entry,
+      .run = &at_clear_region},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.clear_screen_entry,
+      .run = &at_clear_screen},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = treasures_of_the_savage_frontier.menu_overlay,
+      .offset = treasures_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<treasures_journal>},
+     {.module = treasures_of_the_savage_frontier.adventure_overlay,
+      .offset = treasures_of_the_savage_frontier.view_bar_return,
+      .run = &at_copy_bar_after<treasures_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 7> journal_programs{
+constexpr std::array<seam_program_points, 9> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2434,6 +2698,10 @@ constexpr std::array<seam_program_points, 7> journal_programs{
       .points = champions_journal_points},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = knights_journal_points},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = gateway_journal_points},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = treasures_journal_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::journal_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::journal_points}}};

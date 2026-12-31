@@ -293,6 +293,7 @@
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/document.h"
+#include "amberfolio/machine/glyph_pictures.h"
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
@@ -305,9 +306,11 @@
 #include "automap_faces.h"
 #include "automap_overland.h"
 #include "dark_queen.h"
+#include "program_call.h"
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
+#include "seam_menu_bar.h"
 #include "seam_pixels.h"
 #include "seam_tithe.h"
 #include "tithe.h"
@@ -458,6 +461,12 @@ struct automap_facts {
   /// party.
   bool overland_keeps_the_square{};
 
+  /// On a program whose overland is a picture in the adventuring mode, with
+  /// a grid of its own that says where the party may go (Treasures of the
+  /// Savage Frontier): the area record's byte that is 1 while it is up. That
+  /// grid is no map of a place, and the panel stays off it. Zero elsewhere.
+  std::uint16_t area_overland_up{};
+
   /// The floor's colour while the program's ground byte is zero: brown,
   /// Pool of Radiance's own default terrain, where the byte is only zero
   /// before the program sets it. Secret of the Silver Blades draws its
@@ -472,6 +481,18 @@ struct automap_facts {
   /// table of the 256 colours, three bytes each, where the tiles' own
   /// colours are six bits a component (`histogram_tile_of_bytes()`).
   std::uint16_t data_colours{};
+
+  /// On a program whose wall sets are each a bank of a byte a pixel with
+  /// sixteen colours of its own (Gateway to the Savage Frontier): a byte a
+  /// slot, slot 1's first, non-zero where the slot's set is a large one,
+  /// whose codes all start at one place whatever the slot
+  /// (`histogram_tile_of_a_set()`). Zero elsewhere.
+  std::uint16_t data_large_sets{};
+
+  /// Whether the overland is walked on the map's own grid in the adventuring
+  /// mode (scene.cpp's rule): the area record's 3D word is zero on it, and
+  /// the grid holds the ground's pictures and no walls.
+  bool overland_on_the_grid{};
 };
 
 /// The four moves: scan codes the bar hands the adventuring loop as
@@ -803,11 +824,123 @@ constexpr automap_facts knights_automap{
     .overland_keeps_the_square = true,
     .floor_when_unset = 8};
 
-constexpr auto automap_binaries =
-    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &secret_of_the_silver_blades, &pools_of_darkness,
-                   &champions_of_krynn, &death_knights_of_krynn})));
+// --- Gateway to the Savage Frontier ------------------------------------------
+
+/// The roster's two returns, in the profile's `summary_overlay`: the whole
+/// drawer's and the one row's.
+constexpr std::uint16_t gateway_roster_drawn_return = 0x0A1F;
+constexpr std::uint16_t gateway_roster_row_return = 0x0D74;
+
+/// Where the program reads a key from the BIOS, in the keys' overlay: straight
+/// after the poll that said one was waiting, and nowhere else. A key that
+/// comes between the poll's point and its answer is met here.
+constexpr std::uint16_t gateway_bios_key_read = 0x05AB;
+
+/// The entries of the two region clears and the screen clear, in the frames'
+/// overlay and the text's: every call comes through a stub or near.
+constexpr std::uint16_t gateway_region_clear = 0x0BD4;
+constexpr std::uint16_t gateway_text_clear = 0x100A;
+constexpr std::uint16_t gateway_screen_clear = 0x0C06;
+
+/// Where a picture is given the place its own file names, in the pictures'
+/// overlay: the wide ones a script draws over the window and the roster
+/// both, with nothing cleared first. Any other goes in the window.
+constexpr std::uint16_t gateway_wide_picture = 0x2EFD;
+
+/// The menu-bar routine's own entry, as on Champions of Krynn, and the byte
+/// that says the move mode is on.
+constexpr std::uint16_t gateway_bar_entry = 0x1206;
+constexpr std::uint16_t gateway_data_move_mode = 0xA1C0;
+
+/// Gateway to the Savage Frontier. The keys, the bars and the move mode are
+/// Champions of Krynn's. The screen and the wall tiles are a byte a pixel,
+/// but a wall set is its own bank with its own colours, and the keyboard is
+/// only ever asked, so a key taken at the asking leaves no read waiting
+/// (`second_half_is_next`). The overland is the map's own grid.
+constexpr automap_facts gateway_automap{
+    .profile = gateway_to_the_savage_frontier,
+    .places = &map_format::gateway_to_the_savage_frontier_places,
+    .data_shape_tiles = 0x84EE,
+    .data_shape_first_slot = 0x1500,
+    .data_shape_columns = 0x150A,
+    .data_shape_rows = 0x1514,
+    .data_tile_banks = 0x7870,
+    .data_bank_first_tile = 0x3188,
+    .data_frame_colour = 0x84FA,
+    .data_ground_colour = 0x84FD,
+    .roster_call_paragraph = gateway_to_the_savage_frontier.screen_paragraph,
+    .roster_call_offset = gateway_to_the_savage_frontier.roster_draw_offset,
+    .note_bar = &note_moded_bar<gateway_to_the_savage_frontier>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = secret_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = gateway_data_move_mode,
+    .move_bar_return = gateway_to_the_savage_frontier.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .overland_keeps_the_square = true,
+    .floor_when_unset = 8,
+    .screen = seam_pixels::screen_format::byte_a_pixel,
+    .data_large_sets = 0x84F2,
+    .overland_on_the_grid = true};
+
+// --- Treasures of the Savage Frontier --------------------------------------
+
+/// The roster's two returns, the menu-bar routine's own entry and the move
+/// mode's byte, as on Pools of Darkness.
+constexpr std::uint16_t treasures_roster_drawn_return = 0x0A20;
+constexpr std::uint16_t treasures_roster_row_return = 0x0BD4;
+constexpr std::uint16_t treasures_bar_entry = 0x134B;
+constexpr std::uint16_t treasures_data_move_mode = 0xBC87;
+
+/// The keys that move the lit word, and F10: a key the party's loop does
+/// not know and answers by drawing the bar again, which is what the
+/// journal's reader brings it back with (`bar_return_scan`).
+constexpr std::array<std::uint8_t, 3> treasures_bar_kept_scans{0x4B, 0x4D,
+                                                               0x44};
+
+/// The region clear every other clear goes through: the profile's calls it
+/// near with its own frame, and so do the text routines. One point sees
+/// them all.
+constexpr std::uint16_t treasures_text_clear_entry = 0x17A3;
+
+/// Treasures of the Savage Frontier: Pools of Darkness' tables, bars and
+/// move mode at their own offsets. The overland is in the 3D window, in the
+/// adventuring mode.
+constexpr automap_facts treasures_automap{
+    .profile = treasures_of_the_savage_frontier,
+    .places = &map_format::treasures_of_the_savage_frontier_places,
+    .data_shape_tiles = 0xA0B4,
+    .data_shape_first_slot = 0x0DF8,
+    .data_shape_columns = 0x0E02,
+    .data_shape_rows = 0x0E0C,
+    .data_tile_banks = 0x93C2,
+    .data_bank_first_tile = 0x43D4,
+    .data_frame_colour = 0xA0BC,
+    .data_ground_colour = 0xA0BF,
+    .roster_call_paragraph = treasures_of_the_savage_frontier.screen_paragraph,
+    .roster_call_offset = treasures_of_the_savage_frontier.roster_draw_offset,
+    .note_bar = &note_moded_bar<treasures_of_the_savage_frontier>,
+    .records_overland = false,
+    .doors_over_party = true,
+    .bar_kept_scans = treasures_bar_kept_scans,
+    .roster_chars = secret_roster_chars,
+    .data_move_mode = treasures_data_move_mode,
+    .move_bar_return = treasures_of_the_savage_frontier.move_bar_return,
+    .geometry_says_a_grid_is_up = true,
+    .polls_before_its_read = true,
+    .overland_keeps_the_square = true,
+    .area_overland_up = 0x3F,
+    .floor_when_unset = 8,
+    .screen = seam_pixels::screen_format::byte_a_pixel,
+    .data_colours = 0xC914};
+
+constexpr auto automap_binaries = tithe::and_this_program(
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier,
+        &treasures_of_the_savage_frontier})));
 
 /// The 8x8 font the program draws every menu and message with, behind the
 /// profile's `data_font_pointer` (M5-E2b): sixty-four glyphs of eight
@@ -855,6 +988,17 @@ constexpr unsigned tile_planes = 4;
 constexpr std::uint16_t byte_tile_bytes = 0x12;
 constexpr std::uint16_t byte_tile_first = 0x1B;
 constexpr std::uint16_t tile_pixels = 64;
+/// A wall set that is a bank of its own (Gateway to the Savage Frontier): its
+/// tile's bytes, a word in its header; its sixteen colours, four bits a
+/// component, two colours to three bytes, the eighth on in the high halves;
+/// and where its first tile starts. A set's codes count from the wall sets'
+/// first, past the tiles every set shares, which are the first bank's.
+constexpr std::uint16_t set_tile_bytes = 0x21;
+constexpr std::uint16_t set_colours = 0x09;
+constexpr std::uint16_t set_first_tile = 0x2C;
+constexpr std::uint8_t set_first_code = 0x2E;
+constexpr std::uint8_t set_colours_first = 16;
+
 /// What that word says on a copy set up for an EGA.
 constexpr std::uint16_t plane_tile_bytes = 32;
 
@@ -1183,6 +1327,78 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
   }
 }
 
+/// Colour `index`, 0 to 15, of a wall set's own, in six bits a component.
+[[nodiscard]] std::array<std::uint8_t, 3> colour_of_a_set(
+    cpu::processor& cpu, const far_pointer& tiles, unsigned index) {
+  const unsigned shift = index < 8U ? 0U : 4U;
+  const unsigned first = set_colours + ((index & 7U) * 3U);
+  std::array<std::uint8_t, 3> colour{};
+  for (unsigned part = 0; part < colour.size(); ++part) {
+    const unsigned both = cpu.read_byte(
+        tiles.segment,
+        at(tiles.offset, static_cast<std::uint16_t>(first + part)));
+    colour[part] = static_cast<std::uint8_t>(((both >> shift) & 0x0FU) * 4U);
+  }
+  return colour;
+}
+
+/// Add every pixel of one tile of the wall set wall face `nibble` is drawn
+/// from, the set a bank of its own (`data_large_sets`), at the nearest of the
+/// sixteen colours.
+void histogram_tile_of_a_set(const automap_facts& f, cpu::processor& cpu,
+                             std::uint16_t ds, std::uint8_t nibble,
+                             std::uint8_t code,
+                             std::array<std::uint32_t, 16>& counts) {
+  std::size_t bank = 0;
+  std::uint16_t first_code = 1;
+  const auto slot = static_cast<std::uint16_t>((nibble - 1U) / 5U);
+  if (cpu.read_byte(ds, at(f.data_large_sets, slot)) != 0) {
+    if (code >= set_first_code) {
+      bank = slot + 1U;
+      first_code = set_first_code;
+    }
+  } else {
+    while (bank < f.bank_last_tile.size() && code > f.bank_last_tile[bank]) {
+      ++bank;
+    }
+    if (bank == f.bank_last_tile.size()) {
+      return;
+    }
+    first_code = cpu.read_word(
+        ds, at(f.data_bank_first_tile, static_cast<std::uint16_t>(bank * 2)));
+  }
+  if (code < first_code) {
+    return;
+  }
+  const far_pointer tiles = far_at(
+      cpu, ds, at(f.data_tile_banks, static_cast<std::uint16_t>(bank * 4)));
+  if (!followable(tiles, set_first_tile) ||
+      cpu.read_word(tiles.segment, at(tiles.offset, set_tile_bytes)) !=
+          tile_pixels) {
+    // Not loaded, or a copy set up for another adapter: no colour is read.
+    return;
+  }
+  const std::uint32_t from =
+      set_first_tile +
+      (static_cast<std::uint32_t>(code - first_code) * tile_pixels);
+  if (!followable(tiles, from + tile_pixels)) {
+    return;
+  }
+  for (std::uint16_t pixel = 0; pixel < tile_pixels; ++pixel) {
+    const std::uint8_t index = cpu.read_byte(
+        tiles.segment, static_cast<std::uint16_t>(tiles.offset + from + pixel));
+    if (index == byte_tile_clear) {
+      continue;
+    }
+    if (index < counts.size()) {
+      ++counts[index];
+    } else if (index < set_colours_first + counts.size()) {
+      ++counts[nearest_of_sixteen(
+          colour_of_a_set(cpu, tiles, index - set_colours_first))];
+    }
+  }
+}
+
 /// The colour of a wall face of kind `nibble`, or -1 when the program is
 /// not holding what this would need to work it out.
 [[nodiscard]] int texture_colour(const automap_facts& f, cpu::processor& cpu,
@@ -1230,7 +1446,9 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
     if (code == 0) {
       continue;
     }
-    if (f.screen == seam_pixels::screen_format::byte_a_pixel) {
+    if (f.data_large_sets != 0) {
+      histogram_tile_of_a_set(f, cpu, ds, nibble, code, counts);
+    } else if (f.screen == seam_pixels::screen_format::byte_a_pixel) {
       histogram_tile_of_bytes(f, cpu, ds, code, counts);
     } else {
       histogram_tile(f, cpu, ds, code, counts);
@@ -1326,6 +1544,39 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
 // on this screen does: the program's own status row under the panel shows
 // coordinates, a compass and the clock, and never a place.
 
+/// Where the program keeps the far pointer to its font: of bits, or of
+/// pictures (glyph_pictures.h).
+[[nodiscard]] constexpr std::uint16_t font_pointer_of(
+    const program_profile& profile) noexcept {
+  return profile.data_glyph_images != 0 ? profile.data_glyph_images
+                                        : profile.data_font_pointer;
+}
+
+/// The ink of the program's pictures of its glyphs, as bits: `read_font()`
+/// for a program whose font is pictures. On the panel's black their shadow
+/// is not seen.
+[[nodiscard]] bool read_pictured_font(const automap_facts& f,
+                                      cpu::processor& cpu, std::uint16_t ds,
+                                      font_table& font) {
+  const far_pointer pointer = far_at(cpu, ds, font_pointer_of(f.profile));
+  if (!followable(pointer, glyph_pictures::picture_header +
+                               glyph_pictures::glyphs_bytes)) {
+    return false;
+  }
+  auto from = static_cast<std::uint16_t>(pointer.offset +
+                                         glyph_pictures::picture_header);
+  for (std::uint8_t& row : font) {
+    row = 0;
+    for (unsigned x = 0; x < 8; ++x) {
+      if (cpu.read_byte(pointer.segment, from) == glyph_pictures::ink) {
+        row = static_cast<std::uint8_t>(row | (0x80U >> x));
+      }
+      from = at(from, 1);
+    }
+  }
+  return true;
+}
+
 /// The program's own glyphs, copied out of its memory through the bus.
 ///
 /// False when the far pointer is not one that can be followed, which
@@ -1333,6 +1584,9 @@ void histogram_tile_of_bytes(const automap_facts& f, cpu::processor& cpu,
 /// a pointer it has not set up can point somewhere a seam must not read.
 [[nodiscard]] bool read_font(const automap_facts& f, cpu::processor& cpu,
                              std::uint16_t ds, font_table& font) {
+  if (f.profile.data_glyph_images != 0) {
+    return read_pictured_font(f, cpu, ds, font);
+  }
   const far_pointer pointer = far_at(cpu, ds, f.profile.data_font_pointer);
   if (!followable(pointer, font_bytes)) {
     return false;
@@ -1465,10 +1719,13 @@ void render(const automap_facts& f, automap_state& state,
   // A border as the panel draws it: on a page of a script's numbering, the
   // stored square's it was stood on, turned (`numbered_border_of`).
   const auto border_at = [&](unsigned cx, unsigned cy, unsigned lane) {
-    return now.numbered
-               ? map_format::numbered_border_of(grid, map, cx, cy, lane, doors,
-                                                seen_kinds)
-               : map_format::border_of(grid, cx, cy, lane, doors, seen_kinds);
+    return now.numbered ? map_format::numbered_border_of(
+                              grid, map, cx, cy, lane, doors, seen_kinds)
+                        : map_format::border_of(
+                              grid, cx, cy, lane,
+                              map_format::doors_at(f.places(), now.disk,
+                                                   now.area, cx, cy, doors),
+                              seen_kinds);
   };
 
   for (unsigned cy = 0; cy < automap_map_side; ++cy) {
@@ -1655,7 +1912,7 @@ enum class claimable : std::uint8_t {
 [[nodiscard]] claimable claim_key(const automap_facts& f, cpu::processor& cpu,
                                   std::uint16_t ds, bool want_panel,
                                   bool want_cursor) {
-  if (cpu.read_byte(ds, f.profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, f.profile, ds)) {
     // The second half of an extended key is waiting. The two halves have
     // to stay adjacent, so nothing is touched on this pass.
     return claimable::none;
@@ -1696,6 +1953,19 @@ enum class claimable : std::uint8_t {
   return hash ^ (hash >> 13U);
 }
 
+/// Whether the overland is up in the adventuring mode (`area_overland_up`).
+[[nodiscard]] bool overland_in_the_window(const automap_facts& f,
+                                          cpu::processor& cpu,
+                                          std::uint16_t ds) {
+  if (f.area_overland_up == 0) {
+    return false;
+  }
+  const far_pointer record = far_at(cpu, ds, f.profile.data_area_record);
+  return record.segment != 0 &&
+         cpu.read_byte(record.segment, at(record.offset, f.area_overland_up)) ==
+             1;
+}
+
 /// Whether the program is on the screen this panel is a map of, with a
 /// map loaded and nothing scripted in flight.
 [[nodiscard]] bool adventuring(const automap_facts& f, cpu::processor& cpu,
@@ -1715,7 +1985,8 @@ enum class claimable : std::uint8_t {
     return false;
   }
   if (cpu.read_byte(ds, profile.data_in_transition) != 0 ||
-      cpu.read_word(ds, at(profile.data_map_pointer, 2)) == 0) {
+      cpu.read_word(ds, at(profile.data_map_pointer, 2)) == 0 ||
+      overland_in_the_window(f, cpu, ds)) {
     return false;
   }
   if (!f.geometry_says_a_grid_is_up) {
@@ -1728,12 +1999,34 @@ enum class claimable : std::uint8_t {
   if (record_segment == 0) {
     return false;
   }
+  if (f.overland_on_the_grid &&
+      cpu.read_word(record_segment,
+                    at(record_offset, profile.area_shown_in_3d)) == 0) {
+    return false;
+  }
   // Pages of story whose script has no grid: the map pointer is the last
   // area's, or nobody's.
   const std::uint16_t block = at(record_offset, profile.area_geometry_block);
   return profile.area_fields_are_bytes
              ? cpu.read_byte(record_segment, block) != 0
              : cpu.read_word(record_segment, block) != 0;
+}
+
+/// Whether the party is on an overland the program walks it over in the
+/// adventuring mode, or in a mode of its own.
+[[nodiscard]] bool on_the_overland(const automap_facts& f, cpu::processor& cpu,
+                                   std::uint16_t ds) {
+  const program_profile& profile = f.profile;
+  const std::uint8_t mode = cpu.read_byte(ds, profile.data_game_mode);
+  if (!f.overland_on_the_grid) {
+    return mode == profile.mode_travel;
+  }
+  const std::uint16_t offset = cpu.read_word(ds, profile.data_area_record);
+  const std::uint16_t segment =
+      cpu.read_word(ds, at(profile.data_area_record, 2));
+  return mode == profile.mode_adventure && segment != 0 &&
+         cpu.read_byte(ds, profile.data_area_id) != 0 &&
+         cpu.read_word(segment, at(offset, profile.area_shown_in_3d)) == 0;
 }
 
 /// Everything one pass needs off the data segment. The geometry block
@@ -1903,7 +2196,8 @@ bool give_the_roster_back(const automap_facts& f, machine& box,
   const std::array<std::uint16_t, 2> current{
       cpu.read_word(ds, at(profile.data_current_member, 2)),
       cpu.read_word(ds, profile.data_current_member)};
-  return ctx.call_program(image, profile.clear_region_entry, clear) &&
+  return call_entry(ctx, profile.frames_paragraph, profile.clear_region_entry,
+                    clear) &&
          ctx.call_program(
              static_cast<std::uint16_t>(image + f.roster_call_paragraph),
              f.roster_call_offset, current);
@@ -1975,6 +2269,9 @@ bool give_the_roster_back(const automap_facts& f, machine& box,
                                               std::uint16_t ds,
                                               const automap_state& state) {
   if (f.data_move_mode != 0 && cpu.read_byte(ds, f.data_move_mode) != 0) {
+    return false;
+  }
+  if (overland_in_the_window(f, cpu, ds)) {
     return false;
   }
   return state.panel_open() && !state.panel_covered();
@@ -2246,11 +2543,20 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   if (!adventuring(F, cpu, ds)) {
+    const bool overland =
+        on_the_overland(F, cpu, ds) || overland_in_the_window(F, cpu, ds);
+    if (overland && state.at_command_bar() &&
+        yield_to_the_program(F, box, ctx, ds)) {
+      // Out of a place with its map up, and the party's own bar is the
+      // overland's, where there is no panel: the program put up the roster's
+      // rows over the panel and nothing round them, and what is left goes.
+      note_batch(F, ctx);
+      return;
+    }
     if (F.overland_keeps_the_square) {
       const std::uint8_t kept_x = cpu.read_byte(ds, F.profile.data_party_x);
       const std::uint8_t kept_y = cpu.read_byte(ds, F.profile.data_party_y);
-      if (cpu.read_byte(ds, F.profile.data_game_mode) ==
-          F.profile.mode_travel) {
+      if (overland) {
         state.leave_for_overland(kept_x, kept_y);
       } else {
         state.hold_square(kept_x, kept_y, false);
@@ -2343,7 +2649,7 @@ void at_key_pending(machine& box, seam_context& ctx) {
   drawn = mix(drawn, banks);
   // And whether the glyphs are there, so a panel first drawn with an empty
   // band gets its label the moment the program installs its font.
-  drawn = mix(drawn, cpu.read_word(ds, at(F.profile.data_font_pointer, 2)));
+  drawn = mix(drawn, cpu.read_word(ds, at(font_pointer_of(F.profile), 2)));
   // And the face the label is lettered in (text_face.h), so a switch
   // re-letters it. Mixed only when there is one, so a panel with no face
   // on signs exactly as it always has.
@@ -2797,9 +3103,69 @@ constexpr std::array<seam_point, 8> knights_automap_points{
       .run = &and_say_what_it_holds<knights_automap,
                                     &at_command_bar<knights_automap>>}}};
 
+/// Gateway to the Savage Frontier's: all of them in overlays.
+constexpr std::array<seam_point, 9> gateway_automap_points{
+    {{.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_to_the_savage_frontier.key_pending_entry,
+      .run = &and_say_what_it_holds<gateway_automap,
+                                    &at_key_pending<gateway_automap>>},
+     {.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_bios_key_read,
+      .run = &and_say_what_it_holds<gateway_automap,
+                                    &at_key_read<gateway_automap>>},
+     {.module = gateway_to_the_savage_frontier.frames_overlay,
+      .offset = gateway_region_clear,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_text_clear,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_screen_clear,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
+     {.module = gateway_to_the_savage_frontier_modules::pictures,
+      .offset = gateway_wide_picture,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_drawn_return,
+      .run = &and_say_what_it_holds<gateway_automap, &at_roster_drawn>},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_row_return,
+      .run = &and_say_what_it_holds<gateway_automap, &at_roster_drawn>},
+     {.module = gateway_to_the_savage_frontier.menu_overlay,
+      .offset = gateway_bar_entry,
+      .run = &and_say_what_it_holds<gateway_automap,
+                                    &at_command_bar<gateway_automap>>}}};
+
+/// Treasures': one region clear, which sees both of the other programs'.
+constexpr std::array<seam_point, 7> treasures_automap_points{
+    {{.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_pending_entry,
+      .run = &and_say_what_it_holds<treasures_automap,
+                                    &at_key_pending<treasures_automap>>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_read_entry,
+      .run = &and_say_what_it_holds<treasures_automap,
+                                    &at_key_read<treasures_automap>>},
+     {.module = resident_image,
+      .offset = treasures_text_clear_entry,
+      .run = &and_say_what_it_holds<treasures_automap, &at_clear_region>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.clear_screen_entry,
+      .run = &and_say_what_it_holds<treasures_automap, &at_clear_screen>},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_drawn_return,
+      .run = &and_say_what_it_holds<treasures_automap, &at_roster_drawn>},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_row_return,
+      .run = &and_say_what_it_holds<treasures_automap, &at_roster_drawn>},
+     {.module = treasures_of_the_savage_frontier.menu_overlay,
+      .offset = treasures_bar_entry,
+      .run = &and_say_what_it_holds<treasures_automap,
+                                    &at_command_bar<treasures_automap>>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 7> automap_programs{
+constexpr std::array<seam_program_points, 9> automap_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_automap_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2810,6 +3176,10 @@ constexpr std::array<seam_program_points, 7> automap_programs{
       .points = champions_automap_points},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = knights_automap_points},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = gateway_automap_points},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = treasures_automap_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::automap_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::automap_points}}};

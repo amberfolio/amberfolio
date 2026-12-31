@@ -266,6 +266,7 @@ set(_amberfolio_web_export_names
   _af_web_journal_region_width
   _af_web_journal_region_height
   _af_web_journal_part_begins_paragraph
+  _af_web_journal_part_text
   _af_web_journal_set_text
   _af_web_journal_correct
   _af_web_journal_text
@@ -387,6 +388,7 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.mjs"
   # smoke.mjs's own pieces (#682), imported by it and run as part of it.
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-exports.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-key-card.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-treat-as.mjs")
 

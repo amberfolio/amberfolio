@@ -249,9 +249,11 @@ enum class where : std::uint8_t { not_here, here, frame_unknown };
 
 /// Answer the key at the head of the ring (`at`) with the key the program
 /// throws away: the routine goes back to waiting where it was.
-inline void answer_with_the_ignored_key(cpu::processor& cpu, std::uint16_t at) {
-  cpu.write_word(
-      bda::segment, at,
+inline void answer_with_the_ignored_key(cpu::processor& cpu,
+                                        const program_profile& profile,
+                                        std::uint16_t at) {
+  menu_bar::answer_key(
+      cpu, profile, at,
       static_cast<std::uint16_t>((key_ignored_scan << 8U) | key_ignored_ascii));
 }
 
@@ -264,7 +266,7 @@ inline bool select_and_redraw(const program_profile& profile, machine& box,
                               seam_context& ctx, std::uint16_t ds,
                               far_pointer target, std::uint16_t key_at) {
   cpu::processor& cpu = box.processor();
-  answer_with_the_ignored_key(cpu, key_at);
+  answer_with_the_ignored_key(cpu, profile, key_at);
   const std::array<std::uint16_t, 2> current{target.segment, target.offset};
   const auto image = static_cast<std::uint16_t>(ctx.image_base() >> 4U);
   if (!ctx.call_program(

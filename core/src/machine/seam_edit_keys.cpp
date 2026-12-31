@@ -172,7 +172,9 @@ void drop_the_scan_code(machine& box, seam_context& ctx) {
 // call of its own, and takes the arrows and the keys round them for the
 // keypad's digits: Left types a 4. The byte at the instruction after that
 // call is the scan code, and a zero there is a key the editor ignores.
+// Treasures of the Savage Frontier's is the same.
 constexpr std::uint32_t pools_editor_after_second_read = 0x4F79;
+constexpr std::uint32_t treasures_editor_after_second_read = 0x6D42;
 
 void drop_the_second_half(machine& box, seam_context& /*ctx*/) {
   box.processor().regs().set(cpu::reg8::al, 0);
@@ -197,6 +199,11 @@ constexpr std::array<seam_point, 1> pools_edit_keys_point_table{
       .offset = pools_editor_after_second_read,
       .run = &drop_the_second_half}}};
 
+constexpr std::array<seam_point, 1> treasures_edit_keys_point_table{
+    {{.module = resident_image,
+      .offset = treasures_editor_after_second_read,
+      .run = &drop_the_second_half}}};
+
 }  // namespace
 
 std::span<const seam_point> edit_keys_points() noexcept {
@@ -209,6 +216,10 @@ std::span<const seam_point> curse_edit_keys_points() noexcept {
 
 std::span<const seam_point> pools_edit_keys_points() noexcept {
   return pools_edit_keys_point_table;
+}
+
+std::span<const seam_point> treasures_edit_keys_points() noexcept {
+  return treasures_edit_keys_point_table;
 }
 
 }  // namespace amberfolio::machine

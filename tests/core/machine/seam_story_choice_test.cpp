@@ -49,11 +49,15 @@ struct program_facts {
   /// Zero where a bar's answer is a letter, and not a number.
   std::uint16_t data_answers{};
   std::uint16_t data_answer_is_a_key{};
+  /// Zero where the program does not play by itself.
+  std::uint16_t data_demonstration{};
+  /// Zero where a bar's light stays whatever the bar before it was.
+  std::uint16_t data_bar_sum{};
 };
 
 void PrintTo(const program_facts& p, std::ostream* os) { *os << p.name; }
 
-constexpr std::array<program_facts, 6> programs{{
+constexpr std::array<program_facts, 8> programs{{
     {.name = "pool",
      .profile = pool_of_radiance,
      .party_sets_out = 0x012C,
@@ -113,6 +117,30 @@ constexpr std::array<program_facts, 6> programs{{
      .outer_frame = 0x10F0,
      .data_answers = 0xC120,
      .data_answer_is_a_key = 0xC0F8},
+    {.name = "gateway",
+     .profile = gateway_to_the_savage_frontier,
+     .party_sets_out = 0x024E,
+     .area_begun = 0x1E4,
+     .camp_load_word = 0,
+     .alter_return = 0x2025,
+     .bar_copied = 0x123B,
+     .copied_bar = 0x7C,
+     .outer_frame = 0x142A,
+     .screen_frame = 0x142F,
+     .data_demonstration = 0x5D8C,
+     .data_bar_sum = 0x85BA},
+    {.name = "treasures",
+     .profile = treasures_of_the_savage_frontier,
+     .party_sets_out = 0x0272,
+     .area_begun = 0x15,
+     .camp_load_word = 0,
+     .alter_return = 0x1901,
+     .bar_copied = 0x13E0,
+     .copied_bar = 0x12A,
+     .outer_frame = 0x1BD4,
+     .screen_frame = 0x1B38,
+     .data_answers = 0xA1F8,
+     .data_answer_is_a_key = 0xA1CD},
 }};
 
 constexpr std::uint16_t record_segment = 0x4000;
@@ -364,6 +392,37 @@ TEST_P(SeamStoryChoice, ANewPartyIsAskedAndToldItCanChangeItsMind) {
   EXPECT_EQ(frames_drawn, GetParam().screen_frame != 0 ? 1U : 0U);
 }
 
+TEST_P(SeamStoryChoice, TheLightOfAQuestionIsItsOwnAndTheBarsComesBack) {
+  if (GetParam().data_bar_sum == 0) {
+    return;  // the program lights a bar as it finds it
+  }
+  constexpr std::uint8_t any_bar = 0xFF;
+  constexpr std::uint8_t the_alter_bars = 0x5A;
+  put(dgroup(), GetParam().data_bar_sum, the_alter_bars);
+  set_out();
+  ASSERT_EQ(run(), came_to::a_question);
+  EXPECT_EQ(byte(dgroup(), GetParam().data_bar_sum), any_bar);
+  put(dgroup(), GetParam().data_bar_sum, 0x11);  // as the routine leaves it
+  ASSERT_EQ(answer('Y'), came_to::past_it);
+  EXPECT_EQ(byte(dgroup(), GetParam().data_bar_sum), the_alter_bars);
+}
+
+TEST_P(SeamStoryChoice, TheSumOfABarIsOnTheStackWhereThereIsOneAndNowhereElse) {
+  // The stack a question was asked on is the machine's memory after it too,
+  // and a recording's hash has it.
+  constexpr std::uint8_t the_programs = 0x77;
+  constexpr std::uint8_t a_sum = 0x5A;
+  constexpr auto last_byte = static_cast<std::uint16_t>(stack_top - 1U);
+  if (GetParam().data_bar_sum != 0) {
+    put(dgroup(), GetParam().data_bar_sum, a_sum);
+  }
+  set_out();
+  put(stack_segment, last_byte, the_programs);
+  ASSERT_EQ(run(), came_to::a_question);
+  EXPECT_EQ(byte(stack_segment, last_byte),
+            GetParam().data_bar_sum != 0 ? a_sum : the_programs);
+}
+
 TEST_P(SeamStoryChoice, NoAndEscapeAreTheRegularGame) {
   for (const bool escaped : {false, true}) {
     box->story().set_on(true);
@@ -393,6 +452,16 @@ TEST_P(SeamStoryChoice, APartyWhoseStoryHasBegunIsNotAsked) {
   EXPECT_EQ(run(), came_to::past_it);
   EXPECT_TRUE(written.empty());
   EXPECT_TRUE(box->story().on());
+}
+
+TEST_P(SeamStoryChoice, ADemonstrationIsNotAsked) {
+  if (GetParam().data_demonstration == 0) {
+    return;  // the program has none
+  }
+  put(dgroup(), GetParam().data_demonstration, 1);
+  set_out();
+  EXPECT_EQ(run(), came_to::past_it);
+  EXPECT_TRUE(written.empty());
 }
 
 TEST_P(SeamStoryChoice, OffNothingIsAskedAndNoWordIsAdded) {
