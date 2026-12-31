@@ -387,6 +387,7 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.mjs"
   # smoke.mjs's own pieces (#682), imported by it and run as part of it.
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-exports.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-key-card.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-treat-as.mjs")
 
