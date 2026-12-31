@@ -354,6 +354,30 @@ TEST(KeyCard, DeathKnightsOfKrynnHasPoolsOfDarknessScreens) {
   }
 }
 
+TEST(KeyCard, TreasuresHasPoolsOfDarknessScreensAndAnOverlandWalkedAsATown) {
+  const std::vector<key_page> card =
+      key_card_for(card_shell::desktop, "treasures", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  EXPECT_FALSE(has_context(card, "overland"));
+  EXPECT_EQ(card.size() + 1U, pools.size());
+  const std::set<std::string_view> its_own{"explore", "bars", "text",
+                                           "journal"};
+  for (const key_page& page : card) {
+    const std::string_view id = page.context->id;
+    EXPECT_TRUE(page.context->program == "treasures" ||
+                page.context->shell == card_shell::desktop)
+        << id;
+    const auto same = std::ranges::find_if(pools, [&id](const key_page& other) {
+      return other.context->id == id;
+    });
+    ASSERT_NE(same, pools.end()) << id;
+    if (!its_own.contains(id)) {
+      EXPECT_EQ(page.rows, same->rows) << id;
+    }
+  }
+}
+
 TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
   const std::vector<key_page> card =
       key_card_for(card_shell::desktop, "queen", everything);
@@ -400,6 +424,7 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
   EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
   EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("treasures"), key_card_legend("pools"));
   EXPECT_NE(key_card_legend("queen"), key_card_legend());
   EXPECT_NE(key_card_legend("queen"), key_card_legend("pools"));
 }
