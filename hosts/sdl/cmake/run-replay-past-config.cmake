@@ -75,7 +75,8 @@ if(err MATCHES "amberfolio: speed ")
   message(FATAL_ERROR
     "a config changed the speed during a replay.\nstderr: ${err}")
 endif()
-file(GLOB sidecars "${DISK}/SAVE/AFMAP*.DAT" "${DISK}/SAVE/AFSEEN*.DAT")
+file(GLOB sidecars "${DISK}/SAVE/AFMAP*.DAT" "${DISK}/SAVE/AFSEEN*.DAT"
+                   "${DISK}/SAVE/AFMODE*.DAT")
 if(sidecars)
   message(FATAL_ERROR
     "a config's save-sidecars wrote into ${DISK}, which is committed: "

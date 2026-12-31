@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# queen-fight's inputs at its ticks with story-mode on. Both of the seam's
-# points are reached: the blows of the attacks, and what the saving throws
-# leave of the dragons' breath.
+# queen-fight-story-no with a Y for its N at the same tick: the party plays
+# The Dark Queen of Krynn in story mode, chosen
+# in camp, at Alter's Mode. The two agree until the answer.
 #
 # Recorded on the Steam copy with its shipped slot A (games/queen-pristine),
 # at --speed 386 and --wall none.
 
-about three dragons in the ruins with story-mode on, and a party that wins,
-about where the baseline's loses. 100 of the 157 checkpoints are the baseline's
+about three dragons in the ruins in story mode, chosen in the game, and won. 93 of the 159
+about checkpoints are the baseline's
 disk external
-contrast queen-fight
+contrast queen-fight-story-no
 
 dir DISK1
 dir DISK2

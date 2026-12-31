@@ -28,7 +28,7 @@ namespace {
 /// because each of them would otherwise match a member's record, and the
 /// configuration file is ahead of them because on a copy that saves
 /// beside its game files it is in the save directory too.
-constexpr std::array<save_file, 11> baseline_files{{
+constexpr std::array<save_file, 12> baseline_files{{
     {.pattern = "SAVGAM<S>.DAT",
      .kind = save_file_kind::slot,
      .required = true,
@@ -64,6 +64,11 @@ constexpr std::array<save_file, 11> baseline_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited "
               "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "POOL.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -113,7 +118,7 @@ constexpr save_layer baseline{
 ///
 /// Most specific first, as above: the configuration file, then the three
 /// `<NAME>` rows last.
-constexpr std::array<save_file, 10> curse_files{{
+constexpr std::array<save_file, 11> curse_files{{
     {.pattern = "SAVGAM<S>.DAT",
      .kind = save_file_kind::slot,
      .required = true,
@@ -144,6 +149,11 @@ constexpr std::array<save_file, 10> curse_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited "
               "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "CURSE.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -194,7 +204,7 @@ constexpr save_layer curse{
 ///
 /// Most specific first, as above: the configuration file, anchored where
 /// the program was started, then the three `<NAME>` rows last.
-constexpr std::array<save_file, 11> secret_files{{
+constexpr std::array<save_file, 12> secret_files{{
     {.pattern = "SAVGAM<S>.DAT",
      .kind = save_file_kind::slot,
      .required = true,
@@ -230,6 +240,11 @@ constexpr std::array<save_file, 11> secret_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited "
               "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "BLADES.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -261,7 +276,7 @@ constexpr save_layer secret{
 
 /// Pools of Darkness. The vault is a slot's here: `TMPVAULT.DAT` is the
 /// party's own while it plays, and a save keeps it under the slot's letter.
-constexpr std::array<save_file, 12> pools_files{{
+constexpr std::array<save_file, 13> pools_files{{
     {.pattern = "SAVGAM<S>.PTY",
      .kind = save_file_kind::slot,
      .required = true,
@@ -301,6 +316,11 @@ constexpr std::array<save_file, 12> pools_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited "
               "when slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "POOL4.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -331,7 +351,7 @@ constexpr save_layer pools{
 };
 
 /// Champions of Krynn, with Secret of the Silver Blades' names and no vault.
-constexpr std::array<save_file, 10> champions_files{{
+constexpr std::array<save_file, 11> champions_files{{
     {.pattern = "SAVGAM<S>.DAT",
      .kind = save_file_kind::slot,
      .required = true,
@@ -362,6 +382,11 @@ constexpr std::array<save_file, 10> champions_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited when "
               "slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "KRYNN.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -393,7 +418,7 @@ constexpr save_layer champions{
 
 /// Death Knights of Krynn. A member is up to four files: the record, the
 /// spells, what is carried and the effects.
-constexpr std::array<save_file, 14> knights_files{{
+constexpr std::array<save_file, 15> knights_files{{
     {.pattern = "SAVGAM<S>.PTY",
      .kind = save_file_kind::slot,
      .required = true,
@@ -438,6 +463,11 @@ constexpr std::array<save_file, 14> knights_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited when "
               "slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "DKK.CFG",
      .kind = save_file_kind::config,
      .required = false,
@@ -472,7 +502,7 @@ constexpr save_layer knights{
 };
 
 /// The Dark Queen of Krynn: a slot is one file, the party in it.
-constexpr std::array<save_file, 6> queen_files{{
+constexpr std::array<save_file, 7> queen_files{{
     {.pattern = "SAVGAM<S>.QSV",
      .kind = save_file_kind::slot,
      .required = true,
@@ -492,6 +522,11 @@ constexpr std::array<save_file, 6> queen_files{{
      .required = false,
      .about = "this build's own: which journal entries the game had cited when "
               "slot <S> was written"},
+    {.pattern = "AFMODE<S>.DAT",
+     .kind = save_file_kind::sidecar,
+     .required = false,
+     .about = "this build's own: whether that slot's party plays in story "
+              "mode"},
     {.pattern = "DISK1\\DQK.CFG",
      .kind = save_file_kind::config,
      .required = false,

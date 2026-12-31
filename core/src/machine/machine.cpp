@@ -178,6 +178,8 @@ void machine::reset() {
   automap_.clear();
   // Nor has anything been cited at it, or read (journal.h).
   journal_.clear();
+  // Nor has a player chosen how to play (story.h).
+  story_.clear();
   // Nor is a selection block on the screen (selection_margin.h).
   margins_.clear();
 

@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# pools-fight's inputs at its ticks with story-mode on. The two agree until
-# the first blow lands. The points of a blow are a word in this program.
+# pools-fight-story-no with a Y for its N at the same tick: the party plays
+# Pools of Darkness in story mode, chosen
+# in camp, at Alter's Mode. The two agree until the answer.
 #
-# Recorded on the Steam copy with its shipped slots A and B and a slot D saved on the
-# overland map (games/pools-moonsea), at --speed 386
-# and --wall none.
+# Recorded on the Steam copy with a slot D saved on the overland map (games/pools-moonsea),
+# at --speed 386 and --wall none.
 
-about a fight with story-mode on, to its end. 81 of the 118 checkpoints are
-about the baseline's
+about a fight in story mode, chosen in the game. 77 of the 136
+about checkpoints are the baseline's
 disk external
-contrast pools-fight
+contrast pools-fight-story-no
 
 dir SAVE
 file 8X8D0.DAX 1857 84bd2b8015dbb58255dae03f560439f7c5022b4a451c4db865a915d573ccbf12

@@ -2,18 +2,19 @@
 #
 # Every seam Curse of the Azure Bonds carries that draws nothing until
 # the player uses it, on at once and none of them triggered (#588): the
-# code wheel, the automap, the journal, the message pause, the story mode
+# code wheel, the automap, the journal, the message pause
 # and the three cheats, over curse-quiet's keys at its ticks. Its `identical` names
 # curse-quiet-journal and not curse-quiet, as Pool of Radiance's
 # quiet-all names quiet-journal: the journal alone moves the machine,
 # because Notes goes on the party's bar the moment the bar is drawn
-# (curse-quiet-journal.session), and the other seven on top of it change
+# (curse-quiet-journal.session), and the other six on top of it change
 # nothing across all 58 checkpoints. The code wheel watches the letter
 # the script answers the challenge with and latches nothing, Tab is
 # never pressed, the leg makes no pause for the message pause to hold,
-# nobody fights and no cheat is pulled.
+# and no cheat is pulled.
 # Left out, each with a pair of its own: the faces, which are
-# alternatives and seen from the first text (curse-quiet-font-sans), and
+# alternatives and seen from the first text (curse-quiet-font-sans), the
+# story mode, which asks this party about itself (curse-fight-story-no), and
 # modern-controls, which draws on sight (curse-quiet-controls);
 # curse-quiet-all-on-sight is this run with modern-controls added.
 #

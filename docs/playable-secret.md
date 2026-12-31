@@ -1109,9 +1109,10 @@ its shipped slots (`secret-slots`).
 | `secret-boot-font-sans`, `secret-boot-font-chisel` | a text face | `contrast secret-boot` | 1 of 15 identical: the face is seen from the first text on |
 | `secret-fight-kill` | cheat-kill-all, pulled | `contrast secret-fight` | 324 of 371 identical, divergent from tick 491,204,086, the pull |
 | `secret-camp-message-pause` | message-pause | `identical secret-camp` | no pause is reached: all 106 checkpoints |
-| `secret-camp-story-mode` | story-mode | `identical secret-camp` | nobody fights: all 106 checkpoints |
+| `secret-load-story-mode` | story-mode | `identical secret-load` | a party in play is asked nothing: all 51 checkpoints |
 | `secret-fight-pause` | message-pause | `contrast secret-fight` | 315 of 371 identical, divergent from tick 476,011,182, in the two pauses that open the encounter |
-| `secret-fight-story-mode` | story-mode | `contrast secret-fight` | 331 of 371 identical, divergent from tick 501,465,262, the first blow that lands |
+| `secret-fight-story-no` | story-mode, declined as the party sets out | | leg 4, its keys later by the question |
+| `secret-fight-story-mode` | story-mode, chosen there | `contrast secret-fight-story-no` | 39 of 374 identical, divergent from tick 66,637,986, the answer |
 | `secret-aim` | | | leg 9 |
 | `secret-name` | | | leg 10 |
 | `secret-fight-controls` | modern-controls | | leg 4, no key of the seam's pressed; the roster numbered and every selection a block, so 27 of 371 checkpoints are `secret-fight`'s: different from tick 11,951,486, the title's lit `PLAY`, and the same again in stretches with nothing the seam drew left, the first from 114,563,246. No relation describes a difference that does not last |

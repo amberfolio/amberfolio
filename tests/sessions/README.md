@@ -123,8 +123,9 @@ frame that carries an input is checkpointed whatever the cadence says.
 | `walk-quick` | same | + quick-steps | **`contrast walk`** | 81 of 190 identical, divergent from tick 197,905,488, the first footstep whose wait is skipped. `fired=26`, and the party still ends at the armourer, `8,11 E 03:18` |
 | `quiet-message-pause` | shipped slots | + message-pause 1500 | `identical quiet` | no message the program moves on from is shown, so neither point is reached. All 90 checkpoints |
 | `fight-pause` | the disk `save` wrote | + message-pause 1500 | **`contrast fight`** | 104 of 164 identical, divergent from tick 226,583,984, the pause that opens the battle; the same fight to the same end, the fighter down and THE END, each combat line standing a second and a half longer |
-| `quiet-story-mode` | shipped slots | + story-mode | `identical quiet` | nobody fights, so neither point is reached. All 90 checkpoints |
-| `fight-story-mode` | the disk `save` wrote | + story-mode | **`contrast fight`** | 113 of 164 identical, divergent from tick 246,949,296, the first blow that lands: the fighter takes 4 for the 8 rolled. Still THE END |
+| `quiet-story-mode` | shipped slots | + story-mode | `identical quiet` | a party in play is asked nothing, and nobody opens Alter or fights. All 90 checkpoints |
+| `fight-story-no` | the disk `save` wrote | code-wheel, story-mode | | `fight` with a camp before the walk: Alter, `Mode`, and `N`. The regular game's fight, to THE END |
+| `fight-story-mode` | same | same | **`contrast fight-story-no`** | a `Y` for the `N` at the same tick: 83 of 181 identical, divergent from tick 196,911,088, the answer. Still THE END |
 | `quiet-fanfare` | shipped slots | + fanfare | **`contrast quiet`** | 27 of 90 identical, divergent from tick 68,752,816, the end of the boot's loading: the piece's writes and the chip's registers while it plays, in `devices` and `audio` only, never `cpu`, `ram` or `display`; at the end `audio` alone, the chip handed back as it was found. `quiet`'s keys re-hashed with the seam on, so they are at `quiet`'s ticks |
 
 ### Curse of the Azure Bonds
@@ -151,10 +152,11 @@ curse-quiet` (no message pause reached) and `curse-fight-pause`
 `contrast curse-fight` (82 of 195 identical, divergent from tick
 142,562,734, the pause that opens the brawl), each the baseline's keys
 re-hashed with the seam on, so at its ticks;
-the story mode's, `curse-quiet-story-mode` `identical curse-quiet` (nobody
-fights) and `curse-fight-story-mode` `contrast curse-fight` (103 of 195
-identical, divergent from tick 183,289,262, the first blow that lands; the
-brawl won with nobody down), at the baselines' ticks the same way;
+the story mode's, `curse-journey-story-mode` `identical curse-journey` (a
+party in play is asked nothing) and `curse-fight-story-mode` `contrast
+curse-fight-story-no` (34 of 198 identical, divergent from tick 69,620,886,
+the answer as the party sets out: `curse-fight` with story mode declined, and
+with it chosen, when nobody goes down in the brawl);
 the journal's: `curse-quiet-journal` `contrast curse-quiet` (on, `Notes`
 never chosen: 39 of 58 identical, divergent from tick 78,927,534, where
 the party's bar is first drawn with `Notes` on it, as Pool of Radiance's
@@ -206,8 +208,8 @@ same tick), each walked in the move mode with a Return before the walk
 that takes `AREA` in the seam-off half; and the seams together (#588):
 `curse-quiet-all` `identical curse-quiet-journal` (every seam that
 draws nothing until used, the code wheel, the automap, the journal, the
-message pause, the story mode and the three cheats, armed over `curse-quiet`'s keys and
-none triggered: no more machine than the journal alone, all 58
+message pause and the three cheats, armed over `curse-quiet`'s keys and
+none triggered; not the story mode, which asks this party about itself: no more machine than the journal alone, all 58
 checkpoints), `curse-quiet-all-on-sight` `contrast curse-quiet-all`
 (that with `modern-controls`: 19 of 58, divergent from tick 48,382,638,
 the title's bar) and `curse-map-reader` (the automap up after the
@@ -261,9 +263,9 @@ run it differs from; and the text faces', `secret-boot-font-sans` and
 message pause's, `secret-camp-message-pause` `identical secret-camp` (no
 message pause reached) and `secret-fight-pause` `contrast secret-fight`
 (every combat line stands the setting); and the story mode's,
-`secret-camp-story-mode` `identical secret-camp` (nobody fights) and
-`secret-fight-story-mode` `contrast secret-fight` (331 of 371 identical, to
-the first blow that lands); and `modern-controls`', whose
+`secret-load-story-mode` `identical secret-load` (a party in play) and
+`secret-fight-story-mode` `contrast secret-fight-story-no` (39 of 374
+identical, to the answer as the party sets out); and `modern-controls`', whose
 hero keys number the party menu's roster on sight, whose selection block
 draws the first selection on the screen, the title's lit `PLAY`, as a
 block with a margin, and whose other two pieces on this program only
@@ -309,7 +311,7 @@ for a pair to answer: `pools-walk` (Tab, over steps six frames apart),
 `pools-keys` (Home, End and Escape) and `pools-notes-keys` (the reader's).
 
 The pairs: `pools-boot-quiet` `identical pools-boot` and
-`pools-camp-quiet` `identical pools-camp` (nine seams and seven, none
+`pools-camp-quiet` `identical pools-camp` (nine seams and six, none
 exercised); `pools-question` `identical pools-camp` (the start-up
 question watched) and `pools-question-answered` `contrast pools-camp` (not
 asked again, so the keys that answered it land on the town's first page);
@@ -317,7 +319,7 @@ and a `contrast` each with the run it is named after for the map
 (`pools-walk-map`), quick steps (`pools-walk-quick`), the reader over
 `tests/visual/pools-reader-store.txt` (`pools-notes`), the faces
 (`pools-boot-font-sans`, `pools-boot-font-chisel`), the message pause
-(`pools-fight-pause`), the story mode (`pools-fight-story-mode`), the cheats (`pools-camp-wound`,
+(`pools-fight-pause`), the cheats (`pools-camp-wound`,
 `pools-fight-kill`, `pools-spell-cheat`) and `modern-controls`
 (`pools-keys-controls`, `pools-temple-controls`, `pools-name-controls`,
 `pools-pick-heroes`, `pools-modify-block`, `pools-aim-controls`), whose
@@ -347,7 +349,8 @@ page.
 
 The pairs: `champions-boot-quiet` `identical champions-boot` and
 `champions-camp-quiet` `identical champions-camp` (the map, the journal,
-the message pause, the story mode and the three cheats, none exercised);
+the message pause and the three cheats, none exercised, and the story mode at
+the boot);
 `champions-question-watched` `identical champions-question`; and a
 `contrast` each with the run it is named after for the map
 (`champions-walk-map`, `champions-ending-map`), the question answered
@@ -355,8 +358,7 @@ before (`champions-question-answered`),
 the reader over `tests/visual/champions-reader-store.txt`
 (`champions-notes`), the faces (`champions-boot-font-sans`,
 `champions-boot-font-chisel`), the message pause
-(`champions-fight-pause`), the story mode
-(`champions-fight-story-mode`), the cheats (`champions-camp-wound`,
+(`champions-fight-pause`), the cheats (`champions-camp-wound`,
 `champions-fight-kill`, `champions-fight-cheat`) and `modern-controls`
 (`champions-keys-controls`, `champions-temple-controls`,
 `champions-pick-heroes`, `champions-modify-block`,
@@ -388,7 +390,7 @@ Escape) and `knights-notes-keys` (the walk to the scene that cites entry
 `cheat-kill-all`, and the story's scene to its last page.
 
 The pairs: `knights-boot-quiet` `identical knights-boot` (seven seams),
-`knights-camp-quiet` `identical knights-camp` (six),
+`knights-camp-quiet` `identical knights-camp` (five),
 `knights-journey-quiet` `identical knights-journey` (four) and
 `knights-question-watched` `identical knights-question`, none exercised;
 and a `contrast` each with the run it is named after for the map
@@ -396,8 +398,7 @@ and a `contrast` each with the run it is named after for the map
 question answered before (`knights-question-answered`), the reader over
 `tests/visual/knights-reader-store.txt` (`knights-notes`), the faces
 (`knights-boot-font-sans`, `knights-boot-font-chisel`), the message pause
-(`knights-fight-pause`), the story mode
-(`knights-fight-story-mode`), the cheats (`knights-camp-wound`,
+(`knights-fight-pause`), the cheats (`knights-camp-wound`,
 `knights-fight-kill`, `knights-spell-cheat`) and `modern-controls`
 (`knights-keys-controls`, `knights-temple-controls`,
 `knights-name-controls`, `knights-pick-heroes`, `knights-modify-block`,
@@ -423,16 +424,16 @@ nothing with, for a pair to answer: `queen-walk` (Tab), `queen-keys` (the
 arrows, Return, the comma and the number row), `queen-aim` (the comma, the
 full stop and Return) and `queen-notes-keys` (the reader's).
 
-The pairs: `queen-boot-quiet` `identical queen-boot` (eight seams),
-`queen-camp-quiet` `identical queen-camp` (five) and `queen-journey-quiet`
-`identical queen-journey` (four), none exercised; and a
+The pairs: `queen-boot-quiet` `identical queen-boot` (seven seams),
+`queen-camp-quiet` `identical queen-camp` (four), `queen-journey-quiet`
+`identical queen-journey` (four) and `queen-ending-story-mode` `identical
+queen-ending` (the story mode, never chosen), none exercised; and a
 `contrast` each with the run it is named after for the question asked once
 (`queen-boot-asked`), the map (`queen-walk-map`, and with
 `modern-controls` `queen-ending-map`), the reader over
 `tests/visual/queen-reader-store.txt` (`queen-notes`,
 `queen-journey-notes`), the message pause
-(`queen-fight-pause`), the story mode (`queen-fight-story-mode`, the party
-that loses in the baseline winning), the cheats (`queen-camp-wound`, `queen-fight-cheat`,
+(`queen-fight-pause`), the cheats (`queen-camp-wound`, `queen-fight-cheat`,
 `queen-fight-kill`) and `modern-controls` (`queen-keys-controls`,
 `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls`),
 which draws on the first bar.
@@ -476,7 +477,7 @@ there is one disk and no slot to say. The journal's text is on that disk
 | `modern-controls` | `list-down-arrows`, `camp-down-arrows`, `camp-pad-arrows`, `bar-enter-keys`, `bar-yn-keys`, `bar-camp-keys`, `bar-esc-keys`, `bar-script-keys`, `bar-portrait-keys`, `menu-down-cursor`, `move-walk-mode`, `door-pick-3`, `list-keys-yellow`, `name-arrows-edit` (each a `contrast`; `door-pick-3` has the seam on at both ends and differs by its keys); on Curse `curse-camp-arrows`, `curse-name-arrows`, `curse-menu-cursor`, `curse-modify-arrows`, `curse-move-walk-mode`, `curse-door-arrows`, `curse-script-esc`; on Secret `secret-pick-heroes` and `secret-modify-block` (each a `contrast`), and `secret-name-controls` and `secret-aim-controls` (no relation, above); on Pools the six above; on Champions `champions-keys-controls`, `champions-temple-controls`, `champions-pick-heroes`, `champions-modify-block`, `champions-name-controls`, `champions-aim-controls`; on Death Knights `knights-keys-controls`, `knights-temple-controls`, `knights-pick-heroes`, `knights-modify-block`, `knights-name-controls`, `knights-aim-controls`, and `knights-notes-keys` with the journal; on Dark Queen `queen-keys-controls`, `queen-create-controls`, `queen-aim-controls`, `queen-journey-controls` | on Secret, Pools and the Krynn games none can exist: the selection block draws the title's lit `PLAY`, and `secret-fight-controls` (no relation, above) is the seam on and its keys never pressed. Elsewhere none can exist either: three of its pieces draw on sight, so `quiet-modern-controls`, `menu-letters-cursor` and `quiet-all-on-sight` are `contrast`s too (the pair is a `contrast`, as the faces' is). On Curse the same three draw on sight, the menu cursor, the hero keys and the selection block, so `curse-quiet-controls` is a `contrast curse-quiet` and `curse-quiet-all-on-sight` a `contrast curse-quiet-all` |
 | `quick-steps` | `walk-quick`; on Pools `pools-walk-quick` | `menu-letters-quick`. Not in `quiet-all`: `quiet`'s movement keys click; on Pools `pools-camp-quiet` |
 | `message-pause` | `fight-pause`; on Curse `curse-fight-pause`; on Secret `secret-fight-pause`; on Pools `pools-fight-pause`; on Champions `champions-fight-pause`; on Death Knights `knights-fight-pause`; on Dark Queen `queen-fight-pause`; on The Candle Tithe `tithe-fight-pause` | `quiet-message-pause`, and `quiet-all`; on Curse `curse-quiet-message-pause`, and `curse-quiet-all`; on Secret `secret-camp-message-pause`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-boot-quiet`; on The Candle Tithe `tithe-walk-message-pause` |
-| `story-mode` | `fight-story-mode`; on Curse `curse-fight-story-mode`; on Secret `secret-fight-story-mode`; on Pools `pools-fight-story-mode`; on Champions `champions-fight-story-mode`; on Death Knights `knights-fight-story-mode`; on Dark Queen `queen-fight-story-mode` | `quiet-story-mode`, and `quiet-all`; on Curse `curse-quiet-story-mode`, and `curse-quiet-all`; on Secret `secret-camp-story-mode`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`; on Dark Queen `queen-camp-quiet` |
+| `story-mode` | `fight-story-mode`; and `-fight-story-mode` after `curse`, `secret`, `pools`, `champions`, `knights` and `queen`: each a fight in story mode, a `contrast` with the same run with story mode declined, `-story-no`, which has the seam on as well. Chosen as the party sets out on Curse, Secret and Champions, and at camp's Alter on the others, where the party is in play or, on Dark Queen, has said no at the start; there the party that loses the regular fight wins | `quiet-story-mode`, and `quiet-all`; on Curse `curse-journey-story-mode`; on Secret `secret-load-story-mode`; on Pools `pools-boot-quiet`; on Champions `champions-boot-quiet`; on Death Knights `knights-boot-quiet`; on Dark Queen `queen-ending-story-mode` |
 | `fanfare` | `quiet-fanfare` (a `contrast`); on Curse `curse-quiet-fanfare` (a `contrast`) | none can exist: every boot runs the titles, where it starts. Not in `quiet-all` or `curse-quiet-all` |
 | `font-sans`, `font-chisel` | `quiet-font-sans`, `quiet-font-chisel` (on is exercised: text is drawn from the first screen); on Curse `curse-quiet-font-sans`, `curse-quiet-font-chisel`; on Secret `secret-boot-font-sans`, `secret-boot-font-chisel`; on Pools `pools-boot-font-sans`, `pools-boot-font-chisel`; on Champions `champions-boot-font-sans`, `champions-boot-font-chisel`; on Death Knights `knights-boot-font-sans`, `knights-boot-font-chisel`; on Dark Queen `queen-boot-font-sans`, `queen-boot-font-chisel`; on The Candle Tithe `tithe-quiet-font-sans`, `tithe-quiet-font-chisel` | none can exist; the pair is a `contrast`, on Dark Queen no relation (above) |
 

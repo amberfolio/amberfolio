@@ -40,6 +40,7 @@
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
 #include "amberfolio/machine/memory_vfs.h"
+#include "amberfolio/machine/story.h"
 #include "amberfolio/machine/vfs.h"
 #include "gtest/gtest.h"
 
@@ -1216,6 +1217,74 @@ TEST(SlotStoreOnCurse, LoadingASlotReadsBothBackFromBesideItsSaves) {
       r.box->journal().seen();
   ASSERT_EQ(shown.size(), 1u);
   EXPECT_EQ(shown[0].what.number, 31) << "D's reading list is not C's";
+}
+
+// Whether a party plays in story mode (machine/story.h).
+
+constexpr std::string_view mode_slot_a_path = "SAVE\\AFMODEA.DAT";
+constexpr std::string_view mode_slot_b_path = "SAVE\\AFMODEB.DAT";
+
+void save_into(rig& r, std::string_view slot) {
+  r.store.saw(event_of(file_action::create, slot));
+  r.store.saw(event_of(file_action::close, slot));
+}
+void load_from(rig& r, std::string_view slot) {
+  r.store.saw(event_of(file_action::open, slot));
+  r.store.saw(event_of(file_action::close, slot));
+}
+
+TEST(SlotStoreStoryMode, EachSlotKeepsItsOwnPartysChoice) {
+  rig r;
+  r.store.enable(true);
+  r.store.attach(*r.box);
+  r.box->story().set_on(true);
+  save_into(r, game_slot_a);
+  EXPECT_TRUE(r.has(mode_slot_a_path));
+
+  r.box->story().set_on(false);
+  save_into(r, game_slot_b);
+  EXPECT_FALSE(r.has(mode_slot_b_path)) << "the regular game needs no file";
+
+  load_from(r, game_slot_a);
+  EXPECT_TRUE(r.box->story().on());
+  load_from(r, game_slot_b);
+  EXPECT_FALSE(r.box->story().on());
+  EXPECT_EQ(r.store.trouble(), slot_trouble::none);
+}
+
+TEST(SlotStoreStoryMode, TheRegularGameIsWrittenOverAStorys) {
+  rig r;
+  r.store.enable(true);
+  r.store.attach(*r.box);
+  r.box->story().set_on(true);
+  save_into(r, game_slot_a);
+  r.box->story().set_on(false);
+  save_into(r, game_slot_a);
+  r.box->story().set_on(true);
+  load_from(r, game_slot_a);
+  EXPECT_FALSE(r.box->story().on());
+}
+
+TEST(SlotStoreStoryMode, AFileThatIsNotOneIsTheRegularGameAndSaidAloud) {
+  rig r;
+  r.store.enable(true);
+  r.store.attach(*r.box);
+  const std::array<std::uint8_t, 6> longer{'A', 'F', 'S', 1, 1, 0};
+  r.put(mode_slot_a_path, longer);
+  r.box->story().set_on(true);
+  load_from(r, game_slot_a);
+  EXPECT_FALSE(r.box->story().on());
+  EXPECT_EQ(r.store.trouble(), slot_trouble::not_a_sidecar);
+}
+
+TEST(SlotStoreStoryMode, OffNothingIsWrittenAndALoadLeavesTheChoice) {
+  rig r;
+  r.store.attach(*r.box);
+  r.box->story().set_on(true);
+  save_into(r, game_slot_a);
+  EXPECT_FALSE(r.has(mode_slot_a_path));
+  load_from(r, game_slot_a);
+  EXPECT_TRUE(r.box->story().on());
 }
 
 // Pools of Darkness calls its slot files `.PTY`, and may have another

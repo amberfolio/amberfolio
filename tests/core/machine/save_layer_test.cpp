@@ -431,6 +431,11 @@ TEST(SaveLayerMatch, KnowsThisBuildsOwnSidecars) {
 }
 
 TEST(SaveLayerMatch, ClaimsNoSidecarThatFollowsTheMachineRatherThanASlot) {
+  const save_layer_row mode = match("SAVE\\AFMODEJ.DAT");
+  ASSERT_NE(mode.file, nullptr);
+  EXPECT_EQ(mode.file->kind, save_file_kind::sidecar);
+  EXPECT_EQ(mode.slot, 'J');
+
   // An earlier build kept `AFMAP.DAT` and `AFSEEN.DAT` between saves and
   // handed a new party the last one's map. Nothing writes them now, and a
   // table that still claimed them would keep them for a player for ever.

@@ -312,7 +312,7 @@ TEST(Knights, EachSeamHasPointsOfItsOwn) {
            {"journal", 9},
            {"modern-controls", 28},
            {"message-pause", 7},
-           {"story-mode", 2},
+           {"story-mode", 5},
            {"font-sans", 1},
            {"font-chisel", 1},
            {"cheat-invulnerable", 1},

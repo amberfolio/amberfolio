@@ -133,6 +133,7 @@ TEST(SidecarConsent, TheQuestionNamesTheFilesAndWhereTheyLand) {
   // copy's own to say (`machine::read_save_directory`, #397).
   EXPECT_THAT(whole, ::testing::HasSubstr("AFMAPA.DAT"));
   EXPECT_THAT(whole, ::testing::HasSubstr("AFSEENA.DAT"));
+  EXPECT_THAT(whole, ::testing::HasSubstr("AFMODEA.DAT"));
   EXPECT_THAT(whole, ::testing::HasSubstr("the folder your saves are in"));
   EXPECT_THAT(whole, ::testing::HasSubstr("your game directory"));
   EXPECT_THAT(whole, ::testing::HasSubstr("until there is something to put"));

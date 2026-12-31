@@ -2,10 +2,10 @@
 //
 // The one question this page asks a player (#385).
 //
-// `saveSidecars(on)` writes `AFMAP<L>.DAT` and `AFSEEN<L>.DAT`, one pair
-// per saved game, in the folder the saves are in, into the filesystem
-// holding the copy somebody dropped — the same files the desktop host's
-// `--save-sidecars` writes, and the same
+// `saveSidecars(on)` writes `AFMAP<L>.DAT`, `AFSEEN<L>.DAT` and
+// `AFMODE<L>.DAT`, one of each per saved game, in the folder the saves are
+// in, into the filesystem holding the copy somebody dropped — the same
+// files the desktop host's `--save-sidecars` writes, and the same
 // sentence being asked for: *may this build keep its own files beside
 // your saves*. It is the one surface in M6 that changes something of the
 // player's, so it is asked for rather than assumed, once, and the answer
@@ -105,11 +105,12 @@ export function shouldAskAboutSidecars({ answered, canRemember, haveDisk }) {
 /// true, and saying it here is what keeps the two in step.
 export function sidecarQuestion() {
   return [
-    'Two of the enhancements learn something as you play: which streets ' +
-      'the automap has drawn for you, and which journal entries the game ' +
-      'has sent you to. Neither survives the machine stopping.',
-    'Kept, each saved game gets its own pair - AFMAPA.DAT and ' +
-      'AFSEENA.DAT beside slot A, and so on. They are files of ' +
+    'Three of the enhancements learn something as you play: which streets ' +
+      'the automap has drawn for you, which journal entries the game has ' +
+      'sent you to, and whether you chose story mode. None of it survives ' +
+      'the machine stopping.',
+    'Kept, each saved game gets its own files - AFMAPA.DAT, AFSEENA.DAT ' +
+      'and AFMODEA.DAT beside slot A, and so on. They are files of ' +
       "this project's own, in the folder your saved games are in, in the " +
       'copy this browser is keeping and never inside one. The files you ' +
       'dropped are never written to, and none of these appears at all ' +

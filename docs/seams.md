@@ -803,9 +803,9 @@ and never triggered.
 | `quiet-message-pause` | identical | `quiet` (no message is shown, so neither point is reached) |
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |
 | `curse-quiet-message-pause` | identical | `curse-quiet` (no pause is reached) |
-| `quiet-story-mode`, `curse-quiet-story-mode`, `secret-camp-story-mode` | identical | `quiet`, `curse-quiet`, `secret-camp` (nobody fights) |
-| `fight-story-mode`, `curse-fight-story-mode`, `secret-fight-story-mode` | contrast | `fight`, `curse-fight`, `secret-fight` (the first blow that lands, and all after it) |
-| `curse-quiet-all` | identical | `curse-quiet-journal` (every seam on Curse of the Azure Bonds that draws nothing until used: the code wheel, the automap, the journal, the message pause, the story mode and the three cheats) |
+| `quiet-story-mode`, `curse-journey-story-mode`, `secret-load-story-mode`, `queen-ending-story-mode` | identical | `quiet`, `curse-journey`, `secret-load`, `queen-ending` (a party in play is asked nothing) |
+| `fight-story-mode`, and one for each of the other six games | contrast | `fight-story-no`, the same run with story mode declined (the answer, and all after it) |
+| `curse-quiet-all` | identical | `curse-quiet-journal` (every seam on Curse of the Azure Bonds that draws nothing until used: the code wheel, the automap, the journal, the message pause and the three cheats) |
 | `curse-quiet-all-on-sight` | contrast | `curse-quiet-all` (the same with `modern-controls` on: the title's bar is the first highlight drawn) |
 | `curse-fight-pause` | contrast | `curse-fight` (the pause that opens the brawl, and every combat line after it, stand longer) |
 | `quiet-fanfare` | contrast | `quiet` (the piece from the end of the boot's loading on: the chip's writes, and its registers while it plays) |
@@ -1093,7 +1093,7 @@ to carry.
 | `modern-controls` | the controls a later game has, nine pieces in one seam: Up and Down step the pick-lists and the selected party member; Left, Right, Enter and Esc work at the command bars; walking is a mode the party's bar starts with `Move` and ends with `Exit`, `Area` gone; the main menu has a cursor, and its number row's 1 to 8 select a party member with each number shown; the arrows no longer type letters at a text prompt; every selection is a yellow block with its key letter a white one; and it notes when the program is reading a line of text and where the combat aim bar keeps its cursor, for a host to ask (§10) | overlay 25 (the menu-bar and list routines), overlays 13, 14, 16 and 19, and the resident image |
 | `quick-steps` | a turn, and the next step, do not wait for the footstep's click; the click still plays, and a step's two clicks keep their spacing | the resident image, and the call sites in overlays 14 and 3 |
 | `message-pause` | a message the program moves on from by itself stands at least the seam's number of milliseconds, 1500 unless the player chose otherwise, and any key ends it; the encounter menu waits as long before it wipes a line the script just printed | the resident image, and overlays 3 and 31 (on Curse, 3 and 33) |
-| `story-mode` | in a fight the party takes half the points of a blow and its enemies twice them | overlays 13 and 24, the aim's and the effects'; on The Dark Queen of Krynn the combat section and the resident image |
+| `story-mode` | asks whether in a fight the party takes half the points of a blow and its enemies twice them, and does it if so | the main routine, the camp's overlay and the menu's; overlays 13 and 24, the aim's and the effects'; on The Dark Queen of Krynn four sections and the resident image |
 | `fanfare` | a piece written for this project plays on the Tandy chip from the end of the boot's loading on, one for each game, paced by a point at a moment (§3b); the program's first sound ends it | overlay 1 (on Curse, 2), the resident image, and a moment |
 | `cheat-invulnerable` | the party takes no damage | the resident image |
 | `cheat-kill-all` | every enemy takes 120 damage, **when pulled** (§3a) | the end check's overlay |
@@ -2912,9 +2912,11 @@ and an approach's beats. Unit: `SeamMessagePauseOnPools.*`.
 
 ### The story mode (#700)
 
-In a fight a blow that lands on the party takes half its points, rounded up,
-and one that lands on anybody else twice them, 255 at most
-(`seam_story_mode.cpp`; the arithmetic and who is spared are `story_mode.h`).
+The seam puts a choice in the game, and the regular game is what is played
+until a player takes the other (`seam_story_mode.cpp`; what is said is
+`story_question.h`). In story mode a blow that lands on the party in a fight
+takes half its points, rounded up, and one that lands on anybody else twice
+them, 255 at most (the arithmetic and who is spared are `story_mode.h`).
 
 **What the programs do.** The points of a blow stand in one variable of the
 data segment from the roll until they are taken off. Three routines take
@@ -2925,10 +2927,10 @@ through one routine, which is given the points and what a saving throw does to
 them, puts what is left in the variable, and writes the line and takes them
 off from there, once for each figure it reaches. The third is a script's.
 
-**What the seam does.** It writes that variable, once a blow, where the points
-are final and nothing has read them: at the instruction after the roll's call,
-and in the effect routine where its ways through the saving throw meet. The
-line, the hit points and whatever follows a blow then agree, because the
+**What the seam does in story mode.** It writes that variable, once a blow,
+where the points are final and nothing has read them: at the instruction after
+the roll's call, and in the effect routine where its ways through the saving
+throw meet. The line, the hit points and whatever follows a blow then agree, because the
 program does all of it from the one number. Scaling at the damage routine's
 entry, where the cheats stand, would leave the line saying the old number.
 
@@ -2958,17 +2960,67 @@ Krynn's row is below.
   a blow of its own and is scaled once, for whom it lands on.
 - **With `cheat-invulnerable`** the party's half is then zeroed where it
   lands.
-- **Fidelity.** It keeps nothing and writes to no character. Before the first
-  blow that lands the run is the run with it off, and a run with no fight is
-  that throughout: `quiet-story-mode`, `curse-quiet-story-mode` and
-  `secret-camp-story-mode`, and it is in `quiet-all`, `curse-quiet-all` and
-  the later games' quiet sessions. The fights' pairs are `contrast`s that part
-  at that blow (`tests/sessions/README.md`).
 - **Driven** in all seven programs, both points of each: every blow's points
   before and after, the points the damage routine was handed and the number in
   the line, over the fights' sessions and a spell cast in each.
 
-Tests: `SeamStoryMode.*`, `DarkQueenStoryMode.*`.
+**The choice.** What was chosen is `machine::story()` (`story.h`), which is
+observation as the automap's records are: outside the machine's state, gone at
+a reset, and kept with a slot by a host that keeps sidecars
+(`docs/hosts.md` §6). The seam is its one writer in the core.
+
+- **When a party sets out.** Every program's main routine calls the party menu
+  and goes on when it returns. There, for a party whose story has not begun,
+  the program is made to draw a page and then to ask, `No` lit. Whether a
+  story has begun is the area record's number of the script the party is in,
+  zero until then; Pool of Radiance begins in script zero, and there it is a
+  word its first script sets. So a party that comes with the game unplayed is
+  asked, and one in play is not. On Curse and on Pools of Darkness the
+  adventuring screen's frame is drawn by then and is drawn again after the
+  answer. On Pools of Darkness the point is after the question out of the
+  manual and not at the menu's return, which the code wheel's seam redirects
+  from.
+- **At camp.** The Alter bar is one call of the menu-bar routine. `Mode` goes
+  into the routine's own copy of the words, before `Exit`; a screen without
+  room for it loses the bar's prompt, and on Champions of Krynn `Level` is
+  `Lvl` too. The Alter loop does nothing at an answer it does not know, so
+  `Mode`'s, once the question is answered, is given back as one. The bar's
+  highlight and, where the routine answers with numbers, `Exit`'s number are
+  put back to what they are without the word.
+- **The question** is a call of the program's menu-bar routine that the seam
+  makes on the program's stack, to come back to the instruction it is at. Its
+  words are on the stack, under a mark by which the seam knows an answer from
+  the bar's own; there is nothing kept anywhere else. A key that is no answer
+  asks again. Switched off while a question is up, the seam stays until the
+  answer and takes none.
+
+| fact | Pool of Radiance | Curse | Secret | Pools | Champions | Death Knights |
+| --- | --- | --- | --- | --- | --- | --- |
+| the party sets out, image | `0x012C` | `0x023B` | `0x02AE` | `0x0254` | `0x01FD` | `0x017F` |
+| its story has begun, area record | `+0x1FA` | `+0x1E4` | `+0x1E4` | `+0x15` | `+0x1E4` | `+0xF2` |
+| the screen's frame, drawn again, image | | `0x1466` | | `0x153B` | | |
+| after the Alter bar's call, in the camp overlay | `0x1CA4` | `0x1D83` | `0x20A8` | `0x176E` | `0x2584` | `0x2222` |
+| the bar is copied, in the menu overlay | `0x03EA` | `0x0405` | `0x03F6` | `0x1037` | `0x040F` | `0x0F49` |
+| the copy, below BP; the prompt's is at `0x2A` | `0x53` | `0x53` | `0x53` | `0x12A` | `0x53` | `0x12A` |
+| an answer is | a letter | a letter | a letter | a number, out of `0xAB0E` | a letter | a number, out of `0xC120` |
+| not zero when it is a key | the caller's byte | the caller's | the caller's | `0xAAE6` | the caller's | `0xC0F8` |
+
+**Fidelity.** A party in play meets nothing until it opens Alter, and no fight
+differs until the choice is made: `quiet-story-mode`,
+`curse-journey-story-mode`, `secret-load-story-mode` and
+`queen-ending-story-mode`, a fight in it, are `identical` to the runs without
+the seam, and it is in `quiet-all` and the boots of the three games between.
+The fights are pairs of their own, both with the seam on and at the same
+ticks: `*-fight-story-no`, where the choice is declined, and
+`*-fight-story-mode`, a `contrast` with it that parts at the answer
+(`tests/sessions/README.md`).
+
+**Driven** in all seven programs: the page, both answers and Escape, `Mode` on
+and off again, and the bar after it, with `modern-controls`, the journal, the
+map and a lettering on beside it.
+
+Tests: `SeamStoryMode.*`, `SeamStoryChoice.*`, `DarkQueenStoryMode.*`,
+`StoryState.*`, `SlotStoreStoryMode.*`.
 
 ### The fanfare (#538)
 
@@ -3459,9 +3511,14 @@ the image segment.
   loop is `21E4:1417`, and they are final at `21E4:16F6`, its target at BP
   plus `0x0A`; the effect routine is `048F:2214`, resident, and they are
   final at `048F:226B`, its target at BP plus `0x06`. Whose orders a figure
-  takes is the byte `+0x9B` of its record. **Driven** through three dragons:
-  the breath halved for each member by itself, and the party that loses with
-  the seam off wins. Tests: `DarkQueenStoryMode.*`.
+  takes is the byte `+0x9B` of its record. The party sets out at
+  `1FE9:026C`, its story begun when the state block's `+0x16` is not zero.
+  A bar's words are in their buffer at `0BDB:0D36`, where `Mode` goes on the
+  one whose list is the pointer at `0x3F49`, as number 6, which Alter's loop
+  does nothing at; its call returns to `25A4:1D19`. `Return` takes no word
+  there, so the seam reads it as the first, which is `No` when a party sets
+  out. **Driven** through three dragons: the breath halved for each member by
+  itself, and a party that loses the regular game's fight wins. Tests: `DarkQueenStoryMode.*`.
 - **The cheats.** The damage routine is `077E:17A0`, with the record and
   the points as arguments; a record's side is a word. The fight ends at
   its next look at the count of enemies standing, so the pull zeroes that

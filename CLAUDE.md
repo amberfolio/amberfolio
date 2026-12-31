@@ -24,7 +24,7 @@ reaches all of it from the shells: onboarding, a config file, a toggle
 panel, a document control and the on-screen keyboard. Past M6, 1.0 has
 more: the GOG/Steam release boots, saves and reads its journal
 as sold: #396–#398; every copy plays Tandy sound: #404, #407; a host can read the
-screen as text; the sidecars are one pair per save slot and nothing
+screen as text; the sidecars are one set per save slot and nothing
 between saves: #413; the lettering can be a bold sans or a chisel
 face, two alternatives in one seam group, the journal included: #417,
 #419; one `modern-controls` seam gives every list, bar, prompt and the
@@ -58,8 +58,10 @@ starts (`docs/machine.md` §8); its seams are drawn a byte a pixel: #691.
 Champions of Krynn and Death Knights of Krynn are rows in the same tables;
 The Dark Queen of Krynn is another program, with files of its own
 (`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches: #694.
-A `story-mode` seam halves the damage the party takes in a fight and
-doubles what it deals, in all seven games: #700.
+A `story-mode` seam lets a player choose, in the game, to take half the
+damage in a fight and deal double, in all seven games: asked when a new party
+sets out, changed at camp's Alter, kept beside the save, and the regular game
+until chosen: #700.
 Fast-forward is a host's and no seam's: a key that runs the game faster
 until it is pressed again, off by default (`docs/hosts.md` §15): #695.
 Controller support is the site's: a pad driving real keys, which

@@ -116,13 +116,13 @@
 // **This build's own sidecars are in it** (`host::slot_store`), even
 // though the program has never heard of them. A page splitting its
 // filesystem has to put them on the playthrough's side — they are what
-// the automap and the reader learnt while that party played, and a
-// player who loses them loses the map they filled in — and a table that
-// listed only the program's files would leave a host to work that out
-// alone. There is one of each per slot, `AFMAP<S>.DAT` and
-// `AFSEEN<S>.DAT`, and nothing that is not a slot's. They go in the save
-// directory, whichever one that is, because they are about the saves
-// beside them.
+// the automap and the reader learnt while that party played, and how that
+// party plays, and a player who loses them loses the map they filled in —
+// and a table that listed only the program's files would leave a host to
+// work that out alone. There is one of each per slot, `AFMAP<S>.DAT`,
+// `AFSEEN<S>.DAT` and `AFMODE<S>.DAT`, and nothing that is not a slot's.
+// They go in the save directory, whichever one that is, because they are
+// about the saves beside them.
 //
 // **The program's configuration file is in it, marked as a file the
 // program only reads.** It sits in the directory the program was started

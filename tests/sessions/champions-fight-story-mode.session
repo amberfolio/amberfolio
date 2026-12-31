@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# champions-fight's inputs at its ticks with story-mode on. The two agree
-# until the first blow lands.
+# champions-fight-story-no with a Y for its N at the same tick: the party plays
+# Champions of Krynn in story mode, chosen
+# as the party sets out. The two agree until the answer.
 #
-# Recorded on the Steam copy with its shipped slots A and B, at --speed 386
-# and --wall none.
+# Recorded on the Steam copy with its shipped slots A and B (games/champions-pristine),
+# at --speed 386 and --wall none.
 
-about a fight with story-mode on, to its end. 85 of the 135 checkpoints are
-about the baseline's
+about a fight in story mode, chosen in the game. 45 of the 139
+about checkpoints are the baseline's
 disk external
-contrast champions-fight
+contrast champions-fight-story-no
 
 dir SAVE
 file 8X8D1.DAX 14346 14fd0bed83d383deca6195e3145145ad0ab4c58a5939a6e6fc0d3efc8c4bc915

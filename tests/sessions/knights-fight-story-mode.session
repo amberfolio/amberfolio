@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# knights-fight's inputs at its ticks with story-mode on. The two agree until
-# the first blow lands.
+# knights-fight-story-no with a Y for its N at the same tick: the party plays
+# Death Knights of Krynn in story mode, chosen
+# in camp, at Alter's Mode. The two agree until the answer.
 #
-# Recorded on the Steam copy with slots D and E saved in the outpost and
-# outside it (games/knights-outpost), at
-# --speed 386 and --wall none.
+# Recorded on the Steam copy with slots D and E saved in the outpost and outside it (games/knights-outpost),
+# at --speed 386 and --wall none.
 
-about the overland's fight with story-mode on, to its end. 72 of the 134
+about the overland's fight in story mode, chosen in the game. 50 of the 150
 about checkpoints are the baseline's
 disk external
-contrast knights-fight
+contrast knights-fight-story-no
 
 dir SAVE
 file 8X8D1.DAX 11191 375b687e49ab842f256291ad847225894e0ce32d90366bdae944e3fe1fc0d217

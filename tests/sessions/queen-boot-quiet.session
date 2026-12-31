@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# queen-boot with eight seams on. The code-wheel seam watches the question
+# queen-boot with seven seams on. The code-wheel seam watches the question
 # being asked; the others have nothing to do.
 #
 # Recorded on the Steam copy with its shipped slot A (games/queen-pristine),
 # at --speed 386 and --wall none.
 
-about eight seams on over the boot, none of them exercised
+about seven seams on over the boot, none of them exercised
 disk external
 identical queen-boot
 

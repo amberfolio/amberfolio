@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The story-mode pair on Curse that is a `contrast`: curse-fight's inputs at
-# its ticks with the seam on. The two agree until the first blow lands.
+# curse-fight-story-no with a Y for its N at the same tick: the party plays
+# Curse of the Azure Bonds in story mode, chosen
+# as the party sets out. The two agree until the answer.
 #
-# Recorded on the Steam copy with its shipped slots A and B (games/curse-slots), at --speed 386 and --wall none.
+# Recorded on the Steam copy with its shipped slots A and B (games/curse-slots),
+# at --speed 386 and --wall none.
 
-about the tavern brawl with story-mode on, won with nobody down, where the
-about baseline's party has one. 103 of the 195 checkpoints are the baseline's
+about the tavern brawl in story mode, chosen in the game. 34 of the 198
+about checkpoints are the baseline's
 disk external
-contrast curse-fight
+contrast curse-fight-story-no
 
 dir SAVE
 file 8X8D1.DAX 3769 e8d4c99cd6285e1533e9f60968948401622e62a07174d491129f3e60314a842e

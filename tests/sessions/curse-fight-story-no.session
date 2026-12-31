@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The story-mode pair on Curse that is an `identical`: curse-quiet's inputs
-# at its ticks with the seam on, and nobody fights.
+# curse-fight's keys with story-mode on, and the game's question about it
+# answered No, as the party sets out: the regular game's fight. The keys
+# after it are curse-fight's, later by the time it takes. The half
+# curse-fight-story-mode is told from.
 #
-# Recorded on the Steam copy with its shipped slots A and B (games/curse-slots), at --speed 386 and --wall none.
+# Recorded on the Steam copy with its shipped slots A and B (games/curse-slots),
+# at --speed 386 and --wall none.
 
-about story-mode on and no fight met: slot A, the opening event and the
-about innkeeper, as curse-quiet does
+about the tavern brawl, story mode offered and declined
 disk external
-identical curse-quiet
 
 dir SAVE
 file 8X8D1.DAX 3769 e8d4c99cd6285e1533e9f60968948401622e62a07174d491129f3e60314a842e

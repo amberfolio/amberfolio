@@ -490,7 +490,7 @@ with a scanned journal, at the same bar.
 | screen text, scene, aim, text entry | Ported. The scene reads the walked overland as `travel`. |
 | `modern-controls` | Ported where its lists, bars and prompts lack something: Home and End, Escape at a question, the number row at a picker, the arrows in a name, the save bar's member, and the selection block. Its arrows and move mode are its own. |
 | `font-sans`, `font-chisel` | Ported. |
-| `story-mode` | Ported. The points of a blow are a word here. |
+| `story-mode` | Ported, the choice in the game included. The points of a blow are a word here. |
 | `message-pause` | Ported. The pause is 225 ms a step of the game speed, as on the others; a script's own wait is lengthened too, once after each line it prints. |
 | `automap` | Ported, drawn a byte a pixel. |
 | journal | Ported, for the Steam edition's typeset document: 99 entries and 6 pictures. |
