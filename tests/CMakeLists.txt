@@ -84,6 +84,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_edit_keys_test.cpp
   core/machine/seam_quick_steps_test.cpp
   core/machine/seam_message_pause_test.cpp
+  core/machine/seam_story_choice_test.cpp
   core/machine/seam_story_mode_test.cpp
   core/machine/attention_test.cpp
   core/machine/dark_queen_pointer_test.cpp
@@ -124,6 +125,7 @@ add_executable(amberfolio-core-tests
   core/machine/session_test.cpp
   core/machine/speaker_test.cpp
   core/machine/state_test.cpp
+  core/machine/story_test.cpp
   core/machine/trace_test.cpp
   core/machine/vfs_test.cpp
   core/sha256_test.cpp

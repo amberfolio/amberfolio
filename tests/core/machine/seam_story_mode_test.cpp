@@ -3,8 +3,9 @@
 // The story-mode seam (seam_story_mode.cpp), exercised through its mechanism
 // and not through any program: the test lays down a fight's mode, a figure's
 // record, a frame that points at it and the points of a blow, stands the
-// processor on a point, takes one step and reads the points again. The Dark
-// Queen of Krynn's own two are in seam_dark_queen_test.cpp.
+// processor on a point, takes one step and reads the points again. How a
+// player chooses it is in seam_story_choice_test.cpp, and The Dark Queen of
+// Krynn's own points are in seam_dark_queen_test.cpp.
 
 #include <array>
 #include <cstdint>
@@ -128,6 +129,7 @@ class SeamStoryMode : public testing::TestWithParam<program_facts> {
 
   void on() const {
     ASSERT_EQ(box->seams().enable("story-mode"), seam_reason::none);
+    box->story().set_on(true);
   }
   [[nodiscard]] static std::uint16_t dgroup() {
     return static_cast<std::uint16_t>(image_load_segment +
@@ -288,7 +290,16 @@ TEST_P(SeamStoryMode, OutsideAFightNothingIsTouched) {
   EXPECT_EQ(saved(13), 13U);
 }
 
+TEST_P(SeamStoryMode, UntilAPlayerChoosesItTheGameIsTheRegularOne) {
+  on();
+  box->story().clear();
+  figure(0, 0);
+  EXPECT_EQ(rolled(13), 13U);
+  EXPECT_EQ(saved(13), 13U);
+}
+
 TEST_P(SeamStoryMode, OffItIsNotThere) {
+  box->story().set_on(true);
   figure(0, 0);
   EXPECT_EQ(rolled(13), 13U);
   EXPECT_EQ(saved(13), 13U);

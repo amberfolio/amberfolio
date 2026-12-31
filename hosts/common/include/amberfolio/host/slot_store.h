@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // What a playthrough accumulates, persisted beside the save it belongs
-// to: M5-E2c (#173) for the exploration, #351 for the journal's read log.
+// to: M5-E2c (#173) for the exploration, #351 for the journal's read log,
+// #700 for whether the party plays in story mode.
 //
 // Two enhancements learn something as a party plays. The automap panel
 // learns what the party has seen and keeps it in `machine::automap()`;
 // the journal's reader learns what the game has cited and keeps it in
-// `machine::journal()`. Both live there because both are *observation*
-// and not machine state, so a `reset()` drops them and a serialization
-// never sees them (`machine/automap.h`, `machine/journal.h`). That is the
+// `machine::journal()`. A third, the story mode, asks a player how they
+// want to play and keeps the answer in `machine::story()`. They live there
+// because they are *observation* and not machine state, so a `reset()` drops
+// them and a serialization never sees them (`machine/automap.h`,
+// `machine/journal.h`, `machine/story.h`). That is the
 // right answer for fidelity and the wrong one for a player, who would
 // like the map they filled in last night and the entries the game sent
 // them to to still be there tonight. This is the other half: a host reads
@@ -69,7 +72,7 @@
 //     has not asked.
 //
 // So it is a flag: `--save-sidecars` on the desktop host,
-// `af_web_save_sidecars` in the browser. **One flag for both sidecars**,
+// `af_web_save_sidecars` in the browser. **One flag for all the sidecars**,
 // because the sentence it is asking permission for is "may this build
 // write its own files beside your saves" and that sentence is the same
 // one for each. With the seams on and the flag off — which is what every
@@ -98,6 +101,9 @@
 //     program reads it — over it even when there is no file there,
 //     because an empty map and an empty log are the truth about a
 //     playthrough nobody recorded one for.
+//   * `AFMODE<L>.DAT` — the same, for whether the party plays in story
+//     mode (`machine/story.h`). A slot without one plays the regular game,
+//     so the file is made only for a party that does not.
 //
 // **There is no file that follows the machine between saves.** Every run
 // starts at the program's main menu with no party in it, and the only two
@@ -148,9 +154,9 @@
 // The wilderness comes for free, and the journal did not (#351)
 // -------------------------------------------------------------
 //
-// Three enhancements accumulate something. Only two files are here,
-// because the explored overlay (#179) keeps nothing of its own: it reads
-// the automap's own records for the overworld (`machine/automap.h`), the
+// Three enhancements accumulate something. Only two of the files are
+// theirs, because the explored overlay (#179) keeps nothing of its own: it
+// reads the automap's own records for the overworld (`machine/automap.h`), the
 // sidecar's version 2 carries a kind byte so an overland record and a
 // dungeon record cannot be mistaken for each other, and `write_sidecar`
 // writes every used record whatever its kind. So the wilderness is in
@@ -302,10 +308,10 @@ class slot_store {
 
   // --- what happened, for the host's end-of-run line and for tests ----
 
-  /// How many sidecar files were written and read, both kinds together.
+  /// How many sidecar files were written and read, all kinds together.
   /// The retired files `attach()` takes away are not counted.
   /// A host prints one line about this object and these are its two
-  /// numbers; which of the two files a write was is not something a
+  /// numbers; which of the files a write was is not something a
   /// player has a use for.
   [[nodiscard]] std::uint32_t writes() const noexcept { return writes_; }
   [[nodiscard]] std::uint32_t reads() const noexcept { return reads_; }
@@ -344,10 +350,11 @@ class slot_store {
   [[nodiscard]] machine::dos_path in_save_directory(
       std::string_view leaf) const noexcept;
 
-  /// `AFMAP<L>.DAT` and `AFSEEN<L>.DAT` in the save directory for a slot
-  /// letter.
+  /// `AFMAP<L>.DAT`, `AFSEEN<L>.DAT` and `AFMODE<L>.DAT` in the save
+  /// directory for a slot letter.
   [[nodiscard]] machine::dos_path automap_slot_path(char letter) const noexcept;
   [[nodiscard]] machine::dos_path journal_slot_path(char letter) const noexcept;
+  [[nodiscard]] machine::dos_path story_slot_path(char letter) const noexcept;
 
   /// The exploration table out of the machine and into `path`, and back.
   void write_automap_to(const machine::dos_path& path);
@@ -356,6 +363,9 @@ class slot_store {
   /// The read log out of the journal store and into `path`, and back.
   void write_journal_to(const machine::dos_path& path);
   void read_journal_from(const machine::dos_path& path);
+  /// Whether the party plays in story mode, into `path` and back.
+  void write_story_to(const machine::dos_path& path);
+  void read_story_from(const machine::dos_path& path);
 
   /// Whether writing `size` bytes to `path` would create a file that
   /// says nothing (#385): a sidecar that is its header alone, going

@@ -156,18 +156,19 @@
 //                    keep this playthrough's progress beside its
 //                    saves, or do not
 //
-//     M5-E2c (#173) and #351. Two enhancements learn something as a
-//     party plays — what the automap has explored, and which journal
-//     entries the game has cited — and both are observation rather than
-//     machine state, so both are gone when the machine stops. This
-//     writes them, when the program saves slot `L`, into
-//     `\SAVE\AFMAP<L>.DAT` and `\SAVE\AFSEEN<L>.DAT` — files of this
+//     M5-E2c (#173) and #351. Three enhancements learn something as a
+//     party plays — what the automap has explored, which journal entries
+//     the game has cited, and whether the party plays in story mode
+//     (#700) — and all are observation rather than machine state, so all
+//     are gone when the machine stops. This writes them, when the program
+//     saves slot `L`, into `\SAVE\AFMAP<L>.DAT`, `\SAVE\AFSEEN<L>.DAT`
+//     and `\SAVE\AFMODE<L>.DAT` — files of this
 //     project's own, beside the program's saves and never inside one —
 //     and reads them back when the program loads that slot, so two
 //     playthroughs do not share one map or one list. The wilderness the
 //     explored overlay draws is in the first of them already: it keeps
 //     no records of its own and reads the automap's.
-//     **Neither file appears until there is something to put in it**: a
+//     **No file appears until there is something to put in it**: a
 //     sidecar with no records in it is its header and nothing else, and
 //     one of those is written over a file that is already there and
 //     never as a new one (`slot_store.h`).

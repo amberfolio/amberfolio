@@ -4,7 +4,6 @@ tail
 cwd DQK
 speed 51
 seam automap
-seam story-mode
 seam cheat-invulnerable
 seam cheat-kill-all
 seam cheat-wound-party

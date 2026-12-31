@@ -335,7 +335,7 @@ TEST(ChampionsSeams, AreTheOnesWithPointsOfTheirOwn) {
         {"font-sans", 1},
         {"font-chisel", 1},
         {"message-pause", 6},
-        {"story-mode", 2},
+        {"story-mode", 5},
         {"code-wheel", 2}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;

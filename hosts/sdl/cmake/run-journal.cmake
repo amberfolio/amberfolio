@@ -230,7 +230,8 @@ endfunction()
 
 function(expect_no_new_sidecar why)
   file(GLOB written "${cite_disk}/SAVE/AFMAP*.DAT"
-                    "${cite_disk}/SAVE/AFSEEN?.DAT")
+                    "${cite_disk}/SAVE/AFSEEN?.DAT"
+                    "${cite_disk}/SAVE/AFMODE*.DAT")
   if(written)
     message(FATAL_ERROR "${why} wrote ${written}")
   endif()

@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 
 #include "amberfolio/cpu/address.h"
@@ -171,6 +172,7 @@ constexpr blow saved{.paragraph = 0x048F, .offset = 0x226B, .target = 0x06};
 TEST(DarkQueenStoryMode, HalvesForThePartyAndDoublesForItsEnemies) {
   const rig r("story-mode");
   r.arm();
+  r.box->story().set_on(true);
   r.section_is(section_combat, true);
   r.put_word(data_segment, data_mode, mode_combat);
   const people both(r, 1, 1);
@@ -194,6 +196,202 @@ TEST(DarkQueenStoryMode, HalvesForThePartyAndDoublesForItsEnemies) {
   // Outside a fight, a poison is what it was.
   r.put_word(data_segment, data_mode, mode_camp);
   EXPECT_EQ(saved.at(r, 0, 13), 13U);
+  // And until a player chooses it, a fight is.
+  r.put_word(data_segment, data_mode, mode_combat);
+  r.box->story().clear();
+  for (const blow& each : {rolled, saved}) {
+    EXPECT_EQ(each.at(r, 0, 13), 13U);
+  }
+}
+
+/// The choice: the main loop once a party sets out, the bar of words, and
+/// camp's Alter bar, the test playing the routine a question calls.
+struct chooser {
+  explicit chooser(const rig& on) : r(on) {
+    r.arm();
+    r.section_is(section_interpreter, true);
+    r.section_is(section_camp, true);
+    r.put(live(bar_paragraph), ask_words, no_operation);
+    for (const auto& [paragraph, offset] : {
+             std::array<std::uint16_t, 2>{0x10B2, 0x03B5},
+             std::array<std::uint16_t, 2>{0x0A62, set_text},
+             std::array<std::uint16_t, 2>{0x09A4, 0x06D3},
+         }) {
+      r.put(live(paragraph), offset, no_operation);
+      r.put(live(paragraph), static_cast<std::uint16_t>(offset + 1U),
+            far_return);
+    }
+    r.put_word(data_segment, data_state, 0x0010);
+    r.put_word(data_segment, data_state + 2, state_segment);
+    r.put_word(data_segment, data_alter_words, 0x2000);
+    r.put_word(data_segment, data_alter_words + 2, state_segment);
+  }
+
+  void stand_on(std::uint16_t paragraph, std::uint16_t offset) {
+    r.stand_on(paragraph, offset, no_operation);
+    segment = live(paragraph);
+    past = static_cast<std::uint16_t>(offset + 1U);
+  }
+  /// Whether the machine comes to a question, and not past the point.
+  [[nodiscard]] bool asked() {
+    constexpr unsigned enough = 400;
+    for (unsigned i = 0; i < enough; ++i) {
+      r.box->step();
+      const std::uint16_t cs = r.regs()[cpu::sreg::cs];
+      const std::uint16_t ip = r.regs().ip;
+      if (cs == live(bar_paragraph) && ip == ask_words + 1U) {
+        return true;
+      }
+      if (cs == live(0x0A62) && ip == set_text + 1U) {
+        page += ended(8) + "\n";
+      }
+      if (cs == segment && ip == past) {
+        return false;
+      }
+    }
+    ADD_FAILURE() << "it came to neither";
+    return false;
+  }
+  /// The string whose pointer is `by` bytes up a call's arguments.
+  [[nodiscard]] std::string ended(std::uint16_t by) const {
+    const auto at =
+        static_cast<std::uint16_t>(r.regs()[cpu::reg16::sp] + 4U + by);
+    return text_at(r.word(data_segment, static_cast<std::uint16_t>(at + 2U)),
+                   r.word(data_segment, at));
+  }
+  [[nodiscard]] std::string text_at(std::uint16_t in,
+                                    std::uint16_t offset) const {
+    std::string out;
+    while (out.size() < 80 && r.byte(in, offset) != 0) {
+      out += static_cast<char>(r.byte(in, offset++));
+    }
+    return out;
+  }
+  [[nodiscard]] std::string prompt() const { return ended(0); }
+  [[nodiscard]] std::string words() const { return ended(4); }
+
+  /// Answer as the routine does, a word's number or a key, whose arguments
+  /// the caller takes off.
+  void answer(std::uint8_t what, bool a_key = false) const {
+    cpu::registers& regs = r.regs();
+    const std::uint16_t sp = regs[cpu::reg16::sp];
+    r.put(data_segment, data_answer_is_a_key, a_key ? 1 : 0);
+    regs.set(cpu::reg8::al, what);
+    regs.ip = r.word(data_segment, sp);
+    regs[cpu::sreg::cs] =
+        r.word(data_segment, static_cast<std::uint16_t>(sp + 2U));
+    regs[cpu::reg16::sp] = static_cast<std::uint16_t>(sp + 4U);
+  }
+  void alter(std::uint8_t number) {
+    stand_on(0x25A4, 0x1D19);
+    r.put(data_segment, data_answer_is_a_key, 0);
+    r.regs().set(cpu::reg8::al, number);
+  }
+
+  static constexpr unsigned section_camp = 7;
+  static constexpr std::uint8_t no_operation = 0x90;
+  static constexpr std::uint16_t ask_words = 0x1E29;
+  static constexpr std::uint16_t set_text = 0x0046;
+  static constexpr std::uint16_t data_alter_words = 0x3F49;
+  static constexpr std::uint16_t data_answer_is_a_key = 0xC2F5;
+  static constexpr std::uint8_t escape = 0x1B;
+  static constexpr std::uint8_t enter = 0x0D;
+
+  const rig& r;
+  std::uint16_t segment{};
+  std::uint16_t past{};
+  std::string page;
+};
+
+TEST(DarkQueenStoryMode, ANewPartyIsAskedAndToldItCanChangeItsMind) {
+  const rig r("story-mode");
+  chooser at(r);
+  at.stand_on(0x1FE9, 0x026C);
+  ASSERT_TRUE(at.asked());
+  EXPECT_NE(at.page.find("You can change this at any time"), std::string::npos)
+      << at.page;
+  EXPECT_EQ(at.prompt(), "Play in story mode? ");
+  EXPECT_EQ(at.words(), "No Yes") << "Return is the first word's";
+  at.answer(1);
+  EXPECT_FALSE(at.asked());
+  EXPECT_TRUE(r.box->story().on());
+  EXPECT_EQ(r.regs()[cpu::reg16::sp], stack_top);
+
+  for (const std::uint8_t key : {chooser::escape, chooser::enter}) {
+    r.box->story().set_on(true);
+    at.stand_on(0x1FE9, 0x026C);
+    ASSERT_TRUE(at.asked());
+    at.answer('Z', true);
+    ASSERT_TRUE(at.asked()) << "no answer";
+    at.answer(key, true);
+    EXPECT_FALSE(at.asked());
+    EXPECT_FALSE(r.box->story().on());
+    EXPECT_EQ(r.regs()[cpu::reg16::sp], stack_top);
+  }
+}
+
+TEST(DarkQueenStoryMode, APartyWhoseStoryHasBegunIsNotAsked) {
+  const rig r("story-mode");
+  chooser at(r);
+  r.put(state_segment, 0x0010 + 0x16, 4);
+  at.stand_on(0x1FE9, 0x026C);
+  EXPECT_FALSE(at.asked());
+  EXPECT_EQ(at.page, "");
+}
+
+TEST(DarkQueenStoryMode, TheAlterBarHasTheWordBeforeTheWayOut) {
+  constexpr std::uint16_t bar_text = 0xA763;
+  constexpr std::uint16_t words = 0xAF15;
+  constexpr std::uint8_t no_word = 0xFF;
+  constexpr std::string_view bar = "One Two Three Exit";
+  const rig r("story-mode");
+  chooser at(r);
+  for (const bool alters : {true, false}) {
+    std::uint16_t offset = bar_text;
+    for (const char letter : bar) {
+      r.put(data_segment, offset++, static_cast<std::uint8_t>(letter));
+    }
+    r.put(data_segment, offset, 0);
+    for (std::uint16_t i = 0; i < 40; ++i) {
+      r.put(data_segment, static_cast<std::uint16_t>(words + i),
+            i < 8 ? static_cast<std::uint8_t>(i / 2U) : no_word);
+    }
+    at.stand_on(bar_paragraph, 0x0D36);
+    r.put_word(data_segment, stack_top + 6, alters ? 0x2000 : 0x2100);
+    r.put_word(data_segment, stack_top + 8, state_segment);
+    EXPECT_FALSE(at.asked());
+    EXPECT_EQ(at.text_at(data_segment, bar_text),
+              alters ? "One Two Three Mode Exit" : bar);
+    // Its number, and its letter.
+    EXPECT_EQ(r.word(data_segment, words + 8), alters ? 0x4D06 : 0xFFFF);
+  }
+}
+
+TEST(DarkQueenStoryMode, ModeInCampAsksAndTurnsItOnAndOff) {
+  constexpr std::uint8_t mode = 6;
+  const rig r("story-mode");
+  chooser at(r);
+  for (const bool was_on : {false, true}) {
+    at.alter(mode);
+    ASSERT_TRUE(at.asked());
+    EXPECT_EQ(at.prompt(), was_on ? "Story mode is on. Turn it off? "
+                                  : "Story mode is off. Turn it on? ");
+    EXPECT_EQ(at.words(), "Yes No");
+    at.answer(1);
+    EXPECT_FALSE(at.asked());
+    EXPECT_EQ(r.box->story().on(), was_on);
+
+    at.alter(mode);
+    ASSERT_TRUE(at.asked());
+    at.answer(0);
+    EXPECT_FALSE(at.asked());
+    EXPECT_EQ(r.box->story().on(), !was_on);
+    EXPECT_EQ(r.regs().get(cpu::reg8::al), mode);
+    EXPECT_EQ(r.regs()[cpu::reg16::sp], stack_top);
+  }
+  at.alter(3);
+  EXPECT_FALSE(at.asked()) << "another word is the program's";
+  EXPECT_EQ(r.regs().get(cpu::reg8::al), 3U);
 }
 
 // ---------------------------------------------------------------------------

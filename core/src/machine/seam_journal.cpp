@@ -313,6 +313,7 @@
 #include "amberfolio/machine/service_floor.h"
 #include "dark_queen.h"
 #include "journal_reader.h"
+#include "program_page.h"
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
@@ -342,10 +343,7 @@ using journal_reader::lay_out;
 using journal_reader::list_exit_column;
 using journal_reader::list_exit_row;
 using journal_reader::list_first_row;
-using journal_reader::list_frame_bottom;
 using journal_reader::list_frame_left;
-using journal_reader::list_frame_right;
-using journal_reader::list_frame_top;
 using journal_reader::list_line;
 using journal_reader::list_name_column;
 using journal_reader::list_pages;
@@ -415,26 +413,8 @@ struct journal_facts {
   /// anything else is a movement key or a key the routine handled itself.
   std::uint16_t frame_out_flag;
 
-  /// **The frame the reader's screen is drawn in**, on a program that has
-  /// no frame drawer taking a box and a title: its one fixed outer frame,
-  /// as an offset from the image base, a routine that takes nothing,
-  /// clears the box's interior and draws the border around it. The title
-  /// is then one more line through the string drawer, centred on the
-  /// box's top row the way a titled frame centres it. Zero on a program
-  /// whose frame drawer is the profile's `draw_frame_entry`, which is
-  /// handed the box and the title and clears nothing.
-  std::uint16_t outer_frame_entry;
-
-  /// Whether the string drawer takes a **background colour** as well, a
-  /// word pushed between the colour and the string. A program whose
-  /// drawer takes one is handed black, the ground every line this reader
-  /// draws sits on.
-  bool string_takes_background;
-
-  /// Whether the outer frame takes **one word** its callers push, which it
-  /// never reads and cleans up itself. Handed `1`, as nearly every one of
-  /// the program's own callers hands it.
-  bool outer_frame_takes_word;
+  /// The frame and the lines the reader's screen is drawn with.
+  page_facts page;
 
   /// **`Notes` in another command's place on the party's bar** (#609), on
   /// a program whose bar has no room for a word more and is not a string
@@ -488,10 +468,6 @@ struct journal_facts {
   /// anything, for the give-back (`give_the_screen_back()`).
   std::uint8_t bar_return_scan{key_space_scan};
   std::uint8_t bar_return_ascii{key_space_ascii};
-
-  /// The word the outer frame is handed. Death Knights of Krynn's reads
-  /// it, one of three shapes, and the reader's box is the first.
-  std::uint16_t outer_frame_word{1};
 };
 
 /// The largest entry number a citation command is given, a byte's.
@@ -504,22 +480,19 @@ constexpr unsigned menu_answer_entries = 20;
 /// the profile's, and the automap's points too, so those have been reached
 /// on a driven run of the real program since before this file existed;
 /// the sixth is the message box, and #232 is the run that reached it.
-constexpr journal_facts pool_of_radiance_journal{
-    .profile = pool_of_radiance,
-    .message_box_entry = 0x77F8,
-    .box_frame_string_offset = 4,
-    .box_frame_string_segment = 6,
-    .box_frame_clear = 8,
-    .box_clear_is_byte = false,
-    .frame_out_flag = 0x04,
-    .outer_frame_entry = 0,
-    .string_takes_background = false,
-    .outer_frame_takes_word = false,
-    .menu_groups_parsed = 0,
-    .menu_group_table = 0,
-    .bar_word_replaced = 0,
-    .data_overhead_view = 0,
-    .read_poll_return = 0};
+constexpr journal_facts pool_of_radiance_journal{.profile = pool_of_radiance,
+                                                 .message_box_entry = 0x77F8,
+                                                 .box_frame_string_offset = 4,
+                                                 .box_frame_string_segment = 6,
+                                                 .box_frame_clear = 8,
+                                                 .box_clear_is_byte = false,
+                                                 .frame_out_flag = 0x04,
+                                                 .page = pool_of_radiance_page,
+                                                 .menu_groups_parsed = 0,
+                                                 .menu_group_table = 0,
+                                                 .bar_word_replaced = 0,
+                                                 .data_overhead_view = 0,
+                                                 .read_poll_return = 0};
 
 /// Curse of the Azure Bonds (#555). Its narration goes through a message
 /// box of the same shape: the far pointer to a Pascal string at SP+4 and
@@ -551,9 +524,7 @@ constexpr journal_facts curse_journal{.profile = curse_of_the_azure_bonds,
                                       .box_frame_clear = 8,
                                       .box_clear_is_byte = true,
                                       .frame_out_flag = 0x04,
-                                      .outer_frame_entry = 0x1330,
-                                      .string_takes_background = true,
-                                      .outer_frame_takes_word = false,
+                                      .page = curse_page,
                                       .menu_groups_parsed = 0,
                                       .menu_group_table = 0,
                                       .bar_word_replaced = 0,
@@ -605,9 +576,7 @@ constexpr journal_facts secret_journal{.profile = secret_of_the_silver_blades,
                                        .box_frame_clear = 8,
                                        .box_clear_is_byte = true,
                                        .frame_out_flag = 0x04,
-                                       .outer_frame_entry = 0x19D0,
-                                       .string_takes_background = true,
-                                       .outer_frame_takes_word = true,
+                                       .page = secret_page,
                                        .menu_groups_parsed = 0x0426,
                                        .menu_group_table = 0x93,
                                        .bar_word_replaced = 'A',
@@ -643,9 +612,7 @@ constexpr journal_facts pools_journal{.profile = pools_of_darkness,
                                       .box_frame_clear = 0,
                                       .box_clear_is_byte = false,
                                       .frame_out_flag = 0,
-                                      .outer_frame_entry = 0x14F4,
-                                      .string_takes_background = true,
-                                      .outer_frame_takes_word = true,
+                                      .page = pools_page,
                                       .menu_groups_parsed = 0x1099,
                                       .menu_group_table = 0x17B,
                                       .bar_word_replaced = 'A',
@@ -676,9 +643,7 @@ constexpr journal_facts champions_journal{.profile = champions_of_krynn,
                                           .box_frame_clear = 8,
                                           .box_clear_is_byte = true,
                                           .frame_out_flag = 0x04,
-                                          .outer_frame_entry = 0x1280,
-                                          .string_takes_background = true,
-                                          .outer_frame_takes_word = true,
+                                          .page = champions_page,
                                           .menu_groups_parsed = 0x043F,
                                           .menu_group_table = 0x93,
                                           .bar_word_replaced = 'A',
@@ -700,9 +665,7 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
                                         .box_frame_clear = 0,
                                         .box_clear_is_byte = false,
                                         .frame_out_flag = 0,
-                                        .outer_frame_entry = 0x10F0,
-                                        .string_takes_background = true,
-                                        .outer_frame_takes_word = true,
+                                        .page = knights_page,
                                         .menu_groups_parsed = 0x0FAB,
                                         .menu_group_table = 0x16A,
                                         .bar_word_replaced = 'A',
@@ -714,8 +677,7 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
                                         .data_menu_out_flag = 0xC0F8,
                                         .notes_answer = 7,
                                         .bar_return_scan = 0x01,
-                                        .bar_return_ascii = 0x1B,
-                                        .outer_frame_word = 0};
+                                        .bar_return_ascii = 0x1B};
 
 /// Knights' overlay 25 (the profile's `summary_overlay`): the same two.
 constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
@@ -834,8 +796,6 @@ constexpr std::uint8_t menu_bar_capacity = 40;
 // panel stayed on the glass. The composer is the routine the program
 // itself calls on the way out of every full-screen view it has, and it
 // repaints all of them.
-
-constexpr std::uint16_t list_frame_style = 0;
 
 /// The colours: the game's own bright for a title and a highlighted line,
 /// its own green for the rest. The same pair the reader's panel uses, so
@@ -1113,70 +1073,6 @@ void answer_the_read_behind(const journal_facts& f, machine& box,
 // Opening, paging and closing
 // ---------------------------------------------------------------------------
 
-/// Draw one string with the program's own string drawer.
-[[nodiscard]] bool draw_line(const journal_facts& f, seam_context& ctx,
-                             std::uint16_t image, list_line& line,
-                             std::uint16_t colour, std::uint16_t row,
-                             std::uint16_t column) {
-  std::uint16_t segment = 0;
-  std::uint16_t offset = 0;
-  if (!ctx.place_bytes(line.bytes(), segment, offset)) {
-    return false;
-  }
-  if (f.string_takes_background) {
-    const std::array<std::uint16_t, 6> where{column,       row,     colour,
-                                             colour_black, segment, offset};
-    return ctx.call_program(image, f.profile.draw_string_entry, where);
-  }
-  const std::array<std::uint16_t, 5> where{column, row, colour, segment,
-                                           offset};
-  return ctx.call_program(image, f.profile.draw_string_entry, where);
-}
-
-/// The box the log and every page are drawn in, with `title` on its
-/// top row in `colour`: its interior cleared, its border drawn and its
-/// title on it. The first thing each screen's first pass does.
-///
-/// **Two calls on either program**, so the budget the passes are sized to
-/// is the same. Where the program has a frame drawer that takes a box and
-/// a title, the region clear first, because that drawer draws only its
-/// border and its title; where it has only its fixed outer frame, which
-/// clears the box itself and is the same box (`outer_frame_entry`), that
-/// frame and then the title through the string drawer, centred where a
-/// titled frame centres it: `(left + right - length) / 2`.
-[[nodiscard]] bool draw_the_frame(const journal_facts& f, seam_context& ctx,
-                                  std::uint16_t image, list_line& title,
-                                  std::uint16_t colour) {
-  if (f.outer_frame_entry != 0) {
-    const std::array<std::uint16_t, 0> nothing{};
-    const std::array<std::uint16_t, 1> one{f.outer_frame_word};
-    if (!(f.outer_frame_takes_word
-              ? ctx.call_program(image, f.outer_frame_entry, one)
-              : ctx.call_program(image, f.outer_frame_entry, nothing))) {
-      return false;
-    }
-    const std::size_t width =
-        std::min<std::size_t>(title.size(), list_frame_right - list_frame_left);
-    return draw_line(f, ctx, image, title, colour, list_frame_top,
-                     static_cast<std::uint16_t>(
-                         (list_frame_left + list_frame_right - width) / 2U));
-  }
-  const std::array<std::uint16_t, 4> clear{list_frame_left, list_frame_top,
-                                           list_frame_right, list_frame_bottom};
-  if (!ctx.call_program(image, f.profile.clear_region_entry, clear)) {
-    return false;
-  }
-  std::uint16_t title_segment = 0;
-  std::uint16_t title_offset = 0;
-  if (!ctx.place_bytes(title.bytes(), title_segment, title_offset)) {
-    return false;
-  }
-  const std::array<std::uint16_t, 8> frame{
-      list_frame_left,  list_frame_top, list_frame_right, list_frame_bottom,
-      list_frame_style, colour,         title_segment,    title_offset};
-  return ctx.call_program(image, f.profile.draw_frame_entry, frame);
-}
-
 /// How the bar is drawn this pass (#471): which of its words is the
 /// highlighted command, if any.
 ///
@@ -1242,8 +1138,8 @@ constexpr auto bar_selected_key_colour =
                                 std::uint16_t image, list_line& line,
                                 const bar_word_set& words,
                                 const bar_look& look) {
-  if (!draw_line(f, ctx, image, line, bar_word_colour, list_exit_row,
-                 list_exit_column)) {
+  if (!draw_page_line(f.page, ctx, image, line, bar_word_colour, list_exit_row,
+                      list_exit_column)) {
     return false;
   }
   std::size_t column = list_exit_column;
@@ -1260,22 +1156,23 @@ constexpr auto bar_selected_key_colour =
       // way, as the program's own bars of one are.
       list_line lit;
       lit.add(word);
-      if (!draw_line(f, ctx, image, lit, bar_selected_key_colour, list_exit_row,
-                     at_column)) {
+      if (!draw_page_line(f.page, ctx, image, lit, bar_selected_key_colour,
+                          list_exit_row, at_column)) {
         return false;
       }
       list_line tail;
       tail.add(word.substr(1));
-      if (!draw_line(f, ctx, image, tail, selected_colour(f), list_exit_row,
-                     static_cast<std::uint16_t>(at_column + 1U))) {
+      if (!draw_page_line(f.page, ctx, image, tail, selected_colour(f),
+                          list_exit_row,
+                          static_cast<std::uint16_t>(at_column + 1U))) {
         return false;
       }
       continue;
     }
     list_line initial;
     initial.add(word.substr(0, 1));
-    if (!draw_line(f, ctx, image, initial, bar_key_colour, list_exit_row,
-                   at_column)) {
+    if (!draw_page_line(f.page, ctx, image, initial, bar_key_colour,
+                        list_exit_row, at_column)) {
       return false;
     }
   }
@@ -1311,7 +1208,7 @@ constexpr auto bar_selected_key_colour =
     // is the shape M5-E1e's residue (#298) taught.
     list_line title;
     title.add("ADVENTURER'S JOURNAL");
-    if (!draw_the_frame(f, ctx, image, title, list_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, image, title, list_title_colour)) {
       return false;
     }
     if (rows.empty()) {
@@ -1320,8 +1217,9 @@ constexpr auto bar_selected_key_colour =
       // either side of the one that says so (#341).
       list_line nothing;
       nothing.add("THE GAME HAS NOT SENT YOU HERE YET.");
-      static_cast<void>(draw_line(f, ctx, image, nothing, list_row_colour,
-                                  list_first_row + 1, list_name_column));
+      static_cast<void>(draw_page_line(f.page, ctx, image, nothing,
+                                       list_row_colour, list_first_row + 1,
+                                       list_name_column));
       const bar_word_set words = active_bar_words(0, 1);
       list_line bar = screen_bar(words, 0, 1, false);
       return draw_the_bar(f, ctx, image, bar, words,
@@ -1357,7 +1255,8 @@ constexpr auto bar_selected_key_colour =
     list_line line = list_row_text(row);
     line.pad_to(list_when_column - list_name_column);
     list_row_when(row, line);
-    if (!draw_line(f, ctx, image, line, colour, at_row, list_name_column)) {
+    if (!draw_page_line(f.page, ctx, image, line, colour, at_row,
+                        list_name_column)) {
       break;  // the batch is full; the next arrival carries on from here
     }
   }
@@ -1447,7 +1346,7 @@ constexpr std::size_t page_rows_per_pass = 4;
 
   if (done == 0) {
     list_line title = page_title(state);
-    if (!draw_the_frame(f, ctx, image, title, page_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, image, title, page_title_colour)) {
       return false;
     }
     if (picture) {
@@ -1475,10 +1374,10 @@ constexpr std::size_t page_rows_per_pass = 4;
       for (const std::string_view line : {what.first, what.second}) {
         list_line said;
         said.add(line);
-        static_cast<void>(
-            draw_line(f, ctx, image, said, page_body_colour,
-                      static_cast<std::uint16_t>(page_first_row + 8U + nth),
-                      page_centred_column(line.size())));
+        static_cast<void>(draw_page_line(
+            f.page, ctx, image, said, page_body_colour,
+            static_cast<std::uint16_t>(page_first_row + 8U + nth),
+            page_centred_column(line.size())));
         ++nth;
       }
       page_footer_bar footer = page_footer(page, total, more, false);
@@ -1501,10 +1400,10 @@ constexpr std::size_t page_rows_per_pass = 4;
          {art_refusal.first, art_refusal.second}) {
       list_line said;
       said.add(line);
-      static_cast<void>(
-          draw_line(f, ctx, image, said, page_body_colour,
-                    static_cast<std::uint16_t>(page_first_row + 8U + line_nth),
-                    page_centred_column(line.size())));
+      static_cast<void>(draw_page_line(
+          f.page, ctx, image, said, page_body_colour,
+          static_cast<std::uint16_t>(page_first_row + 8U + line_nth),
+          page_centred_column(line.size())));
       ++line_nth;
     }
     return true;
@@ -1518,9 +1417,9 @@ constexpr std::size_t page_rows_per_pass = 4;
     }
     list_line row;
     row.add(line);
-    if (!draw_line(f, ctx, image, row, page_body_colour,
-                   static_cast<std::uint16_t>(page_first_row + done),
-                   list_frame_left)) {
+    if (!draw_page_line(f.page, ctx, image, row, page_body_colour,
+                        static_cast<std::uint16_t>(page_first_row + done),
+                        list_frame_left)) {
       break;  // the batch is full; the next arrival carries on from here
     }
   }

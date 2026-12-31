@@ -15,6 +15,7 @@
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/save_layer.h"
+#include "amberfolio/machine/story.h"
 #include "amberfolio/machine/vfs.h"
 
 namespace amberfolio::host {
@@ -128,6 +129,13 @@ machine::dos_path slot_store::journal_slot_path(char letter) const noexcept {
   return in_save_directory({leaf.data(), 11});
 }
 
+machine::dos_path slot_store::story_slot_path(char letter) const noexcept {
+  // `AFMODE<L>.DAT`, on the same rule.
+  const std::array<char, 12> leaf{'A',    'F', 'M', 'O', 'D', 'E',
+                                  letter, '.', 'D', 'A', 'T'};
+  return in_save_directory({leaf.data(), 11});
+}
+
 void slot_store::attach(machine::machine& box) {
   box_ = &box;
   if (!enabled_) {
@@ -210,6 +218,7 @@ void slot_store::saw(const machine::file_event& event) {
           // loading it would hand this party the last one's list.
           write_journal_to(journal_slot_path(letter));
         }
+        write_story_to(story_slot_path(letter));
       } else {
         // A slot's snapshots **replace** the tables, because the party
         // now in the machine is that slot's party and nothing it walked
@@ -238,6 +247,9 @@ void slot_store::saw(const machine::file_event& event) {
           box_->journal().clear_seen();
           restore_journal_log(box_->journal(), *journal_);
         }
+        // The regular game is what a slot with nothing beside it plays.
+        box_->story().clear();
+        read_story_from(story_slot_path(letter));
       }
       break;
     }
@@ -285,6 +297,31 @@ void slot_store::write_journal_to(const machine::dos_path& path) {
     return;
   }
   write_whole(path, {bytes.data(), size});
+}
+
+void slot_store::write_story_to(const machine::dos_path& path) {
+  // The regular game is what a slot without the file plays, so it says
+  // something only over a file that is there.
+  machine::filesystem* fs = box_->vfs();
+  if (!box_->story().on() &&
+      (fs == nullptr || path.is_root() || !fs->exists(path))) {
+    return;
+  }
+  write_whole(path, box_->story().sidecar());
+}
+
+void slot_store::read_story_from(const machine::dos_path& path) {
+  // A byte more than the format, so a longer file is not taken for one.
+  std::array<std::uint8_t, machine::story_sidecar_bytes + 1U> bytes{};
+  std::size_t got = 0;
+  if (!read_whole(path, bytes, got)) {
+    return;
+  }
+  if (!box_->story().read_sidecar(std::span(bytes).first(got))) {
+    trouble_ = slot_trouble::not_a_sidecar;
+    return;
+  }
+  ++reads_;
 }
 
 void slot_store::read_automap_from(const machine::dos_path& path) {

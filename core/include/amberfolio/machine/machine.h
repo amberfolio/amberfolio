@@ -67,6 +67,7 @@
 #include "amberfolio/machine/selection_margin.h"
 #include "amberfolio/machine/service_floor.h"
 #include "amberfolio/machine/state.h"
+#include "amberfolio/machine/story.h"
 #include "amberfolio/machine/trace.h"
 #include "amberfolio/machine/vfs.h"
 
@@ -416,6 +417,11 @@ class machine final : public cpu::bus {
   [[nodiscard]] const journal_state& journal() const noexcept {
     return journal_;
   }
+
+  /// Whether the party plays in story mode (story.h, #700). Observation on the same three terms as `automap()`
+  /// above.
+  [[nodiscard]] story_state& story() noexcept { return story_; }
+  [[nodiscard]] const story_state& story() const noexcept { return story_; }
 
   /// Which cells are selection blocks and which of their margin pixels the
   /// selection's seam painted (selection_margin.h, #483). Observation on
@@ -798,6 +804,7 @@ class machine final : public cpu::bus {
   overlay_tracker overlays_;
   automap_state automap_;
   journal_state journal_;
+  story_state story_;
   selection_margins margins_;
 
   /// The platform interface (platform.h). Members rather than something

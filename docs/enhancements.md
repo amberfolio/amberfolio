@@ -159,12 +159,13 @@ after the journal has used the same cells.
 (`af_web_save_sidecars`; `hosts/web/tools/drive.mjs` is the reference
 caller), which writes `\SAVE\AFMAP<L>.DAT` beside the game's saves each
 time the game saves slot `L` and reads it back when you load that slot —
-and the journal's read log beside it, on the one flag. A new game starts
+and the journal's read log and the story mode's choice beside it, on the one
+flag. A new game starts
 with an empty map, and what you explore without saving goes with the
 session. The sidecars are off unless asked, because a file appearing in your
 game directory changes it: **the desktop asks you before your first run
 and the page asks in a panel**, once each, and remembers what you said
-(`docs/hosts.md` §2b). Neither file appears until there is something to
+(`docs/hosts.md` §2b). No file appears until there is something to
 put in it, so answering yes and then saving straight away leaves your
 directory as it was.
 
@@ -763,11 +764,21 @@ not given one.
 
 ## Story mode
 
-**What it does.** Makes the fights gentler, for a player who is here for the
-story. In a fight, every blow that lands on your party takes half its points,
-and every blow your party lands takes double. A fight is shorter and costs
-less, and it is still a fight: a hit is never less than one point, a badly
-chosen battle can still be lost, and nothing else about the enemy is
+**What it does.** Gives you a choice, in the game itself: play as the game
+was made, or in *story mode*, with gentler fights, for a player who is here
+for the story. **Until you choose it, nothing changes.**
+
+- **When a new party sets out**, a page says what story mode is and that you
+  can change your mind at any time, and asks `Play in story mode?`. `No` is
+  lit, and `No` or Escape is the regular game. A party already on its way is
+  not asked.
+- **At any camp**, `Encamp`, `Alter`, `Mode` says whether story mode is on and
+  asks whether to turn it off, or on.
+
+In story mode, in a fight, every blow that lands on your party takes half its
+points, and every blow your party lands takes double. A fight is shorter and
+costs less, and it is still a fight: a hit is never less than one point, a
+badly chosen battle can still be lost, and nothing else about the enemy is
 different. Every game has it.
 
 A blow is anything that takes hit points: a weapon, an arrow, a fireball, a
@@ -779,9 +790,16 @@ monsters you have charmed included, and a member of the party an enemy has
 charmed: hitting your own friend to stop them does half. Your own fireball
 does half to a friend who stands in it, too.
 
-**How you turn it on.** `--seam story-mode`, or its toggle in the panel. It
-can go on and off at any time, in the middle of a fight as well, and it
-leaves nothing in a save.
+**How you get the choice.** `--seam story-mode`, or its toggle in the panel.
+Off, the game asks nothing and `Mode` is not on the bar.
+
+**Where it is remembered.** Beside the saved game, in `AFMODE<L>.DAT`, on the
+one flag the automap and the journal use (`--save-sidecars`,
+`docs/hosts.md` §2b): a game you load plays the way it was saved, and nothing
+is written into the save itself. Without that flag the choice lasts until the
+machine stops, through whatever you load, and the regular game is what the
+next run starts with. A game saved before there was a choice plays the regular
+game.
 
 **What it will not do.** Protect you from what is not hit points: a hold, a
 sleep, a charm, a poison that kills, a gaze that turns to stone and a level

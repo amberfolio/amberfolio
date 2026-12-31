@@ -1460,9 +1460,9 @@ export class Machine {
 
   /// Keep this playthrough's progress beside its saves, in this module's
   /// own filesystem (M5-E2c #173, #351) — the same object and the same
-  /// files the desktop host's `--save-sidecars` writes, one pair per saved
-  /// game: what the automap has explored, and which journal entries the
-  /// game has cited.
+  /// files the desktop host's `--save-sidecars` writes, one set per saved
+  /// game: what the automap has explored, which journal entries the game
+  /// has cited, and whether the party plays in story mode.
   ///
   /// **Call it once the files are in and before the program is loaded**:
   /// turning it on reads where the copy saves off the filesystem, and it

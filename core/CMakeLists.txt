@@ -124,6 +124,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_modern_controls.cpp
   src/machine/seam_select_yellow.cpp
   src/machine/seam_story_mode.cpp
+  src/machine/story.cpp
   src/machine/seam_table.cpp
   src/machine/seam_text_entry.cpp
   src/machine/seam_aim_watch.cpp

@@ -6,7 +6,6 @@ speed 51
 seam automap
 seam journal
 seam message-pause 1500
-seam story-mode
 seam cheat-invulnerable
 seam cheat-kill-all
 seam cheat-wound-party

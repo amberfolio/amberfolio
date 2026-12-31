@@ -124,7 +124,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--treat-as WORD` | load the program as the edition this word names (`edition::word`: `pool`, `curse`, `tithe`, …), whatever the file hashes to (§5a). For somebody writing a program. Loud on stderr, never remembered, and refused with `--record` and `--replay`. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
 | `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster until it is pressed again (§15). `off` for this run, whatever the config file says. |
-| `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
+| `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT`, the journal's read log in `AFSEEN<L>.DAT` and whether the party plays in story mode in `AFMODE<L>.DAT` (#700), written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); no file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
 | `--journal PATH`, `--journal-store PATH`, `--journal-ocr PATH\|none`, `--journal-probe`, `--cite-all-journal` | ingest a journal; where its text lives; which OCR engine; add the synthetic probe edition; cite every entry onto the `Notes` log (`docs/journal.md`). |
 | `--volume 0-100`, `--mute` | how loudly to play it (§4); a run at 25% is the same run as one at 100%, to the last edge. |
@@ -373,8 +373,8 @@ PATH` is an ingestion that happens once.
 ## 2b. The one question either host asks (#385)
 
 `--save-sidecars` / `saveSidecars(on)` writes files of this project's own
-into the copy the player has: `AFMAP<L>.DAT` and `AFSEEN<L>.DAT` for
-each slot `L` the program saves, in the folder its saves are in (`\SAVE\`
+into the copy the player has: `AFMAP<L>.DAT`, `AFSEEN<L>.DAT` and
+`AFMODE<L>.DAT` for each slot `L` the program saves, in the folder its saves are in (`\SAVE\`
 on the archive release, §6). It is the one M6 surface that changes
 something somebody else owns, so both hosts ask before they do, once, and
 keep the answer with the rest of the settings.
@@ -412,9 +412,10 @@ read. So it happens once per run, after the files are in and before the
 program is loaded, on both hosts — which is why the page's panel says a
 change takes effect at the next boot.
 
-**Neither file appears until there is something to put in it.** A sidecar
-with no records is its header alone, and one of those is written *over* a
-file that already exists and never as a new one
+**No file appears until there is something to put in it.** A sidecar
+with no records is its header alone, and `AFMODE<L>.DAT` for a party that
+plays the regular game says nothing a missing one does not: one of those
+is written *over* a file that already exists and never as a new one
 (`hosts/common/include/amberfolio/host/slot_store.h`). Without that rule a
 save by a party that had walked nowhere and been cited nothing put three
 eight-byte files into the player's save directory. The replacing half
@@ -1818,6 +1819,7 @@ on the GOG copy, `\POOLRAD\SAVE` and `\POOLRAD` on the Steam copy.
 | `CHARLIST.TXT` | saves | roster | no | the characters in no party, shared by every slot |
 | `AFMAP<S>.DAT` | saves | sidecar | no | **ours**: the automap's exploration, as slot `<S>` was written |
 | `AFSEEN<S>.DAT` | saves | sidecar | no | **ours**: the journal's read log, as slot `<S>` was written |
+| `AFMODE<S>.DAT` | saves | sidecar | no | **ours**: whether slot `<S>`'s party plays in story mode |
 | `POOL.CFG` | start | config | no | the program's settings — **a game file** |
 | `<NAME>.CHA` | saves | character | no | a character kept under a name the player chose |
 | `<NAME>.ITM` | saves | character | no | what that character carries |
@@ -1845,6 +1847,7 @@ the program keeps no roster file, and the party menu's ADD lists every
 | `CHRDAT<S><N>.FX` | saves | member | no | the effects that member is under |
 | `AFMAP<S>.DAT` | saves | sidecar | no | **ours** |
 | `AFSEEN<S>.DAT` | saves | sidecar | no | **ours** |
+| `AFMODE<S>.DAT` | saves | sidecar | no | **ours** |
 | `CURSE.CFG` | start | config | no | the program's settings — **a game file** |
 | `<NAME>.GUY` | saves | character | no | a character kept under a name the player chose |
 | `<NAME>.SWG` | saves | character | no | what that character carries |
@@ -1882,6 +1885,7 @@ The table is what has been watched so far, on the Steam copy.
 | `VAULT.DAT` | saves | vault | no | what has been deposited at the town's vault: one file for every slot, written at a deposit (28 bytes after a first one) |
 | `AFMAP<S>.DAT` | saves | sidecar | no | **ours**: the automap's exploration, as slot `<S>` was written |
 | `AFSEEN<S>.DAT` | saves | sidecar | no | **ours**: the journal's read log, as slot `<S>` was written |
+| `AFMODE<S>.DAT` | saves | sidecar | no | **ours**: whether slot `<S>`'s party plays in story mode |
 | `BLADES.CFG` | start | config | no | the program's settings — **a game file** |
 | `<NAME>.WHO` | saves | character | no | a character kept under a name the player chose |
 | `<NAME>.STF` | saves | character | no | what that character carries |
