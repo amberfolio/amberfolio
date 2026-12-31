@@ -258,7 +258,9 @@ struct message_pause_facts {
   std::uint16_t data_print_line;
 
   /// The far pointer to the game-state block, and the approach's count in
-  /// it.
+  /// it, or zero on a program no script of which walks a figure up. The
+  /// count is a figure's distance: a meeting that is over in a fight leaves
+  /// it standing, and there it would answer for every wait after it.
   std::uint16_t data_state_block;
   std::uint16_t state_approach_frames;
 
@@ -495,12 +497,11 @@ constexpr message_pause_facts treasures_message_pause{
     .encounter_print_call = 0x123E,
     .data_print_line = 0xA862,
     .data_state_block = 0x7E10,
-    .state_approach_frames = 0x36,
+    .state_approach_frames = 0,
     .death_return_offsets = {},
     .animation_return_offset = 0x2455,
     .delay_runs_short = true,
     .script_delay_push = 0x1CE8,
-    .approach_is_a_byte = true,
     .script_locals = 2};
 
 constexpr auto message_pause_binaries = tithe::and_this_program(
@@ -608,18 +609,22 @@ template <const message_pause_facts& F>
 /// Whether an approach is still counting its frames.
 template <const message_pause_facts& F>
 [[nodiscard]] bool approaching(cpu::processor& cpu, std::uint16_t ds) {
-  const std::uint16_t block_offset = cpu.read_word(ds, F.data_state_block);
-  const std::uint16_t block_segment =
-      cpu.read_word(ds, static_cast<std::uint16_t>(F.data_state_block + 2));
-  if (linear(block_segment, block_offset) >= 0xA0000U) {
-    // Not a block in conventional memory: no answer, and no read of the
-    // video window to find one (docs/seams.md §8.4).
+  if constexpr (F.state_approach_frames == 0) {
     return false;
+  } else {
+    const std::uint16_t block_offset = cpu.read_word(ds, F.data_state_block);
+    const std::uint16_t block_segment =
+        cpu.read_word(ds, static_cast<std::uint16_t>(F.data_state_block + 2));
+    if (linear(block_segment, block_offset) >= 0xA0000U) {
+      // Not a block in conventional memory: no answer, and no read of the
+      // video window to find one (docs/seams.md §8.4).
+      return false;
+    }
+    const auto at =
+        static_cast<std::uint16_t>(block_offset + F.state_approach_frames);
+    return F.approach_is_a_byte ? cpu.read_byte(block_segment, at) != 0
+                                : cpu.read_word(block_segment, at) != 0;
   }
-  const auto at =
-      static_cast<std::uint16_t>(block_offset + F.state_approach_frames);
-  return F.approach_is_a_byte ? cpu.read_byte(block_segment, at) != 0
-                              : cpu.read_word(block_segment, at) != 0;
 }
 
 /// Whether the pause was called by the script opcode while an approach

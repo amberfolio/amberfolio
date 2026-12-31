@@ -411,14 +411,18 @@ other kind.
 | a script's own wait; its return | overlay 2 `+0x1CE8`; `+0x1CEE` |
 | the script's two prints; the encounter menu's | overlay 2 `+0x0C35`, `+0x0C61`; `+0x123E` |
 | the line it prints on | data-segment `0xA862` |
-| the frames of an approach | the block at data-segment `0x7E10`, `+0x36`, a byte |
+| the frames of an approach | none: the area record's `+0x36` is how far off a meeting stands, and no script walks a figure up |
 | the animation's wait returns to | overlay 2 `+0x2455` |
 
-- **Driven**: a fight's lines, and a script's own wait at the tavern in
-  Leilon. Read and not driven: the encounter menu's print, which no script
-  here uses; a chance meeting puts up `ATTACK FLEE` by itself. Tests:
+- **A meeting's distance outlasts it.** The byte that Pools of Darkness'
+  approach counts down is still 1 or 2 here after a meeting that ended in a
+  fight, so it says nothing about a wait, and is not asked.
+- **Driven**: a fight's lines, and a script's own waits at the tavern in
+  Leilon, as the story reaches them. Read and not driven: the encounter
+  menu's print, which no script here uses; a chance meeting puts up
+  `ATTACK FLEE` by itself. Tests:
   `Treasures.AMessagesPauseIsLengthenedAndAnAnimationsIsNot`,
-  `Treasures.TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach`.
+  `Treasures.TheScriptsWaitIsRaisedOnceForAPrintedLine`.
   Session: `treasures-fight-pause`.
 
 ### The text faces

@@ -939,7 +939,7 @@ TEST(Treasures, AMessagesPauseIsLengthenedAndAnAnimationsIsNot) {
       speed_four);
 }
 
-TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach) {
+TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLine) {
   constexpr std::uint16_t script_push = 0x1CE8;
   constexpr std::uint16_t script_delay = 600;
   const treasures_rig r;
@@ -952,9 +952,10 @@ TEST(Treasures, TheScriptsWaitIsRaisedOnceForAPrintedLineAndNotAnApproach) {
   prints_a_line(r);
   EXPECT_EQ(scripts_wait(), 1500U);
   EXPECT_EQ(scripts_wait(), script_delay);
+  // How far off the last meeting stood is still in the record after it.
   prints_a_line(r);
   r.put_byte(area_segment, area_approach, 2);
-  EXPECT_EQ(scripts_wait(), script_delay);
+  EXPECT_EQ(scripts_wait(), 1500U);
 }
 
 // --- The faces ---------------------------------------------------------------
