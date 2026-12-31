@@ -64,7 +64,7 @@ game, as a document of passwords.
 
 | fact | Gateway to the Savage Frontier |
 | --- | --- |
-| the keyboard | overlay 48 `+0x05B4`, where it asks the BIOS; the key handed out, `+0x010E` |
+| the keyboard | overlay 48 `+0x05B4`, where it asks the BIOS; `+0x05AB`, where it reads the key it was told of; the key handed out, `+0x010E` |
 | the region clears; the full-screen clear | overlay 40 `+0x0BD4`, overlay 44 `+0x100A`; `+0x0C06` |
 | the roster's returns | overlay 30 `+0x0A1F`, all of it; `+0x0D74`, one row |
 | the bar | overlay 32 `+0x1206`, the routine's own entry |

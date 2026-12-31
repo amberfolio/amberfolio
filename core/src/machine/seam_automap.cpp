@@ -831,6 +831,11 @@ constexpr automap_facts knights_automap{
 constexpr std::uint16_t gateway_roster_drawn_return = 0x0A1F;
 constexpr std::uint16_t gateway_roster_row_return = 0x0D74;
 
+/// Where the program reads a key from the BIOS, in the keys' overlay: straight
+/// after the poll that said one was waiting, and nowhere else. A key that
+/// comes between the poll's point and its answer is met here.
+constexpr std::uint16_t gateway_bios_key_read = 0x05AB;
+
 /// The entries of the two region clears and the screen clear, in the frames'
 /// overlay and the text's: every call comes through a stub or near.
 constexpr std::uint16_t gateway_region_clear = 0x0BD4;
@@ -3080,13 +3085,16 @@ constexpr std::array<seam_point, 8> knights_automap_points{
       .run = &and_say_what_it_holds<knights_automap,
                                     &at_command_bar<knights_automap>>}}};
 
-/// Gateway to the Savage Frontier's: all of them in overlays, and no key
-/// read, since the program never waits in one.
-constexpr std::array<seam_point, 7> gateway_automap_points{
+/// Gateway to the Savage Frontier's: all of them in overlays.
+constexpr std::array<seam_point, 8> gateway_automap_points{
     {{.module = gateway_to_the_savage_frontier.keys_overlay,
       .offset = gateway_to_the_savage_frontier.key_pending_entry,
       .run = &and_say_what_it_holds<gateway_automap,
                                     &at_key_pending<gateway_automap>>},
+     {.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_bios_key_read,
+      .run = &and_say_what_it_holds<gateway_automap,
+                                    &at_key_read<gateway_automap>>},
      {.module = gateway_to_the_savage_frontier.frames_overlay,
       .offset = gateway_region_clear,
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},

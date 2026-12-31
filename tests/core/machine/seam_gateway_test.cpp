@@ -87,6 +87,7 @@ constexpr bar_call_site fight_bar{.module = fight, .offset = 0x0AE1};
 
 /// The points in overlays that other games have in the resident image.
 constexpr std::uint16_t key_pending = 0x05B4;
+constexpr std::uint16_t key_bios_read = 0x05AB;
 constexpr std::uint16_t region_clear = 0x0BD4;
 constexpr std::uint16_t text_clear = 0x100A;
 constexpr std::uint16_t screen_clear = 0x0C06;
@@ -366,8 +367,8 @@ struct gateway_rig {
 TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
   const gateway_rig r;
   for (const auto& [id, count] :
-       {std::pair<std::string_view, std::size_t>{"automap", 7},
-        {"journal", 10},
+       {std::pair<std::string_view, std::size_t>{"automap", 8},
+        {"journal", 11},
         // Home and End 1, Escape 1, hero keys 8, the menu's letters 4, the
         // selection block 13, text entry 2, aim watch 5.
         {"modern-controls", 34},
@@ -758,9 +759,9 @@ void press_tab(const gateway_rig& r) {
 TEST(GatewayAutomap, EveryPointIsInAnOverlay) {
   const gateway_rig r;
   const std::span<const seam_point> mine = r.points("automap");
-  const std::array<std::uint16_t, 7> offsets{
-      key_pending,  region_clear,     text_clear, screen_clear,
-      roster_drawn, roster_row_drawn, bar_entry};
+  const std::array<std::uint16_t, 8> offsets{
+      key_pending,  key_bios_read, region_clear,     text_clear,
+      screen_clear, roster_drawn,  roster_row_drawn, bar_entry};
   ASSERT_EQ(mine.size(), offsets.size());
   for (std::size_t i = 0; i < offsets.size(); ++i) {
     EXPECT_EQ(mine[i].offset, offsets[i]) << i;
@@ -780,6 +781,22 @@ TEST(GatewayAutomap, TabPutsUpThePanelAtThePartysBar) {
   const automap_record* map = r.box->automap().find(2, 1, 1);
   ASSERT_NE(map, nullptr);
   EXPECT_TRUE(automap_state::seen(*map, 1, 10));
+}
+
+TEST(GatewayAutomap, ATabAfterThePollsPointIsTakenWhereTheKeyIsRead) {
+  // The poll's point has gone by and the BIOS then says a key is waiting:
+  // the program reads it at once, and is answered with a key no bar knows.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 1, 10, 0);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  r.step_on(keys.segment, key_bios_read);
+  const std::uint16_t head = r.word(bda::segment, bda::keyboard_buffer_head);
+  EXPECT_NE(head, r.word(bda::segment, bda::keyboard_buffer_tail));
+  EXPECT_EQ(r.word(bda::segment, head) & 0xFFU, '-');
+  poll(r, 6);
+  EXPECT_TRUE(r.box->automap().panel_on_screen());
 }
 
 TEST(GatewayAutomap, TheOverlandHasNoPanelAndEndsTheMap) {
