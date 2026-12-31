@@ -337,7 +337,9 @@ struct scene {
   /// Where the party stands and which way it faces (a `scene_*` facing),
   /// as the status line prints them. On the interior screen a square of
   /// the grid; on the overland a column 0..15 and a row 0..35 of the area
-  /// (0..37 and 0..14 where the overland is one picture).
+  /// (0..37 and 0..14 where the overland is one picture, and 0..15 each way
+  /// where it is sheets of the map's own grid, each with a name of its own:
+  /// Gateway to the Savage Frontier).
   std::uint8_t x{};
   std::uint8_t y{};
   std::uint8_t facing{};

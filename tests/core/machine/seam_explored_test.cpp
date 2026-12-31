@@ -1119,7 +1119,8 @@ TEST(ExploredDefinition, TheRevealRadiusIsZero) {
   EXPECT_EQ(explored_reveal_radius, 0);
 }
 
-TEST(ExploredDefinition, ItIsASettingAndNotAPullAndItNamesTheBaseline) {
+TEST(ExploredDefinition,
+     ItIsASettingAndNotAPullAndTheBaselinesPointsAreItsOwn) {
   const rig r;
   const seam_definition* explored = r.pc().seams().find("explored");
   ASSERT_NE(explored, nullptr);
@@ -1133,7 +1134,7 @@ TEST(ExploredDefinition, ItIsASettingAndNotAPullAndItNamesTheBaseline) {
                                          "comes from";
     EXPECT_EQ(point.module.file, resident_image.file);
   }
-  ASSERT_EQ(explored->fingerprints.size(), 1u);
+  ASSERT_EQ(explored->fingerprints.size(), 2u);
   EXPECT_EQ(explored->fingerprints.front(),
             known_editions().front().fingerprint);
 }

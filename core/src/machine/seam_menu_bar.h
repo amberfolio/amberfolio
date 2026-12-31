@@ -121,11 +121,108 @@ constexpr std::uint32_t pool_of_radiance_picker_return = 0x38AA;
 // --- The keystroke about to be read ----------------------------------------
 
 /// The keystroke at the head of the BIOS ring as the BIOS keeps it (scan
-/// code high, character low), and where in the ring it is.
+/// code high, character low), and where in the ring it is. On a program that
+/// holds the key itself (`data_keys_held`), where it was: the ring's last
+/// word taken, or zero when that is some other key.
 struct pending_key {
   std::uint16_t at;
   std::uint16_t key;
 };
+
+/// The scan code the BIOS gives the character `c`, for the few keys a seam
+/// tells apart by the whole word, where the ring no longer says it. Zero for
+/// any other.
+[[nodiscard]] constexpr std::uint8_t scan_of(std::uint8_t c) noexcept {
+  if (c >= '1' && c <= '9') {
+    return static_cast<std::uint8_t>(c - '1' + 0x02);
+  }
+  switch (c) {
+    case 0x0D:
+      return 0x1C;
+    case 0x1B:
+      return 0x01;
+    case ',':
+      return 0x33;
+    case '.':
+      return 0x34;
+    default:
+      return 0;
+  }
+}
+
+/// Where in the BIOS ring the last keystroke taken off it was.
+[[nodiscard]] inline std::uint16_t last_taken(cpu::processor& cpu) {
+  const std::uint16_t head =
+      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
+  return static_cast<std::uint16_t>(
+      (head <= bda::keyboard_buffer ? bda::keyboard_buffer_end : head) - 2U);
+}
+
+/// The keystroke the program is about to read, wherever it keeps it, or
+/// nothing when it keeps none.
+[[nodiscard]] inline std::optional<pending_key> next_key(
+    cpu::processor& cpu, const program_profile& profile) {
+  if (profile.data_keys_held != 0) {
+    const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+    const std::uint8_t characters = cpu.read_byte(ds, profile.data_keys_held);
+    const std::uint8_t held = cpu.read_byte(ds, profile.data_held_key);
+    if (characters != 1 && characters != 2) {
+      return std::nullopt;
+    }
+    // The ring still has the whole word where the program took it from, which
+    // is what tells the keypad's digits from the number row's.
+    const std::uint16_t at = last_taken(cpu);
+    const std::uint16_t taken = cpu.read_word(bda::segment, at);
+    const bool is_it = characters == 2
+                           ? taken == static_cast<std::uint16_t>(held << 8U)
+                           : held != 0 && (taken & 0xFFU) == held;
+    if (is_it) {
+      return pending_key{.at = at, .key = taken};
+    }
+    return pending_key{
+        .at = 0,
+        .key = static_cast<std::uint16_t>(
+            characters == 2 ? held << 8U : (scan_of(held) << 8U) | held)};
+  }
+  const std::uint16_t head =
+      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
+  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
+    return std::nullopt;
+  }
+  return pending_key{.at = head, .key = cpu.read_word(bda::segment, head)};
+}
+
+/// Whether what the program reads next is the second half of an extended
+/// key it has read the first of, so that `next_key()` is not a key.
+[[nodiscard]] inline bool second_half_is_next(cpu::processor& cpu,
+                                              const program_profile& profile,
+                                              std::uint16_t ds) {
+  if (profile.data_keys_held != 0) {
+    return cpu.read_byte(ds, profile.data_keys_held) == 1 &&
+           cpu.read_byte(
+               ds, static_cast<std::uint16_t>(profile.data_held_key + 1U)) == 0;
+  }
+  return cpu.read_byte(ds, profile.data_key_pushback) != 0;
+}
+
+/// Have the program read `key` for the keystroke `next_key()` found at `at`.
+inline void answer_key(cpu::processor& cpu, const program_profile& profile,
+                       std::uint16_t at, std::uint16_t key) {
+  if (at != 0) {
+    cpu.write_word(bda::segment, at, key);
+  }
+  if (profile.data_keys_held == 0) {
+    return;
+  }
+  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+  const auto character = static_cast<std::uint8_t>(key & 0xFFU);
+  const bool extended = character == 0;
+  cpu.write_byte(ds, profile.data_held_key,
+                 extended ? static_cast<std::uint8_t>(key >> 8U) : character);
+  cpu.write_byte(ds, static_cast<std::uint16_t>(profile.data_held_key + 1U),
+                 extended ? 0x00 : 0xFF);
+  cpu.write_byte(ds, profile.data_keys_held, extended ? 2 : 1);
+}
 
 /// The keystroke the program is about to read, if it is one of `wanted` and
 /// the handler may treat the head of the ring as that keystroke. Not when
@@ -139,15 +236,13 @@ struct pending_key {
     machine& box, const program_profile& profile,
     std::span<const std::uint16_t> wanted) {
   cpu::processor& cpu = box.processor();
-  const std::uint16_t head =
-      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
-  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
+  const std::optional<pending_key> pending = next_key(cpu, profile);
+  if (!pending) {
     return std::nullopt;
   }
-  const std::uint16_t key = cpu.read_word(bda::segment, head);
   bool is_wanted = false;
   for (const std::uint16_t w : wanted) {
-    is_wanted = is_wanted || key == w;
+    is_wanted = is_wanted || pending->key == w;
   }
   if (!is_wanted) {
     return std::nullopt;
@@ -155,11 +250,10 @@ struct pending_key {
   if (box.journal().reader_open()) {
     return std::nullopt;
   }
-  if (cpu.read_byte(cpu.regs()[cpu::sreg::ds], profile.data_key_pushback) !=
-      0) {
+  if (second_half_is_next(cpu, profile, cpu.regs()[cpu::sreg::ds])) {
     return std::nullopt;
   }
-  return pending_key{.at = head, .key = key};
+  return pending;
 }
 
 }  // namespace amberfolio::machine::menu_bar

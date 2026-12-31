@@ -779,5 +779,96 @@ TEST(SeamFontOnPools, LeavesWhatIsNotLetteringAndDeclinesWhatIsNotTheRead) {
   EXPECT_NE(r.box->seams().status("font-sans").declined, 0U);
 }
 
+// --- The seam on Gateway to the Savage Frontier ------------------------------
+//
+// Curse's copy of the glyph, and a mode 13h path that tests one bit of it at
+// each pixel: the point is the branch on the answer, in the overlay that has
+// the text.
+
+constexpr copied_row_program gateway{
+    .fingerprint =
+        "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+    .dgroup_offset = 0x4C70,
+    .data_font_pointer = 0x784E,
+    .row_copied = 0x13C3};
+
+struct gateway_rig : copied_row_rig {
+  static constexpr std::uint16_t text_segment = 0x6800;
+  static constexpr std::uint16_t data_copy = 0x7852;
+
+  gateway_rig() : copied_row_rig(gateway) {
+    const std::uint32_t word =
+        cpu::physical_address(image_load_segment, 0x1580);
+    put_byte(word, static_cast<std::uint8_t>(text_segment & 0xFFU));
+    put_byte(word + 1, static_cast<std::uint8_t>(text_segment >> 8U));
+  }
+
+  /// The branch after the test of bit `bit` of glyph `glyph`'s row `row`:
+  /// whether the pixel is ink after one step.
+  [[nodiscard]] bool ink(unsigned glyph, unsigned row, unsigned bit,
+                         std::optional<std::uint16_t> ds = {}) const {
+    const std::uint32_t address =
+        cpu::physical_address(text_segment, 0) + gateway.row_copied;
+    put_byte(address, 0xF4);
+    const std::uint8_t copied = program_row(glyph, row);
+    put_byte(cpu::physical_address(dgroup(), data_copy) + row, copied);
+    put_byte(cpu::physical_address(copied_stack_segment, copied_frame + 4),
+             static_cast<std::uint8_t>(glyph));
+    const auto mask = static_cast<std::uint8_t>(1U << bit);
+    box->processor().reset();
+    cpu::registers& r = regs();
+    r[cpu::sreg::cs] = text_segment;
+    r.ip = static_cast<std::uint16_t>(gateway.row_copied);
+    r[cpu::sreg::ds] = ds.value_or(dgroup());
+    r[cpu::sreg::ss] = copied_stack_segment;
+    r[cpu::reg16::bp] = copied_frame;
+    r[cpu::reg16::sp] = copied_frame - 2;
+    r[cpu::reg16::bx] = static_cast<std::uint16_t>(row);
+    r.set(cpu::reg8::ah, mask);
+    r.set_flag(cpu::flag::zf, (copied & mask) == 0);
+    box->step();
+    return !r.flag_set(cpu::flag::zf);
+  }
+
+  /// The whole row, as the path draws it from the right.
+  [[nodiscard]] std::uint8_t row_drawn(unsigned glyph, unsigned row) const {
+    unsigned out = 0;
+    for (unsigned bit = 0; bit < 8; ++bit) {
+      out |= ink(glyph, row, bit) ? 1U << bit : 0U;
+    }
+    return static_cast<std::uint8_t>(out);
+  }
+};
+
+TEST(SeamFontOnGateway, SwapsEveryRowOfALetterInEachFace) {
+  const gateway_rig sans;
+  EXPECT_EQ(sans.row_drawn(index_of('7'), 2),
+            sans.program_row(index_of('7'), 2))
+      << "off";
+  sans.enable("font-sans");
+  const gateway_rig chisel;
+  chisel.enable("font-chisel");
+  for (unsigned row = 0; row < 8; ++row) {
+    EXPECT_EQ(sans.row_drawn(index_of('7'), row),
+              text_face::row(face::sans, index_of('7'), row));
+    EXPECT_EQ(chisel.row_drawn(index_of('H'), row),
+              text_face::row(face::chisel, index_of('H'), row));
+  }
+  EXPECT_EQ(sans.points("font-sans").size(), 1U);
+}
+
+TEST(SeamFontOnGateway, LeavesWhatIsNotLetteringAndDeclinesWhatIsNotTheTest) {
+  const gateway_rig r;
+  r.enable("font-sans");
+  for (const unsigned index : kept_indices) {
+    EXPECT_EQ(r.row_drawn(index, 3), r.program_row(index, 3)) << index;
+  }
+  EXPECT_EQ(r.row_drawn(100, 3), 0x81);
+  EXPECT_EQ(r.box->seams().status("font-sans").declined, 0U);
+  const unsigned a = index_of('A');
+  EXPECT_EQ(r.ink(a, 2, 4, 0x4000), (r.program_row(a, 2) & 0x10U) != 0);
+  EXPECT_NE(r.box->seams().status("font-sans").declined, 0U);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

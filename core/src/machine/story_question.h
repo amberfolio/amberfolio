@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// What the story mode says to a player, in all seven programs
+// What the story mode says to a player, in every program it is in
 // (seam_story_mode.cpp, seam_dark_queen_story.cpp): the page a new party
 // sets out from, the question on camp's Alter bar, and the word that asks it.
 
@@ -78,7 +78,8 @@ inline constexpr std::string_view no_or_yes = "No Yes";
 
 /// The room the question's own call has on the program's stack, above its
 /// arguments: a mark that says the call is this seam's, what the bar's
-/// highlight was, the byte the answer's kind comes back in, and the strings.
+/// highlight was, the byte the answer's kind comes back in, the strings, and
+/// what one program keeps of the bar before.
 /// It goes when the call has returned, and nothing else says a question is
 /// up.
 inline constexpr std::uint16_t room = 64;
@@ -88,8 +89,9 @@ inline constexpr std::uint16_t at_highlight = 2;
 inline constexpr std::uint16_t at_kind = 3;
 inline constexpr std::uint16_t at_bar = 4;
 inline constexpr std::uint16_t at_prompt = 12;
+inline constexpr std::uint16_t at_bar_sum = room - 1U;
 static_assert(at_bar + 1U + yes_or_no.size() < at_prompt);
-static_assert(at_prompt + 1U + asked_in_camp(false).size() < room);
+static_assert(at_prompt + 1U + asked_in_camp(false).size() < at_bar_sum);
 static_assert(asked_in_camp(false).size() + yes_or_no.size() <= 40);
 
 /// The program's stack, written from the top down.

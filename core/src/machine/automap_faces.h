@@ -178,6 +178,11 @@ struct place_tables;
 /// Death Knights of Krynn's: its maps' names, by disk and script block.
 [[nodiscard]] const place_tables& death_knights_of_krynn_places() noexcept;
 
+/// Gateway to the Savage Frontier's: its maps' names, by disk and script
+/// block, and its door graphics by (disk, block, row) as Curse's are.
+[[nodiscard]] const place_tables&
+gateway_to_the_savage_frontier_places() noexcept;
+
 /// Treasures of the Savage Frontier's: its maps by script block, its wall
 /// sets three to a map.
 [[nodiscard]] const place_tables&

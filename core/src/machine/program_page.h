@@ -19,6 +19,7 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "journal_reader.h"
+#include "program_call.h"
 
 namespace amberfolio::machine {
 
@@ -68,6 +69,11 @@ inline constexpr page_facts knights_page{.profile = death_knights_of_krynn,
                                          .outer_frame_takes_word = true,
                                          .outer_frame_word = 0,
                                          .string_takes_background = true};
+/// Both routines are in overlays, so both offsets are stub entries.
+inline constexpr page_facts gateway_page{
+    .profile = gateway_to_the_savage_frontier,
+    .outer_frame_entry = 0x142A,
+    .string_takes_background = true};
 inline constexpr page_facts treasures_page{
     .profile = treasures_of_the_savage_frontier,
     .outer_frame_entry = 0x1BD4,
@@ -77,7 +83,6 @@ inline constexpr page_facts treasures_page{
 /// Queue one line through the program's own string drawer. False when the
 /// batch has no room for it.
 [[nodiscard]] inline bool draw_page_line(const page_facts& f, seam_context& ctx,
-                                         std::uint16_t image,
                                          journal_reader::list_line& line,
                                          std::uint16_t colour,
                                          std::uint16_t row,
@@ -91,11 +96,13 @@ inline constexpr page_facts treasures_page{
   if (f.string_takes_background) {
     const std::array<std::uint16_t, 6> where{column, row,     colour,
                                              black,  segment, offset};
-    return ctx.call_program(image, f.profile.draw_string_entry, where);
+    return call_entry(ctx, f.profile.text_paragraph,
+                      f.profile.draw_string_entry, where);
   }
   const std::array<std::uint16_t, 5> where{column, row, colour, segment,
                                            offset};
-  return ctx.call_program(image, f.profile.draw_string_entry, where);
+  return call_entry(ctx, f.profile.text_paragraph, f.profile.draw_string_entry,
+                    where);
 }
 
 /// Queue the page's box, with `title` on its top row in `colour`: its
@@ -110,7 +117,6 @@ inline constexpr page_facts treasures_page{
 /// `(left + right - length) / 2`.
 [[nodiscard]] inline bool draw_page_frame(const page_facts& f,
                                           seam_context& ctx,
-                                          std::uint16_t image,
                                           journal_reader::list_line& title,
                                           std::uint16_t colour) {
   using journal_reader::list_frame_bottom;
@@ -121,20 +127,23 @@ inline constexpr page_facts treasures_page{
     const std::array<std::uint16_t, 0> nothing{};
     const std::array<std::uint16_t, 1> one{f.outer_frame_word};
     if (!(f.outer_frame_takes_word
-              ? ctx.call_program(image, f.outer_frame_entry, one)
-              : ctx.call_program(image, f.outer_frame_entry, nothing))) {
+              ? call_entry(ctx, f.profile.frames_paragraph, f.outer_frame_entry,
+                           one)
+              : call_entry(ctx, f.profile.frames_paragraph, f.outer_frame_entry,
+                           nothing))) {
       return false;
     }
     const std::size_t width =
         std::min<std::size_t>(title.size(), list_frame_right - list_frame_left);
     return draw_page_line(
-        f, ctx, image, title, colour, list_frame_top,
+        f, ctx, title, colour, list_frame_top,
         static_cast<std::uint16_t>(
             (list_frame_left + list_frame_right - width) / 2U));
   }
   const std::array<std::uint16_t, 4> clear{list_frame_left, list_frame_top,
                                            list_frame_right, list_frame_bottom};
-  if (!ctx.call_program(image, f.profile.clear_region_entry, clear)) {
+  if (!call_entry(ctx, f.profile.frames_paragraph, f.profile.clear_region_entry,
+                  clear)) {
     return false;
   }
   std::uint16_t title_segment = 0;
@@ -146,7 +155,8 @@ inline constexpr page_facts treasures_page{
   const std::array<std::uint16_t, 8> frame{
       list_frame_left, list_frame_top, list_frame_right, list_frame_bottom,
       style,           colour,         title_segment,    title_offset};
-  return ctx.call_program(image, f.profile.draw_frame_entry, frame);
+  return call_entry(ctx, f.profile.frames_paragraph, f.profile.draw_frame_entry,
+                    frame);
 }
 
 }  // namespace amberfolio::machine

@@ -601,7 +601,13 @@ struct held_facts {
   std::uint16_t print_clear;
   std::uint16_t encounter_print;
   std::uint16_t data_print_line;
+  /// The word the segment of the module with the pause in it is kept in, or
+  /// zero where the pause is in the image.
+  std::uint16_t pause_word{0};
 };
+
+/// Where this test puts that module.
+constexpr std::uint16_t pause_segment = 0x3400;
 
 /// Somewhere to let virtual time go by: a `jmp $`.
 constexpr std::uint16_t idle_segment = 0x6000;
@@ -650,22 +656,29 @@ struct held_rig : rig {
     box->seams().loaded(digest, image_load_segment);
     put_word(image_load_segment, p.script_word, script_segment);
     put_word(image_load_segment, p.death_word, death_segment);
+    if (p.pause_word != 0) {
+      put_word(image_load_segment, p.pause_word, pause_segment);
+    }
     put_word(p.data_segment, p.data_state_block, block_offset);
     put_word(p.data_segment, static_cast<std::uint16_t>(p.data_state_block + 2),
              block_segment);
   }
 
+  [[nodiscard]] std::uint16_t paused_in() const {
+    return p.pause_word == 0 ? image_load_segment : pause_segment;
+  }
+
   [[nodiscard]] std::uint16_t hold(
       std::uint16_t ax, std::uint16_t from_segment = other_segment,
       std::uint16_t from_offset = other_return) const {
-    box->memory()
-        .ram()[cpu::physical_address(image_load_segment, p.push_point)] = 0xF4;
+    box->memory().ram()[cpu::physical_address(paused_in(), p.push_point)] =
+        0xF4;
     put_word(stack_segment, static_cast<std::uint16_t>(frame + 2), from_offset);
     put_word(stack_segment, static_cast<std::uint16_t>(frame + 4),
              from_segment);
     box->processor().reset();
     cpu::registers& r = box->processor().regs();
-    r[cpu::sreg::cs] = image_load_segment;
+    r[cpu::sreg::cs] = paused_in();
     r.ip = p.push_point;
     r[cpu::sreg::ds] = p.data_segment;
     r[cpu::sreg::ss] = stack_segment;
@@ -682,8 +695,7 @@ struct held_rig : rig {
     box->memory()
         .ram()[cpu::physical_address(image_load_segment, p.countdown)] = 0xF4;
     put_word(stack_segment, frame, p.pause_return);
-    put_word(stack_segment, static_cast<std::uint16_t>(frame + 2),
-             image_load_segment);
+    put_word(stack_segment, static_cast<std::uint16_t>(frame + 2), paused_in());
     put_word(stack_segment, static_cast<std::uint16_t>(frame + 8), from_offset);
     put_word(stack_segment, static_cast<std::uint16_t>(frame + 10),
              from_segment);
@@ -1316,6 +1328,121 @@ TEST(SeamMessagePauseChampions, LeavesTheBeatsItKeeps) {
 
 TEST(SeamMessagePauseChampions, WaitsBeforeTheMenuThatWipesAPrintedLine) {
   const champions_rig r;
+  r.arm();
+  EXPECT_EQ(r.menu_waits(30), 0U) << "nothing printed, nothing to read";
+  r.script_prints("A LINE THE MENU WOULD WIPE");
+  EXPECT_EQ(r.menu_waits(30), 50U);
+}
+
+// --- On Gateway to the Savage Frontier ---------------------------------------
+//
+// Curse of the Azure Bonds' interpreter, and a pause in the text's overlay
+// with two lengths: one in a fight and one elsewhere.
+
+namespace gateway {
+constexpr std::uint16_t script_return = 0x2AC2;
+constexpr std::uint16_t animation_return = 0x33AB;
+constexpr std::uint16_t death_in_a_fight = 0x1267;
+constexpr std::uint16_t speed_four = 400;
+constexpr std::uint16_t speed_four_elsewhere = 620;
+constexpr std::uint16_t data_keys_held = 0x178C;
+constexpr held_facts in_a_fight{
+    .fingerprint =
+        "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+    .push_point = 0x0D61,
+    .pause_return = 0x0D67,
+    .countdown = 0x2699,
+    .delay_entry = 0x267C,
+    .data_segment = static_cast<std::uint16_t>(image_load_segment + 0x4C7),
+    .script_word = 0x410,
+    .death_word = 0x1300,
+    .data_state_block = 0x5D6C,
+    .print_clear = 0x0BD6,
+    .encounter_print = 0x2450,
+    .data_print_line = 0x8A70,
+    .pause_word = 0x1580};
+constexpr held_facts elsewhere = [] {
+  held_facts f = in_a_fight;
+  f.push_point = 0x0D76;
+  f.pause_return = 0x0D7C;
+  return f;
+}();
+}  // namespace gateway
+
+struct gateway_rig : held_rig {
+  explicit gateway_rig(const held_facts& facts = gateway::elsewhere)
+      : held_rig(facts) {}
+};
+
+TEST(SeamMessagePauseOnGateway, HoldsEitherLengthUntilItsMomentOrAKey) {
+  for (const auto& [facts, count] :
+       {std::pair<held_facts, std::uint16_t>{gateway::in_a_fight,
+                                             gateway::speed_four},
+        {gateway::elsewhere, gateway::speed_four_elsewhere}}) {
+    const gateway_rig r(facts);
+    EXPECT_EQ(r.hold(count), count) << "off";
+    r.arm();
+    EXPECT_EQ(r.hold(count), 1500U) << "the count, raised";
+    EXPECT_EQ(r.tick_down(1), 2U) << "held past its count";
+    r.elapse(1500);
+    EXPECT_EQ(r.tick_down(1), 1U) << "the moment has come";
+    EXPECT_EQ(r.hold(count), 1500U);
+    r.type(0x1C0D);
+    EXPECT_EQ(r.tick_down(900), 1U);
+    EXPECT_EQ(r.keys_waiting(), 0U);
+  }
+}
+
+TEST(SeamMessagePauseOnGateway, AKeyTheProgramHoldsEndsThePauseFirst) {
+  const gateway_rig r;
+  r.arm();
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere), 1500U);
+  r.type(0x1C0D);
+  r.put_word(r.p.data_segment, gateway::data_keys_held, 1);
+  EXPECT_EQ(r.tick_down(900), 1U);
+  EXPECT_EQ(r.word(r.p.data_segment, gateway::data_keys_held), 0U);
+  EXPECT_EQ(r.keys_waiting(), 1U) << "the one behind it is the next prompt's";
+}
+
+TEST(SeamMessagePauseOnGateway, ADeathsPauseIsAMessagesAndABeatIsNot) {
+  const gateway_rig r;
+  r.arm();
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, death_segment,
+                   gateway::death_in_a_fight),
+            1500U);
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, script_segment,
+                   gateway::animation_return),
+            gateway::speed_four_elsewhere);
+  r.set_approach(2);
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, script_segment,
+                   gateway::script_return),
+            gateway::speed_four_elsewhere)
+      << "a beat of an approach";
+}
+
+TEST(SeamMessagePauseOnGateway, AScriptsPauseIsAMessagesOnlyAfterALine) {
+  const gateway_rig r;
+  r.arm();
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, script_segment,
+                   gateway::script_return),
+            gateway::speed_four_elsewhere)
+      << "a step of a walk";
+  r.type(0x1C0D);
+  EXPECT_EQ(r.tick_down(300, script_segment, gateway::script_return), 300U);
+  EXPECT_EQ(r.keys_waiting(), 1U);
+  r.script_prints("A LINE");
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, script_segment,
+                   gateway::script_return),
+            1500U);
+  EXPECT_EQ(r.tick_down(300, script_segment, gateway::script_return), 1U);
+  EXPECT_EQ(r.hold(gateway::speed_four_elsewhere, script_segment,
+                   gateway::script_return),
+            gateway::speed_four_elsewhere)
+      << "the next is a step again";
+}
+
+TEST(SeamMessagePauseOnGateway, WaitsBeforeTheMenuThatWipesAPrintedLine) {
+  const gateway_rig r;
   r.arm();
   EXPECT_EQ(r.menu_waits(30), 0U) << "nothing printed, nothing to read";
   r.script_prints("A LINE THE MENU WOULD WIPE");

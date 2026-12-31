@@ -37,6 +37,19 @@ struct mode_at {
 constexpr std::uint8_t mode_adventure = 4;
 constexpr std::uint8_t mode_combat = 5;
 
+/// The two modes of the program at `where`: one lower on the Savage Frontier
+/// games, which have no mode for travelling.
+std::uint8_t adventure_of(const mode_at& where) {
+  return where.fingerprint == gateway_to_the_savage_frontier.fingerprint
+             ? mode_adventure - 1
+             : mode_adventure;
+}
+std::uint8_t combat_of(const mode_at& where) {
+  return where.fingerprint == gateway_to_the_savage_frontier.fingerprint
+             ? mode_combat - 1
+             : mode_combat;
+}
+
 struct loaded {
   explicit loaded(std::string_view fingerprint)
       : box(std::make_unique<machine>(memory_layout::pc)) {
@@ -71,6 +84,9 @@ constexpr std::array places{
     mode_at{.fingerprint = death_knights_of_krynn.fingerprint,
             .paragraph = 0xBCE,
             .offset = 0x8C4E},
+    mode_at{.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+            .paragraph = 0x4C7,
+            .offset = 0x5D8A},
     mode_at{.fingerprint = treasures_of_the_savage_frontier.fingerprint,
             .paragraph = 0xC3E,
             .offset = 0x7E24},
@@ -79,9 +95,9 @@ constexpr std::array places{
 TEST(Attention, AFightIsKnownWithEverySeamOff) {
   for (const mode_at& where : places) {
     const loaded r(where.fingerprint);
-    r.put(where, mode_adventure);
+    r.put(where, adventure_of(where));
     EXPECT_EQ(attention_now(*r.box), attention::none) << where.fingerprint;
-    r.put(where, mode_combat);
+    r.put(where, combat_of(where));
     EXPECT_EQ(attention_now(*r.box), attention::fight) << where.fingerprint;
   }
 }
@@ -89,8 +105,7 @@ TEST(Attention, AFightIsKnownWithEverySeamOff) {
 TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
   // The Dark Queen of Krynn's mode is a word of its own, and The Candle
   // Tithe's is in a block that says what it is.
-  // Gateway to the Savage Frontier has no profile yet.
-  EXPECT_EQ(known_editions().size(), places.size() + 3);
+  EXPECT_EQ(known_editions().size(), places.size() + 2);
   const edition* const last_krynn = find_edition_by_word("queen");
   ASSERT_NE(last_krynn, nullptr);
   const mode_at queen{.fingerprint = last_krynn->fingerprint,
