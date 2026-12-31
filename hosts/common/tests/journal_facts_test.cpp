@@ -37,7 +37,7 @@
 namespace amberfolio::host {
 namespace {
 
-TEST(JournalTable, HasTheSixteenEditionsSomebodySatDownWith) {
+TEST(JournalTable, HasTheEighteenEditionsSomebodySatDownWith) {
   // It was empty until M5-E3b (#214), and the header said why at length:
   // these are facts about a document somebody has to sit down with. The
   // archive edition is first and the tests about scans below read it as
@@ -49,8 +49,9 @@ TEST(JournalTable, HasTheSixteenEditionsSomebodySatDownWith) {
   // edition, typeset as text, is seventh; and its GOG edition, scans, is
   // eighth (#692). The three Krynn games' follow, Steam's and then GOG's
   // of each, all six scans whose words are a scanner's text layer. The two
-  // Savage Frontier games' are last (`journal_facts_savage_test.cpp`).
-  ASSERT_EQ(known_journals().size(), 16U)
+  // Savage Frontier games' are last, Steam's and then GOG's of each
+  // (`journal_facts_savage_test.cpp`).
+  ASSERT_EQ(known_journals().size(), 18U)
       << "an edition came or went; the rules below are what a row has to"
          " satisfy, and #214, #398, #555, #585, #609, #633 and #692 are where"
          " these came from";

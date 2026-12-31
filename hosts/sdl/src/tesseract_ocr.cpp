@@ -204,7 +204,9 @@ bool tesseract_ocr::recognize(const host::journal_scan& scan,
     // `journal_join_piece`'s rather than this file's, because the other
     // desktop engine joins the same pieces and a player should not get a
     // different transcription for a build option.
-    host::journal_join_piece(out, piece.text, part.begins_paragraph);
+    host::journal_join_piece(
+        out, host::journal_correct_piece(scan, part, piece.text),
+        part.begins_paragraph);
     // Weighted by words, so an entry whose second piece is three words
     // does not pull the whole entry's confidence around (#315).
     if (piece.quality.known) {

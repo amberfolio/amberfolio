@@ -5200,6 +5200,15 @@ if (missing.length === 0 && sessions !== null) {
       module._af_web_journal_part_begins_paragraph(9) === 0,
     'the paragraph entry point does not agree with the scan it describes',
   );
+  // What an engine read goes through the module before it is joined. The
+  // probe's edition is measured without corrections, so what comes back is
+  // what went in, every byte of it - the rule itself is journal_ocr_test's.
+  const read = 'One \u201cline\u201d\n\nand Another';
+  check(
+    encoded.parts.every((part) => part.correct(read) === read) &&
+      encoded.parts[0].correct('') === '',
+    'a reading did not come back whole from the module that corrects it',
+  );
 
   // And the region really does filter: words outside it are not the
   // entry's, which is `journal_ocr.h`'s contract on the page's side.

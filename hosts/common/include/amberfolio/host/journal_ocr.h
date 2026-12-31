@@ -164,6 +164,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -206,6 +207,22 @@ inline void journal_join_piece(std::string& out, std::string_view piece,
   }
   out += piece;
 }
+
+/// What names a line an engine read, in the fact table
+/// (`journal_line_fix::line`): the first four bytes of its SHA-256, the first
+/// the highest. The line's text without the newline after it.
+[[nodiscard]] std::uint32_t journal_reading_check(std::string_view line);
+
+/// What piece `part` of `scan` says, from what an engine read in it: `read`
+/// with the blank lines of a one-paragraph piece taken out and a piece of
+/// capitals put in capitals, and then every line of it that the edition's
+/// table knows put right.
+///
+/// Every engine passes every piece through here before joining it. A piece of
+/// an edition measured without either comes back as it was.
+[[nodiscard]] std::string journal_correct_piece(const journal_scan& scan,
+                                                const journal_part& part,
+                                                std::string_view read);
 
 /// What an engine knew about the reading it just answered.
 ///

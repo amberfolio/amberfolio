@@ -479,8 +479,12 @@ uint32_t af_version(void);
 ///     `af_machine_load_from_vfs_as`, for somebody writing a program: a
 ///     load told which edition's facts to use, by that edition's word.
 ///     Minor: a host that never calls it is unaffected.
+///   * **3.10** — one added entry point on the web host's own surface and
+///     nothing changed: `af_web_journal_part_text`, what a piece of a scan
+///     says given what the page's engine read in it. Minor: a page that
+///     never calls it keeps the engine's reading.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 9u
+#define AF_ABI_VERSION_MINOR 10u
 
 // --- Facts about the machine ------------------------------------------
 //

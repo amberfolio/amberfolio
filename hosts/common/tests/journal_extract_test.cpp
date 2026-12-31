@@ -298,6 +298,121 @@ TEST(JournalExtract, AnEncodedEntryIsBoundsCheckedWithoutBeingDecoded) {
   }
 }
 
+TEST(JournalEnlarge, OnceIsTheImageAndMoreThanTheMostIsNothing) {
+  const journal_bitmap image{
+      .pixels = {10, 200, 30, 40, 50, 60}, .width = 3, .height = 2};
+  EXPECT_EQ(journal_enlarge(image, 1).pixels, image.pixels);
+  EXPECT_TRUE(journal_enlarge(image, 0).empty());
+  EXPECT_TRUE(journal_enlarge(image, journal_enlarged_max + 1U).empty());
+  EXPECT_TRUE(journal_enlarge({}, 2).empty());
+}
+
+TEST(JournalEnlarge, EvenPaperStaysEvenAndExtremesStayInRange) {
+  for (unsigned times = 2; times <= journal_enlarged_max; ++times) {
+    for (const int gray : {0, 1, 127, 254, 255}) {
+      const auto level = static_cast<std::uint8_t>(gray);
+      const journal_bitmap flat{.pixels = std::vector<std::uint8_t>(12, level),
+                                .width = 4,
+                                .height = 3};
+      const journal_bitmap made = journal_enlarge(flat, times);
+      EXPECT_EQ(made.width, 4U * times);
+      EXPECT_EQ(made.height, 3U * times);
+      EXPECT_EQ(made.pixels, std::vector<std::uint8_t>(
+                                 std::size_t{12} * times * times, level));
+    }
+    // A cubic overshoots beside an edge; what is past black and white is
+    // black and white, and is not wrapped round to the other.
+    const journal_bitmap edge{
+        .pixels = {0, 0, 255, 255}, .width = 4, .height = 1};
+    const journal_bitmap made = journal_enlarge(edge, times);
+    EXPECT_TRUE(std::ranges::is_sorted(
+        std::span(made.pixels).first(std::size_t{4} * times)));
+    EXPECT_EQ(made.pixels.front(), 0U);
+    EXPECT_EQ(made.pixels[(std::size_t{4} * times) - 1U], 255U);
+  }
+}
+
+TEST(JournalEnlarge, ThreeTimesOverIsTheseSamples) {
+  // Worked by hand from the four weights at a third of the way: every host
+  // hands an engine the same samples only if every build makes these.
+  const journal_bitmap image{.pixels = {0, 108, 216}, .width = 3, .height = 1};
+  const std::vector<std::uint8_t> row{0, 0, 28, 68, 108, 148, 188, 216, 224};
+  std::vector<std::uint8_t> expected;
+  for (int i = 0; i < 3; ++i) {
+    expected.insert(expected.end(), row.begin(), row.end());
+  }
+  EXPECT_EQ(journal_enlarge(image, 3).pixels, expected);
+}
+
+TEST(JournalExtract, AnEnlargedEntryIsDecodedHereWhateverItsFilter) {
+  journal_scan got;
+  OneFragment row(ProbePiece(journal_probe_encoded_entry));
+  ASSERT_EQ(row.piece().image.filter, journal_filter::dct);
+  row.piece().image.enlarged = 1;
+  row.piece().one_paragraph = true;
+  row.piece().capitals = true;
+  ASSERT_EQ(extract_scan(journal_probe_pdf(), row.fact(), got),
+            journal_trouble::none);
+  EXPECT_EQ(got.encoding, journal_encoding::gray);
+  ASSERT_EQ(got.parts.size(), 1U);
+  EXPECT_TRUE(got.parts.front().encoded.empty());
+  EXPECT_TRUE(got.parts.front().one_paragraph);
+  EXPECT_TRUE(got.parts.front().capitals);
+  EXPECT_EQ(got.parts.front().gray.width, row.piece().region.width);
+  EXPECT_EQ(got.parts.front().gray.height, row.piece().region.height);
+  const journal_bitmap once = got.parts.front().gray;
+
+  row.piece().image.enlarged = 2;
+  ASSERT_EQ(extract_scan(journal_probe_pdf(), row.fact(), got),
+            journal_trouble::none);
+  EXPECT_EQ(got.parts.front().gray.pixels, journal_enlarge(once, 2).pixels);
+}
+
+TEST(JournalExtract, AnEnlargedEntryIsRefusedByNameToo) {
+  journal_scan got;
+  const auto why = [&got](const journal_fragment& piece) {
+    const OneFragment row(piece);
+    const journal_trouble trouble =
+        extract_scan(journal_probe_pdf(), row.fact(), got);
+    EXPECT_TRUE(got.empty());
+    return trouble;
+  };
+  journal_fragment good = ProbePiece(journal_probe_encoded_entry);
+  good.image.enlarged = 2;
+  {
+    journal_fragment bad = good;
+    bad.image.enlarged = journal_enlarged_max + 1U;
+    EXPECT_EQ(why(bad), journal_trouble::image_unsupported);
+  }
+  {
+    journal_fragment bad = good;
+    bad.image.filter = journal_filter::ccitt;
+    EXPECT_EQ(why(bad), journal_trouble::filter_unsupported);
+  }
+  {
+    journal_fragment bad = good;
+    bad.offset = journal_probe_pdf().size() - 2U;
+    EXPECT_EQ(why(bad), journal_trouble::stream_out_of_bounds);
+  }
+  {
+    // The header and nothing after it.
+    journal_fragment bad = good;
+    bad.length = 4;
+    EXPECT_EQ(why(bad), journal_trouble::stream_corrupt);
+  }
+  {
+    // A page of another shape than the row's.
+    journal_fragment bad = good;
+    ++bad.image.width;
+    EXPECT_EQ(why(bad), journal_trouble::stream_size_wrong);
+  }
+  {
+    journal_fragment bad = good;
+    bad.region.left = bad.image.width;
+    EXPECT_EQ(why(bad), journal_trouble::region_outside);
+  }
+}
+
 TEST(JournalExtract, AnEncodedScanIsClearedBeforeAFailureLeavesIt) {
   // The same rule the decoded path has: a scan left over from the
   // previous entry is the one thing that could make a failure look like a
