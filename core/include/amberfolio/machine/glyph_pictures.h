@@ -13,9 +13,12 @@
 // region of it, and black below it. A text on the paper is so not of two
 // colours, and a cleared cell is not of one.
 //
-// The glyphs of a face (text_face.h) are bits. `faced()` makes the picture
-// of one: its bits the ink, and the shadow the way the program's own glyphs
-// have theirs, a pixel to the right, below, and below to the right.
+// The glyphs of a face (text_face.h) are bits. `pictured()` makes the
+// picture of one: its bits the ink, and the shadow the way the program's own
+// glyphs have theirs, a pixel to the right, below, and below to the right.
+// The program's letters are in columns 0 to 6 of a cell and a face's in 1 to
+// 7, so a face's are drawn a column to the left: they line up with the
+// program's, and their shadow is inside the cell.
 //
 // The message window's lines are nine pixels apart and off the grid of
 // cells: `message_line_top`, and `message_lines` of them.
@@ -83,6 +86,9 @@ struct location {
 /// The picture of eight rows of bits.
 [[nodiscard]] glyph pictured(
     std::span<const std::uint8_t, text_cell_pixels> bits) noexcept;
+
+/// The picture of the glyph a face has at `index`.
+[[nodiscard]] glyph faced(text_face::face face, unsigned index) noexcept;
 
 /// `glyphs` with every one `face` replaces replaced.
 void apply(text_face::face face, glyph_set& glyphs) noexcept;

@@ -76,6 +76,15 @@ glyph pictured(std::span<const std::uint8_t, text_cell_pixels> bits) noexcept {
   return out;
 }
 
+glyph faced(text_face::face face, unsigned index) noexcept {
+  std::array<std::uint8_t, text_cell_pixels> rows{};
+  for (unsigned row = 0; row < rows.size(); ++row) {
+    rows[row] =
+        static_cast<std::uint8_t>(text_face::row(face, index, row) << 1U);
+  }
+  return pictured(rows);
+}
+
 void apply(text_face::face face, glyph_set& glyphs) noexcept {
   if (face == text_face::face::program) {
     return;
@@ -84,11 +93,7 @@ void apply(text_face::face face, glyph_set& glyphs) noexcept {
     if (!text_face::replaces(index)) {
       continue;
     }
-    std::array<std::uint8_t, text_cell_pixels> rows{};
-    for (unsigned row = 0; row < rows.size(); ++row) {
-      rows[row] = text_face::row(face, index, row);
-    }
-    glyphs[index] = pictured(rows);
+    glyphs[index] = faced(face, index);
   }
 }
 
