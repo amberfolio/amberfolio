@@ -819,6 +819,12 @@ constexpr std::uint16_t treasures_roster_row_return = 0x0BD4;
 constexpr std::uint16_t treasures_bar_entry = 0x134B;
 constexpr std::uint16_t treasures_data_move_mode = 0xBC87;
 
+/// The keys that move the lit word, and F10: a key the party's loop does
+/// not know and answers by drawing the bar again, which is what the
+/// journal's reader brings it back with (`bar_return_scan`).
+constexpr std::array<std::uint8_t, 3> treasures_bar_kept_scans{0x4B, 0x4D,
+                                                               0x44};
+
 /// The region clear every other clear goes through: the profile's calls it
 /// near with its own frame, and so do the text routines. One point sees
 /// them all.
@@ -843,7 +849,7 @@ constexpr automap_facts treasures_automap{
     .note_bar = &note_moded_bar<treasures_of_the_savage_frontier>,
     .records_overland = false,
     .doors_over_party = true,
-    .bar_kept_scans = secret_bar_kept_scans,
+    .bar_kept_scans = treasures_bar_kept_scans,
     .roster_chars = secret_roster_chars,
     .data_move_mode = treasures_data_move_mode,
     .move_bar_return = treasures_of_the_savage_frontier.move_bar_return,

@@ -501,6 +501,25 @@ TEST(Treasures, TabOpensTheMapAtThePartysBar) {
   EXPECT_NE(r.box->automap().find(1, 16, 16), nullptr);
 }
 
+/// F10 is what the journal's reader brings the bar back with.
+TEST(Treasures, TheMapTakesARosterKeyAndLeavesF10) {
+  const treasures_rig r;
+  r.on("automap");
+  r.lay_party(1, 0);
+  r.grid(3, 3, north, 16, 16);
+  put_up_the_partys_bar(r);
+  press_tab(r);
+  const auto waits_after_a_poll = [&r](std::uint16_t key) {
+    r.empty_the_ring();
+    r.type(key);
+    r.arrive(image_load_segment, key_pending);
+    return r.word(bda::segment, bda::keyboard_buffer_head) !=
+           r.word(bda::segment, bda::keyboard_buffer_tail);
+  };
+  EXPECT_FALSE(waits_after_a_poll(ring_up));
+  EXPECT_TRUE(waits_after_a_poll(ring_f10));
+}
+
 TEST(Treasures, TheOverlandHasNoMapOfItsOwn) {
   const treasures_rig r;
   r.on("automap");
