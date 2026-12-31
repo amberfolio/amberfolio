@@ -218,7 +218,7 @@ constexpr std::uint16_t node_heading = 0x29;
 constexpr std::uint16_t node_next = 0x2A;
 
 /// The records the menu has, and so the most rows it can show.
-constexpr std::uint8_t max_rows = 13;
+constexpr std::uint8_t max_rows = 14;
 
 /// The game mode while the party menu is up, and the screens it opens.
 constexpr std::uint8_t mode_party_menu = 0;
