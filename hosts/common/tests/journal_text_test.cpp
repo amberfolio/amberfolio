@@ -380,6 +380,16 @@ TEST(JournalText, TwoCursiveLookAlikesAreFoldedToo) {
   EXPECT_EQ(map.text['n'], "n");
 }
 
+TEST(JournalText, TheGlyphAFontDoesNotHaveIsTheSpaceItDraws) {
+  // Gateway to the Savage Frontier's map gives a space no page can see as
+  // the white square a font shows for a character it lacks.
+  const std::string_view cmap =
+      "begincmap 1 beginbfchar <20> <25A1> endbfchar endcmap";
+  journal_font_map map;
+  ASSERT_EQ(read_to_unicode(bytes(cmap), map), journal_trouble::none);
+  EXPECT_EQ(map.text[' '], " ");
+}
+
 TEST(JournalText, RunsArePlacedByTheirOrigin) {
   // The text matrix is scaled here, so `Td` moves by eleven times its
   // operand; `cm` moves the whole text object; `Ts` lifts a run.

@@ -5790,7 +5790,7 @@ constexpr std::string_view treasures_program =
 /// Each fingerprint is the same one `machine::known_documents()` carries
 /// for the gate: one artifact seen twice, and the suite checks that the
 /// two agree.
-constexpr std::array<journal_edition, 16> table{{
+constexpr std::array<journal_edition, 18> table{{
     {.fingerprint =
          "67cbfc0c833b835494310680ad298bc4de1cdcc0168115cc3608c2f6074c737c",
      .name = "Pool of Radiance Adventurer's Journal, archive release",
@@ -5894,6 +5894,13 @@ constexpr std::array<journal_edition, 16> table{{
      .pages = journal_rows::gateway_steam_pages,
      .paragraph_gap = 14},
     {.fingerprint =
+         "1e3588f7738933d802d57499ff9648277dc7f824662240ded6a8f7b19d49ab41",
+     .name = "Gateway to the Savage Frontier Adventurer's Journal, GOG "
+             "release",
+     .program = gateway_program,
+     .entries = journal_rows::gateway_gog_entries,
+     .line_fixes = journal_rows::gateway_gog_line_fixes},
+    {.fingerprint =
          "2108bbfd9f7bfd8b40b0ea5f891dba6b2ca58ca6f9ab7bd26f4e833d06e259f8",
      .name = "Treasures of the Savage Frontier Adventurer's Journal, Steam "
              "release",
@@ -5903,6 +5910,13 @@ constexpr std::array<journal_edition, 16> table{{
      .paragraph_gap = 12,
      .scanned_layer = true,
      .layer_spaces = true},
+    {.fingerprint =
+         "0d220f6f39f0d8aaa5300e110dfc3acf6b87a9be190b16cdb226f56901f283bd",
+     .name = "Treasures of the Savage Frontier Adventurer's Journal, GOG "
+             "release",
+     .program = treasures_program,
+     .entries = journal_rows::treasures_gog_entries,
+     .line_fixes = journal_rows::treasures_gog_line_fixes},
 }};
 
 }  // namespace
