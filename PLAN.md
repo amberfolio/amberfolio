@@ -1,11 +1,13 @@
 # Amber Folio — Project Plan
 
-*M0 to M12 are done; M13 is open. Last revised 2026-12-31.*
+*M0 to M13 are done; no milestone is open. Last revised 2026-12-31.*
 
 This is the engineering plan. v1, Pool of Radiance, shipped as 1.0 and
 1.1, Curse of the Azure Bonds as 1.2, Secret of the Silver Blades as
-1.3 and 1.4, Pools of Darkness as 1.5, and the Krynn series, Champions of
-Krynn, Death Knights of Krynn and The Dark Queen of Krynn, as 1.6 (§1, §7).
+1.3 and 1.4, Pools of Darkness as 1.5, the Krynn series, Champions of
+Krynn, Death Knights of Krynn and The Dark Queen of Krynn, as 1.6, and the
+Savage Frontier series, Gateway to the Savage Frontier and Treasures of the
+Savage Frontier, as 1.11 (§1, §7).
 Governance (license,
 contributions, clean-content rule, trademarks) is settled in the repository
 root documents and is not restated here — but two of its rules shape
@@ -32,7 +34,7 @@ Bonds** was M9 and shipped as 1.2. **Secret of the Silver Blades** was
 M10 and shipped as 1.3, with its mouse in 1.4. **Pools of Darkness**,
 the fourth game and the last of the series, was M11 and shipped as 1.5.
 **The Krynn series**, three games, was M12 and shipped as 1.6. **The
-Savage Frontier series**, two games, is M13.
+Savage Frontier series**, two games, was M13 and shipped as 1.11.
 
 **Release gate, per game:** the game is verifiably playable end-to-end —
 a real playthrough sweep across all major systems, not just a booting
@@ -559,7 +561,7 @@ game; and a party that goes from each game into the next. *Exit: 1.6.*
 | Encamp (F)ix, roster fix, timer fix | Not needed: each camp has its own Fix. | Not needed. | Not needed. |
 | `fanfare` | Not needed: the titles have a tune. | Not needed. | Not needed. |
 
-### Open: the Savage Frontier series (M13)
+### Done: the Savage Frontier series (M13)
 
 Gateway to the Savage Frontier and Treasures of the Savage Frontier at the
 bar the first seven meet (§1): each from Steam and from GOG, boots, plays
@@ -567,7 +569,7 @@ and saves as sold; a session library and its legs, from the opening to the
 end of the story (`docs/playable-gateway.md`, `-treasures` and the
 `-story` of each); every
 enhancement that fits each game; the shells per game; and a party that goes
-from the first into the second.
+from the first into the second. *Exit: 1.11.*
 
 **What these games are, measured on the store copies.** Both are the
 engine the earlier series run on, and no part of the machine had to be

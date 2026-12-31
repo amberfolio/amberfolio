@@ -9,13 +9,13 @@ Gold Box CRPGs ran on (real-mode 8086, EGA, PC speaker; for the last of
 them mode 13h and a Sound Blaster), for
 Windows/macOS/Linux (64-bit) and WebAssembly. v1 was Pool of Radiance
 and 1.2 added Curse of the Azure Bonds, 1.3 Secret of the Silver Blades,
-1.5 Pools of Darkness and 1.6 the three Krynn games at the same bar;
-no milestone is open past it
+1.5 Pools of Darkness, 1.6 the three Krynn games and 1.11 the two Savage
+Frontier games at the same bar; no milestone is open past it
 (PLAN.md §7). **PLAN.md is the plan of record**: scope, architecture,
 milestones and settled decisions live there. Don't re-litigate them.
 
-**Status.** M0–M12 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.10.0` is the current tag. Every one of the seven games
+**Status.** M0–M13 are done, `v1.0.0` is the release PLAN.md §1's gate
+defines, and `v1.11.0` is the current tag. Every one of the nine games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
@@ -58,8 +58,10 @@ starts (`docs/machine.md` §8); its seams are drawn a byte a pixel: #691.
 Champions of Krynn and Death Knights of Krynn are rows in the same tables;
 The Dark Queen of Krynn is another program, with files of its own
 (`dark_queen.h`, `seam_dark_queen_*.cpp`) behind the same switches: #694.
+Gateway and Treasures of the Savage Frontier are rows in the same tables,
+their facts in `docs/seams-savage.md`: #708.
 A `story-mode` seam lets a player choose, in the game, to take half the
-damage in a fight and deal double, in all seven games: asked when a new party
+damage in a fight and deal double, in all nine games: asked when a new party
 sets out, changed at camp's Alter, kept beside the save, and the regular game
 until chosen: #700.
 Fast-forward is a host's and no seam's: a key that runs the game faster
@@ -164,7 +166,7 @@ per-platform prerequisites; the wasm preset needs the emsdk pinned in
 | Adding a device or a DOS/BIOS service | `docs/machine.md` |
 | Writing or changing a seam | `docs/seams.md` (§8 house style, §8.4 traps, §10 per-seam facts) |
 | Recording or verifying a run | `docs/replay.md`, `tests/sessions/README.md` |
-| Driving a game headlessly | `docs/playable.md` and its siblings, `-curse` to `-queen` (legs and keystrokes), `docs/first-light.md` (the boots) |
+| Driving a game headlessly | `docs/playable.md` and its siblings, `-curse` to `-treasures`, and the `-story` ones (legs and keystrokes), `docs/first-light.md` (the boots) |
 | Hosts, flags, the wasm ABI, the speaker, the Tandy chip, the AdLib card | `docs/hosts.md` |
 | The journal (ingestion, store, reader) | `docs/journal.md`, `docs/journal-test-plan.md` |
 | The explored overlay's facts and decisions | `docs/explored-overlay.md` |
