@@ -1355,12 +1355,13 @@ class seam_engine {
   static constexpr std::size_t max_call_words = 8;
   static constexpr std::size_t max_call_bytes = 256;
 
-  /// Words of its own a seam may keep between arrivals (#189). Twelve is
+  /// Words of its own a seam may keep between arrivals (#189). Fourteen is
   /// what `modern-controls`' pieces need between them — the move mode's
-  /// five, the line editor's one and the aim bar's four — and small
-  /// enough that a seam reaching for more is a seam that should be
-  /// reading the machine instead.
-  static constexpr unsigned scratch_words = 12;
+  /// five, the line editor's one, the aim bar's four, the hero keys' one,
+  /// the menu letters' two and the one they share — and small enough that a
+  /// seam reaching for more is a seam that should be reading the machine
+  /// instead.
+  static constexpr unsigned scratch_words = 14;
 
   /// How many step boundaries a batch may take before the engine decides
   /// the call is not coming back.

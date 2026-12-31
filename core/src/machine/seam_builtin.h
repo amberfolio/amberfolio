@@ -89,6 +89,18 @@ inline constexpr std::size_t move_mode_point_count = 5;
 inline constexpr std::size_t text_entry_point_count = 2;
 inline constexpr std::size_t aim_watch_point_count = 5;
 
+/// The party menu's letters (seam_menu_letters.cpp, #706), on the four
+/// programs whose party menu is a pick-list: Secret of the Silver Blades,
+/// Pools of Darkness, Champions of Krynn and Death Knights of Krynn. After
+/// the hero keys on each.
+inline constexpr std::size_t menu_letters_point_count = 4;
+[[nodiscard]] std::span<const seam_point> secret_menu_letters_points() noexcept;
+[[nodiscard]] std::span<const seam_point> pools_menu_letters_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+champions_menu_letters_points() noexcept;
+[[nodiscard]] std::span<const seam_point>
+knights_menu_letters_points() noexcept;
+
 /// Curse of the Azure Bonds' points (#555), for the pieces ported to it:
 /// the list arrows, the bar keys, the menu cursor, the hero keys, the edit
 /// keys, the selection block, the move mode, text entry and the aim watch,
@@ -123,8 +135,9 @@ inline constexpr std::size_t curse_modern_controls_point_count =
 inline constexpr std::size_t secret_hero_keys_point_count = 8;
 inline constexpr std::size_t secret_select_yellow_point_count = 13;
 inline constexpr std::size_t secret_modern_controls_point_count =
-    secret_hero_keys_point_count + secret_select_yellow_point_count +
-    text_entry_point_count + aim_watch_point_count;
+    secret_hero_keys_point_count + menu_letters_point_count +
+    secret_select_yellow_point_count + text_entry_point_count +
+    aim_watch_point_count;
 [[nodiscard]] std::span<const seam_point> secret_hero_keys_points() noexcept;
 [[nodiscard]] std::span<const seam_point>
 secret_select_yellow_points() noexcept;
@@ -141,9 +154,9 @@ inline constexpr std::size_t pools_hero_keys_point_count = 6;
 inline constexpr std::size_t pools_select_yellow_point_count = 14;
 inline constexpr std::size_t pools_modern_controls_point_count =
     pools_list_arrows_point_count + bar_keys_point_count +
-    pools_hero_keys_point_count + edit_keys_point_count +
-    pools_select_yellow_point_count + text_entry_point_count +
-    aim_watch_point_count;
+    pools_hero_keys_point_count + menu_letters_point_count +
+    edit_keys_point_count + pools_select_yellow_point_count +
+    text_entry_point_count + aim_watch_point_count;
 [[nodiscard]] std::span<const seam_point> pools_list_arrows_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_bar_keys_points() noexcept;
 [[nodiscard]] std::span<const seam_point> pools_hero_keys_points() noexcept;
@@ -160,8 +173,9 @@ inline constexpr std::size_t champions_list_arrows_point_count = 1;
 inline constexpr std::size_t champions_select_yellow_point_count = 12;
 inline constexpr std::size_t champions_modern_controls_point_count =
     champions_list_arrows_point_count + bar_keys_point_count +
-    hero_keys_point_count + champions_select_yellow_point_count +
-    text_entry_point_count + aim_watch_point_count;
+    hero_keys_point_count + menu_letters_point_count +
+    champions_select_yellow_point_count + text_entry_point_count +
+    aim_watch_point_count;
 [[nodiscard]] std::span<const seam_point>
 champions_list_arrows_points() noexcept;
 [[nodiscard]] std::span<const seam_point> champions_bar_keys_points() noexcept;
@@ -178,8 +192,9 @@ champions_text_entry_points() noexcept;
 inline constexpr std::size_t knights_select_yellow_point_count = 13;
 inline constexpr std::size_t knights_modern_controls_point_count =
     pools_list_arrows_point_count + bar_keys_point_count +
-    pools_hero_keys_point_count + knights_select_yellow_point_count +
-    text_entry_point_count + aim_watch_point_count;
+    pools_hero_keys_point_count + menu_letters_point_count +
+    knights_select_yellow_point_count + text_entry_point_count +
+    aim_watch_point_count;
 [[nodiscard]] std::span<const seam_point> knights_list_arrows_points() noexcept;
 [[nodiscard]] std::span<const seam_point> knights_bar_keys_points() noexcept;
 [[nodiscard]] std::span<const seam_point> knights_hero_keys_points() noexcept;
@@ -213,11 +228,18 @@ inline constexpr unsigned hero_keys_numbered_scratch = 10;
 /// point of theirs can give back (`seam_context::hold_for_points`, #665),
 /// one bit a piece: `menu-cursor` its cursor's row on the main menu,
 /// `hero-keys` the numbered roster on Secret of the Silver Blades' party
-/// menu. Switched off while any bit is set, the seam stays on, stopping,
+/// menu, `menu-letters` the party menu's marked letters. Switched off while any bit is set, the seam stays on, stopping,
 /// until the pieces holding have given back and cleared theirs.
 inline constexpr unsigned modern_controls_held_scratch = 11;
 inline constexpr std::uint16_t held_by_menu_cursor = 1;
 inline constexpr std::uint16_t held_by_hero_keys = 2;
+inline constexpr std::uint16_t held_by_menu_letters = 4;
+
+/// The seam's own words `menu-letters` keeps: the row a letter named, plus
+/// one, from the key's read until the list acts on it; and which of its two
+/// draws is under way, so the point it was made at knows it has come round.
+inline constexpr unsigned menu_letters_row_scratch = 12;
+inline constexpr unsigned menu_letters_drawing_scratch = 13;
 
 /// `message-pause`, and its own two words in which it notes the moment the
 /// line it is holding up may go, low word first (machine/attention.h,

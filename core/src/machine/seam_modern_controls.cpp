@@ -3,7 +3,7 @@
 // The modern-controls seam: the keys and the colours a player of a later
 // game expects, in one seam to switch on (#473).
 //
-// It is nine pieces, each in a source of its own that holds the facts it
+// It is ten pieces, each in a source of its own that holds the facts it
 // rests on and the handlers that act on them, and each handing this file
 // the points it owns:
 //
@@ -16,6 +16,9 @@
 //   * `hero-keys` (seam_hero_keys.cpp): at the main menu, the number row's
 //     1 to 8 select a party member, and the party list shows each member's
 //     number.
+//   * `menu-letters` (seam_menu_letters.cpp): on the later programs, whose
+//     party menu is a pick-list, a letter takes its row there and is drawn
+//     as a bar's key letter (#706).
 //   * `edit-keys` (seam_edit_keys.cpp): an extended key never types a letter
 //     in the line editor.
 //   * `select-yellow` (seam_select_yellow.cpp): a selection the player can
@@ -49,31 +52,32 @@
 //     edition (edition.h), and Curse of the Azure Bonds for the eight
 //     pieces ported to it (#555): all of them, with points of their own
 //     in the definition's `programs`. On Secret of the Silver Blades it
-//     is `hero-keys`, at the party menu's member picker, `select-yellow`,
-//     and the two pieces that observe, `text-entry` and `aim-watch` (#609).
+//     is `hero-keys`, at the party menu's member picker, `menu-letters`,
+//     `select-yellow` and the two pieces that observe, `text-entry` and `aim-watch` (#609).
 //     Every piece's addresses are facts about the program they name, and a
 //     seam is unavailable against any other.
 //   * **A piece no longer asks whether another is on.** `menu-cursor` took
 //     its colours from `select-yellow` and the journal reader asked about
 //     `bar-keys` and `select-yellow`; the first asked a question whose
 //     answer is now always yes, and the second asks `modern_controls_on()`.
-//   * **Off is the plain machine, and on is all nine.** There is no setting
+//   * **Off is the plain machine, and on is every piece.** There is no setting
 //     in between, so no piece's handlers are reached with another's off.
 //     Switched off with a selection block on the screen, the seam's stop
 //     takes back the margin `select-yellow` painted beside it, which the
 //     program never draws over (#655); the block's own cells are the
-//     program's, and go at its next draw of them. Two things the program
-//     never draws over by itself, the main menu's cursor row and Secret of
-//     the Silver Blades' numbered party list, only the program's own
+//     program's, and go at its next draw of them. Three things the program
+//     never draws over by itself, the main menu's cursor row, the party
+//     menu's marked letters and Secret of the Silver Blades' numbered
+//     party list, only the program's own
 //     routines can put back, so while either is up the pieces that drew it
 //     hold the switch-off for their own points (`hold_for_piece`, a bit
 //     each in the seam's word 11): the seam stays on, stopping, and its
 //     next key at that screen has the program draw it again before the
 //     key is read (#665). While stopping no piece starts anything new.
 //
-// The one thing a merged seam cannot be is *idle*: three of the pieces draw
-// as soon as what they draw is on the screen (the menu's cursor, the
-// roster's numbers, a highlight's block), so a run with the seam on differs
+// The one thing a merged seam cannot be is *idle*: four of the pieces draw
+// as soon as what they draw is on the screen (the menu's cursor, its
+// letters, the roster's numbers, a highlight's block), so a run with the seam on differs
 // from the run with it off at the first main menu. The session library's
 // pair for it is a `contrast`, as the faces' are (tests/sessions/README.md).
 
@@ -150,7 +154,7 @@ struct curse_point_table {
   }
 };
 
-/// Secret's: the hero keys, the selection block and the two pieces that
+/// Secret's: the hero keys, the menu letters, the selection block and the two pieces that
 /// observe, in the same order.
 struct secret_point_table {
   std::array<seam_point, secret_modern_controls_point_count> point{};
@@ -158,8 +162,9 @@ struct secret_point_table {
   secret_point_table() {
     std::size_t next = 0;
     for (const std::span<const seam_point> piece :
-         {secret_hero_keys_points(), secret_select_yellow_points(),
-          secret_text_entry_points(), secret_aim_watch_points()}) {
+         {secret_hero_keys_points(), secret_menu_letters_points(),
+          secret_select_yellow_points(), secret_text_entry_points(),
+          secret_aim_watch_points()}) {
       for (const seam_point& each : piece) {
         point[next++] = each;
       }
@@ -175,9 +180,9 @@ struct pools_point_table {
     std::size_t next = 0;
     for (const std::span<const seam_point> piece :
          {pools_list_arrows_points(), pools_bar_keys_points(),
-          pools_hero_keys_points(), pools_edit_keys_points(),
-          pools_select_yellow_points(), pools_text_entry_points(),
-          pools_aim_watch_points()}) {
+          pools_hero_keys_points(), pools_menu_letters_points(),
+          pools_edit_keys_points(), pools_select_yellow_points(),
+          pools_text_entry_points(), pools_aim_watch_points()}) {
       for (const seam_point& each : piece) {
         point[next++] = each;
       }
@@ -193,8 +198,9 @@ struct champions_point_table {
     std::size_t next = 0;
     for (const std::span<const seam_point> piece :
          {champions_list_arrows_points(), champions_bar_keys_points(),
-          champions_hero_keys_points(), champions_select_yellow_points(),
-          champions_text_entry_points(), champions_aim_watch_points()}) {
+          champions_hero_keys_points(), champions_menu_letters_points(),
+          champions_select_yellow_points(), champions_text_entry_points(),
+          champions_aim_watch_points()}) {
       for (const seam_point& each : piece) {
         point[next++] = each;
       }
@@ -210,8 +216,9 @@ struct knights_point_table {
     std::size_t next = 0;
     for (const std::span<const seam_point> piece :
          {knights_list_arrows_points(), knights_bar_keys_points(),
-          knights_hero_keys_points(), knights_select_yellow_points(),
-          knights_text_entry_points(), knights_aim_watch_points()}) {
+          knights_hero_keys_points(), knights_menu_letters_points(),
+          knights_select_yellow_points(), knights_text_entry_points(),
+          knights_aim_watch_points()}) {
       for (const seam_point& each : piece) {
         point[next++] = each;
       }

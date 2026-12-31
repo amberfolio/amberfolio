@@ -331,7 +331,7 @@ TEST(ChampionsSeams, AreTheOnesWithPointsOfTheirOwn) {
         {"journal", 8},
         // Home and End 1, Escape 1, hero keys 5, the selection block 12,
         // text entry 2, aim watch 5.
-        {"modern-controls", 26},
+        {"modern-controls", 30},
         {"font-sans", 1},
         {"font-chisel", 1},
         {"message-pause", 6},

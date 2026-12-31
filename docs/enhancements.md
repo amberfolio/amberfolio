@@ -333,6 +333,8 @@ on:
 - the **main menu has a cursor** (the menu cursor);
 - at the main menu, the number row's **1 to 8 select a party member**, and
   the party list shows each number (the hero keys);
+- on the later games' party menu, a list there, **a row's first letter takes
+  it**, and is drawn white to say so (the menu letters);
 - **walking is a mode** on the party's own bar: `Move` starts it and `Exit`
   ends it, and until then Left and Right step the bar; `Area` is gone, the
   automap being the overhead view (the move mode);
@@ -353,7 +355,9 @@ the start; a part whose screen the game has not loaded yet (the pick-lists'
 and command bars', the main menu's and Modify's) waits for it, and the rest
 work meanwhile.
 
-**In Secret of the Silver Blades** two of the parts above are there.
+**In Secret of the Silver Blades** three of the parts above are there.
+The party menu takes a row's first letter, drawn white as a bar's is, as
+well as the arrows and Enter.
 The party menu's list shows each member's number, and when the party menu
 asks you to pick a character, the number row's 1 to 8 choose that member
 (the game has no member of its own to select at that menu; it asks each

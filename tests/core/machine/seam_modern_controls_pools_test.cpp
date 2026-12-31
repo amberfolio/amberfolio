@@ -263,9 +263,9 @@ TEST(SeamModernControlsOnPools, HasPointsOfItsOwn) {
   const seam_definition* s = r.box->seams().find(seam_id);
   ASSERT_NE(s, nullptr);
   const std::span<const seam_point> mine = points_on(*s, digest);
-  // Home and End 1, Escape 1, hero keys 6, the editor 1, the selection
-  // block 14, text entry 2, aim watch 5.
-  EXPECT_EQ(mine.size(), 30U);
+  // Home and End 1, Escape 1, hero keys 6, the menu letters 4, the editor
+  // 1, the selection block 14, text entry 2, aim watch 5.
+  EXPECT_EQ(mine.size(), 34U);
   EXPECT_NE(mine.data(), s->points.data());
   for (const seam_point& p : mine) {
     EXPECT_NE(p.run, nullptr);

@@ -50,7 +50,7 @@ and B. The GOG copy ships slot A alone; legs 0 and 1 drive it with `A` for
 |---|---|---|
 | the opening | an animation in several parts, then the titles | `Escape` ends a part, `Space` a title |
 | `PLAY DEMO` | under the titles | `P`, `D` |
-| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is not a command here** |
+| the party menu | a list with a highlight over a `SELECT` bar | `Up` and `Down`, then `Return`. **A letter is a command here with `modern-controls` on**, and not without it |
 | `LOAD FROM WHERE?` | `POOLS SECRET EXIT` | `P`; then the slot's letter |
 | the start-up question | a page, a heading and a word number of the printed journal | a word and `Return`. **This release takes any answer** |
 | a page of story | `PRESS BUTTON OR ENTER TO CONTINUE` | `Return` |

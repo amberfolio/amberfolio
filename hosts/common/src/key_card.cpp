@@ -263,7 +263,8 @@ constexpr std::array blades_bar_rows{
 constexpr std::array blades_menu_rows{
     key_row{"Up, Down", "move the highlight over the rows"},
     key_row{"Return", "take the highlighted row"},
-    key_row{"letters, Home, End", "nothing here: a row is taken by Return"},
+    key_row{"a row's white letter", "take that row", "modern-controls"},
+    key_row{"Home, End", "nothing here"},
     key_row{"1-8 on the number row",
             "at Pick Character: that member; the list is numbered",
             "modern-controls"},
@@ -362,7 +363,7 @@ constexpr std::array pools_menu_rows{
     key_row{"Up, Down", "move the highlight over the rows"},
     key_row{"Home, End", "the same", "modern-controls"},
     key_row{"Return", "take the highlighted row"},
-    key_row{"letters", "nothing here: a row is taken by Return"},
+    key_row{"a row's white letter", "take that row", "modern-controls"},
 };
 
 constexpr std::array pools_list_rows{
