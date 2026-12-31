@@ -820,6 +820,39 @@ TEST(GatewayAutomap, TheOverlandHasNoPanelAndEndsTheMap) {
   EXPECT_EQ(left->marker_kind[0], automap_marker::exit);
 }
 
+TEST(GatewayAutomap, OntoTheOverlandNothingOfThePanelIsLeft) {
+  // Out of a gate with the map up the program draws its roster row by row,
+  // and the bar that comes up is the party's own: between the rows and
+  // above them the map would stay, where there is no panel to replace it.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 3, 2, 15, 7, 2);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  const automap_state& state = r.box->automap();
+  ASSERT_TRUE(state.panel_on_screen());
+
+  r.grid(6, 21, 22, 10, 4, 2);
+  r.put_word(record_segment, area_3d, 0);
+  // Row 4 of the roster: bottom, right, top and left on the stack.
+  r.put_word(stack_segment, stack_top + 4, 4);
+  r.put_word(stack_segment, stack_top + 6, 0x26);
+  r.put_word(stack_segment, stack_top + 8, 4);
+  r.put_word(stack_segment, stack_top + 10, 0x11);
+  r.step_on(text.segment, text_clear);
+  ASSERT_TRUE(state.stranded());
+  r.step_on(summary.segment, roster_drawn);
+  ASSERT_TRUE(state.roster_over_stranded());
+
+  put_up_the_bar(r, party_bar);
+  ASSERT_TRUE(state.at_command_bar());
+  poll(r, 1);
+  EXPECT_FALSE(state.stranded());
+  EXPECT_FALSE(state.roster_over_stranded());
+  EXPECT_TRUE(state.panel_open()) << "off the screen, not closed";
+}
+
 TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
   // One shape of one tile. The set is a bank of its own: its codes start
   // where the shared tiles end, sixteen of its colours are its own, and the

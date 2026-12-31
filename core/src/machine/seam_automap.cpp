@@ -2535,10 +2535,20 @@ void at_key_pending(machine& box, seam_context& ctx) {
   }
 
   if (!adventuring(F, cpu, ds)) {
+    const bool overland =
+        on_the_overland(F, cpu, ds) || overland_in_the_window(F, cpu, ds);
+    if (overland && state.at_command_bar() &&
+        yield_to_the_program(F, box, ctx, ds)) {
+      // Out of a place with its map up, and the party's own bar is the
+      // overland's, where there is no panel: what the program's roster was
+      // drawn between goes.
+      note_batch(F, ctx);
+      return;
+    }
     if (F.overland_keeps_the_square) {
       const std::uint8_t kept_x = cpu.read_byte(ds, F.profile.data_party_x);
       const std::uint8_t kept_y = cpu.read_byte(ds, F.profile.data_party_y);
-      if (on_the_overland(F, cpu, ds) || overland_in_the_window(F, cpu, ds)) {
+      if (overland) {
         state.leave_for_overland(kept_x, kept_y);
       } else {
         state.hold_square(kept_x, kept_y, false);
