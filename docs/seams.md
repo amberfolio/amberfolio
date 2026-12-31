@@ -803,7 +803,9 @@ and never triggered.
 | `quiet-message-pause` | identical | `quiet` (no message is shown, so neither point is reached) |
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |
 | `curse-quiet-message-pause` | identical | `curse-quiet` (no pause is reached) |
-| `curse-quiet-all` | identical | `curse-quiet-journal` (every seam on Curse of the Azure Bonds that draws nothing until used: the code wheel, the automap, the journal, the message pause and the three cheats) |
+| `quiet-story-mode`, `curse-quiet-story-mode`, `secret-camp-story-mode` | identical | `quiet`, `curse-quiet`, `secret-camp` (nobody fights) |
+| `fight-story-mode`, `curse-fight-story-mode`, `secret-fight-story-mode` | contrast | `fight`, `curse-fight`, `secret-fight` (the first blow that lands, and all after it) |
+| `curse-quiet-all` | identical | `curse-quiet-journal` (every seam on Curse of the Azure Bonds that draws nothing until used: the code wheel, the automap, the journal, the message pause, the story mode and the three cheats) |
 | `curse-quiet-all-on-sight` | contrast | `curse-quiet-all` (the same with `modern-controls` on: the title's bar is the first highlight drawn) |
 | `curse-fight-pause` | contrast | `curse-fight` (the pause that opens the brawl, and every combat line after it, stand longer) |
 | `quiet-fanfare` | contrast | `quiet` (the piece from the end of the boot's loading on: the chip's writes, and its registers while it plays) |
@@ -1091,6 +1093,7 @@ to carry.
 | `modern-controls` | the controls a later game has, nine pieces in one seam: Up and Down step the pick-lists and the selected party member; Left, Right, Enter and Esc work at the command bars; walking is a mode the party's bar starts with `Move` and ends with `Exit`, `Area` gone; the main menu has a cursor, and its number row's 1 to 8 select a party member with each number shown; the arrows no longer type letters at a text prompt; every selection is a yellow block with its key letter a white one; and it notes when the program is reading a line of text and where the combat aim bar keeps its cursor, for a host to ask (§10) | overlay 25 (the menu-bar and list routines), overlays 13, 14, 16 and 19, and the resident image |
 | `quick-steps` | a turn, and the next step, do not wait for the footstep's click; the click still plays, and a step's two clicks keep their spacing | the resident image, and the call sites in overlays 14 and 3 |
 | `message-pause` | a message the program moves on from by itself stands at least the seam's number of milliseconds, 1500 unless the player chose otherwise, and any key ends it; the encounter menu waits as long before it wipes a line the script just printed | the resident image, and overlays 3 and 31 (on Curse, 3 and 33) |
+| `story-mode` | in a fight the party takes half the points of a blow and its enemies twice them | overlays 13 and 24, the aim's and the effects'; on The Dark Queen of Krynn the combat section and the resident image |
 | `fanfare` | a piece written for this project plays on the Tandy chip from the end of the boot's loading on, one for each game, paced by a point at a moment (§3b); the program's first sound ends it | overlay 1 (on Curse, 2), the resident image, and a moment |
 | `cheat-invulnerable` | the party takes no damage | the resident image |
 | `cheat-kill-all` | every enemy takes 120 damage, **when pulled** (§3a) | the end check's overlay |
@@ -2907,6 +2910,66 @@ stands 15 frames with the seam off and 90 with it on, a death's 20 and
 unit suite alone: a script's wait after a line, the vertical menu's wipe
 and an approach's beats. Unit: `SeamMessagePauseOnPools.*`.
 
+### The story mode (#700)
+
+In a fight a blow that lands on the party takes half its points, rounded up,
+and one that lands on anybody else twice them, 255 at most
+(`seam_story_mode.cpp`; the arithmetic and who is spared are `story_mode.h`).
+
+**What the programs do.** The points of a blow stand in one variable of the
+data segment from the roll until they are taken off. Three routines take
+points off. An **attack**'s loop calls the roll, which leaves the points with
+every bonus and resistance in them, and hands them to the line and to the
+damage routine. An **effect** (a spell, a breath, a gaze, a fire shield) goes
+through one routine, which is given the points and what a saving throw does to
+them, puts what is left in the variable, and writes the line and takes them
+off from there, once for each figure it reaches. The third is a script's.
+
+**What the seam does.** It writes that variable, once a blow, where the points
+are final and nothing has read them: at the instruction after the roll's call,
+and in the effect routine where its ways through the saving throw meet. The
+line, the hit points and whatever follows a blow then agree, because the
+program does all of it from the one number. Scaling at the damage routine's
+entry, where the cheats stand, would leave the line saying the old number.
+
+| fact | Pool of Radiance | Curse | Secret | Pools | Champions | Death Knights |
+| --- | --- | --- | --- | --- | --- | --- |
+| after the roll, in the aim overlay | `0x1717` | `0x1802` | `0x14F4` | `0x170E` | `0x1890` | `0x17A4` |
+| its target, a far pointer at BP plus | `0x0C` | `0x10` | `0x10` | `0x10` | `0x10` | `0x10` |
+| after the saving throw, in the effects overlay | `0x1380` | `0x2005` | `0x1DD1` | `0x1D64` | `0x1E00` | `0x1C9B` |
+| the effects overlay's load segment, image | `0xB10` | `0xE40` | `0x1460` | `0xE30` | `0xDC0` | `0xC60` |
+| the points | `0x6818` | `0x6FAE` | `0x87D4` | `0xA7D8`, a word | `0x6B30` | `0xBE6C` |
+| whose orders a figure takes, in its record | `+0x84` | `+0xF7` | `+0xFF` | `+0x147` | `+0xE7` | `+0x3E` |
+
+The effect routine's target is at BP plus `0x0C` in all six. The Dark Queen of
+Krynn's row is below.
+
+- **Who is spared.** A figure on the party's side, or one whose orders byte is
+  under `0x80`, a player's character, or `0xB3`, one a spell has turned for
+  now. A charmed member's side is the enemy's until the charm ends, so the
+  side alone would double what the party does to its own.
+- **What is left alone.** The mode byte is the guard, so a poison on the road
+  and a script's trap are what they were. A helpless figure slain with one
+  blow does not come from the roll: the loop hands over its hit points and
+  five more. Spells that only ask whether they are resisted put a stand-in in
+  the variable and never reach the effect routine with it.
+- **An effect that strikes back** (a fire shield) hands the variable to the
+  effect routine again, for the other figure, and puts it back after; that is
+  a blow of its own and is scaled once, for whom it lands on.
+- **With `cheat-invulnerable`** the party's half is then zeroed where it
+  lands.
+- **Fidelity.** It keeps nothing and writes to no character. Before the first
+  blow that lands the run is the run with it off, and a run with no fight is
+  that throughout: `quiet-story-mode`, `curse-quiet-story-mode` and
+  `secret-camp-story-mode`, and it is in `quiet-all`, `curse-quiet-all` and
+  the later games' quiet sessions. The fights' pairs are `contrast`s that part
+  at that blow (`tests/sessions/README.md`).
+- **Driven** in all seven programs, both points of each: every blow's points
+  before and after, the points the damage routine was handed and the number in
+  the line, over the fights' sessions and a spell cast in each.
+
+Tests: `SeamStoryMode.*`, `DarkQueenStoryMode.*`.
+
 ### The fanfare (#538)
 
 Not a PLAN.md §5 item: the maintainer's request, and their own piece, about
@@ -3392,6 +3455,13 @@ the image segment.
   A line with no wait between it and what wipes the box is waited on by
   the seam before the wipe, fifty milliseconds a call of the program's
   own wait. The setting and the keys are the seam's own on every program.
+- **The story mode.** The points of a blow are the word `0xAE55`. The attack's
+  loop is `21E4:1417`, and they are final at `21E4:16F6`, its target at BP
+  plus `0x0A`; the effect routine is `048F:2214`, resident, and they are
+  final at `048F:226B`, its target at BP plus `0x06`. Whose orders a figure
+  takes is the byte `+0x9B` of its record. **Driven** through three dragons:
+  the breath halved for each member by itself, and the party that loses with
+  the seam off wins. Tests: `DarkQueenStoryMode.*`.
 - **The cheats.** The damage routine is `077E:17A0`, with the record and
   the points as arguments; a record's side is a word. The fight ends at
   its next look at the count of enemies standing, so the pull zeroes that

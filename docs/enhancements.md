@@ -31,8 +31,8 @@ it is sold set up for: a copy you set up for an EGA shows its own lettering
 and highlights, and everything else is there.
 The three Krynn games, Champions of Krynn, Death Knights of Krynn and The
 Dark Queen of Krynn, each have the automap, the journal, the controls, the
-letterings, the message pause, the cheats and the question asked once. Each
-camp has a Fix of its own, each overland is a picture shown whole (the last
+letterings, the message pause, the story mode, the cheats and the question
+asked once. Each camp has a Fix of its own, each overland is a picture shown whole (the last
 game's is two), the titles play tunes of their own, and a step waits for no
 sound, so they have no Encamp Fix, explored overlay, fanfare or quick steps,
 and they need neither fix.
@@ -760,6 +760,39 @@ menu (COMBAT, WAIT, FLEE...), which would wipe the line as soon as it is
 typed, the message pause waits the same length first, and a key ends
 that wait too. Any other line the game replaces with no pause at all is
 not given one.
+
+## Story mode
+
+**What it does.** Makes the fights gentler, for a player who is here for the
+story. In a fight, every blow that lands on your party takes half its points,
+and every blow your party lands takes double. A fight is shorter and costs
+less, and it is still a fight: a hit is never less than one point, a badly
+chosen battle can still be lost, and nothing else about the enemy is
+different. Every game has it.
+
+A blow is anything that takes hit points: a weapon, an arrow, a fireball, a
+dragon's breath. Half is taken after the saving throw, and rounds up. The
+line the game writes says the points that were really taken.
+
+**Who counts as your party.** Everyone fighting beside you, companions and
+monsters you have charmed included, and a member of the party an enemy has
+charmed: hitting your own friend to stop them does half. Your own fireball
+does half to a friend who stands in it, too.
+
+**How you turn it on.** `--seam story-mode`, or its toggle in the panel. It
+can go on and off at any time, in the middle of a fight as well, and it
+leaves nothing in a save.
+
+**What it will not do.** Protect you from what is not hit points: a hold, a
+sleep, a charm, a poison that kills, a gaze that turns to stone and a level
+drained are what they were, and so is the single blow that slays someone held
+helpless, for you and for them. It keeps nobody from dying. Outside a fight
+it does nothing: a trap or a fall in the story costs what it costs. A blow is
+doubled to 255 points at most, which is more than anything in the games has
+to lose.
+
+The later games have a difficulty setting of their own, which this leaves
+alone; the two can be used together.
 
 ## Fast-forward
 

@@ -401,6 +401,7 @@ TEST(SeamPanel, ListsOnlyTheLoadedProgramsSeams) {
   EXPECT_TRUE(lists(curse_rows, "automap"));
   EXPECT_TRUE(lists(curse_rows, "journal"));
   EXPECT_TRUE(lists(curse_rows, "fanfare"));
+  EXPECT_TRUE(lists(curse_rows, "story-mode"));
   for (const std::string_view absent :
        {"encamp-fix", "explored", "quick-steps"}) {
     EXPECT_FALSE(lists(curse_rows, absent)) << absent;
@@ -429,8 +430,8 @@ TEST(SeamPanel, AProgramWithAFewSeamsListsThoseAndNoOther) {
   const std::vector<panel_row> rows = panel_rows(secret);
   for (const std::string_view ported :
        {"cheat-invulnerable", "cheat-kill-all", "cheat-wound-party",
-        "font-sans", "font-chisel", "message-pause", "modern-controls",
-        "journal", "automap"}) {
+        "font-sans", "font-chisel", "message-pause", "story-mode",
+        "modern-controls", "journal", "automap"}) {
     EXPECT_TRUE(lists(rows, ported)) << ported;
   }
   for (const std::string_view absent : {"encamp-fix", "explored"}) {

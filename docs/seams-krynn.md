@@ -22,6 +22,7 @@ Darkness' is.
 | seam | here |
 | --- | --- |
 | `automap`, `journal`, `message-pause`, `font-sans`, `font-chisel`, the three cheats, `modern-controls` | yes, below |
+| `story-mode` | yes: its row is in `docs/seams.md` §10, *The story mode* |
 | `code-wheel` | yes, below: a question at every tenth save. The one at the start is never asked: the boot at image `0x0216` jumps over its call at `0x0218` to `0x024B`, and nothing else calls it |
 | `encamp-fix` | no: camp has `FIX`. **Driven** after `cheat-wound-party`: three presses, 12:02 to 00:32 of game time, and all six are whole |
 | `quick-steps` | no: the sound driver, image `0x7EA0`, waits for nothing. A step has one pause, `Delay(50)` between its two clicks (overlay 15 `0x0813` to `0x0828`). At `386` a turn is on the screen in 5 or 6 frames and a step in 8 or 9 |
@@ -214,6 +215,7 @@ overland and its scripts' journal command are Pools'.
 | seam | here |
 | --- | --- |
 | `automap`, `journal`, `message-pause`, `font-sans`, `font-chisel`, the three cheats, `modern-controls` | yes, below |
+| `story-mode` | yes: its row is in `docs/seams.md` §10, *The story mode* |
 | `code-wheel` | yes, below: a question at every tenth save. The one at the start (overlay 5) has no caller |
 | `encamp-fix` | no: camp has `FIX`. **Driven** after `cheat-wound-party`: one press, eight and a half hours, and all six are whole. In the outpost and on the overland what the place's script does may interrupt it, as it does any rest |
 | `quick-steps` | no: nothing on a step waits for a sound. At `386` a held key steps every 5 frames and turns every 3 |
