@@ -842,6 +842,11 @@ constexpr std::uint16_t gateway_region_clear = 0x0BD4;
 constexpr std::uint16_t gateway_text_clear = 0x100A;
 constexpr std::uint16_t gateway_screen_clear = 0x0C06;
 
+/// Where a picture is given the place its own file names, in the pictures'
+/// overlay: the wide ones a script draws over the window and the roster
+/// both, with nothing cleared first. Any other goes in the window.
+constexpr std::uint16_t gateway_wide_picture = 0x2EFD;
+
 /// The menu-bar routine's own entry, as on Champions of Krynn, and the byte
 /// that says the move mode is on.
 constexpr std::uint16_t gateway_bar_entry = 0x1206;
@@ -3096,7 +3101,7 @@ constexpr std::array<seam_point, 8> knights_automap_points{
                                     &at_command_bar<knights_automap>>}}};
 
 /// Gateway to the Savage Frontier's: all of them in overlays.
-constexpr std::array<seam_point, 8> gateway_automap_points{
+constexpr std::array<seam_point, 9> gateway_automap_points{
     {{.module = gateway_to_the_savage_frontier.keys_overlay,
       .offset = gateway_to_the_savage_frontier.key_pending_entry,
       .run = &and_say_what_it_holds<gateway_automap,
@@ -3113,6 +3118,9 @@ constexpr std::array<seam_point, 8> gateway_automap_points{
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_region>},
      {.module = gateway_to_the_savage_frontier.text_overlay,
       .offset = gateway_screen_clear,
+      .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
+     {.module = gateway_to_the_savage_frontier_modules::pictures,
+      .offset = gateway_wide_picture,
       .run = &and_say_what_it_holds<gateway_automap, &at_clear_screen>},
      {.module = gateway_to_the_savage_frontier.summary_overlay,
       .offset = gateway_roster_drawn_return,

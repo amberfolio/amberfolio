@@ -61,6 +61,7 @@ constexpr module_at summary{.word = 0xFF0, .segment = 0x6F00};
 constexpr module_at menu{.word = 0x1170, .segment = 0x7300};
 constexpr module_at geometry{.word = 0x1240, .segment = 0x7400};
 constexpr module_at frames{.word = 0x1410, .segment = 0x7600};
+constexpr module_at pictures{.word = 0x14A0, .segment = 0x7680};
 constexpr module_at text{.word = 0x1580, .segment = 0x7700};
 constexpr module_at keys{.word = 0x16E0, .segment = 0x7900};
 
@@ -92,6 +93,7 @@ constexpr std::uint16_t region_clear = 0x0BD4;
 constexpr std::uint16_t text_clear = 0x100A;
 constexpr std::uint16_t screen_clear = 0x0C06;
 constexpr std::uint16_t message_box = 0x0717;
+constexpr std::uint16_t wide_picture = 0x2EFD;
 
 /// Overlays' points.
 constexpr std::uint16_t bar_entry = 0x1206;
@@ -198,9 +200,9 @@ struct gateway_rig {
     box->attach(*video);
     put_byte(bda::segment, bda::video_mode, 0x13);
     box->seams().loaded(gateway_digest(), image_load_segment);
-    for (const module_at& m :
-         {vault, temple, treasure, shop, script, fight, aim, adventure, camp,
-          slots, roster, summary, menu, geometry, frames, text, keys}) {
+    for (const module_at& m : {vault, temple, treasure, shop, script, fight,
+                               aim, adventure, camp, slots, roster, summary,
+                               menu, geometry, frames, pictures, text, keys}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_word(bda::segment, bda::keyboard_buffer_head, ring_first);
@@ -367,7 +369,7 @@ struct gateway_rig {
 TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
   const gateway_rig r;
   for (const auto& [id, count] :
-       {std::pair<std::string_view, std::size_t>{"automap", 8},
+       {std::pair<std::string_view, std::size_t>{"automap", 9},
         {"journal", 11},
         // Home and End 1, Escape 1, hero keys 8, the menu's letters 4, the
         // selection block 13, text entry 2, aim watch 5.
@@ -759,9 +761,9 @@ void press_tab(const gateway_rig& r) {
 TEST(GatewayAutomap, EveryPointIsInAnOverlay) {
   const gateway_rig r;
   const std::span<const seam_point> mine = r.points("automap");
-  const std::array<std::uint16_t, 8> offsets{
-      key_pending,  key_bios_read, region_clear,     text_clear,
-      screen_clear, roster_drawn,  roster_row_drawn, bar_entry};
+  const std::array<std::uint16_t, 9> offsets{
+      key_pending,  key_bios_read, region_clear,     text_clear, screen_clear,
+      wide_picture, roster_drawn,  roster_row_drawn, bar_entry};
   ASSERT_EQ(mine.size(), offsets.size());
   for (std::size_t i = 0; i < offsets.size(); ++i) {
     EXPECT_EQ(mine[i].offset, offsets[i]) << i;
@@ -851,6 +853,33 @@ TEST(GatewayAutomap, OntoTheOverlandNothingOfThePanelIsLeft) {
   EXPECT_FALSE(state.stranded());
   EXPECT_FALSE(state.roster_over_stranded());
   EXPECT_TRUE(state.panel_open()) << "off the screen, not closed";
+}
+
+TEST(GatewayAutomap, AWidePictureTakesThePanelsCells) {
+  // A script's wide picture goes over the window and the roster both, and
+  // nothing is cleared before it. The page under it is no longer behind the
+  // map, so nothing is given back over the picture.
+  const gateway_rig r;
+  r.enable("automap");
+  r.grid(2, 1, 1, 2, 2, 6);
+  put_up_the_bar(r, party_bar);
+  press_tab(r);
+  poll(r, 6);
+  const automap_state& state = r.box->automap();
+  ASSERT_TRUE(state.panel_on_screen());
+  r.step_on(pictures.segment, wide_picture);
+  EXPECT_FALSE(state.panel_on_screen());
+  EXPECT_FALSE(state.stranded());
+  put_up_the_bar(r, script_bar);
+  poll(r, 1);
+  EXPECT_EQ(r.box->processor().regs()[cpu::sreg::cs], keys.segment)
+      << "the program is not called to draw its roster";
+  EXPECT_TRUE(state.panel_open());
+
+  r.step_on(summary.segment, roster_drawn);
+  put_up_the_bar(r, party_bar);
+  poll(r, 6);
+  EXPECT_TRUE(state.panel_on_screen());
 }
 
 TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
