@@ -316,8 +316,8 @@ const seam_definition& modern_controls_seam() noexcept {
       .about =
           "arrows, Enter and Esc work at the game's lists, bars and menus, "
           "walking is a mode the party's bar starts and ends, the main menu "
-          "has a cursor, and a selection is a block (yellow; on every game "
-          "after Pool of Radiance white, their own highlight)",
+          "has a cursor, and a selection is a block, yellow or in the game's "
+          "own white",
       .fingerprints = modern_controls_binaries,
       .points = points.point,
       .programs = programs,
