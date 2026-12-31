@@ -53,6 +53,22 @@ constexpr std::uint16_t bar_frame_menu_segment = 20;
 
 }  // namespace
 
+bool walked_near(const automap_record& map, int column, int row) noexcept {
+  constexpr int rows = static_cast<int>(automap_overland_rows);
+  constexpr int columns = static_cast<int>(automap_overland_columns);
+  constexpr int radius = explored_reveal_radius;
+  for (int y = row - radius; y <= row + radius; ++y) {
+    for (int x = column - radius; x <= column + radius; ++x) {
+      if (x >= 0 && x < columns && y >= 0 && y < rows &&
+          automap_state::seen(map, static_cast<unsigned>(x),
+                              static_cast<unsigned>(y))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 overland_look observe_overland(machine& box, seam_context& ctx,
                                std::uint16_t ds) {
   overland_look found{};

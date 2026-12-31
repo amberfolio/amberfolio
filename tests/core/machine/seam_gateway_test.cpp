@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "amberfolio/cpu/address.h"
 #include "amberfolio/cpu/registers.h"
@@ -31,6 +32,7 @@
 #include "amberfolio/machine/service_floor.h"
 #include "amberfolio/machine/text_entry.h"
 #include "amberfolio/sha256.h"
+#include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
 namespace amberfolio::machine {
@@ -57,6 +59,7 @@ constexpr module_at slots{.word = 0xB10, .segment = 0x6800};
 constexpr module_at roster{.word = 0xB70, .segment = 0x6C00};
 constexpr module_at summary{.word = 0xFF0, .segment = 0x6F00};
 constexpr module_at menu{.word = 0x1170, .segment = 0x7300};
+constexpr module_at geometry{.word = 0x1240, .segment = 0x7400};
 constexpr module_at frames{.word = 0x1410, .segment = 0x7600};
 constexpr module_at text{.word = 0x1580, .segment = 0x7700};
 constexpr module_at keys{.word = 0x16E0, .segment = 0x7900};
@@ -194,7 +197,7 @@ struct gateway_rig {
     box->seams().loaded(gateway_digest(), image_load_segment);
     for (const module_at& m :
          {vault, temple, treasure, shop, script, fight, aim, adventure, camp,
-          slots, roster, summary, menu, frames, text, keys}) {
+          slots, roster, summary, menu, geometry, frames, text, keys}) {
       put_word(image_load_segment, m.word, m.segment);
     }
     put_word(bda::segment, bda::keyboard_buffer_head, ring_first);
@@ -373,7 +376,8 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
         {"cheat-invulnerable", 1},
         {"cheat-kill-all", 2},
         {"cheat-wound-party", 1},
-        {"code-wheel", 2}}) {
+        {"code-wheel", 2},
+        {"explored", 2}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
@@ -385,6 +389,15 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
     }
     EXPECT_EQ(r.box->seams().enable(id), seam_reason::none) << id;
     EXPECT_EQ(r.box->seams().disable(id), seam_reason::none) << id;
+  }
+}
+
+TEST(GatewaySeams, WhatTheProgramDoesItselfIsNotOffered) {
+  const gateway_rig r;
+  for (const std::string_view id : {"quick-steps", "encamp-fix", "fanfare"}) {
+    const seam_definition* found = r.box->seams().find(id);
+    ASSERT_NE(found, nullptr) << id;
+    EXPECT_NE(r.box->seams().enable(id), seam_reason::none) << id;
   }
 }
 
@@ -818,6 +831,163 @@ TEST(GatewayAutomap, AWallIsTheColourOfItsOwnSet) {
   constexpr std::size_t top = std::size_t{5U} * automap_cell_pixels;
   EXPECT_EQ(r.box->automap().pixels()[(top * automap_panel_width) + top + 3U],
             2U);
+}
+
+// --- The explored overlay ----------------------------------------------------
+
+/// The overland's window: eleven squares by eleven of a sheet, eight pixels
+/// a square, in the 256-colour mode.
+struct overland_rig : gateway_rig {
+  static constexpr unsigned window = 24;
+  static constexpr unsigned squares = 11;
+  static constexpr unsigned side = 8;
+  static constexpr std::uint8_t ground = 0x57;
+  static constexpr std::uint16_t sheet_shown = 0x018E;
+  static constexpr std::uint16_t bar_waits = 0x144F;
+  static constexpr std::uint16_t data_sheet_in_window = 0xA1E6;
+
+  overland_rig() {
+    box->write_port8(ega::sequencer_index_port, 2);
+    box->write_port8(ega::sequencer_data_port, 0x0F);
+    box->write_port8(ega::sequencer_index_port, 4);
+    box->write_port8(ega::sequencer_data_port, 0x0E);
+    box->write_port8(ega::graphics_index_port, 5);
+    box->write_port8(ega::graphics_data_port, 0x40);
+    enable("explored");
+  }
+
+  void ground_everywhere() const {
+    for (unsigned at = 0; at < 320U * 200U; ++at) {
+      box->processor().write_byte(0xA000, static_cast<std::uint16_t>(at),
+                                  ground);
+    }
+  }
+  void stand(std::uint8_t sheet, std::uint8_t x, std::uint8_t y) const {
+    grid(6, 21, sheet, x, y, 6);
+    put_word(record_segment, area_3d, 0);
+  }
+  /// The program puts the window up with the party on (x, y) of `sheet`.
+  void show(std::uint8_t sheet, std::uint8_t x, std::uint8_t y) const {
+    stand(sheet, x, y);
+    ground_everywhere();
+    put_byte(stack_segment, frame_base + 0x0A, x);
+    put_byte(stack_segment, frame_base + 0x08, y);
+    step_on(geometry.segment, sheet_shown);
+    data(data_sheet_in_window, 1);
+  }
+  void wait_at(const bar_call_site& from) const {
+    lay_bar_frame(from);
+    step_on(menu.segment, bar_waits);
+  }
+
+  [[nodiscard]] std::uint8_t pixel(unsigned x, unsigned y) const {
+    return video->chained_byte(static_cast<std::uint16_t>((y * 320U) + x));
+  }
+  /// Which squares of the window are covered, as `row * 11 + column`; a
+  /// square is one thing or the other, and a covered one a checker.
+  [[nodiscard]] std::vector<unsigned> clear() const {
+    std::vector<unsigned> out;
+    for (unsigned at = 0; at < squares * squares; ++at) {
+      const unsigned left = window + ((at % squares) * side);
+      const unsigned top = window + ((at / squares) * side);
+      const bool covered = pixel(left + 1, top + 1) == 0;
+      for (unsigned y = top; y < top + side; ++y) {
+        for (unsigned x = left; x < left + side; ++x) {
+          const bool black = covered && (x + y) % 2 == 0;
+          EXPECT_EQ(pixel(x, y), black ? 0U : ground) << x << ',' << y;
+        }
+      }
+      if (!covered) {
+        out.push_back(at);
+      }
+    }
+    return out;
+  }
+};
+
+TEST(GatewayExplored, WhatNobodyHasStoodOnIsCovered) {
+  const overland_rig r;
+  r.show(22, 4, 12);
+  // The window stops at the sheet's edge: its top left is (0, 5).
+  EXPECT_THAT(r.clear(), testing::ElementsAre((7U * 11U) + 4U));
+  r.show(22, 4, 13);
+  EXPECT_THAT(r.clear(),
+              testing::ElementsAre((7U * 11U) + 4U, (8U * 11U) + 4U));
+  // In the middle it follows the party: its top left is (3, 3).
+  r.show(22, 8, 8);
+  EXPECT_THAT(r.clear(), testing::ElementsAre((5U * 11U) + 5U, (9U * 11U) + 1U,
+                                              (10U * 11U) + 1U));
+}
+
+TEST(GatewayExplored, NothingOutsideTheWindowIsTouched) {
+  const overland_rig r;
+  r.show(22, 4, 12);
+  for (unsigned y = 0; y < 200; ++y) {
+    for (unsigned x = 0; x < 320; ++x) {
+      if (x < 24 || x >= 112 || y < 24 || y >= 112) {
+        ASSERT_EQ(r.pixel(x, y), overland_rig::ground) << x << ',' << y;
+      }
+    }
+  }
+}
+
+TEST(GatewayExplored, EachSheetIsAMapOfItsOwn) {
+  const overland_rig r;
+  r.show(22, 4, 12);
+  r.show(23, 4, 12);
+  r.show(23, 5, 12);
+  const automap_record* first = r.box->automap().find_overland(6, 22);
+  const automap_record* second = r.box->automap().find_overland(6, 23);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  EXPECT_FALSE(automap_state::seen(*first, 5, 12));
+  EXPECT_TRUE(automap_state::seen(*second, 5, 12));
+}
+
+TEST(GatewayExplored, IndoorsNothingIsDrawnOrRecorded) {
+  const overland_rig r;
+  r.show(22, 4, 12);
+  r.ground_everywhere();
+  r.put_word(record_segment, area_3d, 1);
+  r.step_on(geometry.segment, overland_rig::sheet_shown);
+  EXPECT_EQ(r.clear().size(), 121U);
+}
+
+TEST(GatewayExplored, SwitchedOnAtThePartysBarItIsThere) {
+  const overland_rig r;
+  r.stand(22, 4, 12);
+  r.ground_everywhere();
+  r.data(overland_rig::data_sheet_in_window, 1);
+  for (const bar_call_site& from : {overland_bar, walking_bar}) {
+    r.ground_everywhere();
+    r.box->automap().set_explored_signature(0);
+    r.wait_at(from);
+    EXPECT_EQ(r.clear().size(), 1U) << from.offset;
+  }
+  // Nothing has changed since, and the program is asked thousands of times.
+  r.ground_everywhere();
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 121U);
+}
+
+TEST(GatewayExplored, APictureAndAnotherBarAreLeftAlone) {
+  const overland_rig r;
+  r.stand(22, 4, 12);
+  r.ground_everywhere();
+  r.data(overland_rig::data_sheet_in_window, 1);
+  r.wait_at(script_bar);
+  EXPECT_EQ(r.clear().size(), 121U);
+  r.data(overland_rig::data_sheet_in_window, 0);
+  r.wait_at(overland_bar);
+  EXPECT_EQ(r.clear().size(), 121U);
+}
+
+TEST(GatewayExplored, SetUpForAnEgaTheScreenIsThePrograms) {
+  const overland_rig r;
+  r.put_byte(bda::segment, bda::video_mode, 0x0D);
+  r.show(22, 4, 12);
+  EXPECT_EQ(r.clear().size(), 121U);
+  EXPECT_EQ(r.box->automap().find_overland(6, 22), nullptr);
 }
 
 // --- The scene ---------------------------------------------------------------

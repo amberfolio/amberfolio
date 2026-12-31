@@ -191,7 +191,7 @@
 // reveal is the *dilation* of that by the radius, worked out here when
 // the window is drawn, so a player who turns the knob up tomorrow sees
 // more of the map they already walked rather than a map that has to be
-// walked again. At zero the dilation is the identity and `revealed()`
+// walked again. At zero the dilation is the identity and `walked_near()`
 // below is one lookup; the loop is still written for a radius, because
 // the knob is the point and nothing in the stored layout turns on it.
 //
@@ -288,6 +288,7 @@
 #include "amberfolio/machine/seam.h"
 #include "automap_overland.h"
 #include "seam_builtin.h"
+#include "seam_explored_sheets.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -360,8 +361,8 @@ constexpr explored_facts pool_of_radiance_explored{
     .data_figure_in_view = 0x84C8,
     .data_picture_open = 0x84C9};
 
-constexpr auto explored_binaries =
-    fingerprints_of(std::array{&pool_of_radiance});
+constexpr auto explored_binaries = fingerprints_of(
+    std::array{&pool_of_radiance, &gateway_to_the_savage_frontier});
 
 /// The seam's one word of its own: the program has put something over the
 /// window since it last painted its map there.
@@ -500,36 +501,6 @@ constexpr int overland_rows = static_cast<int>(automap_overland_rows);
 constexpr int overland_columns = static_cast<int>(automap_overland_columns);
 constexpr int window_cells = static_cast<int>(explored_window_cells);
 
-/// Has the party stood within `explored_reveal_radius` of this cell?
-///
-/// **The dilation, computed rather than stored** — the record holds the
-/// cells the party walked and nothing else, so a radius that changes
-/// tomorrow changes what a player sees of the map they already have
-/// rather than what they have to walk again (`automap.h`).
-///
-/// The neighbourhood is clipped to the map, because a cell off the map is
-/// a cell nobody stood on, and the record cannot answer for one.
-[[nodiscard]] bool revealed(const automap_record& map, int column,
-                            int row) noexcept {
-  for (int dy = -explored_reveal_radius; dy <= explored_reveal_radius; ++dy) {
-    const int near_row = row + dy;
-    if (near_row < 0 || near_row >= overland_rows) {
-      continue;
-    }
-    for (int dx = -explored_reveal_radius; dx <= explored_reveal_radius; ++dx) {
-      const int near_col = column + dx;
-      if (near_col < 0 || near_col >= overland_columns) {
-        continue;
-      }
-      if (automap_state::seen(map, static_cast<unsigned>(near_col),
-                              static_cast<unsigned>(near_row))) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 /// Which of the twenty-five cells of the window are covered, as a bitmap
 /// of `row * 5 + column`. Pure, so a test can check it against a store it
 /// laid out itself.
@@ -562,7 +533,7 @@ constexpr int window_cells = static_cast<int>(explored_window_cells);
       if (map_col == party_x && map_row == party_y) {
         continue;
       }
-      if (!off_this_area && revealed(map, map_col, map_row)) {
+      if (!off_this_area && walked_near(map, map_col, map_row)) {
         continue;
       }
       fogged |= 1U << static_cast<unsigned>((row * window_cells) + column);
@@ -826,6 +797,12 @@ constexpr std::array<seam_point, 4> pool_of_radiance_explored_points{
       .offset = pool_of_radiance_explored.window_square_blit,
       .run = &at_window_square<pool_of_radiance_explored>}}};
 
+/// Gateway to the Savage Frontier's overland is another thing, with a file
+/// of its own.
+constexpr std::array<seam_program_points, 1> explored_programs{
+    {{.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = explored_sheets::gateway_points}}};
+
 constexpr seam_definition explored_definition{
     .id = "explored",
     .about =
@@ -833,6 +810,7 @@ constexpr seam_definition explored_definition{
         "walked is the game's own, and the rest is covered",
     .fingerprints = explored_binaries,
     .points = pool_of_radiance_explored_points,
+    .programs = explored_programs,
     .trigger = false,
     .gate = document_kind::none,
     .schema = seam_schema_version};

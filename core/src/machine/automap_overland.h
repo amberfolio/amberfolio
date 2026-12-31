@@ -29,10 +29,24 @@
 
 #include <cstdint>
 
+#include "amberfolio/machine/automap.h"
+
 namespace amberfolio::machine {
 
 class machine;
 class seam_context;
+
+/// Has the party stood within `explored_reveal_radius` of this cell of an
+/// overland map?
+///
+/// **The dilation, computed rather than stored**: the record holds the
+/// cells the party walked and nothing else, so a radius that changes
+/// tomorrow changes what a player sees of the map they already have
+/// rather than what they have to walk again (`automap.h`). The
+/// neighbourhood is clipped to the map, because a cell off the map is a
+/// cell nobody stood on.
+[[nodiscard]] bool walked_near(const automap_record& map, int column,
+                               int row) noexcept;
 
 /// What one look at the overland found. `on_screen` false means the
 /// program is not showing the travel view and nothing was touched;
