@@ -104,6 +104,7 @@ import { fileURLToPath } from 'node:url';
 
 import { EXPECTED_EXPORTS } from './smoke-exports.mjs';
 import { checkMouse } from './smoke-mouse.mjs';
+import { checkTreatAs } from './smoke-treat-as.mjs';
 import {
   loadAmberfolio,
   formatVersion,
@@ -637,12 +638,12 @@ if (missing.length === 0) {
   // names one is shown for that one only.
   const programs = card.programs ?? [];
   check(
-    programs.length === 7 &&
+    programs.length === 8 &&
       programs[0].word === 'pool' &&
       programs[1].word === 'curse' &&
       programs[2].word === 'blades' &&
       programs[3].word === 'pools' &&
-      programs.slice(4).map((program) => program.word).join() === 'champions,knights,queen',
+      programs.slice(4).map((program) => program.word).join() === 'champions,knights,queen,tithe',
     `the key card's programs are ${JSON.stringify(programs)}`,
   );
   check(
@@ -5053,7 +5054,7 @@ if (missing.length === 0 && sessions !== null) {
 //
 // `FastForward` against the rules `hosts/common/tests/fast_forward_test.cpp`
 // holds its C++ twin to, and then the one that matters: a machine run
-// through a held key's callbacks is, at the same tick, the machine that was
+// through its callbacks is, at the same tick, the machine that was
 // not.
 {
   const check = (condition, message) => {
@@ -5074,16 +5075,23 @@ if (missing.length === 0 && sessions !== null) {
 
   ahead.on = true;
   check(ahead.key(true) && ahead.key(true, true), 'fast-forward let its key through');
-  check(ahead.held && ahead.rate(quiet) === FAST_FORWARD_DEFAULT, 'a held key did not speed the run up');
-  check(ahead.key(false) && ahead.rate(quiet) === 1, 'the pace outlived the key');
+  check(ahead.held && ahead.rate(quiet) === FAST_FORWARD_DEFAULT, 'a press did not speed the run up');
+  check(ahead.key(false) && ahead.rate(quiet) > 1, 'the pace went with the key');
+  check(ahead.key(true) && !ahead.held && ahead.rate(quiet) === 1, 'a second press did not stop it');
+  check(ahead.key(true, true) && ahead.rate(quiet) === 1, 'a repeat started it again');
+  ahead.key(false);
 
   ahead.key(true);
   ahead.release();
   check(
-    ahead.key(true, true) && ahead.rate(quiet) === 1,
-    'a repeat after the page lost the keyboard started fast-forward again',
+    ahead.key(true, true) && ahead.rate(quiet) > 1,
+    'the page losing the keyboard, or a repeat after it, changed the pace',
   );
-  check(ahead.key(true) && ahead.rate(quiet) > 1, 'a fresh press after a release did nothing');
+  ahead.key(false);
+  ahead.on = false;
+  ahead.on = true;
+  check(ahead.rate(quiet) === 1, 'switched off and on again it was still going');
+  ahead.key(true); // and still down as the switch goes off
 
   ahead.on = false;
   check(ahead.rate(quiet) === 1, 'the pace outlived the switch');
@@ -5095,8 +5103,10 @@ if (missing.length === 0 && sessions !== null) {
     'the machine was left holding a key it was given',
   );
 
+  check(ahead.rate(quiet) === 1, 'switched on again it was going');
   ahead.key(true);
-  check(ahead.rate(quiet) > 1, 'a held key did not speed the run up');
+  ahead.key(false);
+  check(ahead.rate(quiet) > 1, 'a press did not speed the run up');
   check(
     ahead.rate(AF_ATTENTION_FIGHT) === 1 && ahead.rate(AF_ATTENTION_FIGHT) === 1,
     'a fight that started was run through',
@@ -5104,11 +5114,11 @@ if (missing.length === 0 && sessions !== null) {
   ahead.key(true);
   check(
     ahead.rate(AF_ATTENTION_FIGHT) > 1 && ahead.rate(quiet) > 1,
-    'a key pressed inside a fight did not hold for it',
+    'started inside a fight it did not go on for it',
   );
   check(
     ahead.rate(AF_ATTENTION_MESSAGE) === 1 && ahead.rate(quiet) > 1,
-    'a held-up line did not keep its time, or ended the hold',
+    'a held-up line did not keep its time, or stopped it',
   );
 
   ahead.factor = 100;
@@ -5129,7 +5139,7 @@ if (missing.length === 0 && sessions !== null) {
   if (missing.length === 0) {
     // One module to a machine (abi.h), so two of them: the embedded demo,
     // paced as the page paces it, to the same tick.
-    const runDemo = async (hold) => {
+    const runDemo = async (hurry) => {
       const machine = new Machine((await loadAmberfolio()).module);
       machine.attachReferenceDevices();
       machine.reset();
@@ -5141,8 +5151,10 @@ if (missing.length === 0 && sessions !== null) {
       let next = machine.time();
       let callbacks = 0;
       for (let now = 0; next < end; now += 1000 / 60) {
-        if (hold && callbacks === 5) pressed.key(true);
-        if (hold && callbacks === 20) pressed.key(false);
+        if (hurry && (callbacks === 5 || callbacks === 20)) {
+          pressed.key(true);
+          pressed.key(false);
+        }
         const paced = pacedAdvance({
           tick: next,
           since: callbacks === 0 ? null : now - 1000 / 60,
@@ -5157,14 +5169,14 @@ if (missing.length === 0 && sessions !== null) {
       return { callbacks, steps: machine.steps(), state: machine.stateHash() };
     };
     const plain = await runDemo(false);
-    const held = await runDemo(true);
+    const hurried = await runDemo(true);
     check(
-      held.callbacks < plain.callbacks - 30,
-      `the held run took ${held.callbacks} callbacks and the plain one ${plain.callbacks}`,
+      hurried.callbacks < plain.callbacks - 30,
+      `the hurried run took ${hurried.callbacks} callbacks and the plain one ${plain.callbacks}`,
     );
     check(
-      held.steps === plain.steps && held.state === plain.state,
-      'a run with fast-forward held did not end in the state of one without',
+      hurried.steps === plain.steps && hurried.state === plain.state,
+      'a run with fast-forward did not end in the state of one without',
     );
   }
 
@@ -6406,6 +6418,7 @@ if (missing.length === 0 && sessions !== null) {
 // --- The mouse (#683), in its own file (#682) ------------------------------
 
 if (missing.length === 0) checkMouse({ module, sessions, spinner, problems });
+if (missing.length === 0) checkTreatAs({ sessions, problems });
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`smoke: FAIL: ${problem}`);

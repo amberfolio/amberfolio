@@ -475,7 +475,7 @@ TEST(SeamPanel, FastForwardIsARowLikeAnyOther) {
   EXPECT_TRUE(ahead.key(true, false));
   const panel_row on = fast_forward_row(ahead);
   EXPECT_TRUE(on.on);
-  EXPECT_EQ(on.fired, 1U);
+  EXPECT_EQ(on.fired, 1U) << "how many times it was started";
   const std::vector<std::string> lines = panel_lines({on}, 0);
   EXPECT_NE(lines[panel_first_row].find("[x] fast-forward"), std::string::npos);
   EXPECT_NE(lines[panel_first_row].find("<speed 6 x>"), std::string::npos);

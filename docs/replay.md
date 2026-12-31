@@ -172,7 +172,9 @@ amberfolio ./disk GAME.EXE --replay session.rec
 The recording decides the speed, the seams and their numbers, the wall
 seed and every key, so `--speed`, `--seam`, `--setting`, `--wall` and
 `--press` are refused alongside
-`--replay`, and `--record` with `--replay` is refused.
+`--replay`, and `--record` with `--replay` is refused. `--treat-as`
+(`docs/hosts.md` §5a) is refused with either: a recording names its program
+by fingerprint, and that run's facts are another file's.
 
 The player (`machine::replay_player`) lives in core so both hosts and the
 test harness verify a recording the same way. It parses, checks the

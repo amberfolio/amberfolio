@@ -38,6 +38,7 @@ constexpr std::string_view pools = "pools";
 constexpr std::string_view champions = "champions";
 constexpr std::string_view knights = "knights";
 constexpr std::string_view queen = "queen";
+constexpr std::string_view tithe = "tithe";
 constexpr std::string_view no_seam;
 
 // Contexts are in the order a player is likely to want them: where the
@@ -579,12 +580,29 @@ constexpr std::array queen_journal_rows{
     key_row{"Esc, E", "close the entry, then the log", "journal"},
 };
 
+// The Candle Tithe's own screens say what takes a command, so its card is
+// what the seams put on them and nothing else.
+constexpr std::array tithe_explore_rows{
+    key_row{"Tab", "the map over the party list, on and off", "automap"},
+};
+constexpr std::array tithe_combat_rows{
+    key_row{"any key", "end a message's pause", "message-pause"},
+};
+constexpr std::array tithe_journal_rows{
+    key_row{"N", "Notes on the party's bar: open the log", "journal"},
+    key_row{"Up, Down", "in the log: the entry above or below", "journal"},
+    key_row{"Return", "open the entry, or take the lit command", "journal"},
+    key_row{"Left, Right", "step the lit word of the bar", "journal"},
+    key_row{"N, P", "in an entry: next and previous page", "journal"},
+    key_row{"Esc", "close the entry, then the log", "journal"},
+};
+
 constexpr std::array desktop_rows{
     key_row{"F11", "mute or unmute"},
     key_row{"F12", "volume: 25, 50, 75, 100 percent, then round again"},
     key_row{"Pause/Break", "pull every triggered seam that is on"},
     key_row{"` (above Tab)",
-            "hold: the game runs faster, with fast-forward on"},
+            "the game runs faster, or not, with fast-forward on"},
     key_row{"Right button", "the seam panel, then this card, then closed"},
     key_row{"Menu key", "the same, when the mouse is the game's"},
     key_row{"Middle button", "the on-screen keyboard: each layout, then off"},
@@ -594,7 +612,7 @@ constexpr std::array desktop_rows{
 
 constexpr std::array page_rows{
     key_row{"` (above Tab)",
-            "hold: the game runs faster, with fast-forward on"},
+            "the game runs faster, or not, with fast-forward on"},
 };
 
 // A context is one program's, or every program's (a shell's own keys).
@@ -730,6 +748,11 @@ constexpr std::array contexts{
                 card_shell::both, knights},
     key_context{"journal", "Notes (the journal)", queen_journal_rows,
                 card_shell::both, queen},
+    key_context{"explore", "Exploring", tithe_explore_rows, card_shell::both,
+                tithe},
+    key_context{"combat", "Combat", tithe_combat_rows, card_shell::both, tithe},
+    key_context{"journal", "Notes (the journal)", tithe_journal_rows,
+                card_shell::both, tithe},
     key_context{"desktop", "This window (the desktop host)", desktop_rows,
                 card_shell::desktop},
     key_context{"page", "This page", page_rows, card_shell::page},
@@ -787,6 +810,11 @@ constexpr std::array legends{
                 "ends with Exit; the overhead map, Area, gives its place to "
                 "it. A row that names a seam shows only while that seam is "
                 "on."},
+    program_legend{
+        .program = tithe,
+        .text = "This game's screens name their own keys, so this card has "
+                "only what a seam puts on them. A row that names a seam "
+                "shows only while that seam is on."},
 };
 
 [[nodiscard]] std::string_view shell_word(card_shell shell) {

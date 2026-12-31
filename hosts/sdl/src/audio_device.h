@@ -136,7 +136,7 @@ struct listening_level {
 /// (fast-forward, #695), written by the main thread like the gain. A device
 /// can not be hurried, so the callback pulls that many buffers for each one
 /// it plays and drops the rest: the timeline is where the machine is when
-/// the key comes up, and the capture still has every sample. The main thread
+/// it stops, and the capture still has every sample. The main thread
 /// takes the gain to silence while it is above one.
 struct audio_bridge {
   machine::machine* box{};

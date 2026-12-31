@@ -200,6 +200,8 @@
 #include "dark_queen.h"
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
+#include "seam_tithe.h"
+#include "tithe.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -423,10 +425,11 @@ constexpr message_pause_facts knights_message_pause{
     .script_delay_push = 0x1C9A,
     .approach_is_a_byte = true};
 
-constexpr auto message_pause_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+constexpr auto message_pause_binaries =
+    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
+        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                   &secret_of_the_silver_blades, &pools_of_darkness,
+                   &champions_of_krynn, &death_knights_of_krynn})));
 
 /// The encounter menu's call: the clear flag is the fourth word pushed.
 constexpr std::uint16_t call_clear_flag = 4;
@@ -835,7 +838,7 @@ constexpr std::array<seam_point, 7> message_pause_points_with_script_wait{{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 6> message_pause_programs{
+constexpr std::array<seam_program_points, 7> message_pause_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = message_pause_points<curse_message_pause>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -847,7 +850,9 @@ constexpr std::array<seam_program_points, 6> message_pause_programs{
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = message_pause_points_with_script_wait<knights_message_pause>},
      {.fingerprint = dark_queen::fingerprint,
-      .points = dark_queen::message_pause_points}}};
+      .points = dark_queen::message_pause_points},
+     {.fingerprint = tithe::fingerprint,
+      .points = tithe::message_pause_points}}};
 
 constexpr seam_definition message_pause_definition{
     .id = message_pause_id,

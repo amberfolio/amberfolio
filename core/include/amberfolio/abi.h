@@ -188,6 +188,9 @@ extern "C" {
 /// friendly message and a process for adding editions. A host cannot
 /// give a player either one if "this is not a PDF I can read" and "this
 /// is a document I do not recognize" arrive as the same number.
+///
+/// `af_machine_load_from_vfs_as` answers it too, for a word that is no
+/// edition's.
 #define AF_UNRECOGNIZED 7u
 
 // There is no "a machine already exists" code, because no function can
@@ -472,8 +475,12 @@ uint32_t af_version(void);
 ///     `af_machine_attention`, whether the program is holding a line up to
 ///     be read or fighting, with its three answers `AF_ATTENTION_*`. Minor:
 ///     a host that never asks is unaffected.
+///   * **3.9** — one added entry point and nothing changed:
+///     `af_machine_load_from_vfs_as`, for somebody writing a program: a
+///     load told which edition's facts to use, by that edition's word.
+///     Minor: a host that never calls it is unaffected.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 8u
+#define AF_ABI_VERSION_MINOR 9u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -1184,7 +1191,7 @@ uint32_t af_machine_vfs_fingerprint(af_machine* box, const char* name,
 /// the kind of quiet fiction PLAN.md §3 exists to prevent. A host with an
 /// image in hand calls `af_machine_vfs_put` and then this.
 ///
-/// The one edition that looks for a Sound Blaster has it fitted here, and a
+/// An edition that looks for a Sound Blaster has it fitted here, and a
 /// machine keeps it from then on: give another game a new instance of the
 /// module, not this one reset.
 ///
@@ -1192,6 +1199,25 @@ uint32_t af_machine_vfs_fingerprint(af_machine* box, const char* name,
 /// `af_machine_load_error()`.
 uint32_t af_machine_load_from_vfs(af_machine* box, const char* name,
                                   const char* command_tail);
+
+/// The same load, with the program taken to be the edition `word` names
+/// (`machine::edition::word`: `pool`, `curse`, ...) whatever its bytes hash
+/// to. New in 3.9.
+///
+/// **For somebody writing a program**, whose fingerprint is another at
+/// every build: that edition's Sound Blaster is fitted, its speed is the one
+/// `af_machine_edition_speed` answers, and its seams can be enabled. Every
+/// address they use is a fact about another file unless the two are laid
+/// out alike, so a host says loudly when it does this: the file's own digest
+/// is `af_machine_vfs_fingerprint`'s, and the one the run goes by is
+/// `af_machine_program_fingerprint`'s. No recording is made of such a run:
+/// a recording names its program by fingerprint.
+///
+/// `AF_UNRECOGNIZED`, and nothing loaded, for a word that is no edition's;
+/// otherwise `af_machine_load_from_vfs`'s own answers.
+uint32_t af_machine_load_from_vfs_as(af_machine* box, const char* name,
+                                     const char* command_tail,
+                                     const char* word);
 
 /// Why the last `af_machine_load_from_vfs` failed: the value of
 /// `machine::loader_error`, with 0 meaning the last load succeeded (or
@@ -1291,7 +1317,9 @@ uint32_t af_machine_edition_speed(const af_machine* box);
 /// NUL-terminated; answers its length, or zero when no program is loaded
 /// or `out` is smaller than 65 bytes. The same digest
 /// `af_machine_vfs_fingerprint` takes of the file, kept on the machine as
-/// an initial condition of the run (PLAN.md §4).
+/// an initial condition of the run (PLAN.md §4) — but after
+/// `af_machine_load_from_vfs_as` it is the edition's, which is what the
+/// run goes by.
 uint32_t af_machine_program_fingerprint(const af_machine* box, char* out,
                                         uint32_t max);
 
@@ -1683,8 +1711,8 @@ uint32_t af_machine_text_entry(const af_machine* box);
 // --- What a person would want to be there for (#695) ------------------
 //
 // Whether the program is showing a line it will move on from by itself, or
-// fighting. A host that runs virtual time faster than the wall while a key
-// is held asks this, so that holding the key runs nobody past a message and
+// fighting. A host that runs virtual time faster than the wall when a
+// player asks for it asks this, so that it runs nobody past a message and
 // carries nobody into a fight they meant to steer.
 //
 // It is **observation** (`machine/attention.h`): not machine state, not in

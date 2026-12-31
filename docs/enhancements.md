@@ -796,11 +796,11 @@ alone; the two can be used together.
 
 ## Fast-forward
 
-**What it does.** Runs the game faster while you hold `` ` ``, the key
-above Tab: for a long fight, a rest or a walk. Let go and it is at its own
-pace again at once. It is silent while you hold it. Every game has it, and
-nothing in the game changes: a fight fought with the key held is the same
-fight.
+**What it does.** Press `` ` ``, the key above Tab, and the game runs
+faster: for a long fight, a rest or a walk. Press it again and it is at its
+own pace at once. It is silent meanwhile, and the desktop window says how
+fast it is going in its corner. Every game has it, and nothing in the game
+changes: a fight hurried like this is the same fight.
 
 It is this emulator's own control and not something added to the game, so
 it is in no list of seams on the desktop's command line and needs no
@@ -808,8 +808,8 @@ particular game loaded.
 
 **How you turn it on.** On the desktop, `--fast-forward 4`, its row at the
 foot of the panel, or `fast-forward on` in the config file. On the web, the
-box under the panel, with a button beside it to hold on a screen that has
-no such key. The factor is 2 to 6 times and 4 to begin with; a computer that cannot
+box under the panel, with a button beside it for a screen that has no such
+key. The factor is 2 to 6 times and 4 to begin with; a computer that cannot
 keep up runs as fast as it can.
 
 **What it will not do.** Run you into a fight: when one starts, the game is

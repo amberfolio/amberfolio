@@ -117,6 +117,10 @@ add_library(amberfolio-core STATIC
   src/machine/seam_fanfare.cpp
   src/machine/seam_roster_fix.cpp
   src/machine/seam_timer_fix.cpp
+  src/machine/seam_tithe_automap.cpp
+  src/machine/seam_tithe_font.cpp
+  src/machine/seam_tithe_journal.cpp
+  src/machine/seam_tithe_messages.cpp
   src/machine/seam_modern_controls.cpp
   src/machine/seam_select_yellow.cpp
   src/machine/seam_story_mode.cpp
@@ -130,6 +134,8 @@ add_library(amberfolio-core STATIC
   src/machine/tandy_sound.cpp
   src/machine/state.cpp
   src/machine/text_face.cpp
+  src/machine/tithe_map.cpp
+  src/machine/tithe_scene.cpp
   src/machine/trace.cpp
   src/machine/vfs.cpp
   src/sha256.cpp

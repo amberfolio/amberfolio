@@ -94,7 +94,11 @@ struct launcher_configuration {
 struct edition {
   std::string_view fingerprint;
   std::string_view name;
-  launcher_configuration configuration;
+  /// Empty, with no `file`, for a program that reads none. Such a program
+  /// has no sound line to choose and says of no directory that it saves
+  /// there: every question a host asks of the file is answered as it is for
+  /// a copy without one.
+  launcher_configuration configuration{};
 
   /// The one lower-case word this program is called by where a name has to
   /// be short: a journal store's file name, a key card's row, a page's
@@ -115,6 +119,17 @@ struct edition {
   /// three were written for an XT; a program of 1991 that draws 256
   /// colours was not, and crawls on one.
   speed_preset speed{default_speed};
+
+  /// Whether the program has a use for a mouse's right button, where it
+  /// reads a mouse at all. A host with a use of its own for that button
+  /// (`docs/hosts.md` §8) gives it to a program that has one and keeps it
+  /// from a program that has none. True unless it is known to be false.
+  bool right_button{true};
+
+  /// Whether the program reads a configuration file at all.
+  [[nodiscard]] constexpr bool configured() const noexcept {
+    return !configuration.file.empty();
+  }
 };
 
 /// Every edition this build knows: the baseline (PLAN.md §10, answered
@@ -122,10 +137,15 @@ struct edition {
 /// Secret of the Silver Blades (PLAN.md §7, M10).
 [[nodiscard]] std::span<const edition> known_editions();
 
+/// The edition whose `word` is `word`, or null for a word that is none's.
+[[nodiscard]] const edition* find_edition_by_word(
+    std::string_view word) noexcept;
+
 /// The configuration of the first known edition whose configuration file
 /// is called `leaf` (upper case, as `canonicalize()` leaves it), or null.
 /// No two programs this build knows read the same name, which
-/// `edition_test.cpp` holds.
+/// `edition_test.cpp` holds. An empty `leaf` is no file's name, whatever
+/// program reads none.
 [[nodiscard]] const launcher_configuration* find_configuration(
     std::string_view leaf) noexcept;
 

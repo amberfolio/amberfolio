@@ -300,6 +300,13 @@ const USAGE = `usage: node drive.mjs <dir> <PROGRAM.EXE> [options]
                         the slot letter and party-member index its name
                         carries
   --speed xt|turbo|at|386
+  --treat-as WORD       load the program as the edition this word names,
+                        whatever the file hashes to, as the desktop host's
+                        --treat-as does: that edition's Sound Blaster,
+                        speed and seams, for somebody whose program has
+                        another fingerprint at every build. Loud on stderr
+                        when the file is not that edition's, and refused
+                        beside --replay
   --mouse               plug a mouse into the machine before the first
                         step (#683), as the desktop host's --mouse does;
                         a recording decides its own, so it is refused
@@ -340,6 +347,7 @@ export function parseArgs(argv) {
     codeWheelStore: '',
     journalStore: null,
     replay: null,
+    treatAs: null,
     listSeams: false,
     listVfs: false,
     saveLayer: false,
@@ -449,6 +457,8 @@ export function parseArgs(argv) {
       opts.journalStore = next();
     } else if (arg === '--replay' && i + 1 < argv.length) {
       opts.replay = argv[++i];
+    } else if (arg === '--treat-as' && i + 1 < argv.length) {
+      opts.treatAs = next();
     } else if (arg === '--seams') {
       opts.listSeams = true;
     } else if (arg === '--mouse') {
@@ -512,6 +522,12 @@ export function parseArgs(argv) {
   if (opts.replay !== null && opts.mouse) {
     return { error: 'the recording decides the mouse; --mouse cannot be given with --replay' };
   }
+  if (opts.replay !== null && opts.treatAs !== null) {
+    return {
+      error:
+        'a recording names its program by fingerprint; --treat-as cannot be given with --replay',
+    };
+  }
   if (opts.clicks.length !== 0 && !opts.mouse) {
     return { error: "--click is a mouse's; give --mouse with it" };
   }
@@ -523,7 +539,7 @@ export function parseArgs(argv) {
 // --- Output --------------------------------------------------------------
 //
 // Everything goes to stdout, including the lines the SDL host writes to
-// stderr. That is a deliberate difference and not an oversight: this
+// stderr, but for one: `--treat-as` is loud on stderr, as it is there. That is a deliberate difference and not an oversight: this
 // program has no program output to keep separate — what a DOS program
 // writes to its console comes through `readConsole()` and is printed
 // here, prefixed, like the dev page's `<pre>` does it. To diff a run
@@ -776,7 +792,15 @@ export async function drive(opts) {
     say('amberfolio: save-sidecars on');
   }
 
-  const loadStatus = machine.loadFromVfs(program, opts.tail);
+  const loadStatus =
+    opts.treatAs === null
+      ? machine.loadFromVfs(program, opts.tail)
+      : machine.loadFromVfsAs(program, opts.treatAs, opts.tail);
+  if (opts.treatAs !== null && loadStatus === AF_UNRECOGNIZED) {
+    say(`amberfolio: --treat-as ${opts.treatAs}: no edition this build knows has that word`);
+    machine.destroy();
+    return 1;
+  }
   if (loadStatus !== AF_OK) {
     say(
       `amberfolio: cannot load ${opts.program} (status ${loadStatus}, ` +
@@ -784,6 +808,20 @@ export async function drive(opts) {
     );
     machine.destroy();
     return 1;
+  }
+
+  // The one line of this program on stderr: it must not be lost in a
+  // report somebody redirected.
+  if (opts.treatAs !== null) {
+    const as = machine.programFingerprint();
+    process.stderr.write(
+      as === digest
+        ? `amberfolio: --treat-as ${opts.treatAs}: ${opts.program} is that edition's own file\n`
+        : `amberfolio: *** TREATED AS ${opts.treatAs} (${machine.edition()}), WHICH IT IS NOT ***\n` +
+            `amberfolio: *** ${opts.program} has sha256 ${digest}\n` +
+            `amberfolio: *** that edition's is ${as}; every fact used below is about ` +
+            'that file and unchecked on this one\n',
+    );
   }
 
   const edition = machine.edition();

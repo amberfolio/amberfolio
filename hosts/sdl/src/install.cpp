@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "amberfolio/host/edition_facts.h"
+#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/fingerprint.h"
 #include "amberfolio/machine/report.h"
 #include "amberfolio/machine/vfs.h"
@@ -84,6 +85,19 @@ install_choice settle_install(const std::string& flag,
     choice.from = "the edition row";
   }
   return choice;
+}
+
+const machine::edition* edition_of(const std::string& program,
+                                   machine::filesystem& files) {
+  const machine::vfs_result<machine::dos_path> where = machine::canonicalize(
+      machine::dos_path{},
+      std::span<const char>(program.data(), program.size()));
+  if (!where.ok()) {
+    return nullptr;
+  }
+  const machine::vfs_result<sha256_digest> digest =
+      machine::fingerprint_file(files, where.value);
+  return digest.ok() ? machine::find_edition(digest.value) : nullptr;
 }
 
 }  // namespace amberfolio::sdl

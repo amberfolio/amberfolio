@@ -28,7 +28,8 @@ namespace {
                      .config_answered = false,
                      .can_remember = true,
                      .driven = false,
-                     .have_game = true};
+                     .have_game = true,
+                     .saves_nowhere = false};
 }
 
 TEST(SidecarConsent, APersonWithNothingRememberedIsAsked) {
@@ -83,6 +84,15 @@ TEST(SidecarConsent, AFirstRunIsAskedWhatItNeedsInsteadOfThis) {
   run.have_game = false;
   EXPECT_EQ(should_ask_about_sidecars(run),
             sidecar_ask::nothing_to_write_beside);
+}
+
+TEST(SidecarConsent, AProgramWithNoSavesHasNothingToKeepAnythingBeside) {
+  sidecar_run run = a_person_at_the_keyboard();
+  run.saves_nowhere = true;
+  EXPECT_EQ(should_ask_about_sidecars(run),
+            sidecar_ask::program_names_no_saves);
+  EXPECT_STREQ(sidecar_ask_name(sidecar_ask::program_names_no_saves),
+               "program-names-no-saves");
 }
 
 TEST(SidecarConsent, YesAndNoInAnyCaseAndWithAnyWhitespace) {

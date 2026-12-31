@@ -153,6 +153,8 @@ TEST(Abi, EveryCallToleratesANullHandle) {
   EXPECT_EQ(af_machine_console_pending(nullptr), 0u);
   EXPECT_EQ(af_machine_console_dropped(nullptr), 0.0);
   EXPECT_EQ(af_machine_load_from_vfs(nullptr, "A.EXE", nullptr), AF_NO_MACHINE);
+  EXPECT_EQ(af_machine_load_from_vfs_as(nullptr, "A.EXE", nullptr, "pool"),
+            AF_NO_MACHINE);
   EXPECT_EQ(af_machine_load_error(nullptr), AF_NO_MACHINE);
   EXPECT_EQ(af_machine_write_memory(nullptr, 0, nullptr, 0), AF_NO_MACHINE);
   EXPECT_EQ(af_machine_read_memory(nullptr, 0, nullptr, 0), AF_NO_MACHINE);
@@ -1022,6 +1024,56 @@ TEST(AbiVfs, LoadsAnMzProgramOffTheFilesystem) {
   // And it runs: a frame of virtual time with nothing refused.
   EXPECT_EQ(af_machine_run_until(box.get(), 1000.0), AF_OK);
   EXPECT_GT(af_machine_steps(box.get()), 0.0);
+}
+
+TEST(Abi, LoadsAProgramAsTheEditionAWordNames) {
+  const equipped_machine box;
+  std::array<std::uint8_t, 34> image{};
+  image[0] = 'M';
+  image[1] = 'Z';
+  image[2] = 34;
+  image[4] = 1;
+  image[8] = 2;
+  image[10] = 0x10;
+  image[17] = 0x01;
+  image[24] = 0x1C;
+  image[32] = 0xEB;
+  image[33] = 0xFE;
+  ASSERT_EQ(af_machine_vfs_put(box.get(), "TINY.EXE", image.data(),
+                               static_cast<std::uint32_t>(image.size())),
+            AF_OK);
+
+  // A word that is no edition's loads nothing, and neither does none.
+  std::array<char, 80> text{};
+  const auto size = static_cast<std::uint32_t>(text.size());
+  EXPECT_EQ(af_machine_load_from_vfs_as(box.get(), "TINY.EXE", nullptr, "none"),
+            AF_UNRECOGNIZED);
+  EXPECT_EQ(af_machine_load_from_vfs_as(box.get(), "TINY.EXE", nullptr, ""),
+            AF_UNRECOGNIZED);
+  EXPECT_EQ(
+      af_machine_load_from_vfs_as(box.get(), "TINY.EXE", nullptr, nullptr),
+      AF_INVALID);
+  EXPECT_EQ(af_machine_program_fingerprint(box.get(), text.data(), size), 0u);
+
+  ASSERT_EQ(
+      af_machine_load_from_vfs_as(box.get(), "TINY.EXE", " ARGS", "tithe"),
+      AF_OK);
+  ASSERT_GT(af_machine_edition(box.get(), text.data(), size), 0u);
+  EXPECT_STREQ(text.data(), "The Candle Tithe");
+  EXPECT_EQ(af_machine_edition_speed(box.get()), AF_SPEED_PC_386);
+
+  // What the run goes by and what the file is are both there to be said.
+  std::array<char, 80> own{};
+  ASSERT_EQ(af_machine_program_fingerprint(box.get(), text.data(), size), 64u);
+  ASSERT_EQ(af_machine_vfs_fingerprint(box.get(), "TINY.EXE", own.data(), size),
+            64u);
+  EXPECT_STRNE(text.data(), own.data());
+
+  // The plain load is the rule again: a program is what its bytes are.
+  ASSERT_EQ(af_machine_load_from_vfs(box.get(), "TINY.EXE", nullptr), AF_OK);
+  EXPECT_EQ(af_machine_edition(box.get(), text.data(), size), 0u);
+  ASSERT_EQ(af_machine_program_fingerprint(box.get(), text.data(), size), 64u);
+  EXPECT_STREQ(text.data(), own.data());
 }
 
 // --- The save layer (machine/save_layer.h, #208) -------------------------

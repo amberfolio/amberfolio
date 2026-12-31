@@ -81,6 +81,15 @@ const edition_requirements& knights() { return row("knights-steam"); }
 const edition_requirements& knights_gog() { return row("knights-gog"); }
 const edition_requirements& queen() { return row("queen-steam"); }
 const edition_requirements& queen_gog() { return row("queen-gog"); }
+/// The Candle Tithe, which has no configuration file and no document.
+const edition_requirements& tithe() { return row("tithe"); }
+
+/// Whether the program `edition` boots reads a configuration file at all.
+bool configured(const edition_requirements& edition) {
+  const machine::edition* program =
+      machine::find_edition(digest_of(edition.fingerprint));
+  return program != nullptr && program->configured();
+}
 
 /// What a player's POOL.CFG hashes to: whatever their launcher wrote,
 /// which is nothing the table knows.
@@ -135,7 +144,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 14U);
+  ASSERT_EQ(table.size(), 15U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.
@@ -171,7 +180,37 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_EQ(&table[12], &queen());
   EXPECT_EQ(&table[13], &queen_gog());
   EXPECT_EQ(queen().fingerprint, queen_gog().fingerprint);
-  EXPECT_EQ(machine::known_editions().size(), 7U);
+  // And The Candle Tithe, in one release.
+  EXPECT_EQ(&table[14], &tithe());
+  EXPECT_EQ(machine::known_editions().size(), 8U);
+}
+
+TEST(EditionFacts, ARowMayHaveNoConfigurationAndNoDocument) {
+  std::vector<std::string_view> names;
+  for (const edition_artifact& artifact : tithe().artifacts) {
+    EXPECT_EQ(artifact.kind, artifact_kind::file) << artifact.name;
+    names.push_back(artifact.name);
+  }
+  EXPECT_THAT(names, ElementsAre("AFJOURN.TXT", "TITHE.EXE", "TITHE1.DAT",
+                                 "TITHE2.DAT", "TITHE3.DAT", "TITHE4.DAT",
+                                 "TITHE5.DAT", "TITHE6.DAT", "TITHE7.DAT"));
+  EXPECT_FALSE(configured(tithe()));
+
+  // Its files are the whole of it, whatever sits beside them.
+  std::vector<offered_file> offered = whole_copy(tithe());
+  ASSERT_EQ(offered.size(), names.size());
+  offered.push_back({.name = "POOL.CFG", .digest = digest_of(players_config)});
+  edition_match match = match_edition(offered);
+  ASSERT_EQ(match.edition, &tithe());
+  EXPECT_TRUE(match.complete());
+  EXPECT_THAT(match.unclaimed, ElementsAre(names.size()));
+
+  // And one of them gone is a copy with that one missing.
+  offered.erase(offered.begin() + 2);
+  match = match_edition(offered);
+  ASSERT_EQ(match.edition, &tithe());
+  EXPECT_FALSE(match.complete());
+  EXPECT_TRUE(misses(match, "TITHE1.DAT"));
 }
 
 TEST(EditionFacts, SecretsSteamRowIsItsFortyFilesAndItsConfiguration) {
@@ -246,6 +285,7 @@ TEST(EditionFacts, EachRowStatesWhereItIsInstalled) {
   EXPECT_EQ(knights_gog().install, "\\");
   EXPECT_EQ(queen().install, "\\DQK");
   EXPECT_EQ(queen_gog().install, "\\");
+  EXPECT_EQ(tithe().install, "\\");
   for (const edition_requirements& edition : edition_requirements_table()) {
     ASSERT_THAT(edition.install, Not(IsEmpty())) << edition.id;
     EXPECT_EQ(edition.install.front(), '\\') << edition.id;
@@ -331,7 +371,8 @@ TEST(EditionFacts, TheConfigurationFileIsRequiredByNameAlone) {
           << edition.id;
       EXPECT_EQ(artifact.size, 0U) << edition.id;
     }
-    EXPECT_EQ(configurations, 1U) << edition.id;
+    // One, or none for a program that reads none.
+    EXPECT_EQ(configurations, configured(edition) ? 1U : 0U) << edition.id;
   }
 }
 
@@ -791,6 +832,11 @@ TEST(EditionFacts, NoFileAnEditionShipsIsEverAPlaythroughs) {
   for (const edition_requirements& edition : edition_requirements_table()) {
     const machine::save_layer* layer =
         machine::save_layer_for(digest_of(edition.fingerprint));
+    if (!configured(edition)) {
+      // Nothing says where it would save, so nothing is a playthrough's.
+      EXPECT_EQ(layer, nullptr) << edition.id;
+      continue;
+    }
     ASSERT_NE(layer, nullptr) << edition.id;
     const machine::vfs_result<machine::dos_path> install =
         machine::canonicalize_host_path(

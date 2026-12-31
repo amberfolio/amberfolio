@@ -54,7 +54,7 @@ namespace {
 /// `BLADES.CFG` nineteen with the save directory on the fourth, after a
 /// line the other two do not have (the alternate input: a joystick, a
 /// mouse or neither). All three say the sound device on the second.
-constexpr std::array<edition, 7> table{{
+constexpr std::array<edition, 8> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
@@ -129,16 +129,34 @@ constexpr std::array<edition, 7> table{{
      .launcher = "START.BAT",
      .sound_blaster = true,
      .speed = speed_preset::pc_386},
+    // An original demo program, started by itself and reading no
+    // configuration file.
+    {.fingerprint =
+         "0798b4367467b8332a1e22255866720396b28caf892dd4c30589b385b288ac17",
+     .name = "The Candle Tithe",
+     .word = "tithe",
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386,
+     .right_button = false},
 }};
 
 }  // namespace
 
 std::span<const edition> known_editions() { return table; }
 
+const edition* find_edition_by_word(std::string_view word) noexcept {
+  for (const edition& known : table) {
+    if (!word.empty() && known.word == word) {
+      return &known;
+    }
+  }
+  return nullptr;
+}
+
 const launcher_configuration* find_configuration(
     std::string_view leaf) noexcept {
   for (const edition& known : table) {
-    if (known.configuration.file == leaf) {
+    if (known.configured() && known.configuration.file == leaf) {
       return &known.configuration;
     }
   }

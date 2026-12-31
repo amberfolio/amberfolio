@@ -84,14 +84,37 @@ TEST(Attention, AFightIsKnownWithEverySeamOff) {
 }
 
 TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
-  // The last is The Dark Queen of Krynn, whose mode is a word of its own.
-  EXPECT_EQ(known_editions().size(), places.size() + 1);
-  const mode_at queen{.fingerprint = known_editions().back().fingerprint,
+  // The Dark Queen of Krynn's mode is a word of its own, and The Candle
+  // Tithe's is in a block that says what it is.
+  EXPECT_EQ(known_editions().size(), places.size() + 2);
+  const edition* const last_krynn = find_edition_by_word("queen");
+  ASSERT_NE(last_krynn, nullptr);
+  const mode_at queen{.fingerprint = last_krynn->fingerprint,
                       .paragraph = 0x322E,
                       .offset = 0xAE57};
   const loaded r(queen.fingerprint);
   r.put(queen, mode_combat);
   EXPECT_EQ(attention_now(*r.box), attention::fight);
+  const edition* const tithe = find_edition_by_word("tithe");
+  ASSERT_NE(tithe, nullptr);
+  constexpr std::string_view signature = "AFTITHE";
+  constexpr std::uint8_t tithe_fighting = 3;
+  const loaded demo(tithe->fingerprint);
+  const auto block = [&demo, tithe](std::uint16_t offset, std::uint8_t value) {
+    demo.put(
+        {.fingerprint = tithe->fingerprint, .paragraph = 0, .offset = offset},
+        value);
+  };
+  block(0x10, tithe_fighting);
+  EXPECT_EQ(attention_now(*demo.box), attention::none) << "no signature";
+  std::uint16_t at = 0;
+  for (const char letter : signature) {
+    block(at++, static_cast<std::uint8_t>(letter));
+  }
+  block(0x08, 1);
+  EXPECT_EQ(attention_now(*demo.box), attention::fight);
+  block(0x10, 1);
+  EXPECT_EQ(attention_now(*demo.box), attention::none);
 }
 
 TEST(Attention, NothingIsSaidOfAProgramNobodyKnows) {

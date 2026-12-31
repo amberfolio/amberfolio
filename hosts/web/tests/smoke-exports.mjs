@@ -77,6 +77,7 @@ export const EXPECTED_EXPORTS = [
   '_af_machine_vfs_generation',
   '_af_machine_vfs_fingerprint',
   '_af_machine_load_from_vfs',
+  '_af_machine_load_from_vfs_as',
   '_af_machine_load_error',
   // The directory a program starts in, and where it saves (#397).
   '_af_machine_set_current_directory',

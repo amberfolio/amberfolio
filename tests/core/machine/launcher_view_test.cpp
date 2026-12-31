@@ -16,6 +16,7 @@
 #include <string_view>
 
 #include "amberfolio/machine/memory_vfs.h"
+#include "amberfolio/machine/save_layer.h"
 #include "amberfolio/machine/vfs.h"
 #include "gtest/gtest.h"
 
@@ -266,8 +267,14 @@ TEST(LauncherView, EachProgramsFileIsFoundWhereItIsStarted) {
   EXPECT_EQ(curse.layout->save_line, 3u);
   EXPECT_EQ(curse.path, path_of("CURSE\\CURSE.CFG"));
 
+  // And none where there is none, which is also every copy of a program
+  // that reads none.
   auto none = std::make_unique<memory_filesystem>();
   EXPECT_FALSE(find_configuration_in(*none, dos_path{}).found());
+  put(*none, "TITHE.EXE", "MZ");
+  EXPECT_FALSE(find_configuration_in(*none, dos_path{}).found());
+  EXPECT_EQ(read_save_directory(*none, dos_path{}).trouble,
+            save_directory_trouble::no_config);
 }
 
 TEST(LauncherView, ALineIsFoundByItsNumber) {

@@ -317,6 +317,8 @@
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
 #include "seam_pixels.h"
+#include "seam_tithe.h"
+#include "tithe.h"
 
 namespace amberfolio::machine {
 namespace {
@@ -719,10 +721,11 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
 constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
 constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
 
-constexpr auto journal_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+constexpr auto journal_binaries =
+    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
+        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
+                   &secret_of_the_silver_blades, &pools_of_darkness,
+                   &champions_of_krynn, &death_knights_of_krynn})));
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -2521,7 +2524,7 @@ constexpr std::array<seam_point, 9> knights_journal_points{
 
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 6> journal_programs{
+constexpr std::array<seam_program_points, 7> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2533,7 +2536,8 @@ constexpr std::array<seam_program_points, 6> journal_programs{
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = knights_journal_points},
      {.fingerprint = dark_queen::fingerprint,
-      .points = dark_queen::journal_points}}};
+      .points = dark_queen::journal_points},
+     {.fingerprint = tithe::fingerprint, .points = tithe::journal_points}}};
 
 /// **Ungated**, and that is a decision rather than an omission.
 ///

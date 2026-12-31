@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/edition.h"
 #include "user_files.h"
 
 namespace amberfolio::sdl {
@@ -274,6 +275,29 @@ TEST(Parse, FastForwardIsOffUntilItIsGivenAFactor) {
   // It is how a run is watched, so a replay has it.
   EXPECT_TRUE(
       parse_line({"d", "p", "--replay", "a.rec", "--fast-forward", "4"}).valid);
+}
+
+TEST(Parse, TreatAsNamesAnEditionByItsWordAndIsNotForARecording) {
+  EXPECT_EQ(parse_line({"disk", "T.EXE"}).treat_as, nullptr);
+
+  const options as = parse_line({"disk", "T.EXE", "--treat-as", "tithe"});
+  ASSERT_TRUE(as.valid);
+  ASSERT_NE(as.treat_as, nullptr);
+  EXPECT_EQ(as.treat_as, machine::find_edition_by_word("tithe"));
+
+  // A word nothing has is refused, with the ones there are.
+  const std::string said = refused({"disk", "T.EXE", "--treat-as", "nothing"});
+  EXPECT_THAT(said, HasSubstr("--treat-as wants an edition's word"));
+  EXPECT_THAT(said, HasSubstr("pool, curse"));
+  EXPECT_THAT(said, HasSubstr("tithe"));
+
+  EXPECT_THAT(
+      refused({"disk", "T.EXE", "--treat-as", "tithe", "--record", "a.rec"}),
+      HasSubstr("--treat-as cannot be given with --record"));
+  EXPECT_THAT(
+      refused({"disk", "T.EXE", "--treat-as", "tithe", "--replay", "a.rec"}),
+      HasSubstr("--treat-as cannot be given with --record or"
+                " --replay"));
 }
 
 TEST(Parse, AnUnknownOptionIsNamed) {

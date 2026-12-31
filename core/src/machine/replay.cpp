@@ -853,7 +853,9 @@ std::size_t write_preamble(const machine& box, filesystem& fs,
     return 0;
   }
 
-  if (!box.seams().have_program()) {
+  // A run whose program was treated as an edition it is not has no line
+  // that would say so, and its `program` line would name another file.
+  if (!box.seams().have_program() || box.seams().stands_in()) {
     return 0;
   }
   event = replay_event{};
@@ -1157,7 +1159,7 @@ replay_status replay_player::check_initial(const machine& box, filesystem* fs) {
   if (status_ != replay_status::ok) {
     return status_;
   }
-  if (!box.seams().have_program() ||
+  if (!box.seams().have_program() || box.seams().stands_in() ||
       !(box.seams().program() == preamble_.program_digest)) {
     fail(replay_status::malformed, "the program loaded is not the one recorded",
          0);

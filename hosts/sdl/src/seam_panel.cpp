@@ -212,16 +212,17 @@ std::vector<panel_row> panel_rows(const machine::seam_engine& seams) {
 }
 
 panel_row fast_forward_row(const host::fast_forward& ahead) {
-  return {.id = std::string(fast_forward_row_id),
-          .about = "` (above Tab) runs the game faster while it is held",
-          .state = ahead.on() ? "on" : "off",
-          .fired = ahead.holds(),
-          .reason = "-",
-          .gate = "-",
-          .reading = "this host's, not a seam",
-          .setting = "speed " + std::to_string(ahead.factor()) + " x",
-          .on = ahead.on(),
-          .available = true};
+  return {
+      .id = std::string(fast_forward_row_id),
+      .about = "` (above Tab) runs the game faster, until it is pressed again",
+      .state = ahead.on() ? "on" : "off",
+      .fired = ahead.starts(),
+      .reason = "-",
+      .gate = "-",
+      .reading = "this host's, not a seam",
+      .setting = "speed " + std::to_string(ahead.factor()) + " x",
+      .on = ahead.on(),
+      .available = true};
 }
 
 std::vector<std::string> panel_lines(const std::vector<panel_row>& rows,
@@ -404,6 +405,33 @@ void panel_painter::draw(SDL_Renderer* renderer,
                 box.top + (line_height * static_cast<float>(i)), box.scale,
                 colour);
   }
+}
+
+void mark_painter::draw(SDL_Renderer* renderer, const std::string& text) {
+  int window_width = 0;
+  int window_height = 0;
+  if (renderer == nullptr || text.empty() ||
+      !SDL_GetRenderOutputSize(renderer, &window_width, &window_height)) {
+    return;
+  }
+  // A character of the machine's own picture, whatever the window's size.
+  const float scale = static_cast<float>(window_height) /
+                      static_cast<float>(machine::frame_height);
+  const float cell = scale * static_cast<float>(machine::font::glyph_height);
+  const float margin = cell / 2.0F;
+  const float width = cell * static_cast<float>(text.size());
+  const SDL_FRect plate{
+      .x = static_cast<float>(window_width) - width - (3.0F * margin),
+      .y = margin,
+      .w = width + (2.0F * margin),
+      .h = cell + margin};
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  set_colour(renderer, panel_colour);
+  SDL_RenderFillRect(renderer, &plate);
+  set_colour(renderer, edge_colour);
+  SDL_RenderRect(renderer, &plate);
+  atlas_.draw(renderer, text, plate.x + margin, plate.y + (margin / 2.0F),
+              scale, amber);
 }
 
 }  // namespace amberfolio::sdl

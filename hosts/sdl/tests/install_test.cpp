@@ -60,6 +60,11 @@ TEST(SettleInstall, AProgramNoEditionNamesStaysAtTheRoot) {
 
   // And one that is not there at all.
   EXPECT_TRUE(settle_install("", "NONE.EXE", *files).directory.is_root());
+
+  // Neither is an edition of anything.
+  EXPECT_EQ(edition_of("GAME.EXE", *files), nullptr);
+  EXPECT_EQ(edition_of("NONE.EXE", *files), nullptr);
+  EXPECT_EQ(edition_of("", *files), nullptr);
 }
 
 }  // namespace

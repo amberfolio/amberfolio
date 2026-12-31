@@ -561,7 +561,8 @@ struct seam_point {
   /// would letter the game in one face and the journal in another.
   ///
   /// A handler run there **edits registers and nothing else of the
-  /// program's**, and may not start a batch of its own: `call_program`
+  /// program's** but bytes the program holds out to be edited at that very
+  /// point, and may not start a batch of its own: `call_program`
   /// and `place_bytes` answer false inside one, because the batch that
   /// is running owns the stack frame they would build on. Only for an
   /// address point on a seam that is not a trigger: anywhere else the
@@ -1422,12 +1423,17 @@ class seam_engine {
   ///
   /// Clears everything already enabled, because a different program makes
   /// every armed address meaningless.
-  void loaded(const sha256_digest& digest, std::uint16_t image_segment);
+  ///
+  /// `treat_as` is a developer's (launch.h): with one, `program()` and
+  /// `known_edition()` are that edition's, whatever `digest` is, and
+  /// `file_digest()` keeps `digest`.
+  void loaded(const sha256_digest& digest, std::uint16_t image_segment,
+              const edition* treat_as = nullptr);
 
   /// The same for a program that is not in memory yet: one a batch file
   /// will get to (process.h). Its seams can be chosen and say so, and none
   /// of them has a point until the program is placed.
-  void expected(const sha256_digest& digest);
+  void expected(const sha256_digest& digest, const edition* treat_as = nullptr);
 
   /// The program has been placed at `image_segment`, or has ended and
   /// taken its image with it. What is enabled stays enabled: this is the
@@ -1449,6 +1455,19 @@ class seam_engine {
   [[nodiscard]] bool have_program() const noexcept { return have_program_; }
   [[nodiscard]] const sha256_digest& program() const noexcept {
     return digest_;
+  }
+
+  /// The digest of the program's own file, which is `program()` in every
+  /// run but one a developer had treated as an edition it is not.
+  [[nodiscard]] const sha256_digest& file_digest() const noexcept {
+    return file_digest_;
+  }
+
+  /// Whether this is such a run: the facts every table answers with are
+  /// about another file than the one loaded. No recording is made of one or
+  /// checked against one (replay.h).
+  [[nodiscard]] bool stands_in() const noexcept {
+    return have_program_ && !(file_digest_ == digest_);
   }
 
   /// The edition the program is, or null for an unrecognized one
@@ -2086,6 +2105,7 @@ class seam_engine {
   }
 
   sha256_digest digest_{};
+  sha256_digest file_digest_{};
   const edition* edition_{nullptr};
   std::uint16_t image_segment_{};
   bool image_resident_{false};

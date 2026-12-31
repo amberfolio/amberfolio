@@ -17,6 +17,7 @@ posted scan code) is §1's windowed cases and §3's person.
 | `sdl-host-usage` | the binary starts, links and can talk |
 | `sdl-host-smoke-disk` | the smoke disk's two programs are written |
 | `sdl-host-runs-a-program` | headless: loader, CPU, DOS, console, exit code |
+| `sdl-host-treats-a-program-as-an-edition` | headless: `--treat-as` brings that edition's card and speed and says so loudly, and neither is there without it |
 | `sdl-host-reports-a-stop` | headless: the report's shape, a bounded hang, a dumped frame |
 | `sdl-host-demo-disk` | the demo disk's two programs are written |
 | `sdl-host-presents-a-frame` | windowed: the picture on the render target, and a keystroke that reached the program |
@@ -119,9 +120,10 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--rehash FILE` | with `--replay`: every input, tick and step count as recorded, the machine's own hash taken at each checkpoint instead of compared, and the recording written to `FILE` with only its header's state version and its hashes changed. What a `state_format_version` bump asks of the session library (`docs/replay.md` §7). |
 | `--sound adlib\|tandy\|speaker\|silent` | start the copy as another sound device than Tandy, which every copy is started as (§4a, §4b), for a person comparing them by ear. Refused for a device the program's own setup does not offer, and with `--record` and `--replay`. |
 | `--wall now\|none\|YYYY-MM-DD[THH:MM[:SS[.CC]]]` | seed the wall clock (#320): this host's clock; unseeded (1 January 1980 plus uptime, which every recording in `tests/sessions/` was made on); or a stated date. Read once before the first instruction, recorded as a `wall` line. Refused with `--replay`. |
-| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness and the three Krynn games, `xt` for the first three. Not a fast-forward. |
+| `--speed xt\|turbo\|at\|386` | which machine to be (`machine/clock.h`): 4, 2, 1 or 51/256 ticks a step. Without it, and with no `speed` in the config file, the program's edition says: `386` for Pools of Darkness, the three Krynn games and The Candle Tithe, `xt` for the first three. Not a fast-forward. |
+| `--treat-as WORD` | load the program as the edition this word names (`edition::word`: `pool`, `curse`, `tithe`, …), whatever the file hashes to (§5a). For somebody writing a program. Loud on stderr, never remembered, and refused with `--record` and `--replay`. |
 | `--fast N\|max` | run virtual time N times faster than the wall, or unpaced. Only the loop's sleep changes (`platform.h`); the run is byte-identical. |
-| `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster while it is held (§15). `off` for this run, whatever the config file says. |
+| `--fast-forward N\|off` | with N, 2 to 6: the key above Tab runs the game N times faster until it is pressed again (§15). `off` for this run, whatever the config file says. |
 | `--save-sidecars`, `--no-save-sidecars` | keep what this playthrough has accumulated beside its saves (M5-E2c #173, #351): the automap's exploration in `AFMAP<L>.DAT` and the journal's read log in `AFSEEN<L>.DAT`, written when the program saves slot `L` and read when it loads it, in the save directory the copy's `POOL.CFG` names (§6), never inside a save. Nothing follows the machine between saves: a new game starts empty. An `AFMAP.DAT` or `AFSEEN.DAT` an earlier build left there is removed at startup. A copy that names none gets none, and the end-of-run line says `trouble=no-save-directory`. Off by default, and a launch with a person in it is **asked** (#385, §2b); neither file appears until there is something to put in it. |
 | `--code-wheel-answered`, `--code-wheel-store PATH`, `--forget-code-wheel` | say the code-wheel challenge has been answered on this copy; where answered copies are remembered; forget this one (#290). A `--replay` neither reads nor writes that file unless it is named. |
 | `--journal PATH`, `--journal-store PATH`, `--journal-ocr PATH\|none`, `--journal-probe`, `--cite-all-journal` | ingest a journal; where its text lives; which OCR engine; add the synthetic probe edition; cite every entry onto the `Notes` log (`docs/journal.md`). |
@@ -136,11 +138,11 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | **F11** | toggle the mute (#148) |
 | **F12** | step the volume through 25/50/75/100% and wrap (#148) |
 | **Pause/Break** | pull the trigger of every triggered seam that is on (#161) |
-| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed. The machine's instead, when it has a mouse (§14) |
+| **right mouse button** | the toggle panel (§8), then the key card (§11), then closed. The machine's instead, when it has a mouse and a program with a use for that button (§14) |
 | **Menu** | the same three steps, mouse or no mouse |
 | **middle mouse button** | step the on-screen keyboard on: hidden, then each layout in turn, then hidden again (#377, §7) |
 | **left mouse button** | press the on-screen key under the pointer, while it is up. On a machine with a mouse, the machine's wherever no overlay is under it |
-| **`` ` ``** (above Tab) | run the game faster while it is held, **with fast-forward on** (§15); the machine's key as usual when it is off |
+| **`` ` ``** (above Tab) | run the game faster, and at its own pace again, **with fast-forward on** (§15); the machine's key as usual when it is off |
 | **the four arrows, Return** | move the on-screen keyboard's focus and commit, **while it is up**; they reach the machine as usual when it is not |
 
 An 83-key XT board has no scan code for any of the first three or for
@@ -148,9 +150,10 @@ Menu, so `sdl::xt_scancode()` answers 0; `keymap_test.cpp` pins that.
 **The mouse needs no such argument on a machine without one**, where a
 button is a control the game can never want back. On a machine with one
 (`--mouse`, §14) the left and right buttons are the game's: the right is
-never taken, which is why the panel has the Menu key as well, and the
-left is taken only when it lands on a panel row, the key card or a
-painted key. The middle button is no button of the machine's two and
+taken only from a program known to have no use for it
+(`edition::right_button`), which is why the panel has the Menu key as
+well, and the left is taken only when it lands on a panel row, the key
+card or a painted key. The middle button is no button of the machine's two and
 stays the keyboard's. The arrows, Return and `` ` `` are the
 exceptions to the rule, and they are borrowed rather than taken — only
 while the keyboard is up, or fast-forward on, which is a state a person
@@ -398,6 +401,10 @@ different disk, which `scripts/sweep.py` answers by **skipping** the
 session and naming it rather than failing it — so a wrong answer here
 turns the whole session library into skips without anything going red.
 
+**Nor is one of a program known to save nothing** (§2c, on the desktop,
+`program_names_no_saves` in `sidecar_consent.h`). A program this build does
+not know is asked about as before: it may have saves.
+
 **Once, at install.** Turning the store on attaches it, and the attach
 reads where the copy saves, so it needs the files in; and it has to be
 watching before the program loads a slot, or that load's map is never
@@ -448,6 +455,12 @@ program (`launcher_configuration`, `machine/edition.h`): line 2 and line
 4 of `POOL.CFG`, line 2 and line 3 of `CURSE.CFG`, line 4 of `BLADES.CFG`,
 `POOL4.CFG`, `KRYNN.CFG` and `DKK.CFG` for the save directory. A reader with no
 program loaded yet reads whichever of them is in the current directory.
+
+**A program may read none** (`edition::configured()`), as The Candle Tithe
+does: it is started by itself from the root and saves nothing. Then no
+file is anybody's launcher choice, the save directory is
+`no-config` like that of any copy without one, there is no save layer (§6),
+and nothing is asked about sidecars (§2b).
 
 | edition | where it sits | save line | saves and sidecars in |
 | --- | --- | --- | --- |
@@ -795,7 +808,7 @@ Four properties hold on both, each a test:
 
 `--dump`'s WAV is captured before the gain, so a muted run still dumps its
 tone; `--verify`'s `sounded` count is after it, so a muted run reports
-`sounded 0`. Both hosts are silent while fast-forward is held (§15), by the
+`sounded 0`. Both hosts are silent while fast-forward is going (§15), by the
 same gain, and the WAV holds that stretch whole. The report line carries `volume=muted`, or the level, only
 when it is not unity.
 
@@ -1150,6 +1163,13 @@ player has changed `POOL4.CFG` is still told apart, which the other
 games' are not. Steam ships saved games A and B and GOG saved game A, each
 in the `SAVE` directory its configuration names, so both load as sold.
 
+**`tithe` is an original demo program**, The Candle Tithe, and the row that
+has least in it: nine files at the root, no configuration file, no document
+and one release. They are the program, its seven `.DAT` files and
+`AFJOURN.TXT`, the journal it brings with it (`docs/journal.md` §6b);
+`JOURNAL.TXT`, the same journal for reading without a machine, is no part of
+the row. It wants a Sound Blaster (§4c) and starts at `386`.
+
 **`install` is the directory of the machine's filesystem the copy's files
 live in, which is also the DOS current directory when the program is
 loaded.** DOS spelling, from the root: `\POOLRAD` for the store release,
@@ -1173,8 +1193,8 @@ Pool of Radiance rows carry the same documents, because both run the
 same program.
 
 **`required` means the copy is incomplete without it.** Every file a
-release ships is required, its configuration file is required by name,
-and no document is, which is PLAN.md §2's policy exactly: the
+release ships is required, its configuration file, where its program reads
+one, is required by name, and no document is, which is PLAN.md §2's policy exactly: the
 binaries are the one artifact nothing runs without, and a missing
 document leaves its enhancement unavailable and changes nothing else. A
 row lists only what that release ships, so a store copy is never stopped
@@ -1229,6 +1249,37 @@ and both hosts have the table: the page reads the asset it fetched, the
 module and the desktop host read the arrays compiled into them. Nothing
 joined the export list.
 
+### 5a. A program being written (`--treat-as`)
+
+An edition is a fingerprint, and a program still being written has another
+at every build: no row names it, so it gets no Sound Blaster, no speed of its
+own and no seam. `--treat-as WORD`, on the desktop host and on the headless
+web driver, loads it as the edition `WORD` names. Everything looked up by
+fingerprint is then that edition's: the card, the speed, the seams, the
+key card, the save layer.
+
+```sh
+amberfolio build/disk TITHE.EXE --headless --no-config --treat-as tithe --steps 50000000 --dump out
+node drive.mjs build/disk TITHE.EXE --treat-as tithe --frames 600 --press Enter@60 --dump out
+```
+
+Nothing checks that the addresses those tables hold are true of the file, so
+both hosts say what it is on stderr, whether or not anything else is quiet:
+
+```
+amberfolio: *** TREATED AS tithe (The Candle Tithe), WHICH IT IS NOT ***
+amberfolio: *** TITHE.EXE has sha256 <its own>
+amberfolio: *** that edition's is <the row's>; every fact used below is about that file and unchecked on this one
+```
+
+A recording names its program by fingerprint and has no line for this, so
+the flag is refused with `--record` and `--replay`, and core refuses to
+write or check one for such a run (`seam_engine::stands_in()`). It is not
+remembered, no config key says it, and the dev page has no control for it.
+Without it nothing about a run is different. The door is
+`launch_program()`'s last argument in core and
+`af_machine_load_from_vfs_as` in the ABI.
+
 ### What a serving page has to know (#211)
 
 - **Single-threaded, through 1.0.** No `-pthread`, no shared memory, no
@@ -1270,7 +1321,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.8): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.9): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1316,7 +1367,8 @@ A page that never plugs one in has the machine it had. 3.7 adds
 `af_machine_edition_speed`, the speed the loaded program's edition starts
 at (§5), and the palette is 256 entries long, for a program that draws a
 byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
-fighting or holding a line up to be read (§15).
+fighting or holding a line up to be read (§15). 3.9 adds
+`af_machine_load_from_vfs_as`, the load as a named edition (§5a).
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -1552,7 +1604,7 @@ elapsed real time says virtual time should be. A frame is drawn when
 - **Fast-forward is a `rate` on the same function** (§15): it multiplies
   the elapsed time and leaves the clamp alone, so a page at sixty callbacks
   a second reaches six times the wall clock and one that cannot keep up
-  settles at what it can. A clamped callback while it is held is not a
+  settles at what it can. A clamped callback while it is going is not a
   stall. Off by default.
 - `hosts/web/tests/smoke.mjs` drives `pacedAdvance()` with a synthetic
   clock: 100 callbacks at 240 Hz advance the same virtual time as 25 at
@@ -1630,6 +1682,7 @@ beside the module, so it imports `./host.mjs` with no path.
 | `--journal-store PATH` | the journal text the reader is answered out of, in the desktop host's format. |
 | `--replay PATH` | be the run a recording describes (`af_machine_verify_recording`), and check it. The recording decides seams and speed, so `--seam` and `--setting` are refused beside it; a document or journal store it needs is still this side's. |
 | `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host, with the same answer when it is not given. |
+| `--treat-as WORD` | the desktop's flag (§5a). Its lines go to stderr here too, the only ones that do; a word no edition has **ends the run**. Refused with `--replay`. |
 | `--trace` | the trace ring and the service-call and file channels. |
 | `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), and `PREFIX.scene.json`, `scene()`'s (§13). |
 | `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json` and `.scene.json` every N frames. |
@@ -2323,7 +2376,8 @@ check.
   control the game can ever want back. A second press turns it into the
   key card (§11). **So does the Menu key**, which is the way to the
   panel on a machine with a mouse (§14), where the right button is the
-  game's.
+  game's, unless the program is known to have no use for it
+  (`edition::right_button`: The Candle Tithe).
 - The left button picks a row and toggles it; on the left or right half
   of a row's `setting` cell it moves that number one step down or up
   instead. The panel is asked before
@@ -2364,7 +2418,7 @@ numbers moved off their initial, read fail-closed like `seams`
 A remembered value this build refuses is dropped. Core keeps the value
 across a reset, so a reset needs nothing re-applied.
 
-Fast-forward's switch, factor and hold button (§15) are under the table,
+Fast-forward's switch, factor and button (§15) are under the table,
 kept under the `fast-forward` key as `{ "on": true, "factor": 4 }`.
 
 ---
@@ -2540,9 +2594,13 @@ and that reading counts only when it is one character or a blank. Nothing about 
   of Radiance, `0x65AE` on Curse of the Azure Bonds and `0x7DC8` on
   Secret of the Silver Blades, whose fonts are the same sixty-four glyphs
   drawn the same way (#555, #608). The Dark Queen of Krynn's is found
-  by its own facts and read another way, below. A program this build
-  has no location for answers `wrong_binary`; one that has not installed
-  its font yet, `no_font`; no program at all, `no_program`.
+  by its own facts and read another way, below. The Candle Tithe's is
+  behind the far pointer at `0x1C` of its block (`docs/seams.md` §10),
+  sixty-four glyphs by the character modulo 64; seven of them are
+  pictures (`@ [ \ ] ^ _ $`), which its text never has, and a cell that
+  matches one is not text. A program this build has no location for answers
+  `wrong_binary`; one that has not installed its font yet, `no_font`; no
+  program at all, `no_program`.
 - **Measured, not assumed.** The grid was checked on every screen from
   the credits through character creation to the party menu and Modify;
   no text in the program is off it. The machine's own BIOS font was
@@ -2617,7 +2675,8 @@ program's card and not across the table. Curse of the Azure Bonds has no
 wilderness context and has one for its overland journey; its Modify has
 a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
-six contexts of its own and no other; Pools of Darkness, Champions of
+six contexts of its own and no other; The Candle Tithe has three, with only
+the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
 Krynn and Death Knights of Krynn have ten each, the overland among them,
 with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no
@@ -2926,6 +2985,11 @@ A fight (game mode 5, the tactical grid):
   the four. The Dark Queen of Krynn's overland is two such pictures, and
   `zone` says which: `NORTHERN TALADAS` or `SOUTHERN TALADAS`. Its maps are
   up to forty squares a side, so a square of one is 0 to 39.
+- **The Candle Tithe has one screen here**, `explore`: its square, its
+  place and what is in sight. A fight of its is on a small field that is
+  not this one's shape, so the answer is `null` from its first frame to its
+  last, as on every other screen of its. A wall the party can walk through
+  is a `wall` until it has.
 - **`stored`**, only where an area's script numbers the squares for the
   status line itself (Secret of the Silver Blades' ruins): the party's
   square on the grid the program has loaded and its facing there, which
@@ -3384,10 +3448,10 @@ the games answering it (`docs/playable-secret.md`, `-pools`,
 
 ## 15. Fast-forward (#695)
 
-Holding `` ` ``, the key above Tab, runs the game faster, for a long fight,
-a rest or a walk. It is the host's and no seam's: only the pace changes, so
-nothing inside the machine can tell, and a run made with it held ends in
-the state of one made without. `host::fast_forward`
+`` ` ``, the key above Tab, runs the game faster, for a long fight, a rest
+or a walk, until it is pressed again. It is the host's and no seam's: only
+the pace changes, so nothing inside the machine can tell, and a run made
+with it ends in the state of one made without. `host::fast_forward`
 (`hosts/common/include/amberfolio/host/fast_forward.h`) is the rules, and
 `FastForward` in `page/host.mjs` the same ones for a page.
 
@@ -3395,14 +3459,20 @@ the state of one made without. `host::fast_forward`
 | --- | --- | --- |
 | switched on by | `--fast-forward N`, `fast-forward on` in the config file, its row in the panel (§8) | a checkbox under the panel |
 | factor | the same flag, `fast-forward-factor`, the number on that row | a select beside it |
-| held by | the key | the key, or the *hold to run faster* button, for a finger |
+| started and stopped by | the key | the key, or the *run faster* button, for a finger |
+| shown by | its speed, in the corner of the picture | the button, pressed |
 | paced in | `frame_schedule` (`hosts/sdl/src/pacing.h`) | `pacedAdvance()`'s `rate` (§5) |
 | checked by | `sdl-host-fast-forward-changes-no-run`, `fast_forward_test.cpp`, `pacing_test.cpp` | `hosts/web/tests/smoke.mjs` |
 
 - **Off by default**, and while it is off the key is the machine's.
-- **Held, not toggled.** The pace is the wall clock's again the moment the
-  key goes up or the window or tab loses the keyboard, and a repeat of a
-  key held across that does not start it again.
+- **Toggled, not held.** A press starts it and the next one stops it. The
+  repeats of a key still down and its release change nothing, and neither
+  does the window or tab losing the keyboard: a long fight is a long time to
+  keep a finger down. A press under Command, or Alt on the desktop, is the
+  system's way from window to window and changes nothing either.
+- **It says so.** Nothing is held while it goes, and it is silent, so the
+  desktop draws its speed in the corner of the picture, after `--verify`'s
+  read-back like every overlay, and the page's button stays pressed.
 - **The machine never gets the key** while the option is on: it is in no
   recording. Whoever took a press takes its release, so switching the
   option under a held key strands nothing. The on-screen keyboard's own
@@ -3411,16 +3481,16 @@ the state of one made without. `host::fast_forward`
   seven games at ten to twelve times real time at `386` on a desktop
   computer; six is what the page's clamp leaves at sixty callbacks a
   second (§5).
-- **Silent while it is held.** The device plays at one speed, so the sound
+- **Silent while it is going.** The device plays at one speed, so the sound
   of four seconds in one could only be heard in pieces. The timeline is
-  read to the end all the same, and the sound is where the game is when the
-  key goes up.
-- **A fight that starts ends the hold.** It goes at the game's own pace
-  until the key is pressed again, and a press inside a fight holds for that
-  fight.
+  read to the end all the same, and the sound is where the game is when it
+  stops.
+- **A fight that starts stops it.** The fight goes at the game's own pace
+  until the key is pressed again, and started inside a fight it goes on for
+  all of it, and after it to the next.
 - **A line `message-pause` holds up keeps its time**, outside a fight: the
   pace is the wall clock's until the line's time is over or a key ends it,
-  and then the hold goes on. In a fight the lines are part of what is being
+  and then it goes on by itself. In a fight the lines are part of what is being
   hurried. With that seam off the program's own pauses go by with the rest,
   since nothing marks them.
 

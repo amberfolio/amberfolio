@@ -30,7 +30,7 @@ namespace amberfolio::sdl {
 /// from the host's own event vocabulary onto the wire the machine has.
 [[nodiscard]] std::uint8_t xt_scancode(SDL_Scancode code) noexcept;
 
-/// The key fast-forward is held on (#695): the one above Tab, which every
+/// The key that starts and stops fast-forward (#695): the one above Tab, which every
 /// keyboard has and no program here reads. It is the machine's own key
 /// while the option is off, unlike F11 and F12, which it never had.
 inline constexpr SDL_Scancode fast_forward_key = SDL_SCANCODE_GRAVE;
