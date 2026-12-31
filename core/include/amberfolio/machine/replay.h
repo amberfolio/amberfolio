@@ -689,7 +689,8 @@ struct verify_result {
 /// coarser slice runs past them and is told so.
 ///
 /// Everything the recording names as an initial condition is applied
-/// first: the speed, the mouse and the seams. Then `check_initial()`, then the
+/// first: the speed, the mouse and the seams. What the program prints is
+/// taken off the console every slice, and dropped. Then `check_initial()`, then the
 /// loop. `player` is the caller's so that `report()` can be read after,
 /// whichever way it went.
 verify_result verify_recording(machine& box, filesystem* fs,
