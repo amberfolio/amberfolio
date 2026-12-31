@@ -214,6 +214,7 @@
 #include "amberfolio/cpu/processor.h"
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/memory_map.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
@@ -478,6 +479,21 @@ constexpr auto cheat_binaries =
   return static_cast<std::uint16_t>(at + by);
 }
 
+/// Whether `segment:offset` can be read as a structure of the program's at
+/// all: inside conventional RAM, and not in segment 0.
+///
+/// The address-free points are offered at any step boundary, and there DS
+/// may be the overlay manager's or the display's. A read through such a
+/// segment is a bus cycle at an address nobody answers for, or one that
+/// loads the adapter's latches under a copy the program is making.
+[[nodiscard]] bool in_program_memory(std::uint16_t segment,
+                                     std::uint16_t offset) noexcept {
+  /// Further than any byte of a combatant's record these seams read.
+  constexpr std::uint32_t reach = 0x200;
+  return segment != 0 && cpu::physical_address(segment, offset) + reach <=
+                             conventional_ram_size;
+}
+
 /// At the damage routine's entry: zero the damage word when the target is
 /// a party member. The program's own routine then runs on zero.
 ///
@@ -667,7 +683,9 @@ void strike_the_enemies(const cheat_facts& f, cpu::processor& cpu,
 /// once, and the end check would have served the pull as it did before.
 [[nodiscard]] bool combat_roster_ready(const cheat_facts& f,
                                        cpu::processor& cpu, std::uint16_t ds) {
-  if (cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_combat) {
+  if (!in_program_memory(ds, f.profile.data_game_mode) ||
+      !in_program_memory(ds, f.profile.data_roster_head) ||
+      cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_combat) {
     return false;
   }
   std::uint16_t offset = cpu.read_word(ds, f.profile.data_roster_head);
@@ -683,7 +701,7 @@ void strike_the_enemies(const cheat_facts& f, cpu::processor& cpu,
     if (offset == 0 && segment == 0) {
       return party_standing && enemy_standing;
     }
-    if (segment == 0) {
+    if (!in_program_memory(segment, offset)) {
       return false;  // a link that is not a pointer
     }
     const auto side = static_cast<std::int8_t>(
@@ -772,7 +790,9 @@ void fell_the_enemies(machine& box, seam_context& ctx) {
 /// (§3a), so pulling this and then pressing ENCAMP serves it.
 [[nodiscard]] bool party_is_at_camp(const cheat_facts& f, cpu::processor& cpu,
                                     std::uint16_t ds) {
-  if (cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_camp) {
+  if (!in_program_memory(ds, f.profile.data_game_mode) ||
+      !in_program_memory(ds, f.profile.data_roster_head) ||
+      cpu.read_byte(ds, f.profile.data_game_mode) != f.profile.mode_camp) {
     return false;
   }
   std::uint16_t offset = cpu.read_word(ds, f.profile.data_roster_head);
@@ -787,7 +807,7 @@ void fell_the_enemies(machine& box, seam_context& ctx) {
     if (offset == 0 && segment == 0) {
       return true;
     }
-    if (segment == 0) {
+    if (!in_program_memory(segment, offset)) {
       return false;  // a link that is not a pointer
     }
     const std::uint16_t next_offset =
