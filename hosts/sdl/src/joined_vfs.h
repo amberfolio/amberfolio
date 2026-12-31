@@ -7,7 +7,8 @@
 // layout that is inside the copy. In the other's it is beside it, in the
 // folder that store's launcher mounts and this host is not pointed at. This
 // is the copy's filesystem with that one directory added, for reading: a
-// program that saved into it would be writing in another game's saves.
+// program that saved into it would be writing in another game's saves. A
+// file there opened for both is opened, and only reads.
 //
 // `earlier_saves_folder()` is the one decision, and its own function for
 // install.h's reason: a test can read it without a window.
