@@ -10,8 +10,9 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.8.** `v1.8.0` is the current release. 1.8 has a *story mode* in
-all seven games: in a fight the party takes half damage and deals double.
+**Status: 1.9.** `v1.9.0` is the current release. In 1.9 the *story mode* is
+chosen in the game, in all seven: asked when a new party sets out, changed at
+camp at any time, and in a fight the party takes half damage and deals double.
 The Candle Tithe, an original demo made for the emulator, came with 1.7,
 with the lettering, the message pause, the automap and the journal behind
 the same switches. In every game, a key runs it faster and back again,
