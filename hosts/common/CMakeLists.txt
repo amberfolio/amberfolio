@@ -184,6 +184,7 @@ add_library(amberfolio-host-services STATIC
   src/journal_facts_gateway.cpp
   src/journal_facts_treasures.cpp
   src/journal_extract.cpp
+  src/journal_ocr.cpp
   src/journal_store.cpp
   src/journal_ingest.cpp
   # The text route (#398): an edition typeset as text rather than scanned

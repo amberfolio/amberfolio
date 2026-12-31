@@ -14,11 +14,21 @@
 // fact table measured as a break gets (#361). Getting the second wrong
 // runs the sentence before the break into the sentence after it, on one
 // line, which is what #361 was.
+//
+// And what becomes of a piece's own reading before it is joined
+// (`journal_correct_piece`), which both hosts' engines go through.
 
 #include "amberfolio/host/journal_ocr.h"
 
+#include <array>
+#include <cstdint>
+#include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 
+#include "amberfolio/host/journal_extract.h"
+#include "amberfolio/host/journal_facts.h"
 #include "gtest/gtest.h"
 
 namespace amberfolio::host {
@@ -67,6 +77,84 @@ TEST(JournalJoin, AThreePieceEntryCanBeBothAtOnce) {
   EXPECT_EQ(out,
             "over the drawing.\n\nUnder the drawing, and\n"
             "on into the next column.");
+}
+
+/// A scan of one piece with `fixes` for its edition's lines.
+[[nodiscard]] journal_scan ScanWith(std::span<const journal_line_fix> fixes,
+                                    journal_part part) {
+  journal_scan scan;
+  scan.parts.push_back(std::move(part));
+  scan.line_fixes = fixes;
+  return scan;
+}
+
+[[nodiscard]] std::string Corrected(const journal_scan& scan,
+                                    std::string_view read) {
+  return journal_correct_piece(scan, scan.parts.front(), read);
+}
+
+TEST(JournalCorrect, APieceMeasuredWithoutEitherComesBackAsItWas) {
+  const journal_scan scan = ScanWith({}, {});
+  EXPECT_EQ(Corrected(scan, "One line\n\nand Another\n"),
+            "One line\n\nand Another\n");
+}
+
+TEST(JournalCorrect, AOneParagraphPieceHasNoBlankLineInIt) {
+  journal_part part;
+  part.one_paragraph = true;
+  const journal_scan scan = ScanWith({}, part);
+  EXPECT_EQ(Corrected(scan, "one line\n\n\nand another\nand a third"),
+            "one line\nand another\nand a third");
+}
+
+TEST(JournalCorrect, SmallCapitalsArePutInCapitals) {
+  journal_part part;
+  part.capitals = true;
+  const journal_scan scan = ScanWith({}, part);
+  EXPECT_EQ(Corrected(scan, "A SmaLL Title: 4\xE2\x80\x99s"),
+            "A SMALL TITLE: 4\xE2\x80\x99S");
+}
+
+TEST(JournalCorrect, ALineIsPutRightByWhatItReadsAsAndNoOtherIs) {
+  const std::uint32_t line = journal_reading_check("a qreat dooi, open");
+  const std::array<journal_line_fix, 3> fixes{{
+      {.line = line, .at = 2, .read = "q", .printed = "g"},
+      {.line = line, .at = 11, .read = "i", .printed = "r"},
+      {.line = line, .at = 12, .read = ",", .printed = ""},
+  }};
+  const journal_scan scan = ScanWith(fixes, {});
+  EXPECT_EQ(Corrected(scan, "it was\na qreat dooi, open\na qreat dooi, shut"),
+            "it was\na great door open\na qreat dooi, shut");
+}
+
+TEST(JournalCorrect, ALineEndIsTheLinesOwnAndCanGo) {
+  // A compound broken at its hyphen. Left on its line's end the hyphen is
+  // the column's, and the reader drops it.
+  const std::array<journal_line_fix, 1> fixes{{
+      {.line = journal_reading_check("a well-"),
+       .at = 7,
+       .read = "\n",
+       .printed = ""},
+  }};
+  const journal_scan scan = ScanWith(fixes, {});
+  EXPECT_EQ(Corrected(scan, "a well-\nmade door"), "a well-made door");
+  EXPECT_EQ(Corrected(scan, "a well-"), "a well-")
+      << "the last line of a piece has no line end to take away";
+}
+
+TEST(JournalCorrect, ARowThatIsNotOverWhatItSaysLeavesTheLineAlone) {
+  const std::uint32_t line = journal_reading_check("a qreat door");
+  const std::array<journal_line_fix, 2> fixes{{
+      {.line = line, .at = 2, .read = "q", .printed = "g"},
+      {.line = line, .at = 8, .read = "b", .printed = "d"},
+  }};
+  const journal_scan scan = ScanWith(fixes, {});
+  EXPECT_EQ(Corrected(scan, "a qreat door"), "a qreat door");
+}
+
+TEST(JournalCorrect, ACheckIsTheFirstFourBytesOfTheLinesDigest) {
+  // SHA-256 of "abc" (FIPS 180-4's own example).
+  EXPECT_EQ(journal_reading_check("abc"), 0xBA7816BFU);
 }
 
 }  // namespace
