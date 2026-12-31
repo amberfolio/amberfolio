@@ -2681,16 +2681,16 @@ a context of its own, for the name field; and where the first two
 programs differ on a key each has a row. Secret of the Silver Blades has
 six contexts of its own and no other; The Candle Tithe has three, with only
 the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
-Krynn and Death Knights of Krynn have ten each, the overland among them,
-with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
+Krynn, Death Knights of Krynn and Gateway to the Savage Frontier have ten
+each, the overland among them, with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
 and Secret of the Silver Blades' and The Dark Queen of Krynn's are their
-own, as is the one Pools of Darkness, Champions of Krynn and Death Knights
-of Krynn share),
+own, as is the one Pools of Darkness, Champions of Krynn, Death Knights of
+Krynn and Gateway to the Savage Frontier share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2864,6 +2864,20 @@ name's letters, with Left rubbing one out and Escape giving the character
 up; and every row that names a seam with it on. Resting on a reading: Alt
 with S and with T, PgUp and PgDn in a list, and Space in a fight.
 
+**Gateway to the Savage Frontier's rows** are Pools of Darkness', which its
+bars, lists, picker, fights and Modify are, but for its own on the overland,
+where the party turns and steps as in a town, and Secret's for a line of text
+and the journal. Driven on the Steam copy, off unless `modern-controls` is
+named: the party menu's arrows and Return; the picker, and its digits with the
+seam on; Up, Down, `8` and `2` stepping the member at the party's bar, and
+Left, Right, `4` and `6` the word; the walk's keys and its end on Return, `E`,
+Escape and `0`; the overland's; Escape leaving camp, a sheet, a list and the
+picker, and doing nothing at a question; a fight's two rows, a move and its
+diagonals, Escape putting the fighter back, and Aim's N, P, M and C; PgUp and
+PgDn in a shop's list; Modify's fields and its name; a name's letters, where
+the arrows type nothing and Escape accepts it; and every row that names a seam
+with it on.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
@@ -2947,7 +2961,7 @@ The overland (game mode 3, view kinds 2 to 4):
 ```
 
 The overland walked on a picture (game mode 3 of Pools of Darkness and of
-the Krynn games):
+the Krynn games), or on a sheet of its own (Gateway to the Savage Frontier):
 
 ```json
 {"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
@@ -3038,7 +3052,9 @@ A fight (game mode 5, the tactical grid):
   one). **`null` where the overland is a picture** (Pools of Darkness,
   the Krynn games): such a program asks no table whether a square can be
   walked, only the
-  area's script once the party is on it.
+  area's script once the party is on it. `null` on Gateway to the Savage
+  Frontier's sheets too, whose grid has pictures of ground and no terrain
+  numbers.
 - **A journey is a place and nothing else.** Curse of the Azure Bonds'
   overland is a picture of the region with the party's mark on it, and
   the party goes from place to place off a list: there is no grid to
@@ -3387,11 +3403,24 @@ A fight (game mode 5, the tactical grid):
   409 bytes, whose computer flag is `+0x18B` and armour class `+0x18D`.
   Unit: `ChampionsScene.*`.
 
+- **On Gateway to the Savage Frontier** the grid, the overland and a fight,
+  with that program's facts (`gateway_scene`, and its profile). The mode is 3
+  on the walls and on the overland, and the area record's `+0x1CC` tells them
+  apart; the square is in the same three bytes on both. The overland's is 0
+  to 15 each way on one of six sheets, and `zone` says which, as `FRONTIER,
+  WEST`. A fight's mode is 4, and its tables are in Curse of the Azure Bonds'
+  order: the figures' records `0x7FF0` and squares `0x795E`, whose count is
+  the byte at `+2`, the fallen `0x8114` (count `0x814C`), the block `0x814E`,
+  the ground's cost `0x31AC`; a record is 422 bytes, whose computer flag is
+  `+0x198` and armour class `+0x19A`; manual's cursor is at `0xA1C7` and
+  `0xA1C8`. **Driven** in three places, over the overland and in their fights,
+  with both of the aim's cursors. Unit: `GatewayScene.*`.
+
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
 a person asks: Pool of Radiance and Curse of the Azure Bonds do not read
-one, the other five games do, and a program that finds a driver is a
+one, the other games do, and a program that finds a driver is a
 different run from its first question on. `docs/machine.md` §5 has the
 driver and the cursor; this is the host's half.
 
@@ -3442,9 +3471,9 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
-the games answering it (`docs/playable-secret.md`, `-pools`,
-`-champions`, `-knights` and `-queen`, "The mouse").
+`pools-mouse`, `champions-mouse`, `knights-mouse`, `queen-mouse` and
+`gateway-mouse` are the games answering it (`docs/playable-secret.md`,
+`-pools`, `-champions`, `-knights`, `-queen` and `-gateway`, "The mouse").
 
 ---
 

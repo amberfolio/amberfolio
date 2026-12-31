@@ -36,6 +36,12 @@ asked once. Each camp has a Fix of its own, each overland is a picture shown who
 game's is two), the titles play tunes of their own, and a step waits for no
 sound, so they have no Encamp Fix, explored overlay, fanfare or quick steps,
 and they need neither fix.
+Gateway to the Savage Frontier has all of that and the explored overlay
+too, because its overland is walked a square at a time. It has no Encamp Fix
+(its camp has a Fix), no fanfare (its titles play a tune of their own) and no
+quick steps (a step waits for no sound), and it needs neither fix. Its two
+letterings, its fog and its white selection block are for the 256 colours it
+is sold set up for.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -69,6 +75,11 @@ and it is asked once in the same way.
 **On Champions of Krynn and Death Knights of Krynn** the question is a word
 of the printed books, and it comes not at the start but at every tenth save
 in camp. Once you have answered it, no save asks again.
+
+**On Gateway to the Savage Frontier** the question is a word of the printed
+journal, and starting the game does not ask it: `PLAY` does, when you choose
+it after watching the demonstration. Once you have answered it, `PLAY` never
+asks again.
 
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.
@@ -219,6 +230,10 @@ party in the middle until the edge of the place comes near. It is up at the
 party's bar and in the walking mode, and gone from any other bar. On the
 overland Tab does nothing: the game shows that map whole.
 
+**In Gateway to the Savage Frontier** it is as in Champions of Krynn. On the
+overland Tab does nothing: the game's own map is in the window there, and the
+explored overlay is what remembers where you have been on it.
+
 ## The explored overlay
 
 **What it does.** Fog of war on the game's own overworld map. The squares
@@ -232,9 +247,10 @@ comes back when the map does.
 automap's store and its table, so squares walked with only the automap on
 are already clear.
 
-**Where.** Pool of Radiance only. Pools of Darkness and the three Krynn
-games show their whole overland from the start, and the other two have none
-to walk.
+**Where.** Pool of Radiance, and Gateway to the Savage Frontier, whose
+frontier is six sheets of country, each remembered by itself. Pools of
+Darkness and the three Krynn games show their whole overland from the start,
+and the other two have none to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -317,6 +333,9 @@ things the party carries, is still there: `I` opens it as before, and the
 list of entries has it among its own buttons while there is something to
 show. The pages are drawn in the game's own frame, its buttons and the mouse
 work on them, and a picture is drawn in the game's colours.
+
+**In Gateway to the Savage Frontier** `NOTES` is in `AREA`'s place on the
+party's bar, and at the end of the overland's, which has no `AREA`.
 
 ## Modern controls
 
@@ -401,6 +420,11 @@ walk, which it ends only on Return or `E`, ends on Esc too.
 
 **In Death Knights of Krynn** it is the same set but for one thing: the
 game ignores the arrows in a name by itself.
+
+**In Gateway to the Savage Frontier** it is that set, and a walk the game
+ends on Esc itself. Up and Down pick a member at every bar already; Home and
+End do too, on the overland as well, where the party turns and steps and
+nothing else needs them. In a fight they move diagonally and are the game's.
 
 **In The Dark Queen of Krynn** the commands are buttons, and the game lights
 none of them. The toggle:
@@ -748,6 +772,8 @@ does without the seam, so it stands there as long as the message.
 **In The Dark Queen of Krynn** it is the same for a fight's lines and for a
 script's. A picture's frames, a shot landing, a figure falling and a count
 that runs in the text box keep their own beat.
+
+**In Gateway to the Savage Frontier** it is the same as in Pools of Darkness.
 
 **How you turn it on.** `--seam message-pause`, or its toggle in the
 panel. The length is the seam's number, in milliseconds, from 0 to

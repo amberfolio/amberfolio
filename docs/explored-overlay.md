@@ -6,6 +6,10 @@ screen, and the marking, the redraw point and the record shape as
 decided (#179, PLAN.md §5 item 5). The seam is `seam_explored.cpp`; the
 record lives in `machine/automap.h`.
 
+This is Pool of Radiance's screen. Gateway to the Savage Frontier has the
+same marking and record on an overland of another kind
+([`seams-savage.md`](seams-savage.md), "The explored overlay").
+
 Everything below is an address, an offset, a length, arithmetic or a
 measurement. No game code, data, text or byte sequence appears here.
 
