@@ -771,6 +771,8 @@ constexpr place_tables death_knights_of_krynn_tables{
     .by_area = knights_area_faces,
     .shared = knights_shared_places,
     .menus = knights_menu_places};
+constexpr place_tables gateway_to_the_savage_frontier_tables{
+    .doors = {}, .zones = {}, .sub_maps = {}, .lairs = {}, .levels = {}};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
@@ -817,6 +819,10 @@ const place_tables& pools_of_darkness_places() noexcept {
 
 const place_tables& champions_of_krynn_places() noexcept {
   return champions_of_krynn_tables;
+}
+
+const place_tables& gateway_to_the_savage_frontier_places() noexcept {
+  return gateway_to_the_savage_frontier_tables;
 }
 
 const place_tables& death_knights_of_krynn_places() noexcept {

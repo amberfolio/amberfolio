@@ -317,6 +317,7 @@
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
+#include "seam_menu_bar.h"
 #include "seam_pixels.h"
 #include "seam_tithe.h"
 #include "tithe.h"
@@ -1004,7 +1005,7 @@ void blit_art(machine& box, const journal_state& state) {
 [[nodiscard]] claimable claim_key(const journal_facts& f, cpu::processor& cpu,
                                   std::uint16_t ds, journal_reader_mode mode,
                                   bool bar_keys, std::uint16_t& taken) {
-  if (cpu.read_byte(ds, f.profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, f.profile, ds)) {
     return claimable::none;
   }
   const std::uint16_t head =

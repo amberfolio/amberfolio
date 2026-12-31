@@ -309,6 +309,7 @@
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
+#include "seam_menu_bar.h"
 #include "seam_pixels.h"
 #include "seam_tithe.h"
 #include "tithe.h"
@@ -1656,7 +1657,7 @@ enum class claimable : std::uint8_t {
 [[nodiscard]] claimable claim_key(const automap_facts& f, cpu::processor& cpu,
                                   std::uint16_t ds, bool want_panel,
                                   bool want_cursor) {
-  if (cpu.read_byte(ds, f.profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, f.profile, ds)) {
     // The second half of an extended key is waiting. The two halves have
     // to stay adjacent, so nothing is touched on this pass.
     return claimable::none;

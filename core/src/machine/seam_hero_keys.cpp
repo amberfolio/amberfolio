@@ -619,7 +619,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  if (menu_bar::second_half_is_next(cpu, profile)) {
+  if (menu_bar::second_half_is_next(cpu, profile, ds)) {
     // The head of the ring is not the key about to be read.
     return;
   }

@@ -179,8 +179,8 @@ struct pending_key {
 /// Whether what the program reads next is the second half of an extended
 /// key it has read the first of, so that `next_key()` is not a key.
 [[nodiscard]] inline bool second_half_is_next(cpu::processor& cpu,
-                                              const program_profile& profile) {
-  const std::uint16_t ds = cpu.regs()[cpu::sreg::ds];
+                                              const program_profile& profile,
+                                              std::uint16_t ds) {
   if (profile.data_keys_held != 0) {
     return cpu.read_byte(ds, profile.data_keys_held) == 1 &&
            cpu.read_byte(
@@ -232,7 +232,7 @@ inline void answer_key(cpu::processor& cpu, const program_profile& profile,
   if (box.journal().reader_open()) {
     return std::nullopt;
   }
-  if (second_half_is_next(cpu, profile)) {
+  if (second_half_is_next(cpu, profile, cpu.regs()[cpu::sreg::ds])) {
     return std::nullopt;
   }
   return pending;

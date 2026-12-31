@@ -2,7 +2,6 @@
 
 #include "amberfolio/machine/attention.h"
 
-#include <array>
 #include <cstdint>
 
 #include "amberfolio/machine/clock.h"
@@ -19,10 +18,6 @@
 namespace amberfolio::machine {
 namespace {
 
-constexpr std::array<const program_profile*, 6> profiles{
-    &pool_of_radiance,  &curse_of_the_azure_bonds, &secret_of_the_silver_blades,
-    &pools_of_darkness, &champions_of_krynn,       &death_knights_of_krynn};
-
 /// Whether the program's own mode says it is fighting.
 [[nodiscard]] bool fighting(const machine& box) noexcept {
   const seam_engine& seams = box.seams();
@@ -38,7 +33,7 @@ constexpr std::array<const program_profile*, 6> profiles{
   if (digest_is(seams.program(), tithe::fingerprint)) {
     return tithe::is_fighting(box.memory().ram(), seams.image_base());
   }
-  for (const program_profile* profile : profiles) {
+  for (const program_profile* profile : program_profiles()) {
     if (digest_is(seams.program(), profile->fingerprint)) {
       const scene_memory now(box.memory().ram(),
                              seams.image_base() + profile->dgroup_offset());

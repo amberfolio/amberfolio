@@ -392,7 +392,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   if (!party_select::is_the_data_segment(F.profile, ctx, ds) ||
-      menu_bar::second_half_is_next(cpu, F.profile)) {
+      menu_bar::second_half_is_next(cpu, F.profile, ds)) {
     // The head of the ring is not the key about to be read.
     return;
   }

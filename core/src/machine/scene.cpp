@@ -489,13 +489,38 @@ constexpr scene_facts knights_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Gateway to the Savage Frontier. The tactical grid's tables are Curse of the
+/// Azure Bonds' in the same order and at the same distances, and the record
+/// is its 422 bytes.
+constexpr scene_facts gateway_scene{
+    .profile = gateway_to_the_savage_frontier,
+    .places = &map_format::gateway_to_the_savage_frontier_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0x7FF0,
+    .data_slot_squares = 0x795E,
+    .data_bodies = 0x8114,
+    .data_body_count = 0x814C,
+    .data_combat_block = 0x814E,
+    .data_ground_cost = 0x31AC,
+    .record_bytes = 0x1A6,
+    .record_computer = 0x198,
+    .record_ac = 0x19A,
+    .target_record = 0x14,
+    .target_range = -0x31,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x38,
+    .manual_record = 0x1E,
+    .geometry_says_a_grid_is_up = true};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
        {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
-        &champions_scene, &knights_scene}) {
+        &champions_scene, &knights_scene, &gateway_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
