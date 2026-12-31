@@ -212,7 +212,7 @@ TEST(SaveLayer, SecretsSlotIsItsRecordsAndTheirEffects) {
   EXPECT_EQ(row("SECRET\\GAME.OVR").file, nullptr);
 }
 
-TEST(SaveLayer, TheKrynnGamesKeepTheirMembersInFilesOfTheirOwnNames) {
+TEST(SaveLayer, TheLaterGamesKeepTheirMembersInFilesOfTheirOwnNames) {
   struct expected {
     std::string_view word;
     std::string_view directory;
@@ -221,7 +221,7 @@ TEST(SaveLayer, TheKrynnGamesKeepTheirMembersInFilesOfTheirOwnNames) {
     std::string_view character;
     std::string_view config;
   };
-  constexpr std::array<expected, 3> programs{{
+  constexpr std::array<expected, 5> programs{{
       {.word = "champions",
        .directory = "COK",
        .slot = "SAVGAMC.DAT",
@@ -242,6 +242,18 @@ TEST(SaveLayer, TheKrynnGamesKeepTheirMembersInFilesOfTheirOwnNames) {
        .member = "",
        .character = "HERO.QCH",
        .config = "DISK1\\DQK.CFG"},
+      {.word = "gateway",
+       .directory = "GATEWAY",
+       .slot = "SAVGAMC.DAT",
+       .member = "CHRDATC4.SWG",
+       .character = "HERO.GUY",
+       .config = "GAME.CFG"},
+      {.word = "treasures",
+       .directory = "TREASURE",
+       .slot = "SAVGAMC.PTY",
+       .member = "CHRDATC4.THG",
+       .character = "HERO.PC",
+       .config = "TREASURE.CFG"},
   }};
   for (const expected& program : programs) {
     const save_layer* layer = nullptr;
@@ -283,6 +295,26 @@ TEST(SaveLayer, TheKrynnGamesKeepTheirMembersInFilesOfTheirOwnNames) {
         << program.word;
     EXPECT_EQ(row(home, "GAME.OVR").file, nullptr) << program.word;
   }
+}
+
+TEST(SaveLayer, GatewayKeepsASlotsVaultUnderTheSlotsLetterAlone) {
+  sha256_digest digest;
+  ASSERT_TRUE(
+      parse_digest(find_edition_by_word("gateway")->fingerprint, digest));
+  const save_layer* layer = save_layer_for(digest);
+  ASSERT_NE(layer, nullptr);
+  const save_layer_places places{.save_directory = path_of("GATEWAY\\SAVE"),
+                                 .current_directory = path_of("GATEWAY")};
+  const save_layer_row kept =
+      match_save_file(*layer, places, path_of("GATEWAY\\SAVE\\VAULT.C"));
+  ASSERT_NE(kept.file, nullptr);
+  EXPECT_EQ(kept.file->kind, save_file_kind::vault);
+  EXPECT_EQ(kept.slot, 'C');
+  const save_layer_row playing =
+      match_save_file(*layer, places, path_of("GATEWAY\\SAVE\\VAULT.DAT"));
+  ASSERT_NE(playing.file, nullptr);
+  EXPECT_EQ(playing.file->kind, save_file_kind::vault);
+  EXPECT_EQ(playing.slot, 0);
 }
 
 // --- The rows ------------------------------------------------------------

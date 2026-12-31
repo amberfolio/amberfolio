@@ -86,7 +86,8 @@ TEST(Attention, AFightIsKnownWithEverySeamOff) {
 TEST(Attention, EveryProgramThisBuildKnowsHasAnAnswer) {
   // The Dark Queen of Krynn's mode is a word of its own, and The Candle
   // Tithe's is in a block that says what it is.
-  EXPECT_EQ(known_editions().size(), places.size() + 2);
+  // The two Savage Frontier games have no profile yet.
+  EXPECT_EQ(known_editions().size(), places.size() + 4);
   const edition* const last_krynn = find_edition_by_word("queen");
   ASSERT_NE(last_krynn, nullptr);
   const mode_at queen{.fingerprint = last_krynn->fingerprint,

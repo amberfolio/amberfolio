@@ -81,6 +81,11 @@ const edition_requirements& knights() { return row("knights-steam"); }
 const edition_requirements& knights_gog() { return row("knights-gog"); }
 const edition_requirements& queen() { return row("queen-steam"); }
 const edition_requirements& queen_gog() { return row("queen-gog"); }
+/// The two Savage Frontier games as Steam sells them, and as GOG does.
+const edition_requirements& gateway() { return row("gateway-steam"); }
+const edition_requirements& gateway_gog() { return row("gateway-gog"); }
+const edition_requirements& treasures() { return row("treasures-steam"); }
+const edition_requirements& treasures_gog() { return row("treasures-gog"); }
 /// The Candle Tithe, which has no configuration file and no document.
 const edition_requirements& tithe() { return row("tithe"); }
 
@@ -144,7 +149,7 @@ TEST(EditionFacts, EveryEditionIsOneTheMachineRecognizes) {
 TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   const std::span<const edition_requirements> table =
       edition_requirements_table();
-  ASSERT_EQ(table.size(), 15U);
+  ASSERT_EQ(table.size(), 19U);
   EXPECT_EQ(&table[0], &store());
   // The site keys on ids and the session library pins this disk, so the
   // repack's id is the one it has always had.
@@ -180,9 +185,16 @@ TEST(EditionFacts, TheStoreReleaseIsTheBaselineAndTheRepackKeepsItsId) {
   EXPECT_EQ(&table[12], &queen());
   EXPECT_EQ(&table[13], &queen_gog());
   EXPECT_EQ(queen().fingerprint, queen_gog().fingerprint);
+  // And the two Savage Frontier games, the same way.
+  EXPECT_EQ(&table[14], &gateway());
+  EXPECT_EQ(&table[15], &gateway_gog());
+  EXPECT_EQ(gateway().fingerprint, gateway_gog().fingerprint);
+  EXPECT_EQ(&table[16], &treasures());
+  EXPECT_EQ(&table[17], &treasures_gog());
+  EXPECT_EQ(treasures().fingerprint, treasures_gog().fingerprint);
   // And The Candle Tithe, in one release.
-  EXPECT_EQ(&table[14], &tithe());
-  EXPECT_EQ(machine::known_editions().size(), 8U);
+  EXPECT_EQ(&table[18], &tithe());
+  EXPECT_EQ(machine::known_editions().size(), 10U);
 }
 
 TEST(EditionFacts, ARowMayHaveNoConfigurationAndNoDocument) {
@@ -285,6 +297,10 @@ TEST(EditionFacts, EachRowStatesWhereItIsInstalled) {
   EXPECT_EQ(knights_gog().install, "\\");
   EXPECT_EQ(queen().install, "\\DQK");
   EXPECT_EQ(queen_gog().install, "\\");
+  EXPECT_EQ(gateway().install, "\\GATEWAY");
+  EXPECT_EQ(gateway_gog().install, "\\");
+  EXPECT_EQ(treasures().install, "\\TREASURE");
+  EXPECT_EQ(treasures_gog().install, "\\");
   EXPECT_EQ(tithe().install, "\\");
   for (const edition_requirements& edition : edition_requirements_table()) {
     ASSERT_THAT(edition.install, Not(IsEmpty())) << edition.id;
@@ -735,10 +751,11 @@ TEST(EditionMatch, TwoFilesTellPoolsOfDarknesssTwoReleasesApart) {
   EXPECT_TRUE(match.complete());
 }
 
-TEST(EditionMatch, TheConfigurationTellsTheKrynnGamesReleasesApart) {
+TEST(EditionMatch, TheConfigurationTellsTheLaterGamesReleasesApart) {
   for (const edition_requirements* edition :
        {&champions(), &champions_gog(), &knights(), &knights_gog(), &queen(),
-        &queen_gog()}) {
+        &queen_gog(), &gateway(), &gateway_gog(), &treasures(),
+        &treasures_gog()}) {
     const edition_match match = match_edition(whole_copy(*edition));
     ASSERT_EQ(match.edition, edition) << edition->id;
     EXPECT_TRUE(match.complete()) << edition->id;
@@ -760,8 +777,11 @@ TEST(EditionMatch, TheConfigurationTellsTheKrynnGamesReleasesApart) {
               ElementsAre("KRYNN.CFG"));
   EXPECT_THAT(different(knights(), knights_gog()), ElementsAre("DKK.CFG"));
   EXPECT_THAT(different(queen(), queen_gog()), ElementsAre("DISK1\\DQK.CFG"));
+  EXPECT_THAT(different(gateway(), gateway_gog()), ElementsAre("GAME.CFG"));
+  EXPECT_THAT(different(treasures(), treasures_gog()),
+              ElementsAre("START.BAT", "TREASURE.CFG"));
 
-  // The last game's data is in directories, and its settings are too; a
+  // The Dark Queen's data is in directories, and its settings are too; a
   // host may give the file's own name or where it is.
   std::vector<offered_file> bare = whole_copy(queen());
   for (offered_file& file : bare) {

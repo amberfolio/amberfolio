@@ -92,7 +92,7 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   // fourth's setup numbers its devices and names a driver beside the
   // program for each, so it starts on what its own file says.
   const std::span<const edition> table = known_editions();
-  ASSERT_EQ(table.size(), 8U);
+  ASSERT_EQ(table.size(), 10U);
   EXPECT_EQ(table[0].configuration.sounds, "PTS");
   EXPECT_EQ(table[1].configuration.sounds, "PTS");
   EXPECT_EQ(table[2].configuration.sounds, "ATPS");
@@ -104,9 +104,15 @@ TEST(EditionTable, EachProgramSaysWhichSoundDevicesItsSetupOffers) {
   EXPECT_EQ(table[5].configuration.sounds, "ATPS");
   EXPECT_EQ(table[6].configuration.sounds, "");
   EXPECT_EQ(table[6].configuration.sound_line, 0U);
-  // And one keeps no choice anywhere: it reads no file.
-  EXPECT_FALSE(table[7].configured());
+  // Gateway to the Savage Frontier's is in the batch file that starts it,
+  // and Treasures of the Savage Frontier's is Pools of Darkness'.
+  EXPECT_EQ(table[7].configuration.sounds, "");
   EXPECT_EQ(table[7].configuration.sound_line, 0U);
+  EXPECT_EQ(table[8].configuration.sounds, "123456");
+  EXPECT_EQ(table[8].configuration.sound_line, 0U);
+  // And one keeps no choice anywhere: it reads no file.
+  EXPECT_FALSE(table[9].configured());
+  EXPECT_EQ(table[9].configuration.sound_line, 0U);
   for (const edition& known : table) {
     if (known.configuration.sound_line == 0) {
       continue;
@@ -120,6 +126,7 @@ TEST(EditionTable, EveryProgramStartsOnAMachineItIsAtEaseOn) {
   for (const edition& known : known_editions()) {
     const bool later = known.word == "pools" || known.word == "champions" ||
                        known.word == "knights" || known.word == "queen" ||
+                       known.word == "gateway" || known.word == "treasures" ||
                        known.word == "tithe";
     EXPECT_EQ(known.speed, later ? speed_preset::pc_386 : speed_preset::pc_xt)
         << known.name;

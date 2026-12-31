@@ -54,7 +54,7 @@ namespace {
 /// `BLADES.CFG` nineteen with the save directory on the fourth, after a
 /// line the other two do not have (the alternate input: a joystick, a
 /// mouse or neither). All three say the sound device on the second.
-constexpr std::array<edition, 8> table{{
+constexpr std::array<edition, 10> table{{
     {.fingerprint =
          "d825df2b174675c9088ba1489488bdeebe66ad2a22943f17d3a198e60b6a07bd",
      .name = "Pool of Radiance (START.EXE)",
@@ -126,6 +126,31 @@ constexpr std::array<edition, 8> table{{
                        .save_under = "SAVE",
                        .earlier_saves_at = 12},
      .word = "queen",
+     .launcher = "START.BAT",
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386},
+    // The Savage Frontier. The first is started by a batch file its setup
+    // program writes for the sound driver chosen, and its settings say
+    // nothing of the sound; its third line is where it saves. The second is
+    // the row of Pools of Darkness again, with the first's saves on the
+    // fifth line.
+    {.fingerprint =
+         "0222834b801d9bae16b50ede0b1e738be5aa4803440980915081a1e5cfca5c00",
+     .name = "Gateway to the Savage Frontier (GAME.EXE)",
+     .configuration = {.file = "GAME.CFG", .save_line = 3, .sounds = {}},
+     .word = "gateway",
+     .launcher = "GO.BAT",
+     .sound_blaster = true,
+     .speed = speed_preset::pc_386},
+    {.fingerprint =
+         "50bc5fa7f04b611eb5446d02c2b4d5bfe76d35b34f2fb5c57a8cfce8f6a3e86f",
+     .name = "Treasures of the Savage Frontier (GAME.EXE)",
+     .configuration = {.file = "TREASURE.CFG",
+                       .sound_line = 0,
+                       .save_line = 4,
+                       .sounds = "123456",
+                       .earlier_saves_line = 5},
+     .word = "treasures",
      .launcher = "START.BAT",
      .sound_blaster = true,
      .speed = speed_preset::pc_386},

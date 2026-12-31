@@ -134,7 +134,7 @@ TEST(KeyCard, NoKeyIsListedTwiceInOneContextOfOneProgram) {
 
 TEST(KeyCard, AProgramsWordIsItsEditions) {
   const auto programs = machine::known_editions();
-  ASSERT_EQ(programs.size(), 8U);
+  ASSERT_EQ(programs.size(), 10U);
   EXPECT_EQ(key_card_program(programs.data()), "pool");
   EXPECT_EQ(key_card_program(&programs[1]), "curse");
   EXPECT_EQ(key_card_program(&programs[2]), "blades");
@@ -142,7 +142,9 @@ TEST(KeyCard, AProgramsWordIsItsEditions) {
   EXPECT_EQ(key_card_program(&programs[4]), "champions");
   EXPECT_EQ(key_card_program(&programs[5]), "knights");
   EXPECT_EQ(key_card_program(&programs[6]), "queen");
-  EXPECT_EQ(key_card_program(&programs[7]), "tithe");
+  EXPECT_EQ(key_card_program(&programs[7]), "gateway");
+  EXPECT_EQ(key_card_program(&programs[8]), "treasures");
+  EXPECT_EQ(key_card_program(&programs[9]), "tithe");
   // A program this build does not recognize has no word, and is shown
   // the baseline's card.
   EXPECT_EQ(key_card_program(nullptr), "");
