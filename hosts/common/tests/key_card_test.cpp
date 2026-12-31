@@ -386,6 +386,30 @@ TEST(KeyCard, TheDarkQueenOfKrynnIsShownItsOwnScreens) {
                                         "modern-controls"}));
 }
 
+TEST(KeyCard, GatewayHasPoolsOfDarknessScreensAndAnOverlandOfItsOwn) {
+  const std::vector<key_page> gateway =
+      key_card_for(card_shell::desktop, "gateway", everything);
+  const std::vector<key_page> pools =
+      key_card_for(card_shell::desktop, "pools", everything);
+  ASSERT_EQ(gateway.size(), pools.size());
+  for (std::size_t i = 0; i < gateway.size(); ++i) {
+    const std::string_view id = gateway[i].context->id;
+    EXPECT_EQ(id, pools[i].context->id);
+    EXPECT_TRUE(gateway[i].context->program == "gateway" ||
+                gateway[i].context->shell == card_shell::desktop)
+        << id;
+    if (id != "text" && id != "overland") {
+      EXPECT_EQ(gateway[i].rows, pools[i].rows) << id;
+    }
+    // Its overland is turned and stepped on; nothing there walks aslant.
+    for (const key_row* row : gateway[i].rows) {
+      EXPECT_FALSE(id == "overland" &&
+                   row->keys.find("PgUp") != std::string_view::npos)
+          << row->keys;
+    }
+  }
+}
+
 TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_EQ(key_card_legend("pool"), key_card_legend());
   EXPECT_EQ(key_card_legend("curse"), key_card_legend());
@@ -400,6 +424,7 @@ TEST(KeyCard, AProgramsNoteIsItsOwnOrTheBaselines) {
   EXPECT_NE(key_card_legend("pools"), key_card_legend("blades"));
   EXPECT_EQ(key_card_legend("champions"), key_card_legend("pools"));
   EXPECT_EQ(key_card_legend("knights"), key_card_legend("pools"));
+  EXPECT_EQ(key_card_legend("gateway"), key_card_legend("pools"));
   EXPECT_NE(key_card_legend("queen"), key_card_legend());
   EXPECT_NE(key_card_legend("queen"), key_card_legend("pools"));
 }
