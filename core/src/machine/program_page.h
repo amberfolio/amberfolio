@@ -68,6 +68,11 @@ inline constexpr page_facts knights_page{.profile = death_knights_of_krynn,
                                          .outer_frame_takes_word = true,
                                          .outer_frame_word = 0,
                                          .string_takes_background = true};
+inline constexpr page_facts treasures_page{
+    .profile = treasures_of_the_savage_frontier,
+    .outer_frame_entry = 0x1BD4,
+    .outer_frame_takes_word = true,
+    .string_takes_background = true};
 
 /// Queue one line through the program's own string drawer. False when the
 /// batch has no room for it.

@@ -57,6 +57,24 @@ TEST(SelectionMargin, AWordWantsItsRightInColumnZeroOfTheCellAfter) {
   EXPECT_EQ(corner.colour[7], yellow);
 }
 
+TEST(SelectionMargin, AProgramWithItsLettersOnTheLeftHasTheMarginThere) {
+  const auto m = margins();
+  a_word(*m);
+  constexpr auto left = selection_margins::side::left;
+  const selection_margins::strip before = m->wanted(page, 5, 9, left);
+  for (unsigned line = 0; line < 8; ++line) {
+    EXPECT_EQ(before.bits[line], 0x01) << line;
+    EXPECT_EQ(before.colour[line], white) << line;
+  }
+  const selection_margins::strip corner = m->wanted(page, 4, 9, left);
+  EXPECT_EQ(corner.bits[7], 0x01) << "the corner above the left margin";
+  EXPECT_EQ(m->wanted(page, 4, 10, left).bits[7], 0xFF);
+  for (unsigned line = 0; line < 8; ++line) {
+    EXPECT_EQ(m->wanted(page, 5, 13, left).bits[line], 0) << line;
+  }
+  EXPECT_EQ(m->needed(page, 5, 9, left).paint.bits[0], 0x01);
+}
+
 TEST(SelectionMargin, NothingOnTheLeftOrBelowAndNothingInABlock) {
   // Every face keeps column 0 and row 7 of a cell paper, so the block's left
   // and bottom margin are its own cells'.

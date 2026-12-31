@@ -36,6 +36,12 @@ asked once. Each camp has a Fix of its own, each overland is a picture shown who
 game's is two), the titles play tunes of their own, and a step waits for no
 sound, so they have no Encamp Fix, explored overlay, fanfare or quick steps,
 and they need neither fix.
+Treasures of the Savage Frontier is the same: the automap, the journal, the
+controls, the letterings, the message pause, the story mode, the cheats and
+the question asked once, and no Encamp Fix (its camp has a Fix), explored
+overlay (its overland is shown whole), fanfare (its titles have music), quick
+steps or fix. Its two letterings and its yellow selection block are for the
+256 colours it is sold set up for.
 The key card is each game's too.
 
 ## Answer the code wheel once
@@ -69,6 +75,10 @@ and it is asked once in the same way.
 **On Champions of Krynn and Death Knights of Krynn** the question is a word
 of the printed books, and it comes not at the start but at every tenth save
 in camp. Once you have answered it, no save asks again.
+
+**On Treasures of the Savage Frontier** the question is a word of the printed
+journal, asked when the party first sets out. The game goes on after three
+wrong words; only a right one is remembered, and then it is not asked again.
 
 **What it will not do.** Answer the challenge for you. Nothing in this
 build gets past the wheel without a person having answered it once.
@@ -213,6 +223,11 @@ the game's own lines name them.
 **In Death Knights of Krynn** it is the same again, with the places named
 as the game's own lines name them.
 
+**In Treasures of the Savage Frontier** it is the same again, up at the
+party's bar and in the walking mode, with the places named as the game's own
+lines name them. On the overland Tab does nothing: the game shows its map
+round the party.
+
 **In The Dark Queen of Krynn** the places are larger than the panel, up to
 forty squares a side, and it shows sixteen squares by twelve of one, the
 party in the middle until the edge of the place comes near. It is up at the
@@ -232,9 +247,9 @@ comes back when the map does.
 automap's store and its table, so squares walked with only the automap on
 are already clear.
 
-**Where.** Pool of Radiance only. Pools of Darkness and the three Krynn
-games show their whole overland from the start, and the other two have none
-to walk.
+**Where.** Pool of Radiance only. Pools of Darkness, the three Krynn games
+and Treasures of the Savage Frontier show their whole overland from the
+start, and the other two have none to walk.
 
 **What it will not do.** Draw a grid, a border or lettering. The design
 and every rejected candidate are in `docs/explored-overlay.md` §5.
@@ -310,6 +325,11 @@ back (`docs/seams.md` §10).
 `AREA`'s place on the party's bar, and not on the overland's.
 
 **In Death Knights of Krynn** it is the same as in Pools of Darkness.
+
+**In Treasures of the Savage Frontier** it is the same, and where the game
+leaves `AREA` off its bar, as on the overland, `NOTES` is a word of its own
+after `MOVE`. One scene cites an entry past the journal's last; the log has
+the entry the scene is.
 
 **In The Dark Queen of Krynn** `NOTES` stands in `INV`'s place at the end of
 the party's bar, and after `ENCAMP` on the overland's. `INV`, the story's
@@ -401,6 +421,12 @@ walk, which it ends only on Return or `E`, ends on Esc too.
 
 **In Death Knights of Krynn** it is the same set but for one thing: the
 game ignores the arrows in a name by itself.
+
+**In Treasures of the Savage Frontier** it is Pools of Darkness' set, with
+two differences. A selection is a **yellow** block with black letters, its
+key letter white: the game's own selections are white words among green
+ones. And Home and End pick a member while walking on the overland too, where
+the party turns and steps as in a town.
 
 **In The Dark Queen of Krynn** the commands are buttons, and the game lights
 none of them. The toggle:
@@ -743,7 +769,8 @@ steps of a walk a script takes the party on keep their pace. The bar you
 last answered stays on the bottom line until the next one is drawn, as it
 does without the seam, so it stands there as long as the message.
 
-**In Death Knights of Krynn** it is the same as in Pools of Darkness.
+**In Death Knights of Krynn** and **in Treasures of the Savage Frontier** it
+is the same as in Pools of Darkness.
 
 **In The Dark Queen of Krynn** it is the same for a fight's lines and for a
 script's. A picture's frames, a shot landing, a figure falling and a count

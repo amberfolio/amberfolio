@@ -14,9 +14,14 @@
 namespace amberfolio::machine {
 namespace {
 
-constexpr std::array<const program_profile*, 6> profiles{
-    &pool_of_radiance,  &curse_of_the_azure_bonds, &secret_of_the_silver_blades,
-    &pools_of_darkness, &champions_of_krynn,       &death_knights_of_krynn};
+constexpr std::array<const program_profile*, 7> profiles{
+    &pool_of_radiance,
+    &curse_of_the_azure_bonds,
+    &secret_of_the_silver_blades,
+    &pools_of_darkness,
+    &champions_of_krynn,
+    &death_knights_of_krynn,
+    &treasures_of_the_savage_frontier};
 
 }  // namespace
 

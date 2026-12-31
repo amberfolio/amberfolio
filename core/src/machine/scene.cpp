@@ -223,14 +223,23 @@ struct scene_facts {
 
   /// The overland walked square by square on a picture, on a program whose
   /// overland is one: the area record's field that is 1 while it is up, and
-  /// how many squares it is each way (the square is the profile's
-  /// `area_overland_column` and `area_overland_row`). Zero elsewhere.
+  /// how many squares it is each way. The square is the profile's
+  /// `area_overland_column` and `area_overland_row`, or where those are zero
+  /// the party's own. Zero elsewhere.
   std::uint16_t area_overland_up{};
   std::uint8_t overland_columns{};
   std::uint8_t overland_rows{};
+  /// Whether that overland is up in the adventuring mode, over a grid of
+  /// its own (Treasures of the Savage Frontier).
+  bool overland_is_adventuring{};
+
+  /// The number of slots, where it is not slot 0's shape byte.
+  std::uint16_t data_slots_used{};
 
   [[nodiscard]] constexpr std::uint16_t data_slot_count() const noexcept {
-    return static_cast<std::uint16_t>(data_slot_squares + square_shape);
+    return data_slots_used != 0
+               ? data_slots_used
+               : static_cast<std::uint16_t>(data_slot_squares + square_shape);
   }
   [[nodiscard]] constexpr int max_column_bias() const noexcept {
     return terrain_stride - 1;
@@ -489,13 +498,53 @@ constexpr scene_facts knights_scene{
     .overland_columns = 38,
     .overland_rows = 15};
 
+/// Treasures of the Savage Frontier: Pools of Darkness' tables at their own
+/// offsets, the same record and aim frames. The number of figures is slot
+/// 0's third byte.
+///
+/// **The overland is a picture in the 3D window**, a sheet of 16 by 16
+/// squares with the party's arrow on it, and is up while the area record's
+/// byte at `+0x3F` is 1. The party walks it as it walks a map: the square
+/// and the facing are the grid's own, and the grid's faces are the edges of
+/// what the script lets it into and no walls.
+constexpr scene_facts treasures_scene{
+    .profile = treasures_of_the_savage_frontier,
+    .places = &map_format::treasures_of_the_savage_frontier_places,
+    .data_terrain = 0,
+    .terrain_stride = 0,
+    .data_slot_records = 0x9BC6,
+    .data_slot_squares = 0x9534,
+    .data_bodies = 0x9CEA,
+    .data_body_count = 0x9D22,
+    .data_combat_block = 0x9D24,
+    .data_ground_cost = 0x43F8,
+    .record_bytes = 0x1FE,
+    .record_computer = 0x1F0,
+    .record_ac = 0x1F2,
+    .target_record = 0x14,
+    .target_range = -0x09,
+    .manual_column = 0,
+    .manual_row = 0,
+    .manual_range = -0x10,
+    .manual_record = 0x1E,
+    .data_manual_column = 0xA5D7,
+    .data_manual_row = 0xA5D8,
+    .target_column = 0x08,
+    .target_row = 0x06,
+    .geometry_says_a_grid_is_up = true,
+    .area_overland_up = 0x3F,
+    .overland_columns = 16,
+    .overland_rows = 16,
+    .overland_is_adventuring = true,
+    .data_slots_used = 0x9536};
+
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
 [[nodiscard]] const scene_facts* scene_facts_for(
     const sha256_digest& digest) noexcept {
   for (const scene_facts* facts :
        {&pool_of_radiance_scene, &curse_scene, &secret_scene, &pools_scene,
-        &champions_scene, &knights_scene}) {
+        &champions_scene, &knights_scene, &treasures_scene}) {
     if (digest_is(digest, facts->profile.fingerprint)) {
       return facts;
     }
@@ -795,10 +844,13 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
       area_field(profile, ram, record, f.area_overland_up) != 1) {
     return false;
   }
+  const bool in_record = profile.area_overland_column != 0;
   const std::uint16_t column =
-      area_field(profile, ram, record, profile.area_overland_column);
+      in_record ? area_field(profile, ram, record, profile.area_overland_column)
+                : ram.data(profile.data_party_x);
   const std::uint16_t row =
-      area_field(profile, ram, record, profile.area_overland_row);
+      in_record ? area_field(profile, ram, record, profile.area_overland_row)
+                : ram.data(profile.data_party_y);
   const std::uint8_t facing = ram.data(profile.data_party_facing);
   if (column >= f.overland_columns || row >= f.overland_rows ||
       facing > scene_north_west) {
@@ -1543,7 +1595,8 @@ scene_trouble read_scene_in(const program_profile& program,
   bool found = false;
   const std::uint8_t mode = memory_now.data(profile.data_game_mode);
   if (mode == profile.mode_adventure) {
-    found = read_explore(f, memory_now, kept, out);
+    found = (f.overland_is_adventuring && read_overland(f, memory_now, out)) ||
+            read_explore(f, memory_now, kept, out);
   } else if (mode == profile.mode_travel) {
     found = read_travel(f, memory_now, out) ||
             read_overland(f, memory_now, out) ||

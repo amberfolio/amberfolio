@@ -299,10 +299,38 @@ constexpr story_mode_facts knights_story{
     .data_answers = 0xC120,
     .data_answer_is_a_key = 0xC0F8};
 
-constexpr auto story_mode_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+constexpr story_mode_facts treasures_story{
+    .profile = treasures_of_the_savage_frontier,
+    // Overlay 27.
+    .effects =
+        {.file = "GAME.OVR",
+         .file_offset = 241884,
+         .length = 10959,
+         .digest = "6721f346110a56fe067e2dd6c7ba34ac97d6071355b93de9323e6434ada"
+                   "82bf5",
+         .load_segment_at = 0xFC0},
+    .rolled_offset = 0x17C5,
+    .rolled_target = 0x10,
+    .saved_offset = 0x2234,
+    .data_points = 0x9E20,
+    .points_are_a_word = true,
+    .record_control = 0x147,
+    .page = treasures_page,
+    .party_sets_out = 0x0272,
+    .screen_frame = 0x1B38,
+    .area_begun = 0x15,
+    .camp = treasures_of_the_savage_frontier.camp_overlay,
+    .alter_return = 0x1901,
+    .bar_copied = 0x13E0,
+    .copied_bar = 0x12A,
+    .data_answers = 0xA1F8,
+    .data_answer_is_a_key = 0xA1CD};
+
+constexpr auto story_mode_binaries =
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &treasures_of_the_savage_frontier}));
 
 /// Whether a record at `segment:offset` can be read: not in the vectors,
 /// and never through the video window, where a read is not free
@@ -790,7 +818,7 @@ constexpr std::array<seam_point, 5> story_mode_points{
       .offset = F.alter_return,
       .run = &on<F, &at_alters_answer>}}};
 
-constexpr std::array<seam_program_points, 6> story_mode_programs{
+constexpr std::array<seam_program_points, 7> story_mode_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = story_mode_points<curse_story>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -801,6 +829,8 @@ constexpr std::array<seam_program_points, 6> story_mode_programs{
       .points = story_mode_points<champions_story>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = story_mode_points<knights_story>},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = story_mode_points<treasures_story>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::story_mode_points}}};
 

@@ -99,11 +99,14 @@ bool joined_filesystem::listed(const dos_path& dir) const {
 vfs_result<file_handle> joined_filesystem::open(const dos_path& path,
                                                 machine::open_mode mode) {
   if (const std::optional<dos_path> rest = in_saves(path)) {
-    if (mode != machine::open_mode::read_only) {
+    // A program may ask to write as well and only read, as Treasures of the
+    // Savage Frontier does. It is opened, and a write to it is refused.
+    if (mode == machine::open_mode::write_only) {
       return {.error = saves_->exists(*rest) ? vfs_error::access_denied
                                              : vfs_error::file_not_found};
     }
-    vfs_result<file_handle> opened = saves_->open(*rest, mode);
+    vfs_result<file_handle> opened =
+        saves_->open(*rest, machine::open_mode::read_only);
     if (opened.ok()) {
       opened.value.slot += first_saves_slot;
     }

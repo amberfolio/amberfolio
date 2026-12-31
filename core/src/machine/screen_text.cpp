@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include "amberfolio/machine/edition.h"
+#include "amberfolio/machine/glyph_pictures.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
 #include "amberfolio/machine/program_profile.h"
@@ -32,12 +33,14 @@ namespace {
 /// where the seams read it from (seams.md §10, the zone label). Every
 /// program with a profile draws every menu and message from one table of
 /// sixty-four 8x8 glyphs, indexed by the character upper-cased modulo
-/// sixty-four.
+/// sixty-four; Treasures of the Savage Frontier's are pictures.
 [[nodiscard]] const program_profile* font_profile(
     const sha256_digest& program) noexcept {
   const program_profile* profile = find_program_profile(program);
-  return profile != nullptr && profile->data_font_pointer != 0 ? profile
-                                                               : nullptr;
+  return profile != nullptr && (profile->data_font_pointer != 0 ||
+                                profile->data_glyph_images != 0)
+             ? profile
+             : nullptr;
 }
 
 // ---------------------------------------------------------------------------
@@ -243,16 +246,17 @@ struct loose_text {
 /// letter and digit in it, and whatever else is text between two of them or
 /// beside one. A mark on its own is not taken: a stroke of a picture is a
 /// dash or an underline often enough.
-void read_loose_line(const picture& pixels,
-                     std::span<const std::uint8_t> program,
-                     std::span<const std::uint8_t> drawn, unsigned x0,
-                     unsigned y, loose_text& out) noexcept {
+///
+/// `read(x, y)` is the cell whose top left pixel is there.
+template <typename ReadAt>
+void read_loose_line(ReadAt read_at, unsigned x0, unsigned y,
+                     loose_text& out) noexcept {
   std::array<text_cell, text_columns> line{};
   unsigned count = 0;
   bool any = false;
   for (unsigned x = x0; x + text_cell_pixels <= frame_width;
        x += text_cell_pixels) {
-    line[count] = read_masked(pixels, program, drawn, x, y, whole_cell);
+    line[count] = read_at(x, y);
     any = any || letter_or_digit(line[count].code);
     ++count;
   }
@@ -279,6 +283,16 @@ void read_loose_line(const picture& pixels,
       }
     }
     from = to + 1;
+  }
+}
+
+/// `out` with the lines found off the grid in it, and nothing of the cells
+/// they lie across.
+void lay_over(const loose_text& loose, text_grid& out) noexcept {
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    if (loose.text[i].code != cell_not_text || loose.crossed[i]) {
+      out[i] = loose.text[i];
+    }
   }
 }
 
@@ -335,6 +349,158 @@ void read_in_the_face(const machine& box, std::span<const std::uint8_t> program,
   }
 }
 
+// ---------------------------------------------------------------------------
+// Lettering that is pictures (glyph_pictures.h)
+// ---------------------------------------------------------------------------
+
+/// The screen, its paper, and the two sets of glyphs a character on it may
+/// be: the ones the program is drawing in now, and its own.
+struct pictured_screen {
+  picture pixels;
+  std::span<const std::uint8_t> ram;
+  glyph_pictures::location at;
+  const glyph_pictures::glyph_set& drawn;
+  const glyph_pictures::glyph_set& own;
+
+  [[nodiscard]] std::uint8_t paper(unsigned x, unsigned y) const noexcept {
+    return glyph_pictures::paper_at(ram, at, x, y);
+  }
+};
+
+/// The colour glyph `picture` is drawn in at `x0`, `y0`: every pixel of its
+/// ink one colour, of its shadow black, and every other the paper's. The
+/// clear colour where it is not there: no text is drawn in it.
+[[nodiscard]] std::uint8_t drawn_in(const pictured_screen& screen,
+                                    const glyph_pictures::glyph& picture,
+                                    unsigned x0, unsigned y0,
+                                    const glyph& mask) noexcept {
+  constexpr std::uint8_t nothing = 0xFF;
+  std::uint8_t colour = nothing;
+  for (unsigned y = 0; y < text_cell_pixels; ++y) {
+    for (unsigned x = 0; x < text_cell_pixels; ++x) {
+      if ((mask[y] & (0x80U >> x)) == 0) {
+        continue;
+      }
+      const std::uint8_t pixel =
+          screen.pixels[(std::size_t{y0 + y} * frame_width) + x0 + x];
+      const std::uint8_t part = picture[(std::size_t{y} * 8U) + x];
+      if (part == glyph_pictures::ink) {
+        if (colour == nothing) {
+          colour = pixel;
+        } else if (pixel != colour) {
+          return nothing;
+        }
+      } else if (pixel != (part == glyph_pictures::shadow
+                               ? std::uint8_t{0}
+                               : screen.paper(x0 + x, y0 + y))) {
+        return nothing;
+      }
+    }
+  }
+  return colour;
+}
+
+/// One cell of a screen whose lettering is pictures, over the paper: a glyph,
+/// a blank where the paper is bare, or not text. The paper has no one colour,
+/// so what a cell says it is is the shadow's, black, everywhere.
+[[nodiscard]] text_cell read_pictured(const pictured_screen& screen,
+                                      unsigned x0, unsigned y0,
+                                      const glyph& mask) noexcept {
+  constexpr std::uint8_t nothing = 0xFF;
+  constexpr std::uint8_t paper = 0;
+  bool blank = true;
+  for (unsigned y = 0; y < text_cell_pixels && blank; ++y) {
+    for (unsigned x = 0; x < text_cell_pixels && blank; ++x) {
+      blank = (mask[y] & (0x80U >> x)) == 0 ||
+              screen.pixels[(std::size_t{y0 + y} * frame_width) + x0 + x] ==
+                  screen.paper(x0 + x, y0 + y);
+    }
+  }
+  if (blank) {
+    return {.code = ' ', .ink = paper, .paper = paper};
+  }
+  for (const glyph_pictures::glyph_set* set : {&screen.drawn, &screen.own}) {
+    text_cell found;
+    for (unsigned index = 0; index < set->size(); ++index) {
+      const std::uint8_t colour = drawn_in(screen, (*set)[index], x0, y0, mask);
+      if (colour == nothing) {
+        continue;
+      }
+      if (found.code != cell_not_text) {
+        return {.code = cell_ambiguous, .ink = colour, .paper = paper};
+      }
+      found = {.code = program_code(index), .ink = colour, .paper = paper};
+    }
+    if (found.code != cell_not_text) {
+      return found;
+    }
+  }
+  return {};
+}
+
+/// Every pixel but the sides' and the bottom row's: where a block's margin
+/// lies in the cells around it.
+constexpr glyph without_margins{0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x7E, 0x00};
+
+/// The text on the screen of a program whose lettering is pictures. What is
+/// drawn on black or as a block is two colours and is read as any other
+/// program's; what lies on the paper is read against it, on the grid and on
+/// the message window's lines.
+[[nodiscard]] bool read_pictured_screen(const machine& box,
+                                        const program_profile& profile,
+                                        text_grid& out) noexcept {
+  const std::span<const std::uint8_t> ram = box.memory().ram();
+  const glyph_pictures::location at =
+      glyph_pictures::find(ram, box.seams().image_base(), profile);
+  if (at.glyphs == 0) {
+    return false;
+  }
+  const glyph_pictures::glyph_set own = glyph_pictures::own(ram, at);
+  glyph_pictures::glyph_set drawn = own;
+  glyph_pictures::apply(text_face::drawing(box.seams()), drawn);
+
+  const std::span<const std::uint8_t> pixels = box.display().pixels();
+  const frame_cover* covered = &box.display().covered();
+  if (pixels.size() < frame_pixels) {
+    return true;
+  }
+  read_text_cells(pixels, glyph_pictures::bits_of(own), out,
+                  glyph_pictures::bits_of(drawn), covered);
+
+  const pictured_screen screen{
+      .pixels = {.frame = pixels,
+                 .covered = covered->width != 0 ? covered : nullptr},
+      .ram = ram,
+      .at = at,
+      .drawn = drawn,
+      .own = own};
+  for (unsigned i = 0; i < out.size(); ++i) {
+    if (out[i].code != cell_not_text) {
+      continue;
+    }
+    const unsigned x = (i % text_columns) * text_cell_pixels;
+    const unsigned y = (i / text_columns) * text_cell_pixels;
+    out[i] = read_pictured(screen, x, y, whole_cell);
+    if (out[i].code == cell_not_text) {
+      const text_cell edged = read_pictured(screen, x, y, without_margins);
+      out[i] = edged.code == cell_ambiguous ? text_cell{} : edged;
+    }
+  }
+  loose_text loose;
+  for (unsigned line = 0; line < glyph_pictures::message_lines; ++line) {
+    read_loose_line(
+        [&](unsigned x, unsigned y) {
+          return read_pictured(screen, x, y, whole_cell);
+        },
+        0,
+        glyph_pictures::message_line_top +
+            (line * glyph_pictures::message_line_pitch),
+        loose);
+  }
+  lay_over(loose, out);
+  return true;
+}
+
 }  // namespace
 
 const char* screen_text_trouble_name(screen_text_trouble trouble) noexcept {
@@ -387,15 +553,16 @@ void read_text_off_the_grid(std::span<const std::uint8_t> pixels,
   for (unsigned y = 0; y + text_cell_pixels <= frame_height; ++y) {
     for (unsigned x0 = 0; x0 < text_cell_pixels; x0 += loose_step) {
       if (x0 != 0 || y % text_cell_pixels != 0) {
-        read_loose_line(drawn, program_font, drawn_font, x0, y, loose);
+        read_loose_line(
+            [&](unsigned x, unsigned line) {
+              return read_masked(drawn, program_font, drawn_font, x, line,
+                                 whole_cell);
+            },
+            x0, y, loose);
       }
     }
   }
-  for (std::size_t i = 0; i < out.size(); ++i) {
-    if (loose.text[i].code != cell_not_text || loose.crossed[i]) {
-      out[i] = loose.text[i];
-    }
-  }
+  lay_over(loose, out);
 }
 
 screen_text_trouble read_screen_text(const machine& box,
@@ -431,6 +598,11 @@ screen_text_trouble read_screen_text(const machine& box,
     return screen_text_trouble::wrong_binary;
   }
   const program_profile& profile = *found;
+  if (profile.data_glyph_images != 0) {
+    return read_pictured_screen(box, profile, out)
+               ? screen_text_trouble::none
+               : screen_text_trouble::no_font;
+  }
 
   // The far pointer, and the glyphs it names, straight out of RAM: a read
   // of the machine's storage and not a bus cycle, so nothing the program

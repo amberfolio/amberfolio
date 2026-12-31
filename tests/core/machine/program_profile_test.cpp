@@ -151,13 +151,14 @@ TEST(ProgramProfile, SecretsIsThePartItsSeamsAndItsReadsUse) {
 }
 
 TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
-  ASSERT_EQ(program_profiles().size(), 6U);
+  ASSERT_EQ(program_profiles().size(), 7U);
   EXPECT_EQ(program_profiles().front(), &pool_of_radiance);
   EXPECT_EQ(program_profiles()[1], &curse_of_the_azure_bonds);
   EXPECT_EQ(program_profiles()[2], &secret_of_the_silver_blades);
   EXPECT_EQ(program_profiles()[3], &pools_of_darkness);
   EXPECT_EQ(program_profiles()[4], &champions_of_krynn);
   EXPECT_EQ(program_profiles()[5], &death_knights_of_krynn);
+  EXPECT_EQ(program_profiles()[6], &treasures_of_the_savage_frontier);
   EXPECT_EQ(pool_of_radiance.dgroup_offset(),
             std::uint32_t{pool_of_radiance.dgroup_paragraphs} * 16U);
   // The facts the cheats and the host reads use on Curse (#554, #555), and
@@ -196,6 +197,29 @@ TEST(ProgramProfile, TheBaselineAndCurseHaveOne) {
   EXPECT_NE(curse_of_the_azure_bonds.view_bar_return, 0U);
   EXPECT_EQ(curse_of_the_azure_bonds.data_area_bar, 0U);
   EXPECT_EQ(curse_of_the_azure_bonds.area_bar_return, 0U);
+}
+
+TEST(ProgramProfile, TreasuresIsPoolsOfDarknessAVersionOn) {
+  const program_profile& treasures = treasures_of_the_savage_frontier;
+  // The area record is the same block of byte fields.
+  EXPECT_TRUE(treasures.area_fields_are_bytes);
+  EXPECT_EQ(treasures.area_shown_in_3d, pools_of_darkness.area_shown_in_3d);
+  // The overland is maps of the adventuring mode, walked on the party's own
+  // square.
+  EXPECT_EQ(treasures.area_overland_column, 0U);
+  EXPECT_EQ(treasures.area_overland_row, 0U);
+  // So is a character's record.
+  EXPECT_EQ(treasures.record_next, pools_of_darkness.record_next);
+  EXPECT_EQ(treasures.record_hit_points, pools_of_darkness.record_hit_points);
+  // Its lettering is pictures over a paper, and no font of bits; no other
+  // program's is.
+  EXPECT_NE(treasures.data_glyph_images, 0U);
+  EXPECT_NE(treasures.data_paper_image, 0U);
+  EXPECT_EQ(treasures.data_font_pointer, 0U);
+  for (const program_profile* known : program_profiles()) {
+    EXPECT_NE(known->data_font_pointer == 0, known->data_glyph_images == 0)
+        << known->name;
+  }
 }
 
 TEST(ProgramProfile, ChampionsIsBetweenCurseAndSecret) {

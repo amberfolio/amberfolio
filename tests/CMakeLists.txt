@@ -69,6 +69,8 @@ add_executable(amberfolio-core-tests
   core/machine/scheduler_test.cpp
   core/machine/scene_test.cpp
   core/machine/screen_keyboard_test.cpp
+  core/machine/glyph_pictures_test.cpp
+  core/machine/treasures_test.cpp
   core/machine/screen_text_test.cpp
   core/machine/seam_automap_test.cpp
   core/machine/seam_automap_curse_test.cpp

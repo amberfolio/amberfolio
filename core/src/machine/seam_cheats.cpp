@@ -444,10 +444,21 @@ constexpr cheat_facts knights_cheats{.profile = death_knights_of_krynn,
                                      .damage_routine_offset = 0x0DA1,
                                      .end_check_offset = 0x0ED0};
 
-constexpr auto cheat_binaries = dark_queen::and_this_program(
-    fingerprints_of(std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                               &secret_of_the_silver_blades, &pools_of_darkness,
-                               &champions_of_krynn, &death_knights_of_krynn}));
+/// Treasures of the Savage Frontier's: Pools of Darkness' routine and end
+/// check again, the routine (overlay 28, `+0x2A5D`) reached through its
+/// stub's entry at `0x10FC`.
+constexpr cheat_facts treasures_cheats{
+    .profile = treasures_of_the_savage_frontier,
+    .rec_scratch_offset = 0x1E7,
+    .data_side_counts = 0x9E12,
+    .damage_routine_offset = 0x10FC,
+    .end_check_offset = 0x10FA};
+
+constexpr auto cheat_binaries =
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &treasures_of_the_savage_frontier}));
 
 // --- The handlers ------------------------------------------------------------
 
@@ -882,7 +893,7 @@ constexpr std::array<seam_point, 1> wound_party_points{
 
 /// Each seam's points on every program but the baseline, whose points are
 /// the definition's own `points` (seam.h, schema 9).
-constexpr std::array<seam_program_points, 6> invulnerable_programs{
+constexpr std::array<seam_program_points, 7> invulnerable_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = invulnerable_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -893,9 +904,11 @@ constexpr std::array<seam_program_points, 6> invulnerable_programs{
       .points = invulnerable_points<champions_cheats>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = invulnerable_points<knights_cheats>},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = invulnerable_points<treasures_cheats>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::invulnerable_points}}};
-constexpr std::array<seam_program_points, 6> kill_all_programs{
+constexpr std::array<seam_program_points, 7> kill_all_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = kill_all_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -906,9 +919,11 @@ constexpr std::array<seam_program_points, 6> kill_all_programs{
       .points = kill_all_points<champions_cheats>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = kill_all_points<knights_cheats>},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = kill_all_points<treasures_cheats>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::kill_all_points}}};
-constexpr std::array<seam_program_points, 6> wound_party_programs{
+constexpr std::array<seam_program_points, 7> wound_party_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = wound_party_points<curse_cheats>},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -919,6 +934,8 @@ constexpr std::array<seam_program_points, 6> wound_party_programs{
       .points = wound_party_points<champions_cheats>},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = wound_party_points<knights_cheats>},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = wound_party_points<treasures_cheats>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::wound_party_points}}};
 

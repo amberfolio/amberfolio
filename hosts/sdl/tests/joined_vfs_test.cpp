@@ -116,10 +116,17 @@ TEST(JoinedFilesystem, TheOtherGamesSavesCannotBeWritten) {
   rig r;
   EXPECT_EQ(r.both.create(path_of("DKK\\SAVE\\NEW.PTY")).error,
             vfs_error::access_denied);
-  EXPECT_EQ(
-      r.both.open(path_of("DKK\\SAVE\\SAVGAMA.PTY"), open_mode::read_write)
-          .error,
-      vfs_error::access_denied);
+  const dos_path save = path_of("DKK\\SAVE\\SAVGAMA.PTY");
+  EXPECT_EQ(r.both.open(save, open_mode::write_only).error,
+            vfs_error::access_denied);
+  // Opened to write as well, by a program that only reads: it reads.
+  const auto both_ways = r.both.open(save, open_mode::read_write);
+  ASSERT_TRUE(both_ways.ok());
+  std::array<std::uint8_t, 1> one{'q'};
+  EXPECT_EQ(r.both.write(both_ways.value, one).error, vfs_error::access_denied);
+  ASSERT_TRUE(r.both.read(both_ways.value, one).ok());
+  EXPECT_EQ(one[0], 'p');
+  EXPECT_EQ(r.both.close(both_ways.value), vfs_error::none);
   EXPECT_EQ(r.both.unlink(path_of("DKK\\SAVE\\SAVGAMA.PTY")),
             vfs_error::access_denied);
   EXPECT_EQ(r.both.mkdir(path_of("DKK\\SAVE\\MORE")), vfs_error::access_denied);

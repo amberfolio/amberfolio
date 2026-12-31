@@ -53,7 +53,7 @@ struct program_facts {
 
 void PrintTo(const program_facts& p, std::ostream* os) { *os << p.name; }
 
-constexpr std::array<program_facts, 6> programs{{
+constexpr std::array<program_facts, 7> programs{{
     {.name = "pool",
      .profile = pool_of_radiance,
      .party_sets_out = 0x012C,
@@ -113,6 +113,18 @@ constexpr std::array<program_facts, 6> programs{{
      .outer_frame = 0x10F0,
      .data_answers = 0xC120,
      .data_answer_is_a_key = 0xC0F8},
+    {.name = "treasures",
+     .profile = treasures_of_the_savage_frontier,
+     .party_sets_out = 0x0272,
+     .area_begun = 0x15,
+     .camp_load_word = 0,
+     .alter_return = 0x1901,
+     .bar_copied = 0x13E0,
+     .copied_bar = 0x12A,
+     .outer_frame = 0x1BD4,
+     .screen_frame = 0x1B38,
+     .data_answers = 0xA1F8,
+     .data_answer_is_a_key = 0xA1CD},
 }};
 
 constexpr std::uint16_t record_segment = 0x4000;

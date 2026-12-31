@@ -431,6 +431,10 @@ struct journal_facts {
   std::uint16_t menu_groups_parsed;
   std::uint16_t menu_group_table;
   std::uint8_t bar_word_replaced;
+  /// Whether the program leaves that command off its bar where it is of no
+  /// use (Treasures of the Savage Frontier): `Notes` is then a word more, in
+  /// the place that command has on the others.
+  bool bar_word_may_be_missing{};
 
   /// The byte that says the program's overhead view is up, which the
   /// replaced command toggles: while it is set the bar is left the
@@ -468,13 +472,24 @@ struct journal_facts {
   /// anything, for the give-back (`give_the_screen_back()`).
   std::uint8_t bar_return_scan{key_space_scan};
   std::uint8_t bar_return_ascii{key_space_ascii};
+  /// Whether composing the screen can empty the key buffer: the routine
+  /// that loads a picture for the window does on Treasures of the Savage
+  /// Frontier. The key is then put in once the screen is there.
+  bool composing_drops_keys{};
+
+  /// A number the narration cites that the booklet does not have, and the
+  /// entry the scene is. Zeros where there is none.
+  std::uint16_t entry_misprinted{};
+  std::uint16_t entry_meant{};
 };
 
 /// The largest entry number a citation command is given, a byte's.
 constexpr std::uint16_t largest_entry = 0xFF;
 
-/// The pairs in `journal_facts::data_menu_answers`.
+/// The pairs in `journal_facts::data_menu_answers`, and the letter of one
+/// that is not used.
 constexpr unsigned menu_answer_entries = 20;
+constexpr std::uint8_t menu_answer_free = 0xFF;
 
 /// Pool of Radiance, the baseline edition. Five of the resident points are
 /// the profile's, and the automap's points too, so those have been reached
@@ -683,11 +698,51 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
 constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
 constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
 
-constexpr auto journal_binaries =
-    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &secret_of_the_silver_blades, &pools_of_darkness,
-                   &champions_of_krynn, &death_knights_of_krynn})));
+/// Treasures of the Savage Frontier. Pools of Darkness' bar and table of
+/// answers at its own addresses. **It cites in its narration**: the citation
+/// command is there and no script uses it, so the point is the message box,
+/// with Curse's frame. One scene cites a number past the booklet's 83, and
+/// is entry 15's. **The bar has no `Area` where the view is refused**,
+/// the overland and many a place, and `Notes` is a word more there. **It is
+/// answered with 8**: the loop has a command for 7 as well, a word it only
+/// puts on the bar for the developers' switch. **Escape is no way back to
+/// the bar here**: the loop answers it with the move mode. The give-back's
+/// key is F10, a key no screen of the program's knows: the bar routine hands
+/// the loop every extended key, and the loop answers one it does not know by
+/// drawing the current member's row, the status line and the bar again.
+constexpr journal_facts treasures_journal{
+    .profile = treasures_of_the_savage_frontier,
+    .message_box_entry = 0x6A8A,
+    .box_frame_string_offset = 4,
+    .box_frame_string_segment = 6,
+    .box_frame_clear = 8,
+    .box_clear_is_byte = true,
+    .frame_out_flag = 0,
+    .page = treasures_page,
+    .menu_groups_parsed = 0x1453,
+    .menu_group_table = 0x160,
+    .bar_word_replaced = 'A',
+    .bar_word_may_be_missing = true,
+    .data_overhead_view = 0xA0C0,
+    .read_poll_return = 0x8865,
+    .data_menu_answers = 0xA1F8,
+    .data_menu_out_flag = 0xA1CD,
+    .notes_answer = 8,
+    .bar_return_scan = 0x44,
+    .bar_return_ascii = 0,
+    .composing_drops_keys = true,
+    .entry_misprinted = 109,
+    .entry_meant = 15};
+
+/// Treasures' overlay 28 (the profile's `summary_overlay`): the same two.
+constexpr std::uint16_t treasures_roster_drawn_return = 0x0A20;
+constexpr std::uint16_t treasures_roster_row_return = 0x0BD4;
+
+constexpr auto journal_binaries = tithe::and_this_program(
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &treasures_of_the_savage_frontier})));
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -861,6 +916,11 @@ constexpr unsigned word_spliced_bar = 1;
 /// seam's. Nothing of the program's is held: the copy is the routine's own
 /// and goes with its frame.
 constexpr unsigned word_copy_spliced = 2;
+
+/// On a program whose composer empties the key buffer
+/// (`composing_drops_keys`): non-zero from the give-back to the first
+/// arrival after it, which puts the bar's key in.
+constexpr unsigned word_bar_key_owed = 3;
 
 /// The most groups the menu-bar routine's table has room for: forty bytes,
 /// two to a group.
@@ -1474,6 +1534,10 @@ void give_the_screen_back(const journal_facts& f, machine& box,
   // adventuring loop answers a letter it does not know by going round
   // again - so the whole visible effect is the bar being drawn. Escape on
   // a program whose routine keeps a space to itself (`bar_return_scan`).
+  if (f.composing_drops_keys) {
+    ctx.set_scratch(word_bar_key_owed, 1);
+    return;
+  }
   static_cast<void>(
       ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
 }
@@ -1596,6 +1660,11 @@ void give_the_screen_back(const journal_facts& f, machine& box,
     // With the reader down no key is this seam's: `Notes` is a command on
     // the party's own bar, and the routine answers its letter.
     claimed = false;
+    if (ctx.scratch(word_bar_key_owed) != 0) {
+      ctx.set_scratch(word_bar_key_owed, 0);
+      static_cast<void>(
+          ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
+    }
     return false;
   }
   std::uint16_t key = 0;
@@ -1800,7 +1869,11 @@ void at_message_box(machine& box, seam_context& ctx) {
   const wall_time when = box.wall().at(box.time());
   const std::span<const journal_citation> all = state.cited_all();
   for (std::size_t i = all.size(); i > 0; --i) {
-    state.note_seen(all[i - 1], when.month, when.day, when.hour, when.minute);
+    journal_citation what = all[i - 1];
+    if (f.entry_misprinted != 0 && what.number == f.entry_misprinted) {
+      what.number = f.entry_meant;
+    }
+    state.note_seen(what, when.month, when.day, when.hour, when.minute);
   }
   tell_the_host_the_log_moved(box, ctx);
 
@@ -2036,19 +2109,20 @@ void switched_off(machine& box, seam_context& ctx) {
   ctx.set_scratch(word_spliced_bar, 0);
 }
 
-/// On a program whose bar answers with a word's number, make the replaced
-/// command's entry in its table `Notes`' (`data_menu_answers`). False, and
-/// nothing written, when the table has no such entry; true at once where
-/// the routine answers with the letter.
+/// On a program whose bar answers with a word's number, make the entry of
+/// `letter` in its table `Notes`' (`data_menu_answers`): the replaced
+/// command's, or `menu_answer_free` for a word more. False, and nothing
+/// written, when the table has no such entry; true at once where the
+/// routine answers with the letter.
 [[nodiscard]] bool answer_for_notes(const journal_facts& f, cpu::processor& cpu,
-                                    std::uint16_t ds) {
+                                    std::uint16_t ds, std::uint8_t letter) {
   if (f.data_menu_answers == 0) {
     return true;
   }
   for (unsigned nth = 0; nth < menu_answer_entries; ++nth) {
     const auto entry =
         at(f.data_menu_answers, static_cast<std::uint16_t>(2U * nth));
-    if (cpu.read_byte(ds, at(entry, 1)) == f.bar_word_replaced) {
+    if (cpu.read_byte(ds, at(entry, 1)) == letter) {
       cpu.write_byte(ds, entry, f.notes_answer);
       cpu.write_byte(ds, at(entry, 1), notes_key_ascii);
       return true;
@@ -2071,6 +2145,47 @@ void switched_off(machine& box, seam_context& ctx) {
       regs[cpu::sreg::ss],
       static_cast<std::uint16_t>(regs[cpu::reg16::bp] - f.frame_out_flag));
   return out_flag == 0 && regs.get(cpu::reg8::al) == notes_key_ascii;
+}
+
+/// `Notes` in the menu-bar routine's copy of a bar without the replaced
+/// command (`at_menu_groups_parsed()`): after the first word, with a group
+/// of its own.
+void put_notes_after_the_first(const journal_facts& f, cpu::processor& cpu,
+                               std::uint16_t ds, std::uint16_t ss,
+                               std::uint16_t bar, std::uint16_t table,
+                               std::uint8_t length, std::uint8_t groups,
+                               seam_context& ctx) {
+  const std::uint8_t last = cpu.read_byte(ss, at(table, 3));
+  if (last == 0 || last >= length || groups >= menu_most_groups ||
+      length + notes_item_length > menu_bar_capacity ||
+      !answer_for_notes(f, cpu, ds, menu_answer_free)) {
+    ctx.decline(seam_reason::point_not_recognized);
+    return;
+  }
+  const auto along = [&](std::uint16_t where) {
+    return static_cast<std::uint8_t>(cpu.read_byte(ss, where) +
+                                     notes_item_length);
+  };
+  for (unsigned from = length; from > last; --from) {
+    const auto where = at(bar, static_cast<std::uint16_t>(from));
+    cpu.write_byte(ss, at(where, notes_item_length), cpu.read_byte(ss, where));
+  }
+  for (unsigned put = 0; put < notes_item_length; ++put) {
+    cpu.write_byte(ss, at(bar, static_cast<std::uint16_t>(last + 1U + put)),
+                   notes_item[put]);
+  }
+  cpu.write_byte(ss, bar,
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  for (unsigned group = groups; group > 1; --group) {
+    const auto was = at(table, static_cast<std::uint16_t>(2U * group));
+    cpu.write_byte(ss, at(was, 2), along(was));
+    cpu.write_byte(ss, at(was, 3), along(at(was, 1)));
+  }
+  cpu.write_byte(ss, at(table, 4), static_cast<std::uint8_t>(last + 2U));
+  cpu.write_byte(ss, at(table, 5),
+                 static_cast<std::uint8_t>(last + notes_item_length));
+  cpu.write_byte(ss, at(table, 1), static_cast<std::uint8_t>(groups + 1U));
+  ctx.set_scratch(word_copy_spliced, 1);
 }
 
 /// The menu-bar routine has cut its own copy of the bar it was handed into
@@ -2096,6 +2211,11 @@ void switched_off(machine& box, seam_context& ctx) {
 /// the program's, and nothing has to be put back when the call returns.
 /// The routine matches a key against the bar's capitals, so `N` is
 /// answered and the replaced command's letter is none of the bar's.
+///
+/// **A bar without the replaced command** is one the program made so on a
+/// row that says it does (`bar_word_may_be_missing`): `Notes` goes in after
+/// the first word, a group more, and the bar has the words and the numbering
+/// it has where the command is there.
 ///
 /// **Not while the overhead view is up** (`data_overhead_view`): the
 /// replaced command is the one that takes it down, and with this seam on
@@ -2149,13 +2269,17 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
       nth = group;
     }
   }
+  if (nth == 0 && f.bar_word_may_be_missing) {
+    put_notes_after_the_first(f, cpu, ds, ss, bar, table, length, groups, ctx);
+    return;
+  }
   const unsigned word = notes_item_length - 1U;  // without its separator
   const unsigned was = nth == 0 ? 0U : (last - first) + 1U;
   // The routine's string may be longer than the screen is wide.
   const unsigned room =
       std::min(f.profile.menu_bar_capacity, menu_bar_capacity);
   if (nth == 0 || was > word || length + (word - was) > room ||
-      !answer_for_notes(f, cpu, ds)) {
+      !answer_for_notes(f, cpu, ds, f.bar_word_replaced)) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
@@ -2421,9 +2545,39 @@ constexpr std::array<seam_point, 9> knights_journal_points{
       .offset = death_knights_of_krynn.view_bar_return,
       .run = &at_copy_bar_after<knights_journal>}}};
 
+/// Treasures': the same nine.
+constexpr std::array<seam_point, 9> treasures_journal_points{
+    {{.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_pending_entry,
+      .run = &at_key_pending<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.key_read_entry,
+      .run = &at_key_read<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_journal.message_box_entry,
+      .run = &at_message_box<treasures_journal>},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.clear_region_entry,
+      .run = &at_clear_region},
+     {.module = resident_image,
+      .offset = treasures_of_the_savage_frontier.clear_screen_entry,
+      .run = &at_clear_screen},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = treasures_of_the_savage_frontier.summary_overlay,
+      .offset = treasures_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = treasures_of_the_savage_frontier.menu_overlay,
+      .offset = treasures_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<treasures_journal>},
+     {.module = treasures_of_the_savage_frontier.adventure_overlay,
+      .offset = treasures_of_the_savage_frontier.view_bar_return,
+      .run = &at_copy_bar_after<treasures_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 7> journal_programs{
+constexpr std::array<seam_program_points, 8> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2434,6 +2588,8 @@ constexpr std::array<seam_program_points, 7> journal_programs{
       .points = champions_journal_points},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = knights_journal_points},
+     {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
+      .points = treasures_journal_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::journal_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::journal_points}}};

@@ -561,6 +561,9 @@ struct rig {
   // than hanging it.
   for (int frame = 0; frame < 64 && !r.box->stopped(); ++frame) {
     r.box->run(r.box->time() + renderer::frame_period);
+    std::array<std::uint8_t, 16> printed{};
+    while (r.box->console().read(printed) != 0) {
+    }
     emit(checkpoint_of(*r.box));
   }
   EXPECT_TRUE(r.box->stopped()) << "the program was supposed to end";
@@ -1294,6 +1297,45 @@ TEST(Replay, ARecordingThatEndsInAStopIsReachedByRunningPastIt) {
   EXPECT_EQ(second.box->stop().exit_code, 7u);
   EXPECT_EQ(second.box->time(), first.box->time());
   EXPECT_EQ(second.box->steps(), first.box->steps());
+}
+
+// A host drains the console every slice, and what it has not drained is
+// state: a checker that left it there held no program that prints.
+TEST(Replay, AProgramThatPrintsVerifies) {
+  const std::string_view name = "SAYS.EXE";
+  const auto prints = [](const rig& r) {
+    std::vector<std::uint8_t> says(32, 0);
+    // The other programs' header; then a letter, a spin and the exit.
+    const std::array<std::uint8_t, 16> code{0xB4, 0x02, 0xB2, 0x41, 0xCD, 0x21,
+                                            0xB9, 0x00, 0x04, 0xE2, 0xFE, 0xB8,
+                                            0x07, 0x4C, 0xCD, 0x21};
+    says[0] = 'M';
+    says[1] = 'Z';
+    says[2] = 48;
+    says[4] = 1;
+    says[8] = 2;
+    says[11] = 0x01;
+    says[12] = 0xFF;
+    says[13] = 0xFF;
+    says[17] = 0x0F;
+    says[24] = 0x1C;
+    says.insert(says.end(), code.begin(), code.end());
+    r.stage("\\SAYS.EXE", says);
+    r.start("\\SAYS.EXE");
+  };
+  const rig first;
+  prints(first);
+  const std::string text = record_to_stop(first, name);
+
+  const rig second;
+  prints(second);
+  replay_player player;
+  const verify_result verdict =
+      verify_recording(*second.box, second.fs.get(),
+                       std::span<const char>(text.data(), text.size()),
+                       renderer::frame_period, player);
+  EXPECT_TRUE(verdict.ok()) << report_of(player);
+  EXPECT_EQ(second.box->console().pending(), 0u);
 }
 
 // And the marker is load-bearing, not decoration: without it the player

@@ -458,6 +458,28 @@ constexpr hero_keys_facts knights_hero_keys{
     .clear_paragraph = 0x10F,
     .clear_offset = 0x0584};
 
+constexpr hero_keys_facts treasures_hero_keys{
+    .profile = treasures_of_the_savage_frontier,
+    .caller_load_segment_at =
+        treasures_of_the_savage_frontier.view_overlay.load_segment_at,
+    .caller_return = 0x3E52,
+    .step_back_key = 0x4800,
+    .data_previous_member = 0x9304,
+    .row_cleared = 0x091F,
+    .name_drawn = 0x095E,
+    .ac_column_pushed = 0x09A2,
+    .heading_copied = 0x08E6,
+    .moves_the_armour_class = false,
+    .row_name_next = 0x0AD5,
+    .row_name_drawn = 0x0B0A,
+    .row_ac_column_pushed = 0x0B4E,
+    .row_frame = {.column = 9, .row = 0x0A, .member = 4},
+    .glyph_paragraph = 0x624,
+    .glyph_offset = 0x0222,
+    .glyph_takes_paper = true,
+    .clear_paragraph = 0x15D,
+    .clear_offset = 0x02AB};
+
 // --- The menu-bar routine, in the menu overlay (the profile's) -----------
 
 /// Above BP in the routine's frame: the caller's return address.
@@ -1059,6 +1081,9 @@ constexpr std::array<seam_point, 5> champions_hero_keys_point_table =
 constexpr std::array<seam_point, 6> knights_hero_keys_point_table =
     hero_keys_points_with_row_in_place<knights_hero_keys>();
 
+constexpr std::array<seam_point, 6> treasures_hero_keys_point_table =
+    hero_keys_points_with_row_in_place<treasures_hero_keys>();
+
 }  // namespace
 
 std::span<const seam_point> hero_keys_points() noexcept {
@@ -1083,6 +1108,10 @@ std::span<const seam_point> champions_hero_keys_points() noexcept {
 
 std::span<const seam_point> knights_hero_keys_points() noexcept {
   return knights_hero_keys_point_table;
+}
+
+std::span<const seam_point> treasures_hero_keys_points() noexcept {
+  return treasures_hero_keys_point_table;
 }
 
 }  // namespace amberfolio::machine
