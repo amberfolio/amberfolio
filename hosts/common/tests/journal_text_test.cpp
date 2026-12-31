@@ -466,6 +466,26 @@ TEST(JournalTextLayer, ARunBoundaryBetweenWordsIsASpace) {
   EXPECT_EQ(page.read(), "one, 2 th's end.");
 }
 
+TEST(JournalTextLayer, ALayerThatWritesItsSpacesHasNoneAdded) {
+  // It starts runs inside a word, so a boundary says nothing there.
+  layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (am) Tj 1 0 0 1 60 700 Tm (ber ) Tj"
+      " 1 0 0 1 80 700 Tm (1) Tj 1 0 0 1 85 700 Tm (2 leaves) Tj ET");
+  EXPECT_EQ(page.read(), "am ber 1 2 leaves");
+  layer_page written = page;
+  written.edition.pages = written.page;
+  written.page[0].fonts = written.font;
+  written.edition.layer_spaces = true;
+  EXPECT_EQ(written.read(), "amber 12 leaves");
+}
+
+TEST(JournalTextLayer, ASoftHyphenIsTheHyphenALineEndsIn) {
+  const layer_page page(
+      "BT /L 9 Tf 1 0 0 1 50 700 Tm (parch\255) Tj"
+      " 1 0 0 1 50 690 Tm (ment) Tj ET");
+  EXPECT_EQ(page.read(), "parchment");
+}
+
 TEST(JournalTextLayer, AWordBrokenAtALinesEndIsJoined) {
   // A letter, the hyphen, and a small letter under it: broken there. A
   // hyphen before a capital, or alone after a space, was printed.
