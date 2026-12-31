@@ -2619,6 +2619,13 @@ and that reading counts only when it is one character or a blank. Nothing about 
   drawn, and the read makes the sixty-four out of those. The journal's
   `Notes` on its party bar ends in the last column, under the side of its
   button, and is read as `NOTE`.
+- **Treasures of the Savage Frontier's letters are pictures**, in ink and a
+  black shadow over a picture of the paper (`glyph_pictures.h`), so no cell
+  of its frame has two colours. A cell is a character when every pixel of the
+  letter's ink is one colour, every pixel of its shadow black and every other
+  the paper's own. A message's lines are nine pixels apart, off the grid, and
+  are given in the nearest rows. Both faces and a selection's block, which has
+  no shadow, are read as well.
 
 It is a read, like the framebuffer: taken between runs, computed on the
 spot, not machine state, in no hash and no recording.
@@ -2682,15 +2689,16 @@ programs differ on a key each has a row. Secret of the Silver Blades has
 six contexts of its own and no other; The Candle Tithe has three, with only
 the keys a seam gives it, because its screens name their own; Pools of Darkness, Champions of
 Krynn and Death Knights of Krynn have ten each, the overland among them,
-with Secret's rows for the journal; and The Dark Queen of Krynn has ten of
+with Secret's rows for the journal; Treasures of the Savage Frontier has
+nine, its overland being walked as a town is; and The Dark Queen of Krynn has ten of
 its own rows throughout (all below). With no
 program, or one this build does not recognize, the card is the
 baseline's. The JSON carries `program` on every context and row and
 `programs`, each word with its program image's SHA-256 and its **note
 under the card** (`legend`; the top-level `legend` is the baseline's,
 and Secret of the Silver Blades' and The Dark Queen of Krynn's are their
-own, as is the one Pools of Darkness, Champions of Krynn and Death Knights
-of Krynn share),
+own, as is the one Pools of Darkness, Champions of Krynn, Death Knights
+of Krynn and Treasures of the Savage Frontier share),
 so a page gets the word from `Machine.programFingerprint()` through
 `keyCardProgram()` and the note through `keyCardLegend()`. A page that
 ignores `program` shows every game's contexts together. The JSON gained
@@ -2864,6 +2872,17 @@ name's letters, with Left rubbing one out and Escape giving the character
 up; and every row that names a seam with it on. Resting on a reading: Alt
 with S and with T, PgUp and PgDn in a list, and Space in a fight.
 
+**Treasures of the Savage Frontier's rows** are its own for exploring, the
+overland with it, for the bars and for a line of text, Pools of Darkness' for
+the party menu, the lists, the picker, a fight and Modify, and Secret's for
+the journal. Driven on the Steam copy, off unless one is named: Up and Down
+picking a member at the party's bar and Escape starting a walk there; the
+walk's keys, `8 4 6 2` among them, and its end on Return, `E` and Escape; the
+same on the overland; Escape leaving camp, a sheet, a list and the picker;
+PgUp and PgDn in a shop's list; the fight's two rows, a move and its Escape,
+Aim and its cursor; Modify's fields; a name, where Escape accepts it and the
+arrows type digits; and every row that names a seam with it on.
+
 ## 12. A line of text, being read (#504)
 
 Whether the program is reading a line of text right now: a new character's
@@ -2947,7 +2966,7 @@ The overland (game mode 3, view kinds 2 to 4):
 ```
 
 The overland walked on a picture (game mode 3 of Pools of Darkness and of
-the Krynn games):
+the Krynn games, and mode 4 of Treasures of the Savage Frontier):
 
 ```json
 {"screen":"travel","disk":1,"area":17,"zone":"MOONSEA",
@@ -3376,6 +3395,20 @@ A fight (game mode 5, the tactical grid):
   outpost's vault, a menu, is `null`. Unit: `Knights.TheSceneSaysWhereThePartyIs`,
   `Knights.TheOverlandIsASquareOfThePicture`,
   `Knights.AScriptWithNoGridIsNoScene`.
+- **On Treasures of the Savage Frontier** the grid, the overland and a fight,
+  with that program's facts (`treasures_scene`, and its profile). `disk` is
+  always 1. The overland is up in the adventuring mode, 4, while the area
+  record's `+0x3F` is 1: `screen` is `travel`, the square and the facing are
+  the party's own, 0 to 15 each way, and `window` is `null`. A fight's tables
+  are Pools of Darkness' at their own places: the figures' records `0x9BC6`
+  and squares `0x9534`, whose count is the byte at `+2`, the fallen `0x9CEA`
+  (count `0x9D22`), the block `0x9D24`, the ground's cost `0x43F8`; a record
+  is 510 bytes, whose computer flag is `+0x1F0` and armour class `+0x1F2`;
+  the aim bar's frames are Pools of Darkness' too, in overlay 22, and
+  manual's cursor is at `0xA5D7` and `0xA5D8`. **Driven** in Llorkh, in the
+  keep, over the overland and in their fights, with both of the aim's
+  cursors. Unit: `Treasures.TheSceneSaysWhereThePartyIs`,
+  `Treasures.TheOverlandIsASquareOfItsPicture`.
 
 - **On Champions of Krynn** the grid, the overland walked on its picture,
   and a fight, with that program's facts (`champions_scene`, and its
@@ -3391,7 +3424,7 @@ A fight (game mode 5, the tactical grid):
 
 A machine has a mouse when a host plugs one in, and no host does unless
 a person asks: Pool of Radiance and Curse of the Azure Bonds do not read
-one, the other five games do, and a program that finds a driver is a
+one, the other games do, and a program that finds a driver is a
 different run from its first question on. `docs/machine.md` §5 has the
 driver and the cursor; this is the host's half.
 
@@ -3442,9 +3475,9 @@ the state, what the cursor covered), `service_floor_test.cpp`'s
 transcription in `hosts/web/tests/smoke-mouse.mjs`; and the committed
 session `spin-mouse`, verified natively, on wasm and by the desktop
 host (`sdl-host-verifies-a-mouse-session`). `secret-mouse`,
-`pools-mouse`, `champions-mouse`, `knights-mouse` and `queen-mouse` are
-the games answering it (`docs/playable-secret.md`, `-pools`,
-`-champions`, `-knights` and `-queen`, "The mouse").
+`pools-mouse`, `champions-mouse`, `knights-mouse`, `queen-mouse` and
+`treasures-mouse` are the games answering it (`docs/playable-secret.md`,
+`-pools`, `-champions`, `-knights`, `-queen` and `-treasures`, "The mouse").
 
 ---
 
