@@ -402,11 +402,11 @@ void skip_the_plain_draw(machine& box, seam_context& ctx) {
 }
 
 /// The two points of a program whose glyphs are pictures.
-template <const pictured_font_facts& F, text_face::face Which>
+template <const pictured_font_facts& F, seam_handler Swap>
 constexpr std::array<seam_point, 2> pictured_points{
     {{.module = resident_image,
       .offset = F.pixel_loaded_offset,
-      .run = &swap_pixel<F, Which>,
+      .run = Swap,
       .inside_calls = true},
      {.module = resident_image,
       .offset = F.plain_draw_offset,
@@ -468,7 +468,9 @@ constexpr std::array<seam_program_points, 8> sans_programs{
       .points = copied_row_points<
           knights_font, &swap_copied_row<knights_font, text_face::face::sans>>},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
-      .points = pictured_points<treasures_font, text_face::face::sans>},
+      .points =
+          pictured_points<treasures_font,
+                          &swap_pixel<treasures_font, text_face::face::sans>>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::sans_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::sans_points}}};
@@ -491,7 +493,9 @@ constexpr std::array<seam_program_points, 8> chisel_programs{
           knights_font,
           &swap_copied_row<knights_font, text_face::face::chisel>>},
      {.fingerprint = treasures_of_the_savage_frontier.fingerprint,
-      .points = pictured_points<treasures_font, text_face::face::chisel>},
+      .points = pictured_points<
+          treasures_font,
+          &swap_pixel<treasures_font, text_face::face::chisel>>},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::chisel_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::chisel_points}}};
