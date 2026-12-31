@@ -369,7 +369,11 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
         {"font-sans", 1},
         {"font-chisel", 1},
         {"message-pause", 7},
-        {"story-mode", 5}}) {
+        {"story-mode", 5},
+        {"cheat-invulnerable", 1},
+        {"cheat-kill-all", 2},
+        {"cheat-wound-party", 1},
+        {"code-wheel", 2}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
@@ -978,6 +982,99 @@ TEST(GatewayScene, TheAimIsReadOutOfItsTwoFrames) {
     r.step_on(aim.segment, manual_returned);
     EXPECT_EQ(r.read().aim.mode, scene_aim_mode::none);
   }
+}
+
+// --- The cheats --------------------------------------------------------------
+
+constexpr std::uint16_t damage_entry = 0x1087;
+constexpr std::uint16_t end_check = 0x0BBC;
+constexpr std::uint16_t data_side_counts = 0x824C;
+
+TEST(GatewayCheats, InvulnerableZeroesAPartyMembersDamageAndNoEnemys) {
+  const gateway_rig r;
+  r.enable("cheat-invulnerable");
+  for (const auto& [side, left] :
+       {std::pair<std::uint8_t, std::uint16_t>{0, 0}, {1, 7}}) {
+    lay_fighter(r, 0x0200, side, 20, 0);
+    r.put_word(stack_segment, stack_top + 4, 7);
+    r.put_word(stack_segment, stack_top + 6, 0x0200);
+    r.put_word(stack_segment, stack_top + 8, party_segment);
+    r.step_on(image_load_segment, damage_entry);
+    EXPECT_EQ(r.word(stack_segment, stack_top + 4), left);
+  }
+}
+
+TEST(GatewayCheats, KillAllDownsTheEnemiesAtTheEndCheck) {
+  const gateway_rig r;
+  r.enable("cheat-kill-all");
+  ASSERT_EQ(r.box->seams().pull("cheat-kill-all", r.box->time()),
+            seam_reason::none);
+  r.data(data_mode, 4);
+  r.put_far(data_head, party_segment, 0x0200);
+  r.data(data_side_counts, 1);
+  r.data(data_side_counts + 1, 1);
+  lay_fighter(r, 0x0200, 0, 20, 0x0400);
+  lay_fighter(r, 0x0400, 1, 9, 0);
+  r.step_on(fight.segment, end_check);
+  EXPECT_EQ(r.byte(party_segment, 0x0400 + record_status), 6U);
+  EXPECT_EQ(r.byte(party_segment, 0x0400 + record_held), 0U);
+  EXPECT_EQ(r.byte(party_segment, 0x0400 + record_hp), 0U);
+  EXPECT_EQ(r.byte(gateway_rig::dgroup(), data_side_counts + 1), 0U);
+  EXPECT_EQ(r.byte(party_segment, 0x0200 + record_hp), 20U);
+}
+
+TEST(GatewayCheats, WoundPartyLeavesThePartyOnOneAtCamp) {
+  const gateway_rig r;
+  r.enable("cheat-wound-party");
+  ASSERT_EQ(r.box->seams().pull("cheat-wound-party", r.box->time()),
+            seam_reason::none);
+  r.data(data_mode, 2);
+  r.put_far(data_head, party_segment, 0x0200);
+  lay_fighter(r, 0x0200, 0, 30, 0x0400);
+  lay_fighter(r, 0x0400, 0, 12, 0);
+  r.step_on(0x2000, 0);
+  EXPECT_EQ(r.byte(party_segment, 0x0200 + record_hp), 1U);
+  EXPECT_EQ(r.byte(party_segment, 0x0400 + record_hp), 1U);
+}
+
+// --- The question after the demonstration ------------------------------------
+
+TEST(GatewayCodeWheel, TheQuestionIsAskedOnceAndSteppedOverAfter) {
+  constexpr module_at question{.word = 0x480, .segment = 0x5C40};
+  constexpr std::uint16_t verdict = 0x0354;
+  constexpr std::uint16_t asks = 0x034D;
+  constexpr std::uint16_t asked = 0x0352;
+  constexpr std::uint16_t stub_paragraph = 0x0047;
+  constexpr std::uint16_t stub_entry = 0x0025;
+
+  const gateway_rig r;
+  r.enable("code-wheel");
+  r.put_word(image_load_segment, question.word, question.segment);
+  const cpu::registers& regs = r.box->processor().regs();
+  r.put_word(image_load_segment, asks + 1, stub_entry);
+  r.put_word(image_load_segment, asks + 3,
+             static_cast<std::uint16_t>(image_load_segment + stub_paragraph));
+  r.put_byte(image_load_segment, asked, 0xF4);
+
+  // Unanswered, the call is the program's; and a wrong word is no answer.
+  r.step_on(image_load_segment, asks);
+  EXPECT_LT(regs.ip, asked);
+  for (const bool right : {false, true}) {
+    r.stand_on(question.segment, verdict);
+    r.box->processor().regs().set_flag(cpu::flag::zf, right);
+    r.box->step();
+    EXPECT_EQ(r.box->seams().code_wheel_answered(), right);
+  }
+
+  // From then on the program goes on as after a right one.
+  r.step_on(image_load_segment, asks);
+  EXPECT_EQ(regs[cpu::sreg::cs], image_load_segment);
+  EXPECT_GE(regs.ip, asked);
+
+  // A call to anywhere else is left alone.
+  r.put_word(image_load_segment, asks + 1, stub_entry + 5);
+  r.step_on(image_load_segment, asks);
+  EXPECT_LT(regs.ip, asked);
 }
 
 }  // namespace
