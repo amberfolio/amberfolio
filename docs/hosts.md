@@ -3560,7 +3560,7 @@ with it ends in the state of one made without. `host::fast_forward`
   option under a held key strands nothing. The on-screen keyboard's own
   `` ` `` is the machine's, always.
 - **The factor is 2 to 6, and 4 unless chosen.** The wasm build runs the
-  seven games at ten to twelve times real time at `386` on a desktop
+  games at ten to twelve times real time at `386` on a desktop
   computer; six is what the page's clamp leaves at sixty callbacks a
   second (§5).
 - **Silent while it is going.** The device plays at one speed, so the sound

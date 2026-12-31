@@ -810,7 +810,7 @@ and never triggered.
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |
 | `curse-quiet-message-pause` | identical | `curse-quiet` (no pause is reached) |
 | `quiet-story-mode`, `curse-journey-story-mode`, `secret-load-story-mode`, `queen-ending-story-mode` | identical | `quiet`, `curse-journey`, `secret-load`, `queen-ending` (a party in play is asked nothing) |
-| `fight-story-mode`, and one for each of the other six games | contrast | `fight-story-no`, the same run with story mode declined (the answer, and all after it) |
+| `fight-story-mode`, and one for each of the other eight games | contrast | `fight-story-no`, the same run with story mode declined (the answer, and all after it) |
 | `curse-quiet-all` | identical | `curse-quiet-journal` (every seam on Curse of the Azure Bonds that draws nothing until used: the code wheel, the automap, the journal, the message pause and the three cheats) |
 | `curse-quiet-all-on-sight` | contrast | `curse-quiet-all` (the same with `modern-controls` on: the title's bar is the first highlight drawn) |
 | `curse-fight-pause` | contrast | `curse-fight` (the pause that opens the brawl, and every combat line after it, stand longer) |
@@ -2968,7 +2968,7 @@ Krynn's row is below.
   a blow of its own and is scaled once, for whom it lands on.
 - **With `cheat-invulnerable`** the party's half is then zeroed where it
   lands.
-- **Driven** in all seven programs, both points of each: every blow's points
+- **Driven** in all nine programs, both points of each: every blow's points
   before and after, the points the damage routine was handed and the number in
   the line, over the fights' sessions and a spell cast in each.
 
@@ -3017,13 +3017,13 @@ a reset, and kept with a slot by a host that keeps sidecars
 differs until the choice is made: `quiet-story-mode`,
 `curse-journey-story-mode`, `secret-load-story-mode` and
 `queen-ending-story-mode`, a fight in it, are `identical` to the runs without
-the seam, and it is in `quiet-all` and the boots of the three games between.
+the seam, and it is in `quiet-all` and the boots of the five other games.
 The fights are pairs of their own, both with the seam on and at the same
 ticks: `*-fight-story-no`, where the choice is declined, and
 `*-fight-story-mode`, a `contrast` with it that parts at the answer
 (`tests/sessions/README.md`).
 
-**Driven** in all seven programs: the page, both answers and Escape, `Mode` on
+**Driven** in all nine programs: the page, both answers and Escape, `Mode` on
 and off again, and the bar after it, with `modern-controls`, the journal, the
 map and a lettering on beside it.
 

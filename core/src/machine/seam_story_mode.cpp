@@ -164,7 +164,7 @@ struct story_mode_facts {
   std::uint16_t data_bar_sum{};
 };
 
-/// Where in the effect routine's frame its target is, in all seven.
+/// Where in the effect routine's frame its target is, in every program.
 constexpr std::uint16_t saved_target = 0x0C;
 
 constexpr story_mode_facts pool_of_radiance_story{
@@ -442,7 +442,7 @@ constexpr unsigned fewest_words = 4;
 constexpr unsigned most_words = 9;
 constexpr unsigned screen_columns = 40;
 
-/// Where below its BP the menu-bar routine has the prompt, on all seven.
+/// Where below its BP the menu-bar routine has the prompt, on every program.
 constexpr std::uint16_t copied_prompt = 0x2A;
 
 /// Where the five programs' Alter loop has its byte, below its BP.
