@@ -56,15 +56,18 @@ struct bar_call_site {
   std::uint16_t offset;
 };
 constexpr bar_call_site party_bar{.module = adventure, .offset = 0x0984};
+constexpr bar_call_site overland_bar{.module = adventure, .offset = 0x09C6};
 
 /// The points in overlays that other games have in the resident image.
 constexpr std::uint16_t key_pending = 0x05B4;
 constexpr std::uint16_t region_clear = 0x0BD4;
 constexpr std::uint16_t text_clear = 0x100A;
 constexpr std::uint16_t screen_clear = 0x0C06;
+constexpr std::uint16_t message_box = 0x0717;
 
 /// Overlays' points.
 constexpr std::uint16_t bar_entry = 0x1206;
+constexpr std::uint16_t bar_cut = 0x12AD;
 constexpr std::uint16_t roster_drawn = 0x0A1F;
 constexpr std::uint16_t roster_row_drawn = 0x0D74;
 
@@ -80,6 +83,7 @@ constexpr std::uint16_t data_facing = 0x8502;
 constexpr std::uint16_t data_wall_set = 0x8502;
 constexpr std::uint16_t data_map = 0x84F6;
 constexpr std::uint16_t data_record = 0x5D68;
+constexpr std::uint16_t data_overhead_view = 0x84FE;
 constexpr std::uint16_t data_shape_tiles = 0x84EE;
 constexpr std::uint16_t data_first_slots = 0x1500;
 constexpr std::uint16_t data_shape_columns = 0x150A;
@@ -93,6 +97,7 @@ constexpr std::uint16_t record_segment = 0x4000;
 constexpr std::uint16_t map_segment = 0x4100;
 constexpr std::uint16_t tile_segment = 0x4200;
 constexpr std::uint16_t shape_segment = 0x4300;
+constexpr std::uint16_t string_segment = 0x4400;
 constexpr std::uint16_t stack_segment = 0x5000;
 constexpr std::uint16_t frame_base = 0x0600;
 constexpr std::uint16_t stack_top = 0x0300;
@@ -222,7 +227,8 @@ struct gateway_rig {
 TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
   const gateway_rig r;
   for (const auto& [id, count] :
-       {std::pair<std::string_view, std::size_t>{"automap", 7}}) {
+       {std::pair<std::string_view, std::size_t>{"automap", 7},
+        {"journal", 10}}) {
     const seam_definition* found = r.box->seams().find(id);
     ASSERT_NE(found, nullptr) << id;
     const std::span<const seam_point> mine =
@@ -235,6 +241,120 @@ TEST(GatewaySeams, AreTheOnesWithPointsOfTheirOwn) {
     EXPECT_EQ(r.box->seams().enable(id), seam_reason::none) << id;
     EXPECT_EQ(r.box->seams().disable(id), seam_reason::none) << id;
   }
+}
+
+// --- The journal -------------------------------------------------------------
+
+/// A line printed into the message box: `begins` is the flag's low byte,
+/// and the high byte is what the caller's AH held.
+void print(const gateway_rig& r, std::string_view what, bool begins) {
+  constexpr std::uint16_t where = 0x0100;
+  r.put_word(stack_segment, stack_top + 4, where);
+  r.put_word(stack_segment, stack_top + 6, string_segment);
+  r.put_word(stack_segment, stack_top + 8, begins ? 0xFF01 : 0xFF00);
+  r.put_byte(string_segment, where, static_cast<std::uint8_t>(what.size()));
+  for (std::size_t i = 0; i < what.size(); ++i) {
+    r.put_byte(string_segment, static_cast<std::uint16_t>(where + 1 + i),
+               static_cast<std::uint8_t>(what[i]));
+  }
+  r.step_on(text.segment, message_box);
+}
+
+TEST(GatewayJournal, AnEntryIsLoggedInEveryShapeItIsPrintedIn) {
+  const gateway_rig r;
+  r.enable("journal");
+  print(r, "WRITTEN DOWN AS JOURNAL ENTRY #5.", true);
+  print(r, "PUT AWAY AS ENTRY # 40.", true);
+  // The section's name and the number's in two prints, and the number by
+  // itself.
+  print(r, "PUT AWAY AS JOURNAL ", true);
+  print(r, "ENTRY #32.", false);
+  print(r, "A DRAWING, AS ENTRY #", true);
+  print(r, "58", false);
+  const auto seen = r.box->journal().seen();
+  ASSERT_EQ(seen.size(), 4U) << "the newest first";
+  constexpr std::array<std::uint16_t, 4> numbers{58, 32, 40, 5};
+  for (std::size_t i = 0; i < numbers.size(); ++i) {
+    EXPECT_EQ(seen[i].what.kind, journal_kind::entry) << i;
+    EXPECT_EQ(seen[i].what.number, numbers[i]) << i;
+  }
+}
+
+/// `bar` cut into groups in the routine's frame, for the call that returns
+/// to `from`.
+void cut_the_bar(const gateway_rig& r, std::string_view bar,
+                 const bar_call_site& from) {
+  constexpr std::uint16_t copy = frame_base - 0x7C;
+  constexpr std::uint16_t table = frame_base - 0xB2;
+  r.put_byte(stack_segment, copy, static_cast<std::uint8_t>(bar.size()));
+  std::uint8_t groups = 0;
+  for (std::size_t i = 0; i < bar.size(); ++i) {
+    r.put_byte(stack_segment, static_cast<std::uint16_t>(copy + 1 + i),
+               static_cast<std::uint8_t>(bar[i]));
+    if (i == 0 || bar[i - 1] == ' ') {
+      ++groups;
+      r.put_byte(stack_segment, up(table, 2U * groups),
+                 static_cast<std::uint8_t>(i + 1));
+    }
+    r.put_byte(stack_segment, up(table, (2U * groups) + 1U),
+               static_cast<std::uint8_t>(bar[i] == ' ' ? i : i + 1));
+  }
+  r.put_byte(stack_segment, table + 1, groups);
+  r.put_word(stack_segment, frame_base + 2, from.offset);
+  r.put_word(stack_segment, frame_base + 4, from.module.segment);
+  r.step_on(menu.segment, bar_cut);
+}
+
+/// The routine's bar after the point, its groups parted by a stroke, read
+/// off its table.
+[[nodiscard]] std::string bar_copy(const gateway_rig& r) {
+  constexpr std::uint16_t copy = frame_base - 0x7C;
+  constexpr std::uint16_t table = frame_base - 0xB2;
+  std::string out;
+  for (unsigned group = 1; group <= r.byte(stack_segment, table + 1); ++group) {
+    out += group == 1 ? "" : "|";
+    for (unsigned i = r.byte(stack_segment, up(table, 2U * group));
+         i <= r.byte(stack_segment, up(table, (2U * group) + 1U)); ++i) {
+      out += static_cast<char>(r.byte(stack_segment, up(copy, i)));
+    }
+  }
+  return out;
+}
+
+TEST(GatewayJournal, NotesTakesAreasPlaceAndOpensTheLog) {
+  constexpr std::string_view bar = "Move Area Cast View Encamp Search Look";
+  const gateway_rig r;
+  r.enable("journal");
+  cut_the_bar(r, bar, party_bar);
+  EXPECT_EQ(bar_copy(r), "Move|Notes|Cast|View|Encamp|Search|Look");
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 0x7C), bar.size() + 1U);
+  r.stand_on(adventure.segment, party_bar.offset);
+  r.put_byte(stack_segment, frame_base - 4, 0);
+  r.box->processor().regs().set(cpu::reg8::al, 'N');
+  r.box->step();
+  EXPECT_EQ(r.box->journal().reader(), journal_reader_mode::listing);
+}
+
+TEST(GatewayJournal, OnTheOverlandNotesIsASeventhWord) {
+  // The overland's bar has no overhead view to give up its place.
+  const gateway_rig r;
+  r.enable("journal");
+  cut_the_bar(r, "Move Cast View Encamp Search Look", overland_bar);
+  EXPECT_EQ(bar_copy(r), "Move|Cast|View|Encamp|Search|Look|Notes");
+  EXPECT_EQ(r.byte(stack_segment, frame_base - 0x7C), 39U);
+  r.stand_on(adventure.segment, overland_bar.offset);
+  r.put_byte(stack_segment, frame_base - 4, 0);
+  r.box->processor().regs().set(cpu::reg8::al, 'N');
+  r.box->step();
+  EXPECT_EQ(r.box->journal().reader(), journal_reader_mode::listing);
+}
+
+TEST(GatewayJournal, WithTheOverheadViewUpTheBarIsThePrograms) {
+  const gateway_rig r;
+  r.enable("journal");
+  r.data(data_overhead_view, 1);
+  cut_the_bar(r, "Move Area Cast View Encamp Search Look", party_bar);
+  EXPECT_EQ(bar_copy(r), "Move|Area|Cast|View|Encamp|Search|Look");
 }
 
 // --- The automap -------------------------------------------------------------

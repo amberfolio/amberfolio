@@ -433,6 +433,12 @@ struct journal_facts {
   std::uint16_t menu_group_table;
   std::uint8_t bar_word_replaced;
 
+  /// The return of the loop's call with a second bar that has not got the
+  /// replaced word and has room for one more (Gateway to the Savage
+  /// Frontier's overland): `Notes` goes after its last group instead, a
+  /// group of its own. Zero on a program with one bar.
+  std::uint16_t short_bar_return{};
+
   /// The byte that says the program's overhead view is up, which the
   /// replaced command toggles: while it is set the bar is left the
   /// program's, so a seam switched on with the view up leaves the player
@@ -684,11 +690,41 @@ constexpr journal_facts knights_journal{.profile = death_knights_of_krynn,
 constexpr std::uint16_t knights_roster_drawn_return = 0x0956;
 constexpr std::uint16_t knights_roster_row_return = 0x0AEF;
 
-constexpr auto journal_binaries =
-    tithe::and_this_program(dark_queen::and_this_program(fingerprints_of(
-        std::array{&pool_of_radiance, &curse_of_the_azure_bonds,
-                   &secret_of_the_silver_blades, &pools_of_darkness,
-                   &champions_of_krynn, &death_knights_of_krynn})));
+/// Gateway to the Savage Frontier. Champions of Krynn's row at this
+/// program's addresses, but for three things: the message box is in an
+/// overlay; the program only ever asks for a key, so no read is owed an
+/// answer; and the overland is walked from the same loop with a bar that
+/// has no `Area`, where `Notes` is a seventh word.
+constexpr journal_facts gateway_journal{
+    .profile = gateway_to_the_savage_frontier,
+    .message_box_entry = 0x0717,  // in the text's overlay
+    .box_frame_string_offset = 4,
+    .box_frame_string_segment = 6,
+    .box_frame_clear = 8,
+    .box_clear_is_byte = true,
+    .frame_out_flag = 0x04,
+    .page = gateway_page,
+    .menu_groups_parsed = 0x12AD,
+    .menu_group_table = 0xB2,
+    .bar_word_replaced = 'A',
+    .short_bar_return = 0x09C6,
+    .data_overhead_view = 0x84FE,
+    .read_poll_return = 0};
+
+/// Gateway's `summary_overlay`: the automap's two returns there, and the
+/// entries of the two region clears and the screen clear, in the frames'
+/// overlay and the text's.
+constexpr std::uint16_t gateway_roster_drawn_return = 0x0A1F;
+constexpr std::uint16_t gateway_roster_row_return = 0x0D74;
+constexpr std::uint16_t gateway_region_clear = 0x0BD4;
+constexpr std::uint16_t gateway_text_clear = 0x100A;
+constexpr std::uint16_t gateway_screen_clear = 0x0C06;
+
+constexpr auto journal_binaries = tithe::and_this_program(
+    dark_queen::and_this_program(fingerprints_of(std::array{
+        &pool_of_radiance, &curse_of_the_azure_bonds,
+        &secret_of_the_silver_blades, &pools_of_darkness, &champions_of_krynn,
+        &death_knights_of_krynn, &gateway_to_the_savage_frontier})));
 
 /// The longest Pascal string there can be, which is what the box takes.
 constexpr std::size_t longest_message = 255;
@@ -916,8 +952,8 @@ struct far_pointer {
 [[nodiscard]] bool has_roster(const journal_facts& f, cpu::processor& cpu,
                               std::uint16_t ds) {
   const std::uint8_t mode = cpu.read_byte(ds, f.profile.data_game_mode);
-  return mode == f.profile.mode_camp || mode == f.profile.mode_travel ||
-         mode == f.profile.mode_adventure;
+  return mode == f.profile.mode_camp || mode == f.profile.mode_adventure ||
+         (f.profile.mode_travel != 0 && mode == f.profile.mode_travel);
 }
 
 // ---------------------------------------------------------------------------
@@ -2067,6 +2103,33 @@ void switched_off(machine& box, seam_context& ctx) {
   return out_flag == 0 && regs.get(cpu::reg8::al) == notes_key_ascii;
 }
 
+/// `Notes` as one more group at the end of the routine's copy of a bar
+/// (`short_bar_return`). False, and nothing written, when there is no room.
+[[nodiscard]] bool append_notes(const journal_facts& f, cpu::processor& cpu,
+                                std::uint16_t ss, std::uint16_t bar,
+                                std::uint16_t table) {
+  const std::uint8_t length = cpu.read_byte(ss, bar);
+  const std::uint8_t groups = cpu.read_byte(ss, at(table, 1));
+  if (length == 0 || groups == 0 || groups >= menu_most_groups ||
+      length + notes_item_length >
+          std::min<unsigned>(f.profile.menu_bar_capacity, menu_bar_capacity)) {
+    return false;
+  }
+  for (unsigned put = 0; put < notes_item_length; ++put) {
+    cpu.write_byte(ss, at(bar, static_cast<std::uint16_t>(length + 1U + put)),
+                   notes_item[put]);
+  }
+  const unsigned nth = groups + 1U;
+  cpu.write_byte(ss, bar,
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  cpu.write_byte(ss, at(table, static_cast<std::uint16_t>(2U * nth)),
+                 static_cast<std::uint8_t>(length + 2U));
+  cpu.write_byte(ss, at(table, static_cast<std::uint16_t>((2U * nth) + 1U)),
+                 static_cast<std::uint8_t>(length + notes_item_length));
+  cpu.write_byte(ss, at(table, 1), static_cast<std::uint8_t>(nth));
+  return true;
+}
+
 /// The menu-bar routine has cut its own copy of the bar it was handed into
 /// groups (`menu_groups_parsed`, #609): on the party's bar, write `Notes`
 /// over the word of the group whose command letter is `bar_word_replaced`,
@@ -2107,8 +2170,11 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
   const std::uint16_t ss = regs[cpu::sreg::ss];
   const std::uint16_t bp = regs[cpu::reg16::bp];
   const std::uint16_t adventure = adventure_segment(f, cpu, ctx);
+  const std::uint16_t returns_to = cpu.read_word(ss, at(bp, 2));
+  const bool short_bar =
+      f.short_bar_return != 0 && returns_to == f.short_bar_return;
   if (adventure == 0 || cpu.read_word(ss, at(bp, 4)) != adventure ||
-      cpu.read_word(ss, at(bp, 2)) != f.profile.view_bar_return) {
+      (returns_to != f.profile.view_bar_return && !short_bar)) {
     return;
   }
   box.journal().set_bar_live(true);
@@ -2121,6 +2187,14 @@ void at_menu_groups_parsed(machine& box, seam_context& ctx) {
   const std::uint8_t groups = cpu.read_byte(ss, at(table, 1));
   if (find_notes(cpu, ss, bar, length) != 0) {
     return;  // offered again: already there
+  }
+  if (short_bar) {
+    if (!append_notes(f, cpu, ss, bar, table)) {
+      ctx.decline(seam_reason::point_not_recognized);
+      return;
+    }
+    ctx.set_scratch(word_copy_spliced, 1);
+    return;
   }
   if (length == 0 || length > f.profile.menu_bar_capacity || groups == 0 ||
       groups > menu_most_groups) {
@@ -2415,9 +2489,43 @@ constexpr std::array<seam_point, 9> knights_journal_points{
       .offset = death_knights_of_krynn.view_bar_return,
       .run = &at_copy_bar_after<knights_journal>}}};
 
+/// On Gateway to the Savage Frontier: all of them in overlays, no key read,
+/// two region clears and two bars.
+constexpr std::array<seam_point, 10> gateway_journal_points{
+    {{.module = gateway_to_the_savage_frontier.keys_overlay,
+      .offset = gateway_to_the_savage_frontier.key_pending_entry,
+      .run = &at_key_pending<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_journal.message_box_entry,
+      .run = &at_message_box<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.frames_overlay,
+      .offset = gateway_region_clear,
+      .run = &at_clear_region},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_text_clear,
+      .run = &at_clear_region},
+     {.module = gateway_to_the_savage_frontier.text_overlay,
+      .offset = gateway_screen_clear,
+      .run = &at_clear_screen},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_drawn_return,
+      .run = &at_roster_drawn},
+     {.module = gateway_to_the_savage_frontier.summary_overlay,
+      .offset = gateway_roster_row_return,
+      .run = &at_roster_drawn},
+     {.module = gateway_to_the_savage_frontier.menu_overlay,
+      .offset = gateway_journal.menu_groups_parsed,
+      .run = &at_menu_groups_parsed<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.adventure_overlay,
+      .offset = gateway_to_the_savage_frontier.view_bar_return,
+      .run = &at_copy_bar_after<gateway_journal>},
+     {.module = gateway_to_the_savage_frontier.adventure_overlay,
+      .offset = gateway_journal.short_bar_return,
+      .run = &at_copy_bar_after<gateway_journal>}}};
+
 /// The points on every program but the baseline, whose points are the
 /// definition's own (seam.h, schema 9).
-constexpr std::array<seam_program_points, 7> journal_programs{
+constexpr std::array<seam_program_points, 8> journal_programs{
     {{.fingerprint = curse_of_the_azure_bonds.fingerprint,
       .points = curse_journal_points},
      {.fingerprint = secret_of_the_silver_blades.fingerprint,
@@ -2428,6 +2536,8 @@ constexpr std::array<seam_program_points, 7> journal_programs{
       .points = champions_journal_points},
      {.fingerprint = death_knights_of_krynn.fingerprint,
       .points = knights_journal_points},
+     {.fingerprint = gateway_to_the_savage_frontier.fingerprint,
+      .points = gateway_journal_points},
      {.fingerprint = dark_queen::fingerprint,
       .points = dark_queen::journal_points},
      {.fingerprint = tithe::fingerprint, .points = tithe::journal_points}}};
