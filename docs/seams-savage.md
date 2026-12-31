@@ -75,7 +75,10 @@ game, as a document of passwords.
 | tile banks; a bank's first tile | `0x7870`; `0x3188` |
 | a slot's set is a large one | `0x84F2`, a byte a slot |
 | frame, ground colour | `0x84FA`, `0x84FD`; the ground byte may be zero, and the floor is then dark grey |
+| a picture is going up; it is a wide one | overlay 42 `+0x2EFD`; the area record's word `+0x3F0`, not zero |
 
+- **A wide picture covers the map's cells** as well as the view, and gives no
+  clear there, so the panel lets go of them at the picture's own point.
 - **A wall set is a bank of its own**, with sixteen colours in its header,
   four bits a component, and codes counted from the wall sets' first. A
   wall's colour on the panel is the nearest of the screen's sixteen to what
@@ -89,8 +92,9 @@ game, as a document of passwords.
   no walls, and the picture is the map.
 - **A script's walk** moves the party over squares it prints on the status
   line; the panel stands on the stored one.
-- **Driven** in Yartar, Everlund and the Kraken hideout on the Steam copy, on
-  a slot saved with `--save-sidecars` and loaded by a new run on the GOG one.
+- **Driven** in every place of the story, Ascore to its last page, on the
+  Steam copy, and in Yartar on the GOG one, on slots saved with
+  `--save-sidecars` and loaded by a new run.
   Tests: `GatewayAutomap.*`, `GatewayScene.*`.
 
 ### The explored overlay
@@ -111,11 +115,12 @@ its own in the automap's record, keyed by its geometry block, 21 to 26.
 
 - **The first point is all the evidence for a step, a new sheet and the end of
   an event**: each goes through that routine and no picture does. The second
-  is for the seam switched on and a slot loaded at the bar.
+  is for the seam switched on, a slot loaded at the bar, and the journal
+  closed over the sheet.
 - **The demonstration's overland is one picture**, with the 3D word not zero,
   and is left alone.
-- **Driven** over sheets 21 to 25 with bands' fights between, through a town
-  and back, and over a save and a load. Tests: `GatewayExplored.*`. Session:
+- **Driven** over all six sheets, on foot and in a boat, with bands' fights
+  between, through towns and back, and over a save and a load. Tests: `GatewayExplored.*`. Session:
   `gateway-journey-fog`.
 
 ### The journal reader
@@ -138,9 +143,10 @@ no other kind.
 - **An entry's number may be on the next print or the next row**, or after a
   space: `ENTRY #`, `ENTRY # 40`, and a print that ends at the words before
   it. All are read.
-- **Driven** over a store of this project's own words: entry 5 from the log,
-  its pages, its picture and back, on the walls and on the overland. The game's
-  own documents are the journal tables' (`docs/journal.md`). Tests:
+- **Driven** over a store of this project's own words, and over what each
+  shop's document gives on its own copy: every entry the scripts cite is
+  cited in `docs/playable-gateway-story.md` and was found on the list, its
+  pages and pictures read, on the walls and on the overland. Tests:
   `GatewayJournal.*`. Session: `gateway-notes`.
 
 ### The message pause
@@ -163,8 +169,10 @@ no other kind.
 - **The first key may be in the program's hands** and not on the ring when the
   pause begins, and ends it.
 - A fight's line stands 14 frames at `386` without the seam and 90 with it at
-  its first setting. Read and not driven: the encounter menu's print, which no
-  script here uses, an approach, and a script's walk. Tests:
+  its first setting. A walk a script takes the party on, Llorkh's to the
+  cells, goes frame for frame at the program's own pace with the seam on. The
+  encounter menu's print and an approach are read and not driven: no script
+  of the game has either. Tests:
   `SeamMessagePauseOnGateway.*`. Session: `gateway-fight-pause`.
 
 ### The text faces
@@ -194,8 +202,9 @@ only when somebody walks off the map (area record `+0x402` is 1), the pull
 also takes the downed off it, as the program does with a figure it downs:
 their shape in the table of squares (`0x795E`, a stride of four, the fourth
 byte) and their slot on each square (`0x7B12`, 50 by 25). **Driven** in the
-first fight, over the overland and in the hideout, in Ascore, and at camp. Tests: `GatewayCheats.*`. Sessions:
-`gateway-fight-kill`, `gateway-fight-cheat`, `gateway-camp-wound`.
+first fight, in every place of the story to its last fight, and at camp.
+Tests: `GatewayCheats.*`. Sessions: `gateway-fight-kill`,
+`gateway-fight-cheat`, `gateway-camp-wound`, `gateway-ending`.
 
 ### The story mode
 
@@ -267,7 +276,8 @@ extended key by itself, so there are no edit keys.
 - **Driven** on the Steam copy: the party menu, its picker, Modify, the
   character lists, a name, camp and its bars, the save bar, a sheet, items,
   the shop, the temple, the vault, walking, the overland, a fight's bars, the
-  aim, a locked door, a member asked for by a script and the treasure's bars.
+  aim, a locked door, a member asked for by a script and the treasure's bars;
+  and on the GOG one Modify's percentage, `18(01)` and on.
   Tests: `GatewayControls.*`, `GatewaySeams.*`, `GatewayScene.*`.
 
 ## Treasures of the Savage Frontier
