@@ -412,6 +412,7 @@ question answered before (`knights-question-answered`), the reader over
 Thirty-eight sessions, `treasures-*`, on the Steam copy with its shipped
 slots A and B (`treasures-pristine`) at `--speed 386` and `--wall none`,
 each `disk external`. `docs/playable-treasures.md` has the legs.
+On the wasm module a replay of these is given `--install TREASURE`.
 
 Fifteen have no seam: `treasures-boot` (the batch file, the resident
 driver and two programs, to the party menu), `treasures-walk` (the opening

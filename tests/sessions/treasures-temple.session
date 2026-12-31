@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # The walk through Llorkh's hidden door to the temple of Dumathain, its
-# list of cures stepped with End, Home and Down, and a cure declined. No
-# seam, so End and Home do nothing.
+# list of cures stepped with End, Home and Down, and one taken for a member
+# with no need of it. No seam, so End and Home do nothing.
 #
 # Recorded on the Steam copy with its shipped slots A and B
 # (games/treasures-pristine), at --speed 386 and --wall none.
