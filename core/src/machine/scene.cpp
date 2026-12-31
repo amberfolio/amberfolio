@@ -229,6 +229,11 @@ struct scene_facts {
   std::uint8_t overland_columns{};
   std::uint8_t overland_rows{};
 
+  /// The overland walked on the map's own grid, in the adventuring mode: the
+  /// area record's 3D word is zero while it is up, the planes are the
+  /// ground's pictures and not walls, and the square is the party's.
+  bool overland_on_the_grid{};
+
   [[nodiscard]] constexpr std::uint16_t data_slot_count() const noexcept {
     return static_cast<std::uint16_t>(data_slot_squares + square_shape);
   }
@@ -512,7 +517,8 @@ constexpr scene_facts gateway_scene{
     .manual_row = 0,
     .manual_range = -0x38,
     .manual_record = 0x1E,
-    .geometry_says_a_grid_is_up = true};
+    .geometry_says_a_grid_is_up = true,
+    .overland_on_the_grid = true};
 
 /// The row for the program `digest` names, or null: a program this read
 /// has no facts about.
@@ -589,6 +595,21 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
 // The two screens
 // ---------------------------------------------------------------------------
 
+/// The overland walked on the map's own grid (`overland_on_the_grid`): the
+/// square on the sheet the party is on, as the status line prints it, and the
+/// sheet's name.
+void read_sheet(const scene_facts& f, const scene_memory& ram,
+                std::uint32_t record, scene& out) {
+  const program_profile& profile = f.profile;
+  out.screen = scene_screen::travel;
+  out.disk = disk_now(profile, ram);
+  out.area = ram.data(profile.data_area_id);
+  out.x = static_cast<std::uint8_t>(ram.data(profile.data_party_x) & 0x0FU);
+  out.y = static_cast<std::uint8_t>(ram.data(profile.data_party_y) & 0x0FU);
+  out.facing = ram.data(profile.data_party_facing);
+  name_zone(f, out, ram.at(record + profile.area_geometry_block), {});
+}
+
 [[nodiscard]] bool read_explore(const scene_facts& f, const scene_memory& ram,
                                 const automap_state* kept, scene& out) {
   const program_profile& profile = f.profile;
@@ -627,6 +648,12 @@ void name_zone(const scene_facts& f, scene& out, std::uint8_t geo,
   if ((facing & 1U) != 0 || facing > scene_west) {
     // Only the four cardinals are a party facing.
     return false;
+  }
+
+  if (f.overland_on_the_grid &&
+      area_field(profile, ram, record, profile.area_shown_in_3d) == 0) {
+    read_sheet(f, ram, record, out);
+    return true;
   }
 
   out.screen = scene_screen::explore;

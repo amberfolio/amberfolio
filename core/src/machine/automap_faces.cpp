@@ -112,6 +112,35 @@ constexpr std::array<door_graphics, 11> champions_door_table{
      {.disk = 3, .block = 13, .rows = 0x018},
      {.disk = 3, .block = 17, .rows = 0x004}}};
 
+/// Gateway to the Savage Frontier's door graphics, by (disk, block, row) as
+/// Curse's are. Every row of a wall set that is a door in the picture is one,
+/// whether a map has it shut anywhere or not: a set is the same picture on
+/// every disk it is on, and the rows left out are walls, hedges, windows,
+/// water and open archways.
+constexpr std::array<door_graphics, 22> gateway_door_table{
+    {{.disk = 2, .block = 3, .rows = 0x01},
+     {.disk = 2, .block = 5, .rows = 0x14},
+     {.disk = 2, .block = 12, .rows = 0x0A},
+     {.disk = 2, .block = 31, .rows = 0x01},
+     {.disk = 2, .block = 36, .rows = 0x17},
+     {.disk = 3, .block = 2, .rows = 0x12},
+     {.disk = 3, .block = 3, .rows = 0x01},
+     {.disk = 3, .block = 4, .rows = 0x14},
+     {.disk = 3, .block = 9, .rows = 0x12},
+     {.disk = 3, .block = 12, .rows = 0x0A},
+     {.disk = 3, .block = 30, .rows = 0x06},
+     {.disk = 3, .block = 36, .rows = 0x17},
+     {.disk = 4, .block = 4, .rows = 0x14},
+     {.disk = 4, .block = 8, .rows = 0x10},
+     {.disk = 4, .block = 9, .rows = 0x12},
+     {.disk = 4, .block = 31, .rows = 0x01},
+     {.disk = 5, .block = 4, .rows = 0x14},
+     {.disk = 5, .block = 7, .rows = 0x12},
+     {.disk = 5, .block = 9, .rows = 0x12},
+     {.disk = 5, .block = 30, .rows = 0x06},
+     {.disk = 6, .block = 5, .rows = 0x14},
+     {.disk = 6, .block = 30, .rows = 0x06}}};
+
 /// Is this face a door?
 ///
 /// A shut one always is. A passable one is a door when its nibble is a
@@ -392,6 +421,35 @@ constexpr std::array<zone_name, 18> champions_zone_names{
      {.disk = 3, .area = 98, .name = "KERNEN"},
      {.disk = 3, .area = 99, .name = "OGRE BASE"}}};
 
+/// Gateway to the Savage Frontier's maps, by (disk, area) as Champions of
+/// Krynn's are: the names are the ones the game's own lines use for each
+/// place, and the journal's for the two islands. Area 27 is a maze of four
+/// grids under one name. Without a row: 21, the overland, whose sheets are
+/// named below (`gateway_sub_map_names`); 28 and 82, the story's last pages;
+/// and 98 and 99, the makers' own.
+constexpr std::array<zone_name, 21> gateway_zone_names{
+    {{.disk = 2, .area = 1, .name = "YARTAR"},
+     {.disk = 2, .area = 2, .name = "KRAKEN HIDEOUT"},
+     {.disk = 2, .area = 3, .name = "NESME"},
+     {.disk = 2, .area = 4, .name = "SILVERY|MOON"},
+     {.disk = 3, .area = 5, .name = "EVERLUND"},
+     {.disk = 3, .area = 6, .name = "NEVER|WINTER"},
+     {.disk = 3, .area = 7, .name = "PORT LLAST"},
+     {.disk = 3, .area = 9, .name = "HOST|TOWER"},
+     {.disk = 3, .area = 14, .name = "SECOMBER"},
+     {.disk = 3, .area = 15, .name = "LOUD|WATER"},
+     {.disk = 4, .area = 8, .name = "LUSKAN"},
+     {.disk = 4, .area = 10, .name = "TUERN"},
+     {.disk = 4, .area = 11, .name = "GUNDAR|LUN"},
+     {.disk = 4, .area = 12, .name = "UTHERAAL"},
+     {.disk = 4, .area = 13, .name = "TRISK"},
+     {.disk = 5, .area = 16, .name = "LLORKH"},
+     {.disk = 5, .area = 17, .name = "LLORKH DUNGEON"},
+     {.disk = 5, .area = 18, .name = "STAR MOUNTS"},
+     {.disk = 5, .area = 19, .name = "SUNDABAR"},
+     {.disk = 6, .area = 20, .name = "ASCORE"},
+     {.disk = 6, .area = 27, .name = "ASCORE MAZE"}}};
+
 /// Death Knights of Krynn's maps, by (disk, area): the disk is the number in
 /// the script file's name. The names are the ones the overland's script asks
 /// about each place by, and the crypts', the ship's and the keep's floors
@@ -565,6 +623,17 @@ struct sub_map_name {
 
 constexpr std::array<sub_map_name, 1> sub_map_names{
     {{.disk = 1, .area = 24, .geo = 31, .name = "WEALTHY AREA"}}};
+
+/// Gateway to the Savage Frontier's overland: one script over six grids of
+/// sixteen by sixteen squares, four in a row from west to east and two south
+/// of the middle ones, four squares further east than the grid above.
+constexpr std::array<sub_map_name, 6> gateway_sub_map_names{
+    {{.disk = 6, .area = 21, .geo = 21, .name = "FRONTIER, FAR WEST"},
+     {.disk = 6, .area = 21, .geo = 22, .name = "FRONTIER, WEST"},
+     {.disk = 6, .area = 21, .geo = 23, .name = "FRONTIER, EAST"},
+     {.disk = 6, .area = 21, .geo = 24, .name = "FRONTIER, FAR EAST"},
+     {.disk = 6, .area = 21, .geo = 25, .name = "FRONTIER, SOUTH-WEST"},
+     {.disk = 6, .area = 21, .geo = 26, .name = "FRONTIER, SOUTH-EAST"}}};
 
 /// The lairs inside a wilderness area's grid, each by the square the
 /// area's script puts the party on when it enters it. Looked up before
@@ -772,7 +841,11 @@ constexpr place_tables death_knights_of_krynn_tables{
     .shared = knights_shared_places,
     .menus = knights_menu_places};
 constexpr place_tables gateway_to_the_savage_frontier_tables{
-    .doors = {}, .zones = {}, .sub_maps = {}, .lairs = {}, .levels = {}};
+    .doors = gateway_door_table,
+    .zones = gateway_zone_names,
+    .sub_maps = gateway_sub_map_names,
+    .lairs = {},
+    .levels = {}};
 
 lair_found find_lair(const place_tables& places, std::uint8_t disk,
                      std::uint8_t area, std::uint8_t geo,
