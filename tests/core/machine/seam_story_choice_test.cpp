@@ -395,6 +395,22 @@ TEST_P(SeamStoryChoice, TheLightOfAQuestionIsItsOwnAndTheBarsComesBack) {
   EXPECT_EQ(byte(dgroup(), GetParam().data_bar_sum), the_alter_bars);
 }
 
+TEST_P(SeamStoryChoice, TheSumOfABarIsOnTheStackWhereThereIsOneAndNowhereElse) {
+  // The stack a question was asked on is the machine's memory after it too,
+  // and a recording's hash has it.
+  constexpr std::uint8_t the_programs = 0x77;
+  constexpr std::uint8_t a_sum = 0x5A;
+  constexpr auto last_byte = static_cast<std::uint16_t>(stack_top - 1U);
+  if (GetParam().data_bar_sum != 0) {
+    put(dgroup(), GetParam().data_bar_sum, a_sum);
+  }
+  set_out();
+  put(stack_segment, last_byte, the_programs);
+  ASSERT_EQ(run(), came_to::a_question);
+  EXPECT_EQ(byte(stack_segment, last_byte),
+            GetParam().data_bar_sum != 0 ? a_sum : the_programs);
+}
+
 TEST_P(SeamStoryChoice, NoAndEscapeAreTheRegularGame) {
   for (const bool escaped : {false, true}) {
     box->story().set_on(true);

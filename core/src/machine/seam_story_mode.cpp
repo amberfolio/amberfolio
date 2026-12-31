@@ -133,8 +133,8 @@ struct story_mode_facts {
   std::uint16_t party_sets_out;
   /// The routine that draws the frame of the adventuring screen, from the
   /// image base, or its stub entry where the profile has a
-  /// `frames_paragraph`, on the programs that have drawn it by then and do not draw
-  /// it again. Zero elsewhere.
+  /// `frames_paragraph`, on the programs that have drawn it by then and do not
+  /// draw it again. Zero elsewhere.
   std::uint16_t screen_frame{};
   /// In the area record, what is zero until the party's story has begun: the
   /// number of the script it is in, which the programs test themselves to
@@ -475,7 +475,10 @@ void ask(const story_mode_facts& f, machine& box, seam_context& ctx,
   };
   cpu.write_word(onto.segment(), at(asks::at_mark), asks::mark);
   onto.write(at(asks::at_highlight), was.word);
-  onto.write(at(asks::at_bar_sum), was.sum);
+  if (f.data_bar_sum != 0) {
+    // On the others this byte of the stack stays what the program left.
+    onto.write(at(asks::at_bar_sum), was.sum);
+  }
   onto.write(at(asks::at_kind), 0);
   onto.write_counted(at(asks::at_bar), asks::yes_or_no);
   onto.write_counted(at(asks::at_prompt), prompt);
