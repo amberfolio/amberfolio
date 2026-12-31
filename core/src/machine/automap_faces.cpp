@@ -500,15 +500,16 @@ constexpr std::array<zone_name, 21> knights_zone_names{
 
 /// Treasures of the Savage Frontier's maps, by script block as Pools of
 /// Darkness' are: one disk holds them all. The names are the ones the game's
-/// own lines use for each place. Area 51 is the overland, a picture in
-/// sheets, one geometry block to a sheet.
+/// own lines use for each place. Area 21 is the harbour south of Waterdeep;
+/// the city itself is only its gate and a scene. Area 51 is the overland, a
+/// picture in sheets, one geometry block to a sheet.
 constexpr std::array<zone_name, 29> treasures_zone_names{
     {{.disk = 1, .area = 16, .name = "LLORKH"},
      {.disk = 1, .area = 17, .name = "GEIL|DARR'S KEEP"},
      {.disk = 1, .area = 18, .name = "LOUD|WATER"},
      {.disk = 1, .area = 19, .name = "SECOMBER"},
      {.disk = 1, .area = 20, .name = "LEILON"},
-     {.disk = 1, .area = 21, .name = "WATER|DEEP"},
+     {.disk = 1, .area = 21, .name = "SMUG|GLER'S DOCK"},
      {.disk = 1, .area = 22, .name = "WATER|DEEP CAVERNS"},
      {.disk = 1, .area = 23, .name = "YARTAR"},
      {.disk = 1, .area = 24, .name = "TRIBOAR"},
