@@ -166,6 +166,22 @@ struct program_profile {
   /// them there.
   seam_module summary_overlay;
 
+  /// The routines most programs link into the resident image, on the one
+  /// that overlays them too (Gateway to the Savage Frontier): the string
+  /// drawer, the screen clear and the glyph blitter; the frames and the
+  /// region clear; and the program's own reading of the keyboard. The
+  /// resident image on every other program.
+  seam_module text_overlay{};
+  seam_module frames_overlay{};
+  seam_module keys_overlay{};
+  /// **Those routines' entries above are then their stub entries'**, still
+  /// as offsets from the image base, and these are the paragraphs of the
+  /// two stubs: a call goes through the stub with CS on it, which is how the
+  /// overlay manager knows the module (`program_call.h`). Zero on a program
+  /// whose routines are resident.
+  std::uint16_t text_paragraph{0};
+  std::uint16_t frames_paragraph{0};
+
   /// The load-segment words of modules no seam has a point in, which a
   /// seam names only as the module a call came from (`seam_menu_bar.h`).
   std::uint16_t temple_load_segment_at;
@@ -312,6 +328,16 @@ struct program_profile {
   /// half. While it is armed the head of the BIOS ring is not the key
   /// about to be read.
   std::uint16_t data_key_pushback;
+
+  /// **A program that takes a key off the BIOS ring when it asks whether
+  /// one is waiting** (Gateway to the Savage Frontier) keeps it here until it
+  /// is read: how many characters of it are left, a byte, and two bytes read
+  /// from the last to the first. A plain key is one character with `0xFF`
+  /// after it; an extended one is its scan code with a zero after it, two
+  /// characters. Zero on a program that leaves the key on the ring, whose
+  /// pushback slot is the member above.
+  std::uint16_t data_keys_held{0};
+  std::uint16_t data_held_key{0};
 
   /// The far pointer to the 8x8 font the program draws every menu and
   /// message with. Both words zero is "the font has not been loaded yet".

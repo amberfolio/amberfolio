@@ -790,11 +790,11 @@ void at_key_read(machine& box, seam_context& ctx) {
     if (menu_bar::called_from(cpu, ctx, F.yes_no_caller) ||
         (menu_bar::called_from(cpu, ctx, F.script_caller) &&
          bar_is_yes_no<F>(cpu))) {
-      cpu.write_word(bda::segment, head,
-                     static_cast<std::uint16_t>(scan_enter | 'N'));
+      menu_bar::answer_key(cpu, F.profile, head,
+                           static_cast<std::uint16_t>(scan_enter | 'N'));
     } else if (menu_bar::called_from(cpu, ctx, F.walking_callers)) {
-      cpu.write_word(bda::segment, head,
-                     static_cast<std::uint16_t>(scan_enter | 'E'));
+      menu_bar::answer_key(cpu, F.profile, head,
+                           static_cast<std::uint16_t>(scan_enter | 'E'));
     }
     return;
   }
@@ -821,7 +821,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     }
     const std::uint16_t answer = letter_for_enter<F>(cpu, ctx);
     if (answer != 0) {
-      cpu.write_word(bda::segment, head, answer);
+      menu_bar::answer_key(cpu, F.profile, head, answer);
     }
     return;
   }
@@ -830,7 +830,8 @@ void at_key_read(machine& box, seam_context& ctx) {
     // A caller that uses the arrows keeps them.
     return;
   }
-  cpu.write_word(bda::segment, head, key == key_left ? key_comma : key_period);
+  menu_bar::answer_key(cpu, F.profile, head,
+                       key == key_left ? key_comma : key_period);
 }
 
 /// A program's one point: the routine's read.

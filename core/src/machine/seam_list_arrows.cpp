@@ -482,7 +482,7 @@ void select_at_a_bar_that_is_not_raw(const party_select::facts& f, machine& box,
     // Nobody to step to (the tail stays, a party of one, a selection that
     // is no member): the routine goes back to waiting, as it would have
     // for a key it threw away.
-    party_select::answer_with_the_ignored_key(cpu, pending.at);
+    party_select::answer_with_the_ignored_key(cpu, f.profile, pending.at);
     return;
   }
   if (!party_select::select_and_redraw(f.profile, box, ctx, ds,
@@ -515,7 +515,7 @@ void step_the_party(machine& box, seam_context& ctx) {
   }
   for (const rewrite& r : rewrites) {
     if (r.from == pending->key) {
-      cpu.write_word(bda::segment, pending->at, r.to);
+      menu_bar::answer_key(cpu, F.profile, pending->at, r.to);
       return;
     }
   }
@@ -773,7 +773,7 @@ void home_and_end(machine& box, seam_context& ctx) {
                                                  F.two_rows_below_bp)) == 0) {
       for (const rewrite& r : rewrites) {
         if (r.to == key) {
-          cpu.write_word(bda::segment, pending->at, r.from);
+          menu_bar::answer_key(cpu, F.profile, pending->at, r.from);
           return;
         }
       }

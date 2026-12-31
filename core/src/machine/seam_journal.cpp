@@ -1135,10 +1135,9 @@ constexpr auto bar_selected_key_colour =
 /// extra calls are extra bytes of string each and are budgeted where the
 /// rows are: `list_rows_per_pass` and `page_rows_per_pass`.
 [[nodiscard]] bool draw_the_bar(const journal_facts& f, seam_context& ctx,
-                                std::uint16_t image, list_line& line,
-                                const bar_word_set& words,
+                                list_line& line, const bar_word_set& words,
                                 const bar_look& look) {
-  if (!draw_page_line(f.page, ctx, image, line, bar_word_colour, list_exit_row,
+  if (!draw_page_line(f.page, ctx, line, bar_word_colour, list_exit_row,
                       list_exit_column)) {
     return false;
   }
@@ -1156,14 +1155,13 @@ constexpr auto bar_selected_key_colour =
       // way, as the program's own bars of one are.
       list_line lit;
       lit.add(word);
-      if (!draw_page_line(f.page, ctx, image, lit, bar_selected_key_colour,
+      if (!draw_page_line(f.page, ctx, lit, bar_selected_key_colour,
                           list_exit_row, at_column)) {
         return false;
       }
       list_line tail;
       tail.add(word.substr(1));
-      if (!draw_page_line(f.page, ctx, image, tail, selected_colour(f),
-                          list_exit_row,
+      if (!draw_page_line(f.page, ctx, tail, selected_colour(f), list_exit_row,
                           static_cast<std::uint16_t>(at_column + 1U))) {
         return false;
       }
@@ -1171,8 +1169,8 @@ constexpr auto bar_selected_key_colour =
     }
     list_line initial;
     initial.add(word.substr(0, 1));
-    if (!draw_page_line(f.page, ctx, image, initial, bar_key_colour,
-                        list_exit_row, at_column)) {
+    if (!draw_page_line(f.page, ctx, initial, bar_key_colour, list_exit_row,
+                        at_column)) {
       return false;
     }
   }
@@ -1192,7 +1190,6 @@ constexpr auto bar_selected_key_colour =
 [[nodiscard]] bool draw_the_list(const journal_facts& f, machine& box,
                                  seam_context& ctx) {
   journal_state& state = box.journal();
-  const auto image = static_cast<std::uint16_t>(ctx.image_base() / 16U);
   const std::span<const journal_seen_row> rows = state.seen();
   std::size_t done = state.screen_drawn();
 
@@ -1208,7 +1205,7 @@ constexpr auto bar_selected_key_colour =
     // is the shape M5-E1e's residue (#298) taught.
     list_line title;
     title.add("ADVENTURER'S JOURNAL");
-    if (!draw_page_frame(f.page, ctx, image, title, list_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, title, list_title_colour)) {
       return false;
     }
     if (rows.empty()) {
@@ -1217,13 +1214,11 @@ constexpr auto bar_selected_key_colour =
       // either side of the one that says so (#341).
       list_line nothing;
       nothing.add("THE GAME HAS NOT SENT YOU HERE YET.");
-      static_cast<void>(draw_page_line(f.page, ctx, image, nothing,
-                                       list_row_colour, list_first_row + 1,
-                                       list_name_column));
+      static_cast<void>(draw_page_line(f.page, ctx, nothing, list_row_colour,
+                                       list_first_row + 1, list_name_column));
       const bar_word_set words = active_bar_words(0, 1);
       list_line bar = screen_bar(words, 0, 1, false);
-      return draw_the_bar(f, ctx, image, bar, words,
-                          look_of_the_bar(box, words));
+      return draw_the_bar(f, ctx, bar, words, look_of_the_bar(box, words));
     }
   }
 
@@ -1255,8 +1250,7 @@ constexpr auto bar_selected_key_colour =
     list_line line = list_row_text(row);
     line.pad_to(list_when_column - list_name_column);
     list_row_when(row, line);
-    if (!draw_page_line(f.page, ctx, image, line, colour, at_row,
-                        list_name_column)) {
+    if (!draw_page_line(f.page, ctx, line, colour, at_row, list_name_column)) {
       break;  // the batch is full; the next arrival carries on from here
     }
   }
@@ -1269,7 +1263,7 @@ constexpr auto bar_selected_key_colour =
   const auto list_page_count = static_cast<unsigned>(list_pages(rows.size()));
   const bar_word_set words = active_bar_words(list_page, list_page_count);
   list_line bar = screen_bar(words, list_page, list_page_count, false);
-  return draw_the_bar(f, ctx, image, bar, words, look_of_the_bar(box, words));
+  return draw_the_bar(f, ctx, bar, words, look_of_the_bar(box, words));
 }
 
 /// A page's own numbers, beside the listing's.
@@ -1321,7 +1315,6 @@ constexpr std::size_t page_rows_per_pass = 4;
 [[nodiscard]] bool draw_the_page(const journal_facts& f, machine& box,
                                  seam_context& ctx) {
   journal_state& state = box.journal();
-  const auto image = static_cast<std::uint16_t>(ctx.image_base() / 16U);
   std::size_t done = state.screen_drawn();
 
   // What this page holds, worked out on every pass rather than kept: it
@@ -1346,7 +1339,7 @@ constexpr std::size_t page_rows_per_pass = 4;
 
   if (done == 0) {
     list_line title = page_title(state);
-    if (!draw_page_frame(f.page, ctx, image, title, page_title_colour)) {
+    if (!draw_page_frame(f.page, ctx, title, page_title_colour)) {
       return false;
     }
     if (picture) {
@@ -1358,7 +1351,7 @@ constexpr std::size_t page_rows_per_pass = 4;
       // and the arrival after this one paints into it — which is #303's
       // ordering with the program first and the seam after.
       page_footer_bar bar = page_footer(page, total, more, false);
-      if (!draw_the_bar(f, ctx, image, bar.line, bar.words,
+      if (!draw_the_bar(f, ctx, bar.line, bar.words,
                         look_of_the_bar(box, bar.words))) {
         return false;
       }
@@ -1375,13 +1368,13 @@ constexpr std::size_t page_rows_per_pass = 4;
         list_line said;
         said.add(line);
         static_cast<void>(draw_page_line(
-            f.page, ctx, image, said, page_body_colour,
+            f.page, ctx, said, page_body_colour,
             static_cast<std::uint16_t>(page_first_row + 8U + nth),
             page_centred_column(line.size())));
         ++nth;
       }
       page_footer_bar footer = page_footer(page, total, more, false);
-      return draw_the_bar(f, ctx, image, footer.line, footer.words,
+      return draw_the_bar(f, ctx, footer.line, footer.words,
                           look_of_the_bar(box, footer.words));
     }
   }
@@ -1401,7 +1394,7 @@ constexpr std::size_t page_rows_per_pass = 4;
       list_line said;
       said.add(line);
       static_cast<void>(draw_page_line(
-          f.page, ctx, image, said, page_body_colour,
+          f.page, ctx, said, page_body_colour,
           static_cast<std::uint16_t>(page_first_row + 8U + line_nth),
           page_centred_column(line.size())));
       ++line_nth;
@@ -1417,7 +1410,7 @@ constexpr std::size_t page_rows_per_pass = 4;
     }
     list_line row;
     row.add(line);
-    if (!draw_page_line(f.page, ctx, image, row, page_body_colour,
+    if (!draw_page_line(f.page, ctx, row, page_body_colour,
                         static_cast<std::uint16_t>(page_first_row + done),
                         list_frame_left)) {
       break;  // the batch is full; the next arrival carries on from here
@@ -1429,7 +1422,7 @@ constexpr std::size_t page_rows_per_pass = 4;
   }
 
   page_footer_bar footer = page_footer(page, total, more, state.truncated());
-  return draw_the_bar(f, ctx, image, footer.line, footer.words,
+  return draw_the_bar(f, ctx, footer.line, footer.words,
                       look_of_the_bar(box, footer.words));
 }
 

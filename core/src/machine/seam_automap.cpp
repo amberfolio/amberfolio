@@ -305,6 +305,7 @@
 #include "automap_faces.h"
 #include "automap_overland.h"
 #include "dark_queen.h"
+#include "program_call.h"
 #include "seam_builtin.h"
 #include "seam_dark_queen.h"
 #include "seam_key_read.h"
@@ -1903,7 +1904,8 @@ bool give_the_roster_back(const automap_facts& f, machine& box,
   const std::array<std::uint16_t, 2> current{
       cpu.read_word(ds, at(profile.data_current_member, 2)),
       cpu.read_word(ds, profile.data_current_member)};
-  return ctx.call_program(image, profile.clear_region_entry, clear) &&
+  return call_entry(ctx, profile.frames_paragraph, profile.clear_region_entry,
+                    clear) &&
          ctx.call_program(
              static_cast<std::uint16_t>(image + f.roster_call_paragraph),
              f.roster_call_offset, current);

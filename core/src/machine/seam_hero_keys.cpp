@@ -597,9 +597,9 @@ void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
 
-  const std::uint16_t head =
-      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
-  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail)) {
+  const std::optional<menu_bar::pending_key> pending =
+      menu_bar::next_key(cpu, profile);
+  if (!pending) {
     // Empty: the poll was answered from the pushback slot.
     return;
   }
@@ -609,8 +609,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     give_back_the_roster<F>(box, ctx);
     return;
   }
-  const std::uint16_t key = cpu.read_word(bda::segment, head);
-  const unsigned hero = hero_of(key);
+  const unsigned hero = hero_of(pending->key);
   if (hero == 0) {
     return;
   }
@@ -620,7 +619,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  if (cpu.read_byte(ds, profile.data_key_pushback) != 0) {
+  if (menu_bar::second_half_is_next(cpu, profile)) {
     // The head of the ring is not the key about to be read.
     return;
   }
@@ -638,10 +637,10 @@ void at_key_read(machine& box, seam_context& ctx) {
     ctx.decline(seam_reason::point_not_recognized);
     return;
   }
-  const std::uint16_t ring_slot = head;
+  const std::uint16_t key_at = pending->at;
   if (hero > members.size) {
     // Nobody is there: the routine goes back to waiting.
-    party_select::answer_with_the_ignored_key(cpu, ring_slot);
+    party_select::answer_with_the_ignored_key(cpu, profile, key_at);
     return;
   }
 
@@ -659,7 +658,7 @@ void at_key_read(machine& box, seam_context& ctx) {
                   read_pointer(cpu, ds, profile.data_current_member));
   }
   write_pointer(cpu, ds, profile.data_current_member, from);
-  cpu.write_word(bda::segment, ring_slot, F.step_back_key);
+  menu_bar::answer_key(cpu, profile, key_at, F.step_back_key);
 }
 
 // --- The roster drawer ------------------------------------------------------

@@ -90,6 +90,7 @@
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/service_floor.h"
+#include "program_call.h"
 #include "seam_builtin.h"
 #include "seam_menu_bar.h"
 #include "seam_party_select.h"
@@ -323,8 +324,8 @@ template <const menu_letters_facts& F>
       colour_paper,
       segment,
       offset};
-  return ctx.call_program(static_cast<std::uint16_t>(ctx.image_base() >> 4U),
-                          F.profile.draw_string_entry, words);
+  return call_entry(ctx, F.profile.text_paragraph, F.profile.draw_string_entry,
+                    words);
 }
 
 /// The same for every row but `lit`, which is `max_rows` for none.
@@ -379,20 +380,19 @@ template <const menu_letters_facts& F>
 void at_key_read(machine& box, seam_context& ctx) {
   cpu::processor& cpu = box.processor();
   cpu::registers& regs = cpu.regs();
-  const std::uint16_t head =
-      cpu.read_word(bda::segment, bda::keyboard_buffer_head);
-  if (head == cpu.read_word(bda::segment, bda::keyboard_buffer_tail) ||
-      box.journal().reader_open()) {
+  const std::optional<menu_bar::pending_key> pending =
+      menu_bar::next_key(cpu, F.profile);
+  if (!pending || box.journal().reader_open()) {
     return;
   }
   const std::uint16_t ds = regs[cpu::sreg::ds];
-  const std::uint16_t key = cpu.read_word(bda::segment, head);
-  const std::uint8_t letter = upper(static_cast<std::uint8_t>(key & 0xFFU));
+  const std::uint8_t letter =
+      upper(static_cast<std::uint8_t>(pending->key & 0xFFU));
   if (!is_letter(letter) && !marked(ctx)) {
     return;
   }
   if (!party_select::is_the_data_segment(F.profile, ctx, ds) ||
-      cpu.read_byte(ds, F.profile.data_key_pushback) != 0) {
+      menu_bar::second_half_is_next(cpu, F.profile)) {
     // The head of the ring is not the key about to be read.
     return;
   }
@@ -436,7 +436,7 @@ void at_key_read(machine& box, seam_context& ctx) {
     if (menu.letter[row] == letter) {
       set_word(ctx, menu_letters_row_scratch,
                static_cast<std::uint16_t>(row + 1U));
-      cpu.write_word(bda::segment, head, key_enter);
+      menu_bar::answer_key(cpu, F.profile, pending->at, key_enter);
       return;
     }
   }

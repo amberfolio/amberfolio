@@ -312,11 +312,11 @@ void swap_loaded_row(machine& box, seam_context& ctx) {
 /// Both fetches, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 2> fetched_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_fetched_offsets[0],
       .run = Run,
       .inside_calls = true},
-     {.module = resident_image,
+     {.module = F.profile.text_overlay,
       .offset = F.row_fetched_offsets[1],
       .run = Run,
       .inside_calls = true}}};
@@ -331,7 +331,7 @@ constexpr const auto& chisel_points = fetched_row_points<
 /// The one read out of the copy, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 1> copied_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_copied_offset,
       .run = Run,
       .inside_calls = true}}};
@@ -339,7 +339,7 @@ constexpr std::array<seam_point, 1> copied_row_points{
 /// The one read a VGA path makes, swapped by `Run`.
 template <const font_facts& F, seam_handler Run>
 constexpr std::array<seam_point, 1> loaded_row_points{
-    {{.module = resident_image,
+    {{.module = F.profile.text_overlay,
       .offset = F.row_loaded_offset,
       .run = Run,
       .inside_calls = true}}};

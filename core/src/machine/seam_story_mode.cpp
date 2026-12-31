@@ -505,18 +505,17 @@ struct answered {
 [[nodiscard]] bool draw_the_page(const page_facts& f, seam_context& ctx) {
   constexpr std::uint16_t title_colour = 0x0F;
   constexpr std::uint16_t text_colour = 0x0A;
-  const std::uint16_t image = image_paragraph(ctx);
   return asks::draw_page(
       ctx, page_drawn,
       [&] {
         journal_reader::list_line title;
         title.add(asks::title);
-        return draw_page_frame(f, ctx, image, title, title_colour);
+        return draw_page_frame(f, ctx, title, title_colour);
       },
       [&](const asks::page_line& what) {
         journal_reader::list_line line;
         line.add(what.text);
-        return draw_page_line(f, ctx, image, line, text_colour, what.row,
+        return draw_page_line(f, ctx, line, text_colour, what.row,
                               asks::text_column);
       });
 }
