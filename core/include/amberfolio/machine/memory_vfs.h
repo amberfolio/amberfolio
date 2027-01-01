@@ -136,14 +136,17 @@
 // What determines enumeration order
 // -----------------------------------
 //
-// `entry_at()` does not keep a sorted index; at `max_entries`'s size, a
-// fresh selection scan per call — find the smallest name strictly after
-// the last one chosen, `index + 1` times — costs nothing worth avoiding
-// and needs no bookkeeping kept in step with `create()`/`mkdir()`/
-// `unlink()`. The order it produces is `dos_name_less` (vfs.h), which is
-// what "pinned" means throughout this file: a pure function of what
-// currently exists, never of insertion order, never of where a freed
-// slot happened to be reused.
+// `by_name_`: the slots in use, in `dos_name_less` order (vfs.h) of their
+// leaf names, kept so by `create()`, `mkdir()` and `unlink()`. `entry_at()`
+// is one pass over it, stepping over the names of other directories, so a
+// listing is a pass an entry. Choosing the smallest name left, `index + 1`
+// times a call, needs nothing kept, and made a full table's listing take
+// seventeen seconds in a debug build (#711).
+//
+// The order is what "pinned" means throughout this file: a pure function
+// of what currently exists, never of insertion order, never of where a
+// freed slot happened to be reused. Two entries with one name are in
+// different directories, and no listing has both.
 
 #pragma once
 
@@ -244,6 +247,11 @@ class memory_filesystem final : public filesystem {
   [[nodiscard]] std::size_t free_entry_slot() const noexcept;
   [[nodiscard]] std::size_t free_handle_slot() const noexcept;
 
+  /// Put a slot whose path has just been set into `by_name_`, and take one
+  /// out whose path is still there.
+  void add_name(std::size_t slot) noexcept;
+  void remove_name(std::size_t slot) noexcept;
+
   /// Give `e` exactly `new_length` bytes, moving whatever follows it in
   /// the arena and fixing up every offset that moved. False, and nothing
   /// changed, if growing it would run past `arena_bytes`.
@@ -261,6 +269,10 @@ class memory_filesystem final : public filesystem {
 
   std::array<entry, max_entries> entries_{};
   std::array<open_file, max_open_handles> handles_{};
+
+  /// The slots in use, by name: see "What determines enumeration order".
+  std::array<std::uint16_t, max_entries> by_name_{};
+  std::size_t named_{};
 
   /// Every file's bytes, packed into `[0, used_)` in no particular order
   /// — see "One arena, kept packed" above.

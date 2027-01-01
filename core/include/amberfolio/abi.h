@@ -1020,16 +1020,10 @@ uint32_t af_machine_vfs_put(af_machine* box, const char* path,
 /// changed, is the listing as it was, and asking for the count again
 /// takes a new one.
 ///
-/// That is a contract and not an implementation detail leaking out.
-/// `entry_at()` is a selection over the backend's unsorted table, so
-/// enumerating a directory of *n* through it is already quadratic
-/// (machine/memory_vfs.h says why that backend keeps no sorted index),
-/// and a tree walk per row would square that again — a real
-/// installation's hundred and ninety-odd files did not finish inside the
-/// wasm smoke check's two-minute timeout that way. One walk per listing
-/// is the only shape that works. It is also the more honest listing: a
-/// live one shifted its rows underneath a caller's loop whenever
-/// anything changed the filesystem in between, and said nothing.
+/// That is a contract and not an implementation detail leaking out: a
+/// live listing shifted its rows underneath a caller's loop whenever
+/// anything changed the filesystem in between, and said nothing. It is
+/// also one walk of the tree rather than one a row.
 ///
 /// `af_machine_vfs_name_at` writes the file's **leaf name** into `out`,
 /// NUL-terminated, and answers its length — zero for an index past the

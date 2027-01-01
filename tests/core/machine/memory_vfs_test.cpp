@@ -603,6 +603,45 @@ TEST(memory_vfs_enumerate, order_is_unaffected_by_creation_order) {
   }
 }
 
+TEST(memory_vfs_enumerate, keeps_its_order_as_names_come_and_go) {
+  const auto fs = make();
+  ASSERT_EQ(fs->mkdir(path({"SAVE"})), vfs_error::none);
+  for (const char* n : {"D.DAT", "B.DAT", "F.DAT", "A.DAT"}) {
+    const auto at_root = fs->create(path({n}));
+    ASSERT_TRUE(at_root.ok());
+    ASSERT_EQ(fs->close(at_root.value), vfs_error::none);
+    const auto below = fs->create(path({"SAVE", n}));
+    ASSERT_TRUE(below.ok());
+    ASSERT_EQ(fs->close(below.value), vfs_error::none);
+  }
+  // The first name, a middle one, and a name that takes a freed slot: the
+  // same leaves stay where they are one directory down.
+  ASSERT_EQ(fs->unlink(path({"A.DAT"})), vfs_error::none);
+  ASSERT_EQ(fs->unlink(path({"D.DAT"})), vfs_error::none);
+  ASSERT_TRUE(fs->create(path({"E.DAT"})).ok());
+
+  const auto listed = [&fs](const dos_path& dir) {
+    std::vector<dos_name> out;
+    for (std::size_t i = 0; i < fs->entry_count(dir).value; ++i) {
+      const auto entry = fs->entry_at(dir, i);
+      EXPECT_TRUE(entry.ok()) << i;
+      out.push_back(entry.value.name);
+    }
+    EXPECT_EQ(fs->entry_at(dir, out.size()).error, vfs_error::no_more_files);
+    return out;
+  };
+  EXPECT_EQ(listed(dos_path{}),
+            (std::vector<dos_name>{name("B.DAT"), name("E.DAT"), name("F.DAT"),
+                                   name("SAVE")}));
+  EXPECT_EQ(listed(path({"SAVE"})),
+            (std::vector<dos_name>{name("A.DAT"), name("B.DAT"), name("D.DAT"),
+                                   name("F.DAT")}));
+
+  fs->clear();
+  ASSERT_TRUE(fs->create(path({"Z.DAT"})).ok());
+  EXPECT_EQ(listed(dos_path{}), (std::vector<dos_name>{name("Z.DAT")}));
+}
+
 TEST(memory_vfs_entry_at, reports_no_more_files_past_the_end) {
   const auto fs = make();
   ASSERT_TRUE(fs->create(path({"A.DAT"})).ok());

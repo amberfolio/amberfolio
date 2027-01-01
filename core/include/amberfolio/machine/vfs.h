@@ -858,13 +858,9 @@ struct tree_file {
 ///
 /// **One walk fills a whole listing**, rather than an `at(index)` a
 /// caller loops over, and that is not a convenience. `entry_at()` is a
-/// selection over the backend's unsorted table — O(index) passes over it
-/// (memory_vfs.h says why that backend keeps no sorted index) — so
-/// enumerating a directory of *n* through it is already quadratic, and a
-/// tree walk *per row* would square that again. On a real installation's
-/// hundred and ninety-odd files an index-at-a-time listing did not
-/// finish inside the wasm smoke check's two minutes. A listing is one
-/// walk because the alternative is not slow, it is unusable.
+/// pass over everything the backend holds, so enumerating a directory of
+/// *n* through it is already quadratic, and a tree walk *per row* would
+/// be a whole enumeration again for each.
 ///
 /// `out` may be empty, and then this only counts.
 [[nodiscard]] std::size_t tree_files(const filesystem& fs,
