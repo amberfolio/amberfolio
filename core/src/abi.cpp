@@ -486,19 +486,11 @@ amberfolio::machine::loader_error last_load_error =
 /// and `_size_at` read (M5-D2, #170).
 ///
 /// **A snapshot, taken by `af_machine_vfs_count`**, and abi.h says so.
-/// It is not an optimization dressed up as a contract: `entry_at()` is a
-/// selection over the backend's unsorted table, so enumerating a
-/// directory of *n* through it is already quadratic (memory_vfs.h says
-/// why that backend keeps no sorted index), and a tree walk per row
-/// would square that again. A real installation's hundred and ninety-odd
-/// files did not finish inside the wasm smoke check's two minutes that
-/// way. One walk per listing is the only shape that works, and one walk
-/// per listing means the rows come from somewhere.
-///
-/// It is also the more honest listing. Every caller of this trio asks
-/// for the count and then reads the rows; with a live listing, anything
-/// that changed the filesystem in between shifted the rows underneath
-/// the loop and nothing said so.
+/// Every caller of this trio asks for the count and then reads the rows;
+/// with a live listing, anything that changed the filesystem in between
+/// shifted the rows underneath the loop and nothing said so. It is also
+/// one walk of the tree rather than one a row (machine/vfs.h,
+/// `tree_files()`).
 ///
 /// Static, like the machine and the device set above, and for the same
 /// reason: core allocates nothing (PLAN.md §4). `max_entries` is what

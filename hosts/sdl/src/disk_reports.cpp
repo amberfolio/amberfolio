@@ -243,10 +243,8 @@ void report_save_layer_files(const machine::machine& box,
 
 void report_vfs(machine::filesystem& files, const options& opts) {
   if (opts.list_vfs) {
-    // One walk, filling a listing, rather than an index at a time: a
-    // tree walk per row is quadratic on top of an `entry_at()` that is
-    // already quadratic, and on a real installation it does not finish
-    // (machine/vfs.h has the measurement).
+    // One walk, filling a listing, rather than a walk a row
+    // (machine/vfs.h, `tree_files()`).
     std::vector<machine::tree_file> found(machine::tree_file_count(files));
     const std::size_t count = machine::tree_files(files, found);
     std::fprintf(stderr, "amberfolio: vfs %llu file(s)\n",

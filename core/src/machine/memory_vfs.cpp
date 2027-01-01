@@ -54,6 +54,7 @@ void memory_filesystem::clear() noexcept {
     e.offset = 0;
     e.length = 0;
   }
+  named_ = 0;
   handles_ = {};  // No large member here; a plain reset is cheap.
 
   // The arena's contents are not blanked, for the same reason: nothing
@@ -155,6 +156,32 @@ vfs_error memory_filesystem::missing_path_error(
                              : vfs_error::path_not_found;
 }
 
+void memory_filesystem::add_name(std::size_t slot) noexcept {
+  const dos_name name = entries_[slot].path.leaf();
+  std::size_t at = named_;
+  while (at > 0 &&
+         dos_name_less(name, entries_[by_name_[at - 1]].path.leaf())) {
+    by_name_[at] = by_name_[at - 1];
+    --at;
+  }
+  by_name_[at] = static_cast<std::uint16_t>(slot);
+  ++named_;
+}
+
+void memory_filesystem::remove_name(std::size_t slot) noexcept {
+  std::size_t at = 0;
+  while (at < named_ && by_name_[at] != slot) {
+    ++at;
+  }
+  if (at == named_) {
+    return;
+  }
+  --named_;
+  for (; at < named_; ++at) {
+    by_name_[at] = by_name_[at + 1];
+  }
+}
+
 std::size_t memory_filesystem::free_entry_slot() const noexcept {
   for (std::size_t i = 0; i < max_entries; ++i) {
     if (!entries_[i].in_use) {
@@ -252,6 +279,7 @@ vfs_result<file_handle> memory_filesystem::create_file(const dos_path& path) {
     // freshly created file free: there is no tail to move.
     e->offset = static_cast<std::uint32_t>(used_);
     e->length = 0;
+    add_name(idx);
   }
 
   handles_[slot].in_use = true;
@@ -441,6 +469,7 @@ vfs_error memory_filesystem::unlink_file(const dos_path& path) {
   // works from `e`'s own offset and length, so an entry cleared first
   // would leave its range stranded inside the packed region forever.
   static_cast<void>(resize(*e, 0));
+  remove_name(idx);
   e->in_use = false;
   e->is_directory = false;
   e->path = dos_path{};
@@ -472,6 +501,7 @@ vfs_error memory_filesystem::make_directory(const dos_path& path) {
   // set to nothing in particular and read by nothing.
   e.offset = 0;
   e.length = 0;
+  add_name(idx);
 
   return vfs_error::none;
 }
@@ -529,37 +559,24 @@ vfs_result<directory_entry> memory_filesystem::entry_at(
     return {.error = vfs_error::no_more_files};
   }
 
-  // Selection over the unsorted table: find the smallest name strictly
-  // after the last one chosen, `index + 1` times. `entry_count()` already
-  // proved the answer exists, so `chosen` is never null by the last
-  // iteration. See memory_vfs.h's top comment for why this backend does
-  // not keep a maintained sorted index instead.
-  const entry* chosen = nullptr;
-  bool have_floor = false;
-  dos_name floor;
-
-  for (std::size_t step = 0; step <= index; ++step) {
-    const entry* best = nullptr;
-    for (const auto& e : entries_) {
-      if (!e.in_use || !is_direct_child(dir, e.path)) {
-        continue;
-      }
-      if (have_floor && !dos_name_less(floor, e.path.leaf())) {
-        continue;  // Not strictly past the floor yet.
-      }
-      if (best == nullptr || dos_name_less(e.path.leaf(), best->path.leaf())) {
-        best = &e;
-      }
+  // The `index`th of the names that are in `dir`, in the order they are
+  // kept in. `entry_count()` has just said there is one.
+  std::size_t left = index;
+  for (const std::uint16_t slot :
+       std::span<const std::uint16_t>(by_name_).first(named_)) {
+    const entry& e = entries_[slot];
+    if (!is_direct_child(dir, e.path)) {
+      continue;
     }
-    chosen = best;
-    floor = chosen->path.leaf();
-    have_floor = true;
+    if (left == 0) {
+      return {.value = {.name = e.path.leaf(),
+                        .size = e.length,
+                        .is_directory = e.is_directory},
+              .error = vfs_error::none};
+    }
+    --left;
   }
-
-  return {.value = {.name = chosen->path.leaf(),
-                    .size = chosen->length,
-                    .is_directory = chosen->is_directory},
-          .error = vfs_error::none};
+  return {.error = vfs_error::no_more_files};
 }
 
 }  // namespace amberfolio::machine

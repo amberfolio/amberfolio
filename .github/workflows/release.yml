@@ -123,11 +123,11 @@ jobs:
       - name: build
         run: cmake --build --preset wasm
       - name: test
-        run: ctest --preset wasm
+        run: ctest --preset wasm --parallel 4
       - name: build (optimised)
         run: cmake --build --preset wasm-release
       - name: test (optimised)
-        run: ctest --preset wasm-release
+        run: ctest --preset wasm-release --parallel 4
 
       # The browser's OCR engine, beside the module the bundler is about
       # to stage (#287). The *tag's* own fetch script and its own pin, so

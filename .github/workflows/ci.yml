@@ -428,7 +428,7 @@ jobs:
       - name: conformance suite
         env:
           AMBERFOLIO_CONFORMANCE_REQUIRED: '1'
-        run: ctest --preset linux-gcc -L conformance
+        run: ctest --preset linux-gcc -L conformance --parallel 4
   # Every target, every push. The jobs deliberately run the same three
   # commands a contributor runs locally — cmake --preset / --build --preset
   # / ctest --preset — so a green matrix means the documented workflow
@@ -682,9 +682,9 @@ jobs:
       # failing test fails the job — the presets set outputOnFailure, so
       # the assertion lands in the log.
       #
-      # `--parallel 4` overrides the presets' own width, which is "every
-      # processor there is" (CMakePresets.json). That width is meant for
-      # a developer's machine; a runner is not one. The first parallel run
+      # `--parallel 4` overrides the presets' own width
+      # (CMakePresets.json), here and in every other job. That width is
+      # meant for a developer's machine; a runner is not one. The first parallel run
       # of this suite lost 295 cases on macos-latest inside a two-second
       # window, every one of them to `posix_spawn` answering "resource
       # temporarily unavailable" — trivial cases like `Version.*` among
@@ -722,7 +722,7 @@ jobs:
         run: cmake --build --preset wasm-release
       - name: test (optimised)
         if: matrix.emscripten
-        run: ctest --preset wasm-release
+        run: ctest --preset wasm-release --parallel 4
 
       # The browser's OCR engine, beside the page it is served from
       # (M5-E3e). Without this the deployed site has no
@@ -827,7 +827,7 @@ jobs:
         env:
           AMBERFOLIO_CONFORMANCE_LIMIT: '100'
           AMBERFOLIO_CONFORMANCE_REQUIRED: '1'
-        run: ctest --preset linux-asan-ubsan
+        run: ctest --preset linux-asan-ubsan --parallel 4
 
   # Publish the wasm host. Built in Actions and deployed prebuilt: the
   # matrix job above already has the pinned emsdk and its cache, and

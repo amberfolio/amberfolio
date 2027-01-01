@@ -398,13 +398,10 @@ TEST(AbiVfs, CanonicalizesTheNameInCoreRatherThanTakingItAsGiven) {
 }
 
 TEST(AbiVfs, TheListingIsTakenByTheCountAndReadByTheRows) {
-  // M5-D2's contract, stated out loud (abi.h): one walk per listing,
-  // because a walk per row is quadratic on top of an `entry_at()` that
-  // is already quadratic and does not finish on a real installation.
-  //
-  // What that buys, beside finishing, is a listing that does not shift
-  // underneath the loop reading it — which a live one did, silently,
-  // whenever anything changed the filesystem in between.
+  // M5-D2's contract, stated out loud (abi.h): one walk per listing, and a
+  // listing that does not shift underneath the loop reading it — which a
+  // live one did, silently, whenever anything changed the filesystem in
+  // between.
   const equipped_machine box;
   ASSERT_EQ(af_machine_vfs_put(box.get(), "A.DAT", nullptr, 0), AF_OK);
   ASSERT_EQ(af_machine_vfs_count(box.get()), 1u);
