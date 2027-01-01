@@ -10,8 +10,8 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched.
 
-**Status: 1.11.** `v1.11.0` is the current release, the first that plays the
-Savage Frontier series as well: Gateway to the Savage Frontier and Treasures
+**Status: 1.11.** `v1.11.1` is the current release. 1.11 is the first that plays
+the Savage Frontier series as well: Gateway to the Savage Frontier and Treasures
 of the Savage Frontier, their Steam and GOG copies with the controls, the
 lettering, the message pause, the automap, the story mode and the journal
 (both editions), fog of war on Gateway's overland, and a party that goes from
