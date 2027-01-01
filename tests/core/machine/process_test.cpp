@@ -532,5 +532,40 @@ TEST(Processes, TheEngineKnowsWhenItsProgramIsInMemory) {
   EXPECT_TRUE(seams.have_program());
 }
 
+TEST(Processes, TheRunEndsWithTheNamedProgramsCodeAndNotATidyingOnes) {
+  // A batch file that takes its sound driver out of memory last (#712).
+  for (const std::uint8_t code : {std::uint8_t{0}, std::uint8_t{9}}) {
+    rig r;
+    r.put("GAME.COM", say('G') + leave(code));
+    r.put("TIDY.COM", say('T') + leave(0x6B));
+    r.put("GO.BAT", text("tidy\r\ngame\r\ntidy\r\n"));
+    const vfs_result<sha256_digest> game =
+        fingerprint_file(*r.fs, rig::path_of("GAME.COM"));
+    ASSERT_TRUE(game.ok());
+    r.box->seams().expected(game.value);
+    r.start("GO.BAT");
+    r.run();
+    EXPECT_EQ(r.printed(), "TGT");
+    EXPECT_EQ(r.box->stop().reason, stop_reason::program_exited);
+    EXPECT_EQ(r.box->stop().exit_code, code);
+    EXPECT_EQ(r.box->dos().exit_code(), code);
+  }
+}
+
+TEST(Processes, ARunThatNeverReachesTheNamedProgramEndsWithTheLastsCode) {
+  rig r;
+  r.put("GAME.COM", say('G') + leave(0));
+  r.put("SETUP.COM", say('S') + leave(2));
+  r.put("GO.BAT", text("setup\r\nif exist setup.com exit\r\ngame\r\n"));
+  const vfs_result<sha256_digest> game =
+      fingerprint_file(*r.fs, rig::path_of("GAME.COM"));
+  ASSERT_TRUE(game.ok());
+  r.box->seams().expected(game.value);
+  r.start("GO.BAT");
+  r.run();
+  EXPECT_EQ(r.printed(), "S");
+  EXPECT_EQ(r.box->stop().exit_code, 2);
+}
+
 }  // namespace
 }  // namespace amberfolio::machine

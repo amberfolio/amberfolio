@@ -634,7 +634,12 @@ void process_table::exit(machine& box, std::uint8_t code, exit_kind kind,
   last_code_ = code;
   exit_status_ =
       static_cast<std::uint16_t>((static_cast<unsigned>(kind) << 8U) | code);
-  box.program_ended(static_cast<std::uint16_t>(ending + psp_paragraphs));
+  const auto image = static_cast<std::uint16_t>(ending + psp_paragraphs);
+  if (box.seams().image_resident() && box.seams().image_segment() == image) {
+    named_code_ = code;
+    named_ended_ = true;
+  }
+  box.program_ended(image);
 
   --depth_;
   const waiting_parent& parent = parents_[depth_];
@@ -792,8 +797,9 @@ loader_error process_table::run_batch(machine& box) {
       break;
     }
   }
-  box.dos().record_exit(last_code_);
-  box.exit_program(last_code_);
+  const std::uint8_t code = named_ended_ ? named_code_ : last_code_;
+  box.dos().record_exit(code);
+  box.exit_program(code);
   return loader_error::none;
 }
 
@@ -879,6 +885,9 @@ void process_table::save_state(state_sink& out) const {
   out.u16(exit_status_);
   out.u8(last_code_);
   out.u32(batch_at_);
+  if (named_ended_) {
+    out.u8(named_code_);
+  }
 }
 
 }  // namespace amberfolio::machine
