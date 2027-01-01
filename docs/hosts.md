@@ -3521,6 +3521,8 @@ a replay's `pointer=` (`docs/replay.md`).
 | a script's hand | `--click X,Y@FRAME[:right]` | `drive.mjs`'s `--click`, spelled the same |
 
 `af_machine_mouse_cursor_shown` is what a page hides its pointer by.
+While the journal's reader is up the buttons are the reader's
+(`docs/seams.md` §10), and a host posts them as ever.
 The cursor a player sees is the program's own, in the frame: a host
 draws none. It is in the frame a host shows and in a `--dump` still,
 and in no read of the screen: the screen text (§10) is the same with

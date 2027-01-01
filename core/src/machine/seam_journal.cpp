@@ -296,6 +296,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -307,6 +308,7 @@
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/overlay.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
@@ -326,6 +328,7 @@ namespace amberfolio::machine {
 namespace {
 
 using journal_reader::act_on;
+using journal_reader::act_on_click;
 using journal_reader::active_bar_words;
 using journal_reader::art_colour;
 using journal_reader::art_is_here;
@@ -1577,6 +1580,20 @@ void give_the_screen_back(const journal_facts& f, machine& box,
       ctx.inject_keystroke(f.bar_return_scan, f.bar_return_ascii));
 }
 
+/// The mouse's buttons are the reader's for as long as its keys are (#709):
+/// while it is open, on a screen it can be drawn on. The seam holds them,
+/// so that switched off with the reader up it is owed the stop that gives
+/// them back. The bar's own hold is left as it is.
+void claim_the_mouse(machine& box, seam_context& ctx, bool on_its_screen) {
+  if (!box.pointer().present()) {
+    return;
+  }
+  const bool taken =
+      on_its_screen && box.journal().reader() != journal_reader_mode::closed;
+  box.pointer().claim(taken);
+  ctx.hold(taken || ctx.scratch(word_spliced_segment) != 0);
+}
+
 /// Put the reader away. True when a give-back is on its way through a
 /// batch, which is the caller's cue that nothing else happens this pass.
 [[nodiscard]] bool close_reader(const journal_facts& f, machine& box,
@@ -1702,8 +1719,17 @@ void give_the_screen_back(const journal_facts& f, machine& box,
     }
     return false;
   }
-  std::uint16_t key = 0;
   const bool bar_keys = modern_controls_on(box);
+  // A click before a key. It leaves the key where it is, unless it closes
+  // the reader, whose give-back is the whole of a pass.
+  if (const std::optional<mouse_press> press = box.pointer().take_press();
+      press.has_value() &&
+      act_on_click(box, ctx, *press, bar_keys) == key_result::close &&
+      close_reader(f, box, ctx)) {
+    claimed = false;
+    return true;
+  }
+  std::uint16_t key = 0;
   const claimable which =
       claim_key(f, box.processor(), ds, state.reader(), bar_keys, key);
   claimed = which != claimable::none;
@@ -1769,10 +1795,13 @@ void at_key_pending(machine& box, seam_context& ctx) {
     // drawable is not closed, only unrendered — it comes up when a screen
     // with a roster does, which is the same rule the covered-cells test
     // follows one step in.
+    claim_the_mouse(box, ctx, false);
     return;
   }
+  claim_the_mouse(box, ctx, true);
   bool claimed = false;
   const bool batched = handle_keys(f, box, ctx, ds, claimed);
+  claim_the_mouse(box, ctx, true);
   if (claimed) {
     answer_the_read_behind(f, box, ctx);
   }
@@ -1816,10 +1845,13 @@ void at_key_read(machine& box, seam_context& ctx) {
     return;
   }
   if (!has_roster(f, cpu, ds)) {
+    claim_the_mouse(box, ctx, false);
     return;
   }
+  claim_the_mouse(box, ctx, true);
   bool claimed = false;
   const bool batched = handle_keys(f, box, ctx, ds, claimed);
+  claim_the_mouse(box, ctx, true);
   if (claimed && no_key_waiting(cpu)) {
     static_cast<void>(
         ctx.inject_keystroke(key_ignored_scan, key_ignored_ascii));
@@ -2112,6 +2144,7 @@ void bar_after(const journal_facts& f, machine& box, seam_context& ctx,
     return;
   }
   state.set_reader(journal_reader_mode::listing);
+  claim_the_mouse(box, ctx, true);
 }
 
 /// Switched off between a bar's call and its return (#627): the command
@@ -2134,6 +2167,7 @@ void switched_off(machine& box, seam_context& ctx) {
   journal_state& state = box.journal();
   state.set_bar_live(false);
   state.forget_bar_highlight();
+  box.pointer().claim(false);
   const std::uint16_t ds = ctx.scratch(word_spliced_segment);
   if (ds == 0) {
     return;
@@ -2406,6 +2440,9 @@ void at_copy_bar_after(machine& box, seam_context& ctx) {
   }
   state.set_page_from_list(false);
   state.set_reader(journal_reader_mode::listing);
+  // Now rather than at the next key: a program with a mouse may ask about
+  // that first.
+  claim_the_mouse(box, ctx, true);
 }
 
 template <const journal_facts& F>

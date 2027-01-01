@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -71,6 +72,10 @@ constexpr std::uint8_t flipped_bits = 0x0F;
 // A frame keeps what one cursor covers (platform.h).
 static_assert(frame_cover::side == mouse::cursor_size);
 
+[[nodiscard]] constexpr std::uint16_t bit_of(mouse_button button) noexcept {
+  return static_cast<std::uint16_t>(1u << static_cast<unsigned>(button));
+}
+
 /// Where `extent` pixels from `from` fall on a frame `limit` wide or
 /// high: the first one on it, and how many.
 struct clipped {
@@ -115,17 +120,59 @@ void mouse::point(unsigned x, unsigned y) noexcept {
 }
 
 void mouse::press(mouse_button button, bool down) noexcept {
-  const auto bit =
-      static_cast<std::uint16_t>(1u << static_cast<unsigned>(button));
+  const std::uint16_t bit = bit_of(button);
   if (((buttons_ & bit) != 0) == down) {
     return;
   }
   buttons_ = static_cast<std::uint16_t>(buttons_ ^ bit);
+  if (down && claimed_) {
+    withheld_ = static_cast<std::uint16_t>(withheld_ | bit);
+    // The pixel `point()` was given, back out of the program's range.
+    const auto pixel = [](std::uint16_t at, unsigned pixels,
+                          const span_of& range) {
+      const unsigned extent = range.to - range.from + 1u;
+      return std::min(((at - range.from) * pixels + extent - 1u) / extent,
+                      pixels - 1u);
+    };
+    press_ = mouse_press{.button = button,
+                         .x = pixel(x_, frame_width, range_x_),
+                         .y = pixel(y_, frame_height, range_y_)};
+    return;
+  }
+  if (!down && (withheld_ & bit) != 0) {
+    withheld_ = static_cast<std::uint16_t>(withheld_ & ~bit);
+    return;
+  }
   if (button == mouse_button::left) {
     happened(down ? left_down : left_up);
   } else {
     happened(down ? right_down : right_up);
   }
+}
+
+void mouse::claim(bool taken) noexcept {
+  if (taken == claimed_) {
+    return;
+  }
+  claimed_ = taken;
+  press_.reset();
+  if (!taken) {
+    return;
+  }
+  const std::uint16_t seen = buttons();
+  withheld_ = buttons_;
+  if ((seen & bit_of(mouse_button::left)) != 0) {
+    happened(left_up);
+  }
+  if ((seen & bit_of(mouse_button::right)) != 0) {
+    happened(right_up);
+  }
+}
+
+std::optional<mouse_press> mouse::take_press() noexcept {
+  const std::optional<mouse_press> taken = press_;
+  press_.reset();
+  return taken;
 }
 
 void mouse::happened(std::uint16_t event) noexcept {
@@ -259,6 +306,9 @@ void mouse::compose(std::span<std::uint8_t> pixels,
 
 void mouse::power_on() noexcept {
   buttons_ = 0;
+  claimed_ = false;
+  withheld_ = 0;
+  press_.reset();
   driver_reset();
 }
 
@@ -274,6 +324,9 @@ void mouse::save_state(state_sink& out) const {
   out.u16(static_cast<std::uint16_t>(hot_y_));
   for (const std::uint16_t row : shape_) {
     out.u16(row);
+  }
+  if (withheld_ != 0) {
+    out.u16(withheld_);
   }
   // A program that gave the driver neither a range nor a handler has a
   // driver with neither, and nothing more to write.

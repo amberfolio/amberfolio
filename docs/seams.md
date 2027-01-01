@@ -2182,6 +2182,18 @@ Right with the seam off stay swallowed. The log and a page take **every** key (t
 and a key let through walked the party unseen, #230). Reads are answered
 with `-`.
 
+**And every click** (#709), on a machine with a mouse. While the reader is
+open on a screen it can be drawn on, the seam has `claim()`ed the buttons
+(`machine/mouse.h`): the program is told each is up, and a press is the
+reader's at its next key poll. A word of the bar is its letter, a row of the
+log is opened, the right button is `Escape`, and a click anywhere else does
+nothing. A button still down when the reader closes stays up to the program
+until it is let go, so the click on `EXIT` is not one on the bar behind it.
+Switched off with the reader up, the seam's stop gives the buttons back.
+Driven on Secret, Champions, Death Knights, Pools, Gateway and Treasures. Dark
+Queen's reader is drawn in that program's own windows, and its clicks are the
+program's.
+
 **State**: `journal_state` (`bar_live()`, the window, the page);
 `machine::journal()` for the text. **Gate**: deliberately unset, though
 `known_documents()` has a journal row (#214); rejected because it would
