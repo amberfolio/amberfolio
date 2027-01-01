@@ -594,6 +594,20 @@ for it. The desktop says so when the file disagrees:
 amberfolio: POOL.CFG sound P, started as T (Tandy sound)
 ```
 
+**Pools of Darkness and Treasures of the Savage Frontier are started as they
+are set, but for two choices** (#710). Their setup writes a number on the
+first line and copies the driver of that number over `SND.COM`, and the two
+have to agree. Choices 3 and 4 are for the Tandy 1000's own sample playback, a
+sound multiplexer behind port 61h on some and a BIOS call on the others, and
+this machine has neither. A copy set to one of them is started on the Sound
+Blaster: the line is read as 1, and `SND.COM` as the copy's own
+`SBLASTER.COM`. The files stay the player's, as above, and a copy without
+that driver is left alone.
+
+```
+amberfolio: TREASURE.CFG sound 3, started as 1 (Sound Blaster)
+```
+
 ---
 
 ## 3. What a person still has to check

@@ -325,10 +325,12 @@ that program copies the driver over `SND.COM`. Both copies ship choice 1.
 |---|---|---|
 | 1 | Sound Blaster | plays: music on its AdLib half, effects as samples |
 | 2 | AdLib | plays |
-| 3 | Tandy 1000 EX, TX, SX, HX | **stops at the first sound**: `unimplemented_device at 00061` |
-| 4 | Tandy 1000 SL, TL | **stops at the first sound**: `unimplemented_service`, INT 1Ah `AH=83h` |
+| 3 | Tandy 1000 EX, TX, SX, HX | plays, started as choice 1 |
+| 4 | Tandy 1000 SL, TL | plays, started as choice 1 |
 | 5 | the speaker | plays |
 | 6 | none | silent |
 
-Both stops are the machine's, loud and clean, and are met only on a copy whose
-setup was run and changed.
+Choices 3 and 4 play samples through parts of a Tandy 1000 this machine has
+not got, so a copy set to one of them is started behind the Sound Blaster's
+driver (`docs/hosts.md` §2c). The run is that of a copy set to choice 1, step
+for step.

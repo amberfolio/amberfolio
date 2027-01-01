@@ -62,6 +62,21 @@ and B. The GOG copy ships slot A alone; legs 0 and 1 drive it with `A` for
 | the end of a fight | `CONTINUE BATTLE? YES NO`, when no enemy stands | `N` takes the win |
 | the treasure | `ITEMS : TAKE EXIT` and the like | `E` leaves; with treasure left the program asks |
 
+## The sound
+
+The first line of `POOL4.CFG` is the setup program's choice of driver, and
+that program copies the driver over `SND.COM`. Both copies ship choice 1. Each
+was driven through legs 0 and 1 and two steps of a walk.
+
+| choice | what it is | here |
+|---|---|---|
+| 1 | Sound Blaster | plays: music on its AdLib half, effects as samples |
+| 2 | AdLib | plays |
+| 3 | Tandy 1000 EX, TX, SX, HX | plays, started as choice 1 (`docs/hosts.md` §2c) |
+| 4 | Tandy 1000 SL, TL | plays, started as choice 1 |
+| 5 | the speaker | plays |
+| 6 | none | silent, with no `SND.COM` |
+
 ## The watch list
 
 `--watch OFF[:N]` reads the data segment, paragraph `9E7` of the image.

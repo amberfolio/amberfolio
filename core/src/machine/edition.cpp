@@ -28,6 +28,17 @@ namespace {
   return 0xFF;
 }
 
+/// The driver of Pools of Darkness, and of Treasures of the Savage Frontier
+/// (#710). Choices 3 and 4 are the Tandy 1000's two: one plays samples by
+/// the machine's own sound multiplexer, the other by its BIOS, and this
+/// machine, a PC with a Tandy chip, has neither. It has the Sound Blaster
+/// both games are sold set up for.
+constexpr driver_choice sound_blaster_for_tandy{.line = 1,
+                                                .file = "SND.COM",
+                                                .unplayed = "34",
+                                                .instead = '1',
+                                                .instead_file = "SBLASTER.COM"};
+
 /// The baseline: the program image every address in this build's seam
 /// tables is a fact about. It is one image in two releases — the one sold
 /// on GOG and Steam, and a third-party repack of it that the facts were
@@ -79,14 +90,16 @@ constexpr std::array<edition, 10> table{{
      .word = "blades"},
     // Its first line is a digit and names the resident driver beside it,
     // SND.COM, which the two have to agree on: so it is started as it is
-    // configured, and no line of it is this machine's to choose.
+    // configured, but for the two choices above, where both are answered
+    // for it.
     {.fingerprint =
          "35ad635e558852925b7028a921aacafc2df8e84be24a8a1136c6267471948d69",
      .name = "Pools of Darkness (GAME.EXE)",
      .configuration = {.file = "POOL4.CFG",
                        .sound_line = 0,
                        .save_line = 4,
-                       .sounds = "123456"},
+                       .sounds = "123456",
+                       .driver = sound_blaster_for_tandy},
      .word = "pools",
      .launcher = "START.BAT",
      .sound_blaster = true,
@@ -149,6 +162,7 @@ constexpr std::array<edition, 10> table{{
                        .sound_line = 0,
                        .save_line = 4,
                        .sounds = "123456",
+                       .driver = sound_blaster_for_tandy,
                        .earlier_saves_line = 5},
      .word = "treasures",
      .launcher = "START.BAT",

@@ -28,6 +28,9 @@ std::string started_sound_line(
     case machine::configured_sound_speaker:
       line += " (PC speaker)\n";
       break;
+    case machine::configured_sound_blaster:
+      line += " (Sound Blaster)\n";
+      break;
     case machine::configured_sound_silent:
       line += " (silent)\n";
       break;
