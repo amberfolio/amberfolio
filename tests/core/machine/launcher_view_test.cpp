@@ -277,6 +277,77 @@ TEST(LauncherView, EachProgramsFileIsFoundWhereItIsStarted) {
             save_directory_trouble::no_config);
 }
 
+// --- A resident driver's number (#710) --------------------------------------
+
+/// A copy set to choice `n`, with a driver of another length for each.
+void put_driven(filesystem& fs, std::string_view config, char n) {
+  put(fs, config, std::string(1, n) + "\r\nV\r\nM\r\nC:\\SAVE\\\r\n");
+  put(fs, "SND.COM", "the chosen one");
+  put(fs, "SBLASTER.COM", "sound blaster");
+}
+
+TEST(LauncherView, ACopySetToATandy1000IsStartedOnTheSoundBlaster) {
+  for (const std::string_view config : {"POOL4.CFG", "TREASURE.CFG"}) {
+    for (const char n : {'3', '4'}) {
+      auto owned = std::make_unique<memory_filesystem>();
+      memory_filesystem& disk = *owned;
+      put_driven(disk, config, n);
+      launcher_view view(disk);
+
+      // The line and the driver agree, and so does the driver's size.
+      EXPECT_EQ(read_all(view, config).substr(0, 3), "1\r\n");
+      EXPECT_EQ(read_all(view, config).substr(1),
+                read_all(disk, config).substr(1));
+      EXPECT_EQ(read_all(view, "SND.COM"), "sound blaster");
+      EXPECT_EQ(view.stat(path_of("SND.COM")).value.size, 13U);
+
+      const configured_sound said =
+          read_configured_sound(disk, dos_path{}).value_or(configured_sound{});
+      EXPECT_EQ(said.file, config);
+      EXPECT_EQ(said.letter, static_cast<std::uint8_t>(n));
+      EXPECT_EQ(said.started, configured_sound_blaster);
+
+      // The player's files are as they were.
+      EXPECT_EQ(read_all(disk, config).substr(0, 1), std::string(1, n));
+      EXPECT_EQ(read_all(disk, "SND.COM"), "the chosen one");
+    }
+  }
+}
+
+TEST(LauncherView, EveryOtherChoiceOfDriverIsStartedAsItIsSet) {
+  for (const char n : {'1', '2', '5', '6'}) {
+    auto owned = std::make_unique<memory_filesystem>();
+    memory_filesystem& disk = *owned;
+    put_driven(disk, "TREASURE.CFG", n);
+    launcher_view view(disk);
+    EXPECT_EQ(read_all(view, "TREASURE.CFG"), read_all(disk, "TREASURE.CFG"));
+    EXPECT_EQ(read_all(view, "SND.COM"), "the chosen one");
+    EXPECT_EQ(view.stat(path_of("SND.COM")).value.size, 14U);
+    EXPECT_FALSE(read_configured_sound(disk, dos_path{}).has_value());
+  }
+}
+
+TEST(LauncherView, WithoutTheSoundBlastersDriverNothingIsChanged) {
+  auto owned = std::make_unique<memory_filesystem>();
+  memory_filesystem& disk = *owned;
+  put(disk, "POOL4.CFG", "3\r\nV\r\n");
+  put(disk, "SND.COM", "the chosen one");
+  launcher_view view(disk);
+  EXPECT_EQ(read_all(view, "POOL4.CFG"), "3\r\nV\r\n");
+  EXPECT_EQ(read_all(view, "SND.COM"), "the chosen one");
+  EXPECT_FALSE(read_configured_sound(disk, dos_path{}).has_value());
+}
+
+TEST(LauncherView, AFileOfThatNameBesideAnotherProgramIsItsOwn) {
+  auto owned = std::make_unique<memory_filesystem>();
+  memory_filesystem& disk = *owned;
+  put(disk, "POOL.CFG", speaker_config);
+  put(disk, "SND.COM", "somebody's");
+  put(disk, "SBLASTER.COM", "sound blaster");
+  launcher_view view(disk);
+  EXPECT_EQ(read_all(view, "SND.COM"), "somebody's");
+}
+
 TEST(LauncherView, ALineIsFoundByItsNumber) {
   const std::string_view text = "E\r\nP\r\n\r\nF";
   const std::span<const std::uint8_t> bytes(

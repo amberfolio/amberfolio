@@ -51,6 +51,12 @@ TEST(SoundReport, ACopyStartedAsAnotherDeviceSaysWhich) {
   EXPECT_EQ(started_sound_line(said), "");
 }
 
+TEST(SoundReport, ACopyStartedBehindAnotherDriverSaysWhich) {
+  EXPECT_EQ(started_sound_line(machine::configured_sound{
+                .file = "TREASURE.CFG", .letter = '3', .started = '1'}),
+            "amberfolio: TREASURE.CFG sound 3, started as 1 (Sound Blaster)\n");
+}
+
 TEST(SoundReport, AFileThatAlreadySaysTandyOrNothingIsQuiet) {
   EXPECT_EQ(started_sound_line(pool('T')), "");
   EXPECT_EQ(started_sound_line(curse('T')), "");

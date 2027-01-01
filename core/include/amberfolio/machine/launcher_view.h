@@ -43,6 +43,16 @@
 // Tandy chip under `T`, the PC speaker under `A` or `P`. `T` is the
 // better of those on a machine with both. A host may still be asked to
 // start a copy as another (`start_as`), for a person comparing by ear.
+//
+// **A copy set to a driver this machine has no device for is started
+// behind another** (#710). Pools of Darkness and Treasures of the Savage
+// Frontier are not told a device: their setup copies one of several
+// resident drivers over `SND.COM` and writes its number on the first line
+// (`driver_choice`, edition.h). A copy set to one of the Tandy 1000's two
+// stopped at its first sound. Its line is read as the Sound Blaster's, and
+// a read-only open of `SND.COM`, and its size, are the Sound Blaster
+// driver's own file's: the two have to agree, so it is both or, on a copy
+// without that file, neither. Every other choice is started as it is set.
 
 #pragma once
 
@@ -63,6 +73,8 @@ inline constexpr std::uint8_t configured_sound_speaker = 'P';
 inline constexpr std::uint8_t configured_sound_tandy = 'T';
 inline constexpr std::uint8_t configured_sound_silent = 'S';
 inline constexpr std::uint8_t configured_sound_adlib = 'A';
+/// And the number two later programs' files have for the Sound Blaster.
+inline constexpr std::uint8_t configured_sound_blaster = '1';
 
 /// What every copy is started with on this machine.
 inline constexpr std::uint8_t sound_for_this_machine = configured_sound_tandy;
@@ -102,7 +114,9 @@ struct configured_sound {
 
 /// The sound line of the configuration file in `current_directory`, as
 /// the file says it: `std::nullopt` for a file that is absent,
-/// unreadable, or has no sound line. What a host reports before a load;
+/// unreadable, or has no sound line. Of a program behind a resident driver,
+/// the choice when it is one the copy is not started as, and nothing when
+/// it is started as it is set. What a host reports before a load;
 /// it reads the inner filesystem and changes nothing.
 [[nodiscard]] std::optional<configured_sound> read_configured_sound(
     filesystem& fs, const dos_path& current_directory);
@@ -170,6 +184,11 @@ class launcher_view final : public filesystem {
   static constexpr std::uint32_t first_shown_slot = 0xFFFFFF00U;
 
   [[nodiscard]] shown_file* shown_of(file_handle handle) noexcept;
+
+  /// The file `path` is answered with: another driver's for the resident
+  /// driver of a copy set to one this machine cannot play, and itself for
+  /// every other.
+  [[nodiscard]] dos_path answered_with(const dos_path& path) const;
 
   filesystem* inner_;
   std::array<shown_file, max_shown_files> shown_files_{};

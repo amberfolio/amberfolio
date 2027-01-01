@@ -27,6 +27,55 @@ namespace {
   return find_configuration(std::string_view(leaf.data(), leaf.size()));
 }
 
+[[nodiscard]] bool is_called(const dos_path& path, std::string_view name) {
+  return !path.is_root() && std::ranges::equal(path.leaf().text(), name);
+}
+
+/// The file called `name` in `directory`, when there is one.
+[[nodiscard]] std::optional<dos_path> beside(const filesystem& fs,
+                                             const dos_path& directory,
+                                             std::string_view name) {
+  const vfs_result<dos_path> path =
+      canonicalize(directory, std::span<const char>(name.data(), name.size()));
+  if (!path.ok() || !fs.exists(path.value)) {
+    return std::nullopt;
+  }
+  return path.value;
+}
+
+/// The first character of `line` of the file at `path`.
+[[nodiscard]] std::optional<std::uint8_t> letter_on(filesystem& fs,
+                                                    const dos_path& path,
+                                                    std::size_t line) {
+  const vfs_result<file_handle> file = fs.open(path, open_mode::read_only);
+  if (!file.ok()) {
+    return std::nullopt;
+  }
+  std::array<std::uint8_t, launcher_view::max_shown_size> bytes{};
+  const vfs_result<std::size_t> got = fs.read(file.value, bytes);
+  static_cast<void>(fs.close(file.value));
+  if (!got.ok()) {
+    return std::nullopt;
+  }
+  const std::optional<std::size_t> at =
+      configured_line_offset(std::span(bytes.data(), got.value), line);
+  if (!at) {
+    return std::nullopt;
+  }
+  return bytes[*at];
+}
+
+/// Whether a copy set to `letter` is started behind another driver, which
+/// has to be in `directory`.
+[[nodiscard]] bool driver_is_changed(const filesystem& fs,
+                                     const dos_path& directory,
+                                     const driver_choice& driver,
+                                     std::uint8_t letter) {
+  return driver.unplayed.find(static_cast<char>(letter)) !=
+             std::string_view::npos &&
+         beside(fs, directory, driver.instead_file).has_value();
+}
+
 }  // namespace
 
 std::optional<std::size_t> configured_line_offset(
@@ -72,23 +121,45 @@ std::optional<configured_sound> read_configured_sound(
   if (!config.found()) {
     return std::nullopt;
   }
-  const vfs_result<file_handle> file =
-      fs.open(config.path, open_mode::read_only);
-  if (!file.ok()) {
+  const driver_choice& driver = config.layout->driver;
+  const std::optional<std::uint8_t> letter =
+      letter_on(fs, config.path,
+                driver.line != 0 ? driver.line : config.layout->sound_line);
+  if (!letter) {
     return std::nullopt;
   }
-  std::array<std::uint8_t, launcher_view::max_shown_size> bytes{};
-  const vfs_result<std::size_t> got = fs.read(file.value, bytes);
-  static_cast<void>(fs.close(file.value));
-  if (!got.ok()) {
+  if (driver.line == 0) {
+    return configured_sound{.file = config.layout->file, .letter = *letter};
+  }
+  if (!driver_is_changed(fs, current_directory, driver, *letter)) {
     return std::nullopt;
   }
-  const std::optional<std::size_t> at = configured_line_offset(
-      std::span(bytes.data(), got.value), config.layout->sound_line);
-  if (!at) {
-    return std::nullopt;
+  return configured_sound{.file = config.layout->file,
+                          .letter = *letter,
+                          .started = static_cast<std::uint8_t>(driver.instead)};
+}
+
+dos_path launcher_view::answered_with(const dos_path& path) const {
+  const auto is_driver = [&path](const edition& known) {
+    const driver_choice& driver = known.configuration.driver;
+    return driver.line != 0 && is_called(path, driver.file);
+  };
+  if (std::ranges::none_of(known_editions(), is_driver)) {
+    return path;
   }
-  return configured_sound{.file = config.layout->file, .letter = bytes[*at]};
+  const dos_path directory = path.parent();
+  const found_configuration config = find_configuration_in(*inner_, directory);
+  if (!config.found() || config.layout->driver.line == 0 ||
+      !is_called(path, config.layout->driver.file)) {
+    return path;
+  }
+  const driver_choice& driver = config.layout->driver;
+  const std::optional<std::uint8_t> letter =
+      letter_on(*inner_, config.path, driver.line);
+  if (!letter || !driver_is_changed(*inner_, directory, driver, *letter)) {
+    return path;
+  }
+  return beside(*inner_, directory, driver.instead_file).value_or(path);
 }
 
 launcher_view::shown_file* launcher_view::shown_of(
@@ -103,7 +174,8 @@ launcher_view::shown_file* launcher_view::shown_of(
 
 vfs_result<file_handle> launcher_view::open(const dos_path& path,
                                             open_mode mode) {
-  const vfs_result<file_handle> inner = inner_->open(path, mode);
+  const vfs_result<file_handle> inner = inner_->open(
+      mode == open_mode::read_only ? answered_with(path) : path, mode);
   const launcher_configuration* layout = configuration_of(path);
   if (!inner.ok() || mode != open_mode::read_only || layout == nullptr) {
     return inner;
@@ -118,11 +190,18 @@ vfs_result<file_handle> launcher_view::open(const dos_path& path,
     return inner;
   }
   const std::span<const std::uint8_t> whole(bytes.data(), got.value);
-  const std::optional<std::size_t> at =
-      configured_line_offset(whole, layout->sound_line);
-  const std::uint8_t wanted =
-      start_as_ != 0 ? start_as_ : sound_for_this_machine;
-  if (!at || bytes[*at] == wanted) {
+  const driver_choice& driver = layout->driver;
+  const std::optional<std::size_t> at = configured_line_offset(
+      whole, driver.line != 0 ? driver.line : layout->sound_line);
+  const auto wanted = [&](std::uint8_t said) -> std::uint8_t {
+    if (driver.line == 0) {
+      return start_as_ != 0 ? start_as_ : sound_for_this_machine;
+    }
+    return driver_is_changed(*inner_, path.parent(), driver, said)
+               ? static_cast<std::uint8_t>(driver.instead)
+               : said;
+  };
+  if (!at || bytes[*at] == wanted(bytes[*at])) {
     static_cast<void>(inner_->seek(inner.value, seek_origin::begin, 0));
     return inner;
   }
@@ -139,7 +218,7 @@ vfs_result<file_handle> launcher_view::open(const dos_path& path,
     for (std::size_t b = 0; b < got.value; ++b) {
       file.bytes[b] = bytes[b];
     }
-    file.bytes[*at] = wanted;
+    file.bytes[*at] = wanted(bytes[*at]);
     ++shown_count_;
     return {
         .value = {.slot = first_shown_slot + static_cast<std::uint32_t>(i)}};
@@ -199,7 +278,7 @@ bool launcher_view::exists(const dos_path& path) const {
 }
 
 vfs_result<file_stat> launcher_view::stat(const dos_path& path) const {
-  return inner_->stat(path);
+  return inner_->stat(answered_with(path));
 }
 
 vfs_result<std::size_t> launcher_view::entry_count(const dos_path& dir) const {

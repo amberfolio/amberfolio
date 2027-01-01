@@ -54,6 +54,23 @@
 
 namespace amberfolio::machine {
 
+/// The sound driver a program is started behind: a program of its own that
+/// stays resident, under one name, which the setup copies the chosen one
+/// of several over, writing the choice into the configuration file (#710).
+struct driver_choice {
+  /// The line whose first character is the choice. Zero for a program that
+  /// has no such driver.
+  std::size_t line{0};
+  /// The name the driver is started by, beside the configuration file.
+  std::string_view file{};
+  /// The choices whose driver drives a device this machine has not got.
+  std::string_view unplayed{};
+  /// What a copy set to one of those is started as: the choice, and the
+  /// file its driver is shipped in.
+  char instead{};
+  std::string_view instead_file{};
+};
+
 /// The configuration file a program reads at startup, which its seller's
 /// launcher writes for the machine it is about to start, and which of its
 /// lines says what (#551). Lines are numbered from one; each ends at LF,
@@ -77,6 +94,9 @@ struct launcher_configuration {
   /// #616): the speaker, the Tandy chip and silence for the first two
   /// programs, and `A` as well for one that offers an AdLib card.
   std::string_view sounds{"PTS"};
+  /// For a program behind a resident sound driver, which no letter on a
+  /// sound line chooses.
+  driver_choice driver{};
   /// In a binary file: the byte offset of a zero-terminated path, and the
   /// directory under that path the program saves in.
   std::size_t save_at{0};
