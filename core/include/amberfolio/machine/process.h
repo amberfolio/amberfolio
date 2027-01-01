@@ -165,6 +165,10 @@ class process_table {
 
   std::uint16_t exit_status_{};
   std::uint8_t last_code_{};
+  /// How the program the host named last ended, once it has: what the run
+  /// ends with, whatever the batch file tidies up with after it (#712).
+  std::uint8_t named_code_{};
+  bool named_ended_{};
 
   dos_path batch_{};
   std::uint32_t batch_at_{};

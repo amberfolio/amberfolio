@@ -345,7 +345,13 @@ COMMAND.COM does. It knows `@`, `REM`, `ECHO`, `IF [NOT] EXIST`, `EXIT`,
 the words `%1` to `%9`, and a program's name with or without its
 extension; a name that is no file prints DOS's message and the next line
 runs. Any other form of `IF` ends the run. `EXIT` and the end of the file
-end the run too, with the last program's exit code.
+end the run too.
+
+**The run's exit code is that of the program the host named**, as it last
+ended. What the batch file runs after it does not count: `START.BAT`'s last
+line takes the sound driver out of memory, and the driver ends with whatever
+was in `AL`. A run that never got to the named program ends with the last
+program's code.
 
 **The mode those programs draw in** is `13h`, 320 by 200 with a byte a
 pixel. The board is a VGA that spends its life being an EGA
