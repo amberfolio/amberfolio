@@ -70,11 +70,28 @@
 // pixels where the cursor is (`frame_cover`, platform.h). That is the only
 // save-under there is, made again with every frame, so none goes stale
 // when something other than the program draws.
+//
+//
+// A seam's screen over the program's takes the buttons
+// ----------------------------------------------------
+//
+// A seam that covers the program's screen and takes its keys takes the
+// clicks too, or a click lands on a bar nobody can see (#709). While it
+// has `claim()`ed them, every button is up to the program: one that was
+// down comes up, a press is kept for the seam (`take_press()`) and is
+// neither asked about nor told to the handler. A button pressed under a
+// claim stays up to the program until the hand lets go of it, so the click
+// that closes such a screen is not also a click on what was behind it. The
+// pointer is not claimed: the program goes on moving its cursor.
+//
+// The claim is the seam's state and no machine's, so it is not written. A
+// button the program is not being told about is, when there is one.
 
 #pragma once
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 #include "amberfolio/machine/platform.h"
@@ -91,6 +108,14 @@ class controller;
 enum class mouse_button : std::uint8_t {
   left = 0,
   right = 1,
+};
+
+/// A button that went down, and the pixel of the frame it did at.
+struct mouse_press {
+  mouse_button button{};
+  unsigned x{};
+  unsigned y{};
+  friend bool operator==(const mouse_press&, const mouse_press&) = default;
 };
 
 class mouse {
@@ -139,6 +164,16 @@ class mouse {
   /// A button went down or came up. The position stays where it is.
   void press(mouse_button button, bool down) noexcept;
 
+  // --- A seam's side ------------------------------------------------------
+
+  /// Take the buttons from the program, or give them back (this file's
+  /// header). Saying the same thing again changes nothing.
+  void claim(bool taken) noexcept;
+  [[nodiscard]] bool claimed() const noexcept { return claimed_; }
+
+  /// The last press under this claim nobody has taken, taken.
+  [[nodiscard]] std::optional<mouse_press> take_press() noexcept;
+
   // --- The driver: the program's side -----------------------------------
 
   /// Functions 0 and 21h: hidden, centred, the arrow. The buttons are
@@ -152,8 +187,11 @@ class mouse {
   /// Function 3. X on the virtual screen.
   [[nodiscard]] std::uint16_t x() const noexcept { return x_; }
   [[nodiscard]] std::uint16_t y() const noexcept { return y_; }
-  /// Bit 0 the left button, bit 1 the right.
-  [[nodiscard]] std::uint16_t buttons() const noexcept { return buttons_; }
+  /// Bit 0 the left button, bit 1 the right, of those the program is told
+  /// about.
+  [[nodiscard]] std::uint16_t buttons() const noexcept {
+    return static_cast<std::uint16_t>(buttons_ & ~withheld_);
+  }
 
   /// Functions 7 and 8: the least and the most the position may be. The
   /// two are put in order, as a driver does, and the position brought in.
@@ -233,6 +271,10 @@ class mouse {
   std::uint16_t handler_segment_{};
   std::uint16_t handler_offset_{};
   std::uint16_t events_{};
+  bool claimed_{false};
+  /// The buttons that are down and the program is not told about.
+  std::uint16_t withheld_{};
+  std::optional<mouse_press> press_{};
 };
 
 }  // namespace amberfolio::machine

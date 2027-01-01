@@ -409,8 +409,6 @@ other kind.
   by drawing the member's row, the status line and the bar again. Loading a
   picture for the window empties the key buffer, so the key is put in once
   the screen is there.
-- **A click falls through the reader** to the bar it covers, as on the other
-  programs with a mouse.
 - **Driven** over this project's own words and over the store built from each
   store's document: every entry a script cites, which is all but 6, 13 and 82,
   both pages of a long one, the pictures, and the bar after each. Tests:
@@ -419,7 +417,7 @@ other kind.
   `Treasures.NotesTakesAreasPlaceOnThePartysBar`,
   `Treasures.WhereTheProgramLeavesAreaOffNotesIsAWordMore`,
   `Treasures.TheBarsKeyIsPutInOnceTheScreenIsBack`. Session:
-  `treasures-notes`.
+  `treasures-notes`, `treasures-notes-mouse`.
 
 ### The message pause
 

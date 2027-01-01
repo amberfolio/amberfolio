@@ -17,6 +17,7 @@
 #include <string_view>
 
 #include "amberfolio/machine/journal.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/seam.h"
 
 namespace amberfolio::machine {
@@ -567,6 +568,13 @@ enum class key_result : std::uint8_t {
 /// draw, by `drawing_signature()`.
 [[nodiscard]] key_result act_on(machine& box, seam_context& ctx,
                                 claimable which, bool bar_keys);
+
+/// Do what a click asks of it, on a screen drawn on the character grid with
+/// its bar on the last row (#709): a word of the bar is its letter, a line
+/// of the listing is opened, and the right button is Escape. A click
+/// anywhere else is taken and nothing happens, as with a key.
+[[nodiscard]] key_result act_on_click(machine& box, seam_context& ctx,
+                                      const mouse_press& press, bool bar_keys);
 
 /// Close what is up. True when it was on the screen, whole or in part, and
 /// the caller owes the program its own screen back; false when there is

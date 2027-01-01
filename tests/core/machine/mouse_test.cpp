@@ -393,6 +393,68 @@ class one_section final : public state_sink {
   return sink.kept;
 }
 
+TEST(MouseClaim, APressIsTheSeamsAndTheProgramSeesNone) {
+  mouse hand;
+  hand.plug(true);
+  hand.set_handler(0x1F, 1, 2);
+  hand.claim(true);
+  hand.point(140, 196);
+  static_cast<void>(hand.take_events());
+
+  hand.press(mouse_button::left, true);
+  EXPECT_EQ(hand.buttons(), 0);
+  EXPECT_EQ(hand.take_events(), 0);
+  EXPECT_EQ(hand.take_press(),
+            (mouse_press{.button = mouse_button::left, .x = 140, .y = 196}));
+  EXPECT_FALSE(hand.take_press().has_value()) << "taken once";
+}
+
+TEST(MouseClaim, AButtonHeldPastTheClaimIsNotAClickOnWhatWasBehindIt) {
+  mouse hand;
+  hand.plug(true);
+  hand.set_handler(0x1F, 1, 2);
+  hand.claim(true);
+  hand.press(mouse_button::left, true);
+  hand.claim(false);
+  EXPECT_EQ(hand.buttons(), 0);
+  hand.press(mouse_button::left, false);
+  EXPECT_EQ(hand.take_events(), 0) << "nor is its release told";
+
+  hand.press(mouse_button::left, true);
+  EXPECT_EQ(hand.buttons(), 1) << "the next is the program's";
+  EXPECT_EQ(hand.take_events(), mouse::left_down);
+}
+
+TEST(MouseClaim, AButtonThatWasDownComesUp) {
+  // The click that opened the screen.
+  mouse hand;
+  hand.plug(true);
+  hand.set_handler(0x1F, 1, 2);
+  hand.press(mouse_button::left, true);
+  static_cast<void>(hand.take_events());
+
+  hand.claim(true);
+  EXPECT_EQ(hand.buttons(), 0);
+  EXPECT_EQ(hand.take_events(), mouse::left_up);
+  EXPECT_FALSE(hand.take_press().has_value()) << "it was not pressed here";
+  hand.press(mouse_button::left, false);
+  EXPECT_EQ(hand.take_events(), 0);
+}
+
+TEST(MouseClaim, APressIsThePixelWhateverRangeTheProgramGave) {
+  mouse hand;
+  hand.plug(true);
+  hand.set_range_x(0, 319);
+  hand.claim(true);
+  for (const unsigned x : {0U, 1U, 159U, 319U}) {
+    hand.point(x, 199);
+    hand.press(mouse_button::right, true);
+    hand.press(mouse_button::right, false);
+    EXPECT_EQ(hand.take_press(),
+              (mouse_press{.button = mouse_button::right, .x = x, .y = 199}));
+  }
+}
+
 TEST(MouseState, AMachineWithNoMouseWritesNotAByteOfOne) {
   const std::unique_ptr<machine> box = a_machine();
   // The key queue's count and its dropped counter, and nothing after
@@ -436,6 +498,25 @@ TEST(MouseState, EverythingAProgramCanReadOrSeeIsState) {
   EXPECT_TRUE(changed());
   box->pointer().set_cursor(1, 1, four_kinds());
   EXPECT_TRUE(changed());
+}
+
+TEST(MouseState, AClaimIsNoStateAndAButtonKeptFromTheProgramIs) {
+  const std::unique_ptr<machine> box = a_machine();
+  box->pointer().plug(true);
+  const std::vector<std::uint8_t> before = input_bytes(*box);
+  box->pointer().claim(true);
+  EXPECT_EQ(input_bytes(*box), before);
+  box->post_button(mouse_button::left, true);
+  EXPECT_NE(input_bytes(*box), before);
+  box->post_button(mouse_button::left, false);
+  box->pointer().claim(false);
+  EXPECT_EQ(input_bytes(*box), before);
+
+  box->pointer().claim(true);
+  box->post_button(mouse_button::left, true);
+  box->reset();
+  EXPECT_FALSE(box->pointer().claimed());
+  EXPECT_EQ(input_bytes(*box), before);
 }
 
 TEST(MouseState, AResetLeavesTheMousePluggedInAndLetsGoOfItsButtons) {

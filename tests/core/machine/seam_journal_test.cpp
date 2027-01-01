@@ -2654,6 +2654,106 @@ void press(rig& r, std::uint16_t key) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// The mouse (#709)
+// ---------------------------------------------------------------------------
+
+/// A machine with a mouse and the log up, with `cited` entries on it.
+struct clicking : rig {
+  explicit clicking(unsigned cited) {
+    a_screen_with_the_bar_live(*this);
+    pc().pointer().plug(true);
+    for (unsigned i = 1; i <= cited; ++i) {
+      reader().note_seen(Entry(static_cast<std::uint16_t>(i)), 8, 29, 20, 15);
+    }
+    one_bar_pass(area_before, area_after, 'N');
+    bar_goes_out(area_before);
+    settle();
+  }
+
+  /// Let the reader finish what it is drawing.
+  void settle() const {
+    for (unsigned pass = 0; pass < 8; ++pass) {
+      poll();
+      run_the_calls();
+    }
+  }
+
+  /// A click on a character cell, and the pass that hears of it.
+  void click(unsigned column, unsigned row,
+             mouse_button button = mouse_button::left) const {
+    pc().post_pointer((column * 8U) + 4U, (row * 8U) + 4U);
+    pc().post_button(button, true);
+    EXPECT_EQ(pc().pointer().buttons(), 0) << "the program saw a click";
+    settle();
+    pc().post_button(button, false);
+  }
+};
+
+TEST(JournalMouse, ALineOfTheListingIsOpened) {
+  const clicking r(5);
+  ASSERT_EQ(r.reader().reader(), journal_reader_mode::listing);
+  r.click(10, 3 + 2);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::showing);
+  EXPECT_EQ(r.reader().list_cursor(), 2u);
+}
+
+TEST(JournalMouse, TheWordsOfTheBarAreTheirLetters) {
+  // Twenty-five lines are two screenfuls: NEXT EXIT, and then PREV EXIT.
+  const clicking r(25);
+  r.click(4, 24);
+  EXPECT_EQ(r.reader().list_cursor(), 0u) << "the space between two words";
+  r.click(3, 24);
+  EXPECT_EQ(r.reader().list_cursor(), 20u) << "NEXT";
+  r.click(0, 24);
+  EXPECT_EQ(r.reader().list_cursor(), 0u) << "PREV";
+  r.click(5, 24);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::closed) << "EXIT";
+}
+
+TEST(JournalMouse, TheRightButtonIsEscape) {
+  const clicking r(2);
+  r.click(10, 3);
+  ASSERT_EQ(r.reader().reader(), journal_reader_mode::showing);
+  r.click(10, 3, mouse_button::right);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::listing);
+  r.click(10, 3, mouse_button::right);
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::closed);
+}
+
+TEST(JournalMouse, AClickOnNothingIsTakenAndDoesNothing) {
+  const clicking r(2);
+  r.click(10, 12);  // below the last line
+  r.click(30, 24);  // beside the last word, on a word of the party's bar
+  r.click(0, 4);    // the frame
+  EXPECT_EQ(r.reader().reader(), journal_reader_mode::listing);
+  EXPECT_EQ(r.reader().list_cursor(), 0u);
+}
+
+TEST(JournalMouse, WithTheReaderDownAClickIsTheProgramsOwn) {
+  const clicking r(2);
+  r.type(key_escape);
+  r.settle();
+  ASSERT_EQ(r.reader().reader(), journal_reader_mode::closed);
+  r.pc().post_button(mouse_button::left, true);
+  EXPECT_EQ(r.pc().pointer().buttons(), 1);
+}
+
+TEST(JournalMouse, SwitchedOffWithTheReaderUpTheButtonsGoBack) {
+  const clicking r(2);
+  ASSERT_TRUE(r.pc().pointer().claimed());
+  ASSERT_EQ(r.pc().seams().disable("journal"), seam_reason::none);
+  r.pc().step();
+  EXPECT_FALSE(r.pc().pointer().claimed());
+}
+
+TEST(JournalMouse, OffAScreenWithARosterTheClicksAreTheProgramsAsTheKeysAre) {
+  const clicking r(2);
+  r.put_byte(rig::dgroup(), data_game_mode, mode_title);
+  r.poll();
+  EXPECT_FALSE(r.pc().pointer().claimed());
+}
+
 TEST(JournalList, NextAndPrevReplaceTheScreenfulAndStopAtTheEnds) {
   // #319: it slid a window one row at a time, which is the one thing on
   // this screen that could not have been in the program - every long list

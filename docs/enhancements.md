@@ -312,7 +312,8 @@ entry is there to read when you want it. A **`Notes`** command on the
 party's own bar opens that log, newest first with a `*` on the unread,
 as a full screen. Picking a row opens the entry on the game's screen in
 the game's font, a full screen with `NEXT`, `PREV` and `EXIT`; a picture
-is the page after its caption. Closing gives the screen back through the
+is the page after its caption. In a game with a mouse, a click on a row or on
+a word of the bar does the same, and the right button goes back. Closing gives the screen back through the
 program's own composer. **`Notes` is the only way in**, and that is why:
 it is a command on the party's own bar, which is the one place a whole
 screen can be handed back.

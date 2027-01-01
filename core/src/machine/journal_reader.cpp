@@ -13,6 +13,7 @@
 
 #include "amberfolio/machine/journal.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/seam.h"
 
 namespace amberfolio::machine::journal_reader {
@@ -873,6 +874,55 @@ key_result act_on(machine& box, seam_context& ctx, claimable which,
     }
   }
   return key_result::done;
+}
+
+key_result act_on_click(machine& box, seam_context& ctx,
+                        const mouse_press& press, bool bar_keys) {
+  journal_state& state = box.journal();
+  if (press.button == mouse_button::right) {
+    return act_on(box, ctx, claimable::close, bar_keys);
+  }
+  const std::size_t column = press.x / static_cast<unsigned>(glyph_columns);
+  const std::size_t row = press.y / static_cast<unsigned>(glyph_rows);
+
+  if (row == list_exit_row) {
+    const bar_word_set words = bar_words_now(state);
+    std::size_t from = list_exit_column;
+    for (std::size_t nth = 0; nth < words.count; ++nth) {
+      const std::size_t past = from + words.word[nth].size();
+      if (column >= from && column < past) {
+        switch (words.id[nth]) {
+          case bar_word_exit:
+            return act_on(box, ctx, claimable::close, bar_keys);
+          case bar_word_items:
+            return key_result::items;
+          default:
+            return act_on(box, ctx,
+                          words.id[nth] == 0 ? claimable::page_next
+                                             : claimable::page_prev,
+                          bar_keys);
+        }
+      }
+      from = past + 1U;  // one space between two words
+    }
+    return key_result::done;
+  }
+
+  if (state.reader() != journal_reader_mode::listing || row < list_first_row ||
+      row > list_frame_bottom || column < list_frame_left ||
+      column > list_frame_right) {
+    return key_result::done;
+  }
+  const std::size_t cursor = state.list_cursor();
+  const std::size_t line =
+      cursor - (cursor % list_rows_visible) + (row - list_first_row);
+  if (line >= state.seen().size()) {
+    return key_result::done;
+  }
+  state.move_list_cursor(static_cast<int>(static_cast<std::ptrdiff_t>(line) -
+                                          static_cast<std::ptrdiff_t>(cursor)));
+  give_the_rows_the_bar(state);
+  return act_on(box, ctx, claimable::accept, bar_keys);
 }
 
 bool put_away(journal_state& state) {
