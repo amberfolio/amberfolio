@@ -130,6 +130,14 @@ TEST(Abi, EveryCallToleratesANullHandle) {
   EXPECT_EQ(af_machine_framebuffer(nullptr), nullptr);
   EXPECT_EQ(af_machine_palette(nullptr), nullptr);
   EXPECT_EQ(af_machine_frame_generation(nullptr), 0.0);
+  EXPECT_EQ(af_machine_picture_compose(nullptr), 0);
+  EXPECT_EQ(af_machine_picture_width(nullptr), 0u);
+  EXPECT_EQ(af_machine_picture_height(nullptr), 0u);
+  EXPECT_EQ(af_machine_picture(nullptr), nullptr);
+  EXPECT_EQ(af_machine_picture_palette(nullptr), nullptr);
+  EXPECT_EQ(af_machine_picture_to_frame(nullptr, 1, 1), 0u);
+  EXPECT_EQ(af_machine_seam_view(nullptr, 0), 0);
+  EXPECT_EQ(af_machine_seam_starts_on(nullptr, 0), 0);
   EXPECT_EQ(af_machine_audio_underruns(nullptr), 0.0);
   EXPECT_EQ(af_machine_audio_resyncs(nullptr), 0.0);
   EXPECT_EQ(af_machine_audio_logging_edges(nullptr), 0);
@@ -2044,6 +2052,95 @@ TEST(Abi, TheFramebufferIsCoreOwnedAndStable) {
   EXPECT_EQ(af_machine_framebuffer(box.get()), pixels);
   EXPECT_EQ(af_machine_palette(box.get()), palette);
   EXPECT_GT(af_machine_frame_generation(box.get()), before);
+}
+
+// --- The picture a host shows (#718, #719) --------------------------------
+
+TEST(AbiPicture, IsTheFrameWithNeitherSeamOn) {
+  const machine_handle box;
+  ASSERT_NE(box.get(), nullptr);
+  ASSERT_EQ(af_machine_reset(box.get()), AF_OK);
+
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1) << "nobody has seen it";
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 0) << "and now they have";
+  EXPECT_EQ(af_machine_picture_width(box.get()), af_frame_width());
+  EXPECT_EQ(af_machine_picture_height(box.get()), af_frame_height());
+  // Not a copy of the frame but the frame: a host needs one path, not two.
+  EXPECT_EQ(af_machine_picture(box.get()), af_machine_framebuffer(box.get()));
+  EXPECT_EQ(af_machine_picture_palette(box.get()),
+            af_machine_palette(box.get()));
+  EXPECT_EQ(af_machine_picture_to_frame(box.get(), 319, 199),
+            (199u << 16) | 319u);
+
+  ASSERT_EQ(af_machine_reset(box.get()), AF_OK);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1) << "a new frame";
+}
+
+/// The position of seam `id` in the listing, or its length.
+[[nodiscard]] std::uint32_t listed_at(const af_machine* box,
+                                      std::string_view id) {
+  const std::uint32_t count = af_machine_seam_count(box);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    std::array<char, 64> text{};
+    const std::uint32_t length = af_machine_seam_id(
+        box, i, text.data(), static_cast<std::uint32_t>(text.size()));
+    if (std::string_view(text.data(), length) == id) {
+      return i;
+    }
+  }
+  return count;
+}
+
+TEST(AbiPicture, IsAnotherWidthWithWidescreenOnAndTheFrameStaysWhatItIs) {
+  equipped_machine box;
+  box.power_on();
+  // This project's own program, loaded as the one whose screens this build
+  // can widen: the seam is a fact about that program, and its rows are all
+  // this needs of it.
+  const std::vector<std::uint8_t>& exe =
+      amberfolio::programs::seam_probe_file();
+  ASSERT_EQ(af_machine_vfs_put(box.get(), "PROBE.EXE", exe.data(),
+                               static_cast<std::uint32_t>(exe.size())),
+            AF_OK);
+  ASSERT_EQ(
+      af_machine_load_from_vfs_as(box.get(), "PROBE.EXE", nullptr, "pool"),
+      AF_OK);
+
+  const std::uint32_t wide = listed_at(box.get(), "widescreen");
+  const std::uint32_t wheel = listed_at(box.get(), "code-wheel");
+  ASSERT_LT(wide, af_machine_seam_count(box.get()));
+  ASSERT_LT(wheel, af_machine_seam_count(box.get()));
+  EXPECT_NE(af_machine_seam_view(box.get(), wide), 0);
+  EXPECT_NE(af_machine_seam_starts_on(box.get(), wide), 0);
+  EXPECT_EQ(af_machine_seam_view(box.get(), wheel), 0);
+  EXPECT_EQ(af_machine_seam_starts_on(box.get(), wheel), 0);
+  EXPECT_EQ(af_machine_seam_state(box.get(), wide), AF_SEAM_OFF)
+      << "the word is the host's to act on";
+
+  static_cast<void>(af_machine_picture_compose(box.get()));
+  const std::uint8_t* const frame = af_machine_framebuffer(box.get());
+  ASSERT_EQ(af_machine_seam_enable(box.get(), "widescreen"), AF_OK);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1)
+      << "a seam switched is a new picture of the same frame";
+  EXPECT_EQ(af_machine_picture_width(box.get()), 424u);
+  EXPECT_EQ(af_machine_picture_height(box.get()), 200u);
+  ASSERT_NE(af_machine_picture(box.get()), nullptr);
+  EXPECT_NE(af_machine_picture(box.get()), frame);
+
+  EXPECT_EQ(af_frame_width(), 320u);
+  EXPECT_EQ(af_machine_framebuffer(box.get()), frame);
+
+  // A screen with no border is in the middle of the wider one, and either
+  // side of it is its nearest edge.
+  EXPECT_EQ(af_machine_picture_to_frame(box.get(), 52, 7), 7u << 16);
+  EXPECT_EQ(af_machine_picture_to_frame(box.get(), 0, 7), 7u << 16);
+  EXPECT_EQ(af_machine_picture_to_frame(box.get(), 423, 199),
+            (199u << 16) | 319u);
+
+  ASSERT_EQ(af_machine_seam_disable(box.get(), "widescreen"), AF_OK);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1);
+  EXPECT_EQ(af_machine_picture_width(box.get()), 320u);
+  EXPECT_EQ(af_machine_picture(box.get()), frame);
 }
 
 TEST(Abi, AudioIsPulledIntoTheCallersBuffer) {

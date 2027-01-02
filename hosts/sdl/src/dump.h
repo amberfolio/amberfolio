@@ -29,16 +29,19 @@
 
 namespace amberfolio::sdl {
 
-/// Write `pixels` (palette indices, `machine::frame_pixels` of them)
+/// Write `pixels` (palette indices, `machine::frame_height` rows of `width`)
 /// through `palette` as a binary PPM. False if the buffers are the wrong
-/// size or the file could not be written.
+/// size or the file could not be written. The machine's frame is
+/// `machine::frame_width` wide; the picture a host shows may be wider
+/// (`machine/presentation.h`).
 ///
 /// True colour, palette already applied, so what lands on disk is what
 /// the host would have put on the screen — including the EGA's DAC,
 /// which is the part of the picture worth being able to check.
 [[nodiscard]] bool write_ppm(const std::filesystem::path& where,
                              std::span<const std::uint8_t> pixels,
-                             std::span<const machine::rgb> palette);
+                             std::span<const machine::rgb> palette,
+                             unsigned width = machine::frame_width);
 
 /// Write `samples` as a 16-bit mono WAV at `sample_rate`. False if there
 /// are no samples or the file could not be written.

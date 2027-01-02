@@ -483,8 +483,16 @@ uint32_t af_version(void);
 ///     nothing changed: `af_web_journal_part_text`, what a piece of a scan
 ///     says given what the page's engine read in it. Minor: a page that
 ///     never calls it keeps the engine's reading.
+///   * **3.11** — #718, #719, eight added entry points and nothing
+///     changed: the picture a host shows (`machine/presentation.h`).
+///     `af_machine_picture_compose`, `_width`, `_height`, `_palette`,
+///     `_to_frame` and `af_machine_picture` itself are the picture, and
+///     `af_machine_seam_view` and `af_machine_seam_starts_on` say which
+///     seams are about it and which are on for a player who never said
+///     otherwise. Minor: a host that never asks shows the machine's own
+///     frame, and no seam is on that it did not turn on.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 10u
+#define AF_ABI_VERSION_MINOR 11u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -693,6 +701,55 @@ const uint8_t* af_machine_palette(const af_machine* box);
 /// and missing frames is correct behaviour for a host that cannot keep up
 /// (platform.h).
 double af_machine_frame_generation(const af_machine* box);
+
+// --- The picture a host shows (#718, #719) ----------------------------
+//
+// The frame above is the machine's, and is what a recording, a dump and
+// the screen text are about. This is what a host puts in front of a
+// person: the same frame while neither of the two seams about the picture
+// is on, and a picture made from it, 320 or 424 pixels wide, while one is
+// (`machine/presentation.h`). Making it reads the machine and writes
+// nothing, so a host that never asks runs the same run.
+//
+//     if (af_machine_picture_compose(box) != 0) {
+//       width = af_machine_picture_width(box);
+//       draw(af_machine_picture(box), af_machine_picture_palette(box), width);
+//     }
+//
+// **Its pixels are a fifth taller than they are wide** where it is to have
+// the shape the program was drawn for: 424 by 200 shown as 424 by 240 is
+// 16:9.
+
+/// Bring the picture up to the machine's latest frame. 1 when it is not the
+/// picture it was: a new frame, a seam switched, or one more step of a
+/// glide. 0 when there is nothing new to show, and for a null handle.
+///
+/// Once for every frame the host runs, between slices: a glide is made a
+/// frame at a time, so a frame this is not called for is one it skipped.
+int32_t af_machine_picture_compose(af_machine* box);
+
+/// The picture's size in pixels: 320 or 424 by 200. The width changes only
+/// when the `widescreen` seam is switched, at the compose that follows.
+/// 0 for a null handle.
+uint32_t af_machine_picture_width(const af_machine* box);
+uint32_t af_machine_picture_height(const af_machine* box);
+
+/// `width * height` palette indices, row-major. Core-owned like the frame,
+/// but **not one address for the machine's life**: with neither seam on it
+/// is the frame's own. Ask again after every compose.
+const uint8_t* af_machine_picture(const af_machine* box);
+
+/// The palette the picture is read through: `af_palette_entries() * 3`
+/// bytes, red, green and blue per entry. The frame's, and in the entries
+/// past its colours the few the picture adds, so it is asked for after
+/// every compose as well.
+const uint8_t* af_machine_picture_palette(const af_machine* box);
+
+/// The pixel of the machine's frame shown at, or nearest to, pixel `x`, `y`
+/// of the picture, as `(y << 16) | x`: what a pointer over the picture hands
+/// `af_machine_post_pointer`. 0 for a null handle.
+uint32_t af_machine_picture_to_frame(const af_machine* box, uint32_t x,
+                                     uint32_t y);
 
 // --- Screen text ------------------------------------------------------
 //
@@ -1406,6 +1463,21 @@ double af_machine_seam_fired(const af_machine* box, uint32_t index);
 /// readable through `af_machine_seam_reason` on that seam.
 uint32_t af_machine_seam_enable(af_machine* box, const char* id);
 uint32_t af_machine_seam_disable(af_machine* box, const char* id);
+
+/// Whether seam `index` is about the picture a host shows and about nothing
+/// in the machine (`machine::seam_status::view`, #718, #719). Non-zero means
+/// yes. Its `fired` is zero however well it works.
+int32_t af_machine_seam_view(const af_machine* box, uint32_t index);
+
+/// Whether seam `index` is on for a player who never said otherwise
+/// (`machine::seam_status::starts_on`). Non-zero means yes, and only a seam
+/// about the picture ever says so.
+///
+/// **The machine turns nothing on.** A host with a person in front of it
+/// reads this after a load and calls `af_machine_seam_enable` for each one
+/// the player has not turned off, which it is therefore the host's to
+/// remember.
+int32_t af_machine_seam_starts_on(const af_machine* box, uint32_t index);
 
 // --- A seam's number (#531) -----------------------------------------------
 //

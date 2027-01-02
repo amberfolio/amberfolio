@@ -41,6 +41,7 @@
 #include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/pit.h"
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/renderer.h"
 #include "amberfolio/machine/replay.h"
 #include "amberfolio/machine/report.h"
@@ -84,10 +85,15 @@
 /// a sink is held by reference for the machine's whole life and there is
 /// nowhere else on this side of the boundary for it to live — and it is
 /// declared first so that it outlives what points at it.
+///
+/// The **picture a host shows** (machine/presentation.h, #718, #719) is
+/// here on the same terms: it reads the machine, which never knows it is
+/// being read, and it is declared last because it holds a reference to it.
 struct af_machine {
   amberfolio::machine::diagnostic_log log;
   amberfolio::machine::machine box{amberfolio::machine::memory_layout::pc,
                                    &log};
+  amberfolio::machine::presentation picture{box};
 };
 
 namespace {
@@ -861,6 +867,39 @@ double af_machine_frame_generation(const af_machine* handle) {
                         : static_cast<double>(box->display().generation());
 }
 
+int32_t af_machine_picture_compose(af_machine* handle) {
+  return handle != nullptr && handle->picture.compose() ? 1 : 0;
+}
+
+uint32_t af_machine_picture_width(const af_machine* handle) {
+  return handle == nullptr ? 0 : handle->picture.width();
+}
+
+uint32_t af_machine_picture_height(const af_machine* handle) {
+  return handle == nullptr ? 0 : handle->picture.height();
+}
+
+const uint8_t* af_machine_picture(const af_machine* handle) {
+  return handle == nullptr ? nullptr : handle->picture.pixels().data();
+}
+
+const uint8_t* af_machine_picture_palette(const af_machine* handle) {
+  // Three bytes an entry for `af_machine_palette`'s reason, asserted there.
+  return handle == nullptr ? nullptr
+                           : reinterpret_cast<const uint8_t*>(
+                                 handle->picture.palette().data());
+}
+
+uint32_t af_machine_picture_to_frame(const af_machine* handle, uint32_t x,
+                                     uint32_t y) {
+  if (handle == nullptr) {
+    return 0;
+  }
+  const amberfolio::machine::presentation::place at =
+      handle->picture.machine_pixel(x, y);
+  return (at.y << 16) | at.x;
+}
+
 uint32_t af_screen_text_columns(void) {
   return amberfolio::machine::text_columns;
 }
@@ -1521,6 +1560,22 @@ uint32_t af_machine_seam_disable(af_machine* handle, const char* id) {
                  amberfolio::machine::seam_reason::none
              ? AF_OK
              : AF_INVALID;
+}
+
+int32_t af_machine_seam_view(const af_machine* handle, uint32_t index) {
+  const machine* box = box_of(handle);
+  if (box == nullptr || index >= box->seams().count()) {
+    return 0;
+  }
+  return box->seams().status(index).view ? 1 : 0;
+}
+
+int32_t af_machine_seam_starts_on(const af_machine* handle, uint32_t index) {
+  const machine* box = box_of(handle);
+  if (box == nullptr || index >= box->seams().count()) {
+    return 0;
+  }
+  return box->seams().status(index).starts_on ? 1 : 0;
 }
 
 uint32_t af_machine_seam_setting_name(const af_machine* handle, uint32_t index,

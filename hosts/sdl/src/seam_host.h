@@ -38,6 +38,10 @@ namespace amberfolio::sdl {
 [[nodiscard]] std::string setting_words(const machine::seam_engine& seams,
                                         std::string_view id);
 
+/// Whether a seam about the picture is on, and so whether what this host
+/// shows may be another picture than the machine's frame (#718, #719).
+[[nodiscard]] bool shows_another_picture(const machine::seam_engine& seams);
+
 /// The `--seams` listing (#98): every seam's id, its state and the reason,
 /// the document it waits for, and what has been shown to the engine.
 void report_seam_listing(const machine::machine& box);

@@ -118,6 +118,7 @@
 #include "amberfolio/machine/loader.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/renderer.h"
 #include "amberfolio/machine/replay.h"
 #include "amberfolio/machine/report.h"
@@ -223,6 +224,7 @@ int main(int argc, char** argv) try {
   stderr_diagnostics log;
   wired_machine wired(&log);
   machine::machine& box = *wired.box;
+  machine::presentation& picture = *wired.picture;
   // The host services a seam may call out to (M5-D1, #169). Attached
   // before anything is loaded and never detached: it is wiring, like an
   // attached device, and it changes nothing at all about a run with
@@ -737,6 +739,15 @@ int main(int argc, char** argv) try {
   // (`pacing.h`).
   sdl::frame_schedule schedule(std::chrono::steady_clock::now());
 
+  // The picture this host shows (machine/presentation.h), brought up to the
+  // machine here and after every slice, whether or not that frame is shown:
+  // a glide is made a frame at a time. Nobody looks at a headless run that
+  // dumps nothing, so that one makes none.
+  const bool pictured = !opts.headless || !opts.dump_prefix.empty();
+  if (pictured) {
+    static_cast<void>(picture.compose());
+  }
+
   for (;;) {
     // The store, if it has said it moved (M5-E4b, #222). Since M5-C1
     // (#229) the flag is the store's rather than the log's, so a
@@ -800,7 +811,8 @@ int main(int argc, char** argv) try {
     // frame should be the screen that frame's keystroke was answered
     // against, not the one after it.
     if (opts.dump_every != 0 && frame_index % opts.dump_every == 0) {
-      sdl::write_still(opts.dump_prefix, frame_index, box, opts.dump_memory);
+      sdl::write_still(opts.dump_prefix, frame_index, box, picture,
+                       opts.dump_memory);
     }
 
     // The scripted pulls this frame owes (#161). Outside the windowed
@@ -1065,6 +1077,10 @@ int main(int argc, char** argv) try {
       sdl::capture_samples(bridge, headless_audio);
     }
 
+    if (pictured) {
+      static_cast<void>(picture.compose());
+    }
+
     // The overlay is a reason to present as much as a new frame is: a
     // focus that moved over a picture the game is not redrawing would
     // otherwise not appear until the game moved (#377).
@@ -1127,7 +1143,7 @@ int main(int argc, char** argv) try {
   sdl::report_vfs(files, opts);
   sdl::report_save_layer_files(box, files, opts);
 
-  sdl::report_dump(opts, box, bridge, edges);
+  sdl::report_dump(opts, box, picture, bridge, edges);
   sdl::report_audio(opts.verify, box, level);
 
   // What the recording said, and whether this machine was it. Printed

@@ -48,6 +48,7 @@ import argparse
 import glob
 import hashlib
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 try:
@@ -208,17 +209,26 @@ def stills(where: str) -> list[Path]:
     Sorted by frame number rather than by name, with the final still
     last: frame 900 sorts before frame 1000 either way while the host
     pads to six digits, and this does not depend on that.
+
+    A run with a seam about the picture on leaves a second picture beside
+    each still, `f-000100.shown.ppm`: what was shown, which is not the
+    machine's frame and may not be its size. Those are a run's own only when
+    they are asked for by name or by glob.
     """
     path = Path(where)
     if path.is_dir():
-        found = list(path.glob("*.ppm"))
+        found = _frames_of(path.glob("*.ppm"))
     else:
         found = [Path(p) for p in glob.glob(where)]
         if not found:
-            found = [Path(p) for p in glob.glob(f"{where}*.ppm")]
+            found = _frames_of(Path(p) for p in glob.glob(f"{where}*.ppm"))
     return sorted(found, key=lambda p: (frame_number(p) == FINAL,
                                         _numeric(frame_number(p)),
                                         p.name))
+
+
+def _frames_of(found: Iterable[Path]) -> list[Path]:
+    return [p for p in found if not p.name.endswith(".shown.ppm")]
 
 
 def _numeric(frame: str) -> int:

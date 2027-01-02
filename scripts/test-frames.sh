@@ -94,6 +94,10 @@ for run in ("off", "on"):
             # leg exists to catch.
             draw.point((312, 150), fill=(255, 0, 0))
         image.save(root / run / f"f-{frame:06d}.ppm")
+# And what a run with a seam about the picture on leaves beside one still
+# and at its end: wider, and no frame of the machine's.
+for name in ("f-000200.shown.ppm", "f.shown.ppm"):
+    Image.new("RGB", (424, 200), (255, 0, 255)).save(root / "on" / name)
 PY
 echo "ok: drew 8 stills, 320x200"
 
@@ -240,6 +244,15 @@ expect_code "changed takes a rect" 0
 expect_says "the panel changed at 200" "f-000200.ppm"
 expect_silent_about "and not at 100" "f-000100.ppm"
 expect_silent_about "and not at 300" "f-000300.ppm"
+
+# What was shown is not one of a run's frames, and is a picture like any
+# other when it is named.
+frames changed "$tmp/on"
+expect_silent_about "a run's frames are the machine's" "shown"
+frames crop "$tmp/on/f-000200.shown.ppm" --rect 0,0,423,199 \
+  --out "$tmp/shown.png"
+expect_code "a shown picture is taken by name" 0
+expect_says "and is its own size" "424x200"
 
 frames changed "$tmp/empty-run"
 expect_code "changed on nothing fails" 1
