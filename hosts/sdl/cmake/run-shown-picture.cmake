@@ -71,11 +71,11 @@ if(err MATCHES "more than this display has room for")
   message(FATAL_ERROR "a window that fits was made smaller.\n${err}")
 endif()
 
-# A window larger than the display is the largest of its shape that fits, and
+# A window larger than the display is the largest whole scale that fits, and
 # says so once. The dummy driver's display is 1024 by 768.
 run_host(--no-config --scale 6 --verify)
 expect_said("--scale 6 is a window of 2544x1440, more than this display has"
-  "it is 1007x570" "verify OK" "mismatched pixels 0")
+  "it is 848x480" "verify OK" "mismatched pixels 0")
 
 # Turned off for a run, by the flag.
 run_host(--no-config --scale 2 --verify --dump "${dir}/off"

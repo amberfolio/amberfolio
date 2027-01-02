@@ -1388,7 +1388,7 @@ TEST(SeamGate, PresentingADocumentWithEverySeamOffChangesNothing) {
 
 // --- The seams about the picture (#718, #719) --------------------------------
 
-TEST(SeamView, OnlyASeamAboutThePictureMayStartOnAndItHasNoPoints) {
+TEST(SeamTable, OnlyASeamAboutThePictureStartsOn) {
   // The two halves of why a seam may be on for somebody who never asked:
   // it says so only where it is about the picture, and a seam about the
   // picture has nothing in it that could act on the machine.
