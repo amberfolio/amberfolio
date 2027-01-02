@@ -16,39 +16,27 @@
 #include "amberfolio/machine/seam.h"
 #include "automap_faces.h"
 #include "scene_parts.h"
+#include "stored_picture.h"
+#include "view_program.h"
 
 namespace amberfolio::machine {
 namespace {
 
-constexpr const program_profile& profile = pool_of_radiance;
+// --- The facts they all share --------------------------------------------------
 
-// --- The facts ---------------------------------------------------------------
-
-/// The walls' descriptions, a far pointer. One is 156 bytes: the tiles of
-/// each of the ten pictures of a wall, one after another. Wall kinds count
-/// from one.
-constexpr std::uint16_t data_walls = 0x6A58;
+/// A wall's description, and where in it its tiles are: one byte a tile.
 constexpr std::uint16_t wall_stride = 0x9C;
-/// The four colours of the sky and the ground, and the row each begins at.
-constexpr std::uint16_t data_backdrop = 0x6A60;
-constexpr std::array<unsigned, 4> backdrop_begins{0, 43, 44, 46};
-/// The tiles: four banks, a far pointer each, by the first number in each.
-constexpr std::uint16_t data_tile_banks = 0x5E3A;
-constexpr std::array<unsigned, 4> tile_begins{0x01, 0x2E, 0x74, 0xBA};
-/// A bank: a far pointer to its masks, a byte a row, set where the tile is
-/// not there; then the tiles, eight rows of four planes of a byte.
-constexpr std::uint32_t bank_masks = 0x13;
-constexpr std::uint32_t bank_tiles = 0x17;
-constexpr std::uint32_t tile_bytes = 32;
+/// The rows the four colours of the sky and the ground begin at, where they
+/// are all there is, and the same under a picture of the ground.
+constexpr std::array<unsigned, 4> colours_begin{0, 43, 44, 46};
+constexpr std::array<unsigned, 4> scenery_begins{0, 44, 44, 46};
 constexpr unsigned tile_side = 8;
-/// The ten pictures a wall has, as tables of ten: where in a wall's
-/// description each begins, how many tiles wide and high it is, and where
-/// in the window it goes, in tiles; the last two are words, signed.
-constexpr std::uint16_t data_shape_first = 0xC8C;
-constexpr std::uint16_t data_shape_width = 0xC96;
-constexpr std::uint16_t data_shape_height = 0xCA0;
-constexpr std::uint16_t data_shape_column = 0xCAA;
-constexpr std::uint16_t data_shape_row = 0xCBE;
+/// The tables of a wall's ten pictures, from the first of them on.
+constexpr std::uint16_t shape_first = 0;
+constexpr std::uint16_t shape_width = 10;
+constexpr std::uint16_t shape_height = 20;
+constexpr std::uint16_t shape_column = 30;
+constexpr std::uint16_t shape_row = 50;
 /// Which of them is which: ahead, and on the left and the right hand, at
 /// three distances; and the piece that closes the corner between two far
 /// walls.
@@ -66,43 +54,53 @@ constexpr unsigned far_corner = 9;
 constexpr std::uint16_t near_ahead_first = 54;
 static_assert(wall_art_side == 7 * tile_side);
 static_assert(wall_art_above + wall_art_side == 8 * tile_side);
-/// The two areas beyond whose edge there is nothing. In every other the
-/// program repeats the opposite edge there.
-constexpr std::array<std::uint8_t, 2> closed_areas{0, 10};
-/// What a script has put in the view (`docs/explored-overlay.md` §2): a
-/// figure, and a picture over the whole of it.
-constexpr std::uint16_t data_figure_up = 0x84C8;
-constexpr std::uint16_t data_picture_up = 0x84C9;
+
+/// The byte the map has of each square beside its walls. This bit of it is
+/// set where there is a roof over the square.
+constexpr std::uint16_t map_squares = 2 * map_format::plane_bytes;
+constexpr std::uint8_t square_roofed = 0x80;
+
+/// A sky of this colour is an open one by day, and has the mountains and the
+/// sun in it.
+constexpr std::uint8_t open_sky = 11;
+/// Where the picture of the ground goes in the view: its first row.
+constexpr unsigned ground_top = 40;
+constexpr int ground_rows = 48;
+constexpr int mountain_rows = 16;
+constexpr int sun_side = 24;
+constexpr int view_columns = static_cast<int>(street_window_side / tile_side);
 
 constexpr unsigned map_side = automap_map_side;
 static_assert(street_side == map_side + (2 * street_margin));
 constexpr unsigned window_tiles = street_window_side / tile_side;
+static_assert(backdrop_rows == street_window_side);
 
 // --- Reading -----------------------------------------------------------------
 
-[[nodiscard]] scene_memory memory_of(const machine& box) noexcept {
-  return {box.memory().ram(),
-          box.seams().image_base() + profile.dgroup_offset()};
-}
+using tile = std::array<street_color, std::size_t{tile_side} * tile_side>;
 
-using tile = std::array<std::uint8_t, std::size_t{tile_side} * tile_side>;
+/// A field of the area record, as wide as the program keeps it.
+[[nodiscard]] std::uint16_t area_field(const scene_memory& ram,
+                                       const program_profile& profile,
+                                       std::uint16_t field) noexcept {
+  const std::uint32_t record =
+      ram.follow(profile.data_area_record, std::uint32_t{field} + 2U);
+  return record == 0                     ? std::uint16_t{0}
+         : profile.area_fields_are_bytes ? std::uint16_t{ram.at(record + field)}
+                                         : ram.word_at(record + field);
+}
 
 /// The tables a view is made of, each pointer checked once.
 class street_tables {
  public:
-  explicit street_tables(const scene_memory& ram) noexcept
+  street_tables(const scene_memory& ram, const street_facts& facts) noexcept
       : ram_(ram),
-        map_(ram.follow(profile.data_map_pointer, map_format::map_bytes)),
-        walls_(ram.follow(data_walls, wall_stride * (street_kinds - 1))),
-        open_(std::ranges::find(closed_areas, ram.data(profile.data_area_id)) ==
-              closed_areas.end()) {
-    for (unsigned i = 0; i < banks_.size(); ++i) {
-      banks_[i] = ram.follow(
-          static_cast<std::uint16_t>(data_tile_banks + (4 * i)), bank_tiles);
-      masks_[i] =
-          banks_[i] == 0 ? 0 : ram.far_at(banks_[i] + bank_masks, tile_side);
-    }
-  }
+        facts_(facts),
+        map_(ram.follow(facts.profile.data_map_pointer, map_format::map_bytes)),
+        walls_(ram.follow(facts.data_walls, wall_stride * (street_kinds - 1))),
+        open_(std::ranges::find(facts.closed_areas,
+                                ram.data(facts.profile.data_area_id)) ==
+              facts.closed_areas.end()) {}
 
   [[nodiscard]] bool there() const noexcept { return map_ != 0 && walls_ != 0; }
 
@@ -127,6 +125,15 @@ class street_tables {
     return (lane & 2U) == 0 ? both >> 4U : both & 0x0FU;
   }
 
+  /// Whether there is a roof over a square of the map.
+  [[nodiscard]] bool roofed(int x, int y) const noexcept {
+    return map_ != 0 && map_format::on_map(x, y) &&
+           (ram_.at(
+                map_ + map_squares +
+                static_cast<std::uint32_t>((y * map_format::map_side) + x)) &
+            square_roofed) != 0;
+  }
+
   /// A tile of a wall's description, `wall_see_through` where it is not
   /// there. False when there is no such tile.
   bool read_tile(unsigned kind, std::uint8_t slot, tile& out) const noexcept {
@@ -136,25 +143,26 @@ class street_tables {
       return false;
     }
     unsigned bank = 0;
-    while (bank + 1 < tile_begins.size() && number >= tile_begins[bank + 1]) {
+    while (bank + 1U < facts_.tile_banks &&
+           number >= facts_.tile_begins[bank + 1]) {
       ++bank;
     }
-    if (banks_[bank] == 0 || masks_[bank] == 0) {
+    const stored_picture picture = picture_in_bank(
+        ram_, facts_.tiles,
+        static_cast<std::uint16_t>(facts_.data_tile_banks + (4 * bank)),
+        static_cast<std::uint32_t>(number - facts_.tile_begins[bank]),
+        static_cast<int>(tile_side), 1, true);
+    if (picture.rows == 0) {
       return false;
     }
-    const std::uint32_t index = number - tile_begins[bank];
-    const std::uint32_t at = banks_[bank] + bank_tiles + (index * tile_bytes);
     for (unsigned y = 0; y < tile_side; ++y) {
-      const std::uint8_t gone = ram_.at(masks_[bank] + (index * tile_side) + y);
+      const picture_pixels eight =
+          block_of(ram_, picture, 0, static_cast<int>(y), false);
+      const auto colours = pixels_of(eight.colours);
+      const auto gone = pixels_of(eight.gone);
       for (unsigned x = 0; x < tile_side; ++x) {
-        const unsigned bit = tile_side - 1U - x;
-        unsigned colour = 0;
-        for (unsigned plane = 0; plane < 4; ++plane) {
-          colour |= ((ram_.at(at + (y * 4) + plane) >> bit) & 1U) << plane;
-        }
         out[(std::size_t{y} * tile_side) + x] =
-            ((gone >> bit) & 1U) != 0 ? wall_see_through
-                                      : static_cast<std::uint8_t>(colour);
+            gone[x] != 0 ? wall_see_through : street_color{colours[x]};
       }
     }
     return true;
@@ -164,18 +172,17 @@ class street_tables {
   /// where it goes.
   void lay(unsigned shape, unsigned kind, int shift,
            std::span<std::uint8_t> out) const noexcept {
-    const auto entry = [&](std::uint16_t table) {
-      return ram_.data(static_cast<std::uint16_t>(table + shape));
+    const auto entry = [&](std::uint16_t table, unsigned each) {
+      return static_cast<std::uint16_t>(facts_.data_shapes + table +
+                                        (each * shape));
     };
-    auto slot = entry(data_shape_first);
-    const int wide = entry(data_shape_width);
-    const int high = entry(data_shape_height);
+    auto slot = ram_.data(entry(shape_first, 1));
+    const int wide = ram_.data(entry(shape_width, 1));
+    const int high = ram_.data(entry(shape_height, 1));
     const int left =
-        static_cast<std::int16_t>(ram_.data_word(
-            static_cast<std::uint16_t>(data_shape_column + (2 * shape)))) +
+        static_cast<std::int16_t>(ram_.data_word(entry(shape_column, 2))) +
         shift;
-    const int top =
-        ram_.data(static_cast<std::uint16_t>(data_shape_row + (2 * shape)));
+    const int top = ram_.data(entry(shape_row, 2));
     constexpr int tiles = static_cast<int>(window_tiles);
     tile one{};
     for (int row = top; row < top + high; ++row) {
@@ -190,7 +197,7 @@ class street_tables {
         for (std::size_t i = 0; i < one.size(); ++i) {
           if (one[i] != wall_see_through) {
             out[at + ((i / tile_side) * street_window_side) + (i % tile_side)] =
-                one[i];
+                static_cast<std::uint8_t>(one[i]);
           }
         }
       }
@@ -199,23 +206,197 @@ class street_tables {
 
  private:
   const scene_memory& ram_;
+  const street_facts& facts_;
   std::uint32_t map_;
   std::uint32_t walls_;
   bool open_;
-  std::array<std::uint32_t, 4> banks_{};
-  std::array<std::uint32_t, 4> masks_{};
 };
 
-[[nodiscard]] std::array<std::uint8_t, backdrop_rows> read_backdrop(
-    const scene_memory& ram) noexcept {
-  std::array<std::uint8_t, backdrop_rows> out{};
-  for (unsigned i = 0; i < backdrop_begins.size(); ++i) {
-    const auto colour = static_cast<std::uint8_t>(
-        ram.data(static_cast<std::uint16_t>(data_backdrop + i)) & 0x0FU);
-    std::fill(out.begin() + backdrop_begins[i], out.end(), colour);
+// --- What is behind the walls ------------------------------------------------
+
+/// Draw a picture into a backdrop with its upper left corner here, `see` its
+/// pixels one by one.
+template <typename See>
+void each_pixel(const scene_memory& ram, const stored_picture& of, See see) {
+  for (int row = 0; row < of.rows; ++row) {
+    for (int column = 0; column < of.columns; ++column) {
+      const picture_pixels eight = block_of(ram, of, column, row, false);
+      const auto colours = pixels_of(eight.colours);
+      const auto gone = pixels_of(eight.gone);
+      for (unsigned i = 0; i < picture_block; ++i) {
+        see((static_cast<unsigned>(column) * picture_block) + i,
+            static_cast<unsigned>(row),
+            gone[i] != 0 ? wall_see_through : street_color{colours[i]});
+      }
+    }
   }
-  return out;
 }
+
+/// Where the sun is, in tiles of the view one way: nowhere when the column
+/// is less than nothing.
+struct sun_place {
+  int column{-1};
+  int row{};
+};
+
+/// The program's rule, by the hour and the way it looks. The sun is up in
+/// the east from one to five and comes down in the west from thirteen to
+/// eighteen, and looking south it is seen on its way at the hours nearest
+/// noon.
+[[nodiscard]] sun_place sun_at(unsigned hour, unsigned facing) noexcept {
+  const int h = static_cast<int>(hour);
+  const bool morning = h >= 1 && h <= 5;
+  const bool afternoon = h >= 13 && h <= 18;
+  const int row = morning ? 5 - h : h - 13;
+  switch (facing) {
+    case map_format::lane_east:
+      return {.column = morning ? 7 : -1, .row = row};
+    case map_format::lane_south:
+      return {.column = morning && h > 2      ? h - 3
+                        : afternoon && h < 16 ? h - 8
+                                              : -1,
+              .row = row};
+    case map_format::lane_west:
+      return {.column = afternoon ? 0 : -1, .row = row};
+    default:
+      return {};
+  }
+}
+
+/// What the program paints behind the walls.
+class backdrop_maker {
+ public:
+  backdrop_maker(const scene_memory& ram, const street_facts& facts,
+                 const street_tables& tables) noexcept
+      : ram_(ram), facts_(facts), tables_(tables) {}
+
+  /// All of it but what is in the sky only some ways. Answers whether there
+  /// is a ceiling above the horizon.
+  [[nodiscard]] bool paint(int x, int y,
+                           std::span<std::uint8_t> out) const noexcept {
+    if (facts_.backdrop == backdrop_kind::pictures) {
+      const bool roofed = tables_.roofed(x, y);
+      const stored_picture whole = picture_in_bank(
+          ram_, facts_.tiles, roofed ? facts_.data_roofed : facts_.data_open, 0,
+          static_cast<int>(backdrop_rows), view_columns, false);
+      std::ranges::fill(out, std::uint8_t{0});
+      put(whole, 0, 0, out);
+      return roofed;
+    }
+    const bool scenery = has_scenery();
+    const auto& begins = scenery ? scenery_begins : colours_begin;
+    for (unsigned i = 0; i < begins.size(); ++i) {
+      std::ranges::fill(out.subspan(std::size_t{begins[i]} * backdrop_rows),
+                        colour(i));
+    }
+    if (scenery) {
+      put(ground(), 0, ground_top, out);
+    }
+    return false;
+  }
+
+  /// And that, looking one way.
+  void paint_ahead(int x, int y, unsigned facing,
+                   std::span<std::uint8_t> out) const noexcept {
+    if (!open(x, y)) {
+      return;
+    }
+    if (facing == map_format::lane_north) {
+      put(mountains(), 0, 0, out);
+    }
+    if (const sun_place at = sun_at(hour(), facing); at.column >= 0) {
+      put(sun(), static_cast<unsigned>(at.column) * tile_side,
+          static_cast<unsigned>(at.row) * tile_side, out);
+    }
+    put(ground(), 0, ground_top, out);
+  }
+
+  /// The same as things in the sky, each in its one place.
+  void mark_sky(int x, int y, street_backdrop& out) const noexcept {
+    out.marks = {};
+    if (!open(x, y)) {
+      return;
+    }
+    mark(mountains(), 0, 0, out.marks[0]);
+    // Looking two ways the program may have it in either view, and puts it
+    // where that one has room. It is between the two.
+    unsigned places = 0;
+    unsigned middle = 0;
+    unsigned row = 0;
+    for (const unsigned facing : map_format::lanes) {
+      const sun_place at = sun_at(hour(), facing);
+      if (at.column >= 0) {
+        ++places;
+        row = static_cast<unsigned>(at.row);
+        middle += ((facing / 2U) * sky_quarter) +
+                  (static_cast<unsigned>(at.column) * tile_side) +
+                  (sun_side / 2U) - (backdrop_rows / 2U);
+      }
+    }
+    if (places != 0) {
+      mark(sun(), middle / places, row * tile_side, out.marks[1]);
+    }
+  }
+
+ private:
+  [[nodiscard]] bool has_scenery() const noexcept {
+    return facts_.backdrop == backdrop_kind::scenery &&
+           ram_.data(facts_.data_scenery) != 0;
+  }
+  /// Whether this square has an open sky over it, and it is day.
+  [[nodiscard]] bool open(int x, int y) const noexcept {
+    return has_scenery() && !tables_.roofed(x, y) && colour(0) == open_sky;
+  }
+  [[nodiscard]] std::uint8_t colour(unsigned which) const noexcept {
+    return ram_.data(static_cast<std::uint16_t>(facts_.data_backdrop + which)) &
+           0x0FU;
+  }
+  [[nodiscard]] unsigned hour() const noexcept {
+    return area_field(ram_, facts_.profile, facts_.area_hour);
+  }
+  [[nodiscard]] stored_picture picture(std::uint16_t pointer, int rows,
+                                       int columns) const noexcept {
+    return picture_behind(ram_, facts_.tiles, pointer, rows, columns);
+  }
+  [[nodiscard]] stored_picture ground() const noexcept {
+    return picture(facts_.data_ground, ground_rows, view_columns);
+  }
+  [[nodiscard]] stored_picture mountains() const noexcept {
+    return picture(facts_.data_mountains, mountain_rows, view_columns);
+  }
+  [[nodiscard]] stored_picture sun() const noexcept {
+    return picture(facts_.data_sun, sun_side,
+                   sun_side / static_cast<int>(tile_side));
+  }
+  void put(const stored_picture& what, unsigned left, unsigned top,
+           std::span<std::uint8_t> out) const noexcept {
+    each_pixel(ram_, what, [&](unsigned x, unsigned y, street_color pixel) {
+      if (pixel < wall_see_through && left + x < backdrop_rows &&
+          top + y < backdrop_rows) {
+        out[(std::size_t{top + y} * backdrop_rows) + left + x] =
+            static_cast<std::uint8_t>(pixel);
+      }
+    });
+  }
+  void mark(const stored_picture& what, unsigned middle, unsigned top,
+            sky_mark& out) const noexcept {
+    if (what.rows == 0) {
+      return;
+    }
+    out.middle = static_cast<std::uint16_t>(middle);
+    out.top = static_cast<std::uint8_t>(top);
+    out.rows = static_cast<std::uint8_t>(what.rows);
+    out.columns =
+        static_cast<std::uint8_t>(what.columns * static_cast<int>(tile_side));
+    each_pixel(ram_, what, [&](unsigned x, unsigned y, street_color pixel) {
+      out.pixels[(std::size_t{y} * out.columns) + x] = pixel;
+    });
+  }
+
+  const scene_memory& ram_;
+  const street_facts& facts_;
+  const street_tables& tables_;
+};
 
 /// The view, drawn the program's way: three ranks of squares, the far one
 /// first, each from its two ends towards the middle.
@@ -297,41 +478,60 @@ struct view_maker {
 
 street_reading read_party(const machine& box) noexcept {
   street_reading out{};
-  const scene_memory ram = memory_of(box);
+  const view_program* program = view_program_of(box);
+  if (program == nullptr) {
+    return out;
+  }
+  const street_facts& facts = program->street;
+  const program_profile& profile = facts.profile;
+  const scene_memory ram = view_memory_of(box, *program);
   const std::uint8_t mode = ram.data(profile.data_game_mode);
   if (mode != profile.mode_adventure && mode != profile.mode_travel) {
     return out;
   }
-  // The overland's own view is another screen, unless its area says to draw
-  // it as a street.
-  if (ram.data(profile.data_view_kind) != profile.view_kind_grid) {
-    const std::uint32_t record = ram.follow(
-        profile.data_area_record, std::uint32_t{profile.area_shown_in_3d} + 2U);
-    if (record == 0 || ram.word_at(record + profile.area_shown_in_3d) == 0) {
-      return out;
-    }
+  // A program with more than one kind of view says which it has up; and the
+  // overland's own is another screen, unless its area says to draw it as a
+  // street. The others have that word for every area, and no area while the
+  // titles are up.
+  const bool grid = profile.data_view_kind != 0 &&
+                    ram.data(profile.data_view_kind) == profile.view_kind_grid;
+  if (!grid &&
+      (area_field(ram, profile, profile.area_shown_in_3d) == 0 ||
+       (profile.data_view_kind == 0 && ram.data(profile.data_area_id) == 0))) {
+    return out;
   }
   const std::uint8_t x = ram.data(profile.data_party_x);
   const std::uint8_t y = ram.data(profile.data_party_y);
   const std::uint8_t facing = ram.data(profile.data_party_facing);
   if (x >= map_side || y >= map_side || facing > 6 || (facing & 1U) != 0 ||
-      !street_tables(ram).there()) {
+      !street_tables(ram, facts).there()) {
     return out;
   }
   out.up = true;
   out.party = {.x = static_cast<std::uint8_t>(x + street_margin),
                .y = static_cast<std::uint8_t>(y + street_margin),
                .facing = facing};
-  out.figure = ram.data(data_figure_up) != 0;
-  out.picture = ram.data(data_picture_up) != 0;
+  out.figure = ram.data(facts.data_figure_up) != 0;
+  out.picture = ram.data(facts.data_picture_up) != 0;
   return out;
 }
 
 void read_street(const machine& box, street& out) noexcept {
-  const scene_memory ram = memory_of(box);
-  const street_tables tables(ram);
-  out.backdrop = read_backdrop(ram);
-  std::ranges::copy(box.display().palette().first(out.colors.size()),
+  const view_program* program = view_program_of(box);
+  if (program == nullptr) {
+    return;
+  }
+  const street_facts& facts = program->street;
+  const scene_memory ram = view_memory_of(box, *program);
+  const street_tables tables(ram, facts);
+  const backdrop_maker behind(ram, facts, tables);
+  const int party_x = ram.data(facts.profile.data_party_x);
+  const int party_y = ram.data(facts.profile.data_party_y);
+  out.backdrop.roofed = behind.paint(party_x, party_y, out.backdrop.pixels);
+  behind.mark_sky(party_x, party_y, out.backdrop);
+  const framebuffer& display = box.display();
+  out.colors.fill({});
+  std::ranges::copy(display.palette().first(display.colors()),
                     out.colors.begin());
   const bool there = tables.there();
   for (unsigned y = 0; y < street_side; ++y) {
@@ -377,20 +577,24 @@ void draw_street_window(const machine& box, const street_place& at,
   if (out.size() < street_window_pixels) {
     return;
   }
-  const scene_memory ram = memory_of(box);
-  const auto backdrop = read_backdrop(ram);
-  for (unsigned y = 0; y < street_window_side; ++y) {
-    std::ranges::fill(
-        out.subspan(std::size_t{y} * street_window_side, street_window_side),
-        backdrop[y]);
+  const view_program* program = view_program_of(box);
+  if (program == nullptr) {
+    std::ranges::fill(out.first(street_window_pixels), std::uint8_t{0});
+    return;
   }
-  const street_tables tables(ram);
+  const scene_memory ram = view_memory_of(box, *program);
+  const street_tables tables(ram, program->street);
+  const backdrop_maker behind(ram, program->street, tables);
+  const int party_x = at.x - int{street_margin};
+  const int party_y = at.y - int{street_margin};
+  out = out.first(street_window_pixels);
+  (void)behind.paint(party_x, party_y, out);
+  behind.paint_ahead(party_x, party_y, at.facing, out);
   if (!tables.there()) {
     return;
   }
   const view_maker make{.from = tables, .out = out, .ahead = at.facing};
-  const view_maker::spot here{.x = at.x - int{street_margin},
-                              .y = at.y - int{street_margin}};
+  const view_maker::spot here{.x = party_x, .y = party_y};
   make.far_rank(view_maker::moved(here, at.facing, 2));
   make.rank(view_maker::moved(here, at.facing, 1), 2, 3, mid_ahead, mid_left,
             mid_right);

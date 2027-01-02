@@ -67,10 +67,12 @@ until chosen: #700.
 Fast-forward is a host's and no seam's: a key that runs the game faster
 until it is pressed again, off by default (`docs/hosts.md` §15): #695.
 Two seams are about the picture a host shows and nothing in the machine
-(`presentation.h`, `docs/seams.md` §7a), on Pool of Radiance, and both hosts
-start with them on: `smooth-view` draws the 3D view itself at the window's own
-pixels, filling its panel, turning and stepping smoothly: #718; `widescreen`
-is a 16:9 picture with more of a fight and of the overland: #719.
+(`presentation.h`, `docs/seams.md` §7a), on Pool of Radiance and the three
+games that follow it, and both hosts start with them on: `smooth-view` draws
+the 3D view itself at the window's own pixels, filling its panel, turning and
+stepping smoothly: #718; `widescreen` is a 16:9 picture with more of a fight
+and of the overland: #719; #722 is the other three, whose ground, sky and
+ceilings are pictures.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the

@@ -19,6 +19,7 @@
 #include "amberfolio/machine/log.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/machine/street_reader.h"
@@ -40,6 +41,8 @@ struct screen {
   void corner(unsigned column, unsigned row) { put(column, row, 9, 1, 0); }
   void along(unsigned column, unsigned row) { put(column, row, 7, 0, 1); }
   void down(unsigned column, unsigned row) { put(column, row, 7, 1, 0); }
+
+  void blank(unsigned column, unsigned row) { put(column, row, 15, 0, 0); }
 
   void put(unsigned column, unsigned row, std::uint8_t colour, unsigned by_x,
            unsigned by_y) {
@@ -87,6 +90,50 @@ struct screen {
       along(x, foot);
     }
     corner(column, foot);
+  }
+};
+
+/// How a border that is not the same all along is put together, as some of the
+/// games after the first have them: two pictures of a length along in turn,
+/// two of a length down, a picture of its own for each corner and each place
+/// a divider meets the edge.
+struct fancy_screen : screen {
+  void along_in_turn(unsigned row) {
+    for (unsigned column = 1; column < 39; ++column) {
+      if (column % 5 == 2) {
+        put(column, row, 6, 2, 1);
+      } else {
+        along(column, row);
+      }
+    }
+  }
+  void down_in_turn(unsigned column, unsigned from, unsigned to) {
+    for (unsigned row = from; row < to; ++row) {
+      if (row % 3 == 0) {
+        put(column, row, 6, 1, 2);
+      } else {
+        down(column, row);
+      }
+    }
+  }
+  void adventure() {
+    fill_with_content();
+    for (const unsigned row : {0U, 16U, 23U}) {
+      along_in_turn(row);
+    }
+    for (const unsigned column : {0U, 39U}) {
+      down_in_turn(column, 1, 16);
+      down_in_turn(column, 17, 23);
+    }
+    down_in_turn(16, 1, 16);
+    put(0, 0, 1, 1, 1);
+    put(39, 0, 2, 1, 1);
+    put(0, 16, 3, 1, 1);
+    put(39, 16, 4, 1, 1);
+    put(0, 23, 5, 1, 1);
+    put(39, 23, 8, 1, 1);
+    put(16, 0, 10, 1, 1);
+    put(16, 16, 11, 1, 1);
   }
 };
 
@@ -154,6 +201,93 @@ TEST(Presentation, APanelAtTheRightStaysAtTheRight) {
   EXPECT_EQ(at(out, 128 + wide_picture_extra + 30, 60), party.at(158, 60));
   EXPECT_EQ(at(out, 60, 160), party.at(60, 160));
   EXPECT_EQ(at(out, 250, 160), party.at(250, 160));
+}
+
+TEST(Presentation, ABorderOfManyPicturesIsFoundToo) {
+  fancy_screen party;
+  party.adventure();
+  const picture_border border = find_border(party.pixels);
+  ASSERT_TRUE(border.present);
+  EXPECT_EQ(border.foot, 23);
+  EXPECT_EQ(border.divider, 16);
+  EXPECT_EQ(border.divider_foot, 16);
+  EXPECT_EQ(border.shelf, 0);
+  wide out{};
+  widen_frame(party.pixels, border, 16, out);
+  // Where the panel grew the edge goes on as it did before, and the corner
+  // and the joint are each in one place.
+  for (unsigned column = 16; column < 29; ++column) {
+    for (unsigned x = 0; x < cell; ++x) {
+      ASSERT_EQ(at(out, (column * cell) + x, 3),
+                party.at(((column - 13) * cell) + x, 3))
+          << column;
+    }
+  }
+  EXPECT_EQ(at(out, (29 * cell) + 2, 3), party.at((16 * cell) + 2, 3));
+  EXPECT_EQ(at(out, (52 * cell) + 2, 3), party.at((39 * cell) + 2, 3));
+  // Under the box's foot there is no divider, and the cut is at its side.
+  EXPECT_EQ(at(out, (20 * cell) + 2, (23 * cell) + 3),
+            party.at((20 * cell) + 2, (23 * cell) + 3));
+  EXPECT_EQ(at(out, (52 * cell) + 2, 150), party.at((39 * cell) + 2, 150));
+}
+
+TEST(Presentation, AnEdgeNeverGoesOnWithACorner) {
+  // The joint of the divider above is among what comes before the cut, and
+  // is a picture of the corner in this border.
+  screen sheet;
+  sheet.fill_with_content();
+  sheet.border(23);
+  sheet.corner(30, 0);
+  const picture_border border = find_border(sheet.pixels);
+  ASSERT_TRUE(border.present);
+  EXPECT_EQ(border.divider, 0);
+  wide out{};
+  widen_frame(sheet.pixels, border, 16, out);
+  for (unsigned x = 39 * cell; x < 52 * cell; ++x) {
+    ASSERT_EQ(at(out, x, 1), sheet.at(cell, 1)) << x;
+  }
+}
+
+TEST(Presentation, APatternAllOverAPictureIsNoBorder) {
+  screen title;
+  for (unsigned row = 0; row < 25; ++row) {
+    for (unsigned column = 0; column < 40; ++column) {
+      title.along(column, row);
+    }
+  }
+  EXPECT_FALSE(find_border(title.pixels).present);
+}
+
+TEST(Presentation, APictureAsWideAsTheBoxIsInTheMiddleOfIt) {
+  screen journey;
+  journey.fill_with_content();
+  journey.border(23);
+  for (unsigned column = 1; column < 39; ++column) {
+    journey.along(column, 16);
+  }
+  const picture_border border = find_border(journey.pixels);
+  ASSERT_TRUE(border.present);
+  EXPECT_EQ(border.divider, 0);
+  EXPECT_EQ(border.shelf, 16);
+  wide out{};
+  widen_frame(journey.pixels, border, 17, out);
+  for (unsigned x = cell; x < 312; ++x) {
+    ASSERT_EQ(at(out, x + 52, 60), journey.at(x, 60)) << x;
+  }
+  EXPECT_EQ(at(out, 59, 60), 17);
+  EXPECT_EQ(at(out, 364, 60), 17);
+  EXPECT_EQ(at(out, 3, 60), journey.at(3, 60));
+  EXPECT_EQ(at(out, 417, 60), journey.at(313, 60));
+  // What is written under it is where it was.
+  EXPECT_EQ(at(out, 60, 150), journey.at(60, 150));
+
+  // And words in the same place are no picture: there is paper beside them.
+  for (unsigned row = 1; row < 16; ++row) {
+    for (const unsigned column : {1U, 38U}) {
+      journey.put(column, row, 0, 0, 0);
+    }
+  }
+  EXPECT_EQ(find_border(journey.pixels).shelf, 0);
 }
 
 TEST(Presentation, ASelectionsMarginOnTheBorderDoesNotBreakIt) {
@@ -312,6 +446,8 @@ class PictureTest : public ::testing::Test {
     for (unsigned i = 0; i < pictures; ++i) {
       std::ranges::copy(frame.pixels,
                         box_->display().writable_pixels().begin());
+      box_->pointer().compose(box_->display().writable_pixels(),
+                              box_->display().writable_cover());
       now_ += pit_input_hz / 60;
       box_->display().complete(now_);
       (void)picture_->compose();
@@ -459,6 +595,137 @@ TEST_F(PictureTest, WhatTheProgramPutsInItsWindowIsShownInItsFrame) {
   EXPECT_TRUE(std::ranges::equal(picture_->pixels(), camp.pixels));
 }
 
+// --- The program's cursor -------------------------------------------------
+
+/// A cursor of one white pixel, the one at the pointer.
+constexpr std::uint8_t cursor_white = 0x0F;
+[[nodiscard]] mouse::masks a_dot() {
+  mouse::masks out{};
+  out.fill(0);
+  std::fill_n(out.begin(), mouse::cursor_size, std::uint16_t{0xFFFF});
+  constexpr unsigned hot = 4;
+  out[hot] = static_cast<std::uint16_t>(~(0x8000U >> hot));
+  out[mouse::cursor_size + hot] = static_cast<std::uint16_t>(0x8000U >> hot);
+  return out;
+}
+
+class PointerTest : public PictureTest {
+ protected:
+  PointerTest() {
+    EXPECT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+    street_ahead_of(5, 9);
+  }
+  void plug() {
+    box_->pointer().plug(true);
+    box_->pointer().set_cursor(4, 4, a_dot());
+    box_->pointer().show();
+  }
+  /// The host's pointer is here in the picture.
+  void point(unsigned x, unsigned y) {
+    const presentation::place under = picture_->machine_pixel(x, y);
+    box_->pointer().point(under.x, under.y);
+  }
+  [[nodiscard]] std::vector<std::uint8_t> picture() const {
+    const auto now = picture_->pixels();
+    return {now.begin(), now.end()};
+  }
+};
+
+TEST_F(PointerTest, TheCursorIsUnderTheHandWhereverThatIs) {
+  // The adventuring screen, a journey's picture in a box, a box alone, and no
+  // border at all.
+  screen journey;
+  journey.fill_with_content();
+  journey.border(23);
+  for (unsigned column = 0; column < 40; ++column) {
+    journey.along(column, 16);
+  }
+  screen boxed;
+  boxed.fill_with_content();
+  boxed.border(23);
+  screen bare;
+  bare.fill_with_content();
+  for (const screen& frame : {adventure(), journey, boxed, bare}) {
+    box_->pointer().plug(false);
+    show(frame, 50);
+    const std::vector<std::uint8_t> without = picture();
+    plug();
+    for (unsigned y = 2; y < 200; y += 28) {
+      for (unsigned x = 0; x < 424; x += 3) {
+        point(x, y);
+        show(frame);
+        std::vector<std::uint8_t> expected = without;
+        expected[(std::size_t{y} * 424) + x] = cursor_white;
+        ASSERT_EQ(picture(), expected) << x << ", " << y;
+      }
+    }
+  }
+}
+
+TEST_F(PointerTest, WhereNobodySaidAHandIsItIsWhereTheFrameHasIt) {
+  plug();
+  for (const screen& frame : {adventure(), screen{}}) {
+    show(frame, 50);
+    for (const unsigned x : {2U, 30U, 126U, 200U, 318U}) {
+      box_->pointer().point(x, 100);
+      show(frame);
+      const presentation::place at = picture_->picture_pixel(x, 100);
+      EXPECT_EQ(shown(at.x, at.y), cursor_white) << x;
+      EXPECT_EQ(picture_->machine_pixel(at.x, at.y).x, x);
+      // That was asked of a hand.
+      (void)picture_->machine_pixel(0, 0);
+    }
+  }
+}
+
+TEST_F(PointerTest, TheStreetGoesOnUnderIt) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  const screen street = adventure();
+  show(street, 3);
+  const unsigned across = 4 * 424;
+  const std::vector<fine_pixel> without = fine();
+  const fine_part part = picture_->fine_in(across, 800);
+  ASSERT_NE(part, fine_part{});
+  plug();
+  for (const unsigned x : {20U, 110U, 216U}) {
+    const std::uint64_t before = picture_->fine_changes();
+    point(x, 60);
+    show(street, 60);
+    ASSERT_EQ(picture_->fine_in(across, 800), part);
+    // Drawn again because it moved, and then no more.
+    EXPECT_EQ(picture_->fine_changes(), before + 1);
+    const std::vector<fine_pixel> now = fine();
+    for (std::size_t i = 0; i < now.size(); ++i) {
+      const bool in = ((i % part.across) + part.left) / 4 == x &&
+                      ((i / part.across) + part.top) / 4 == 60;
+      ASSERT_EQ(now[i], in ? color(cursor_white) : without[i])
+          << x << ", " << i;
+    }
+  }
+}
+
+TEST_F(PictureTest, AStreetStaysUntilTheProgramDrawsOverIt) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  street_ahead_of(5, 9);
+  screen street = adventure();
+  show(street, 3);
+  const fine_part whole = picture_->fine_in(1280, 800);
+  ASSERT_NE(whole, fine_part{});
+  const std::vector<fine_pixel> view = fine();
+  // The fight is on, and the screen still to be drawn.
+  data(data_game_mode, 5);
+  show(street, 30);
+  EXPECT_EQ(picture_->fine_in(1280, 800), whole);
+  EXPECT_EQ(fine(), view);
+  street.at(60, 60) ^= 1U;
+  show(street);
+  EXPECT_EQ(picture_->fine_in(1280, 800), fine_part{});
+  // And what was there once is not what is there now.
+  street.at(60, 60) ^= 1U;
+  show(street);
+  EXPECT_EQ(picture_->fine_in(1280, 800), fine_part{});
+}
+
 TEST_F(PictureTest, EveryPixelOfTheFrameIsFoundWhereItIsShown) {
   ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
   street_ahead_of(5, 9);
@@ -467,7 +734,11 @@ TEST_F(PictureTest, EveryPixelOfTheFrameIsFoundWhereItIsShown) {
   menu.border(23);
   screen title;
   title.fill_with_content();
-  for (const screen& frame : {adventure(), menu, title}) {
+  screen journey = menu;
+  for (unsigned column = 1; column < 39; ++column) {
+    journey.along(column, 16);
+  }
+  for (const screen& frame : {adventure(), menu, journey, title}) {
     show(frame, 50);
     std::array<bool, frame_pixels> found{};
     for (unsigned y = 0; y < frame_height; ++y) {
@@ -491,7 +762,7 @@ TEST_F(PictureTest, AScreenHalfDrawnLeavesTheLastOneStanding) {
   screen half;
   half.fill_with_content();
   half.border(23);
-  half.down(20, 0);
+  half.blank(20, 0);
   show(half);
   EXPECT_EQ(shown(417, 60), edge);
   EXPECT_EQ(shown(60, 160), adventure().at(60, 160));
@@ -512,8 +783,8 @@ TEST_F(PictureTest, ThePartyIsReadOntoTheLargerGrid) {
   read_street(*box_, *place);
   EXPECT_EQ(place->sides[7 + street_margin][5 + street_margin][0], 1);
   EXPECT_EQ(place->walls[1].pixels.front(), brick);
-  EXPECT_EQ(place->backdrop.front(), sky);
-  EXPECT_EQ(place->backdrop.back(), ground);
+  EXPECT_EQ(place->backdrop.pixels.front(), sky);
+  EXPECT_EQ(place->backdrop.pixels.back(), ground);
 }
 
 TEST_F(PictureTest, BeyondTheEdgeIsTheOppositeEdgeButInTheClosedAreas) {

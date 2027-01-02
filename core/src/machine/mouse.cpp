@@ -64,11 +64,6 @@ constexpr std::array<std::string_view, mouse::cursor_size> arrow{
 
 constexpr mouse::masks arrow_masks = masks_of(arrow);
 
-/// What a cursor-mask bit flips: all four planes of a pixel, and the same
-/// four bits of a byte in the mode of a byte a pixel, whose upper four stay
-/// the picture's.
-constexpr std::uint8_t flipped_bits = 0x0F;
-
 // A frame keeps what one cursor covers (platform.h).
 static_assert(frame_cover::side == mouse::cursor_size);
 
@@ -286,20 +281,14 @@ void mouse::compose(std::span<std::uint8_t> pixels,
     if (py < 0 || std::cmp_greater_equal(py, frame_height)) {
       continue;
     }
-    const std::uint16_t keep = shape_[row];
-    const std::uint16_t flip = shape_[cursor_size + row];
     for (unsigned col = 0; col < cursor_size; ++col) {
       const int px = left + static_cast<int>(col);
       if (px < 0 || std::cmp_greater_equal(px, frame_width)) {
         continue;
       }
-      const unsigned bit = 0x8000u >> col;
       std::uint8_t& pixel = pixels[static_cast<std::size_t>(py) * frame_width +
                                    static_cast<std::size_t>(px)];
-      const std::uint8_t kept = (keep & bit) != 0 ? pixel : std::uint8_t{0};
-      const std::uint8_t flipped =
-          (flip & bit) != 0 ? flipped_bits : std::uint8_t{0};
-      pixel = static_cast<std::uint8_t>(kept ^ flipped);
+      pixel = ink_at(shape_, col, row).over(pixel);
     }
   }
 }

@@ -149,8 +149,8 @@ void street_window::forget() noexcept {
   other_ = 0;
   still_ = 0;
   empty_ = 0;
-  clear_.fill(nobody);
-  before_.fill(nobody);
+  was_clear_ = false;
+  before_.fill(0);
 }
 
 bool street_window::take_figure(std::span<const std::uint8_t> window,
@@ -168,9 +168,9 @@ bool street_window::take_figure(std::span<const std::uint8_t> window,
   // The pixels that are not the view's are theirs. So are those inside them
   // that happen to have the view's colour: everything the outside does not
   // reach.
-  constexpr std::uint8_t outside = 0xFE;
+  constexpr street_color outside = nobody + 1;
   for (std::size_t i = 0; i < street_window_pixels; ++i) {
-    figure_[i] = window[i] == view[i] ? nobody : window[i];
+    figure_[i] = window[i] == view[i] ? nobody : street_color{window[i]};
   }
   for (unsigned i = 0; i < side; ++i) {
     const std::size_t row = std::size_t{i} * side;
@@ -200,7 +200,7 @@ bool street_window::take_figure(std::span<const std::uint8_t> window,
   }
   for (std::size_t i = 0; i < street_window_pixels; ++i) {
     figure_[i] = figure_[i] == outside  ? nobody
-                 : figure_[i] == nobody ? window[i]
+                 : figure_[i] == nobody ? street_color{window[i]}
                                         : figure_[i];
   }
   return true;
@@ -232,6 +232,7 @@ street_window::shows street_window::judge(
 
   if (std::ranges::equal(window, view)) {
     std::ranges::copy(window, clear_.begin());
+    was_clear_ = true;
     sure_ = true;
     other_ = 0;
     still_ = 0;
@@ -246,7 +247,8 @@ street_window::shows street_window::judge(
     still_ = 0;
     return showing_ = shows::street;
   }
-  if (showing_ != shows::picture && std::ranges::equal(window, clear_)) {
+  if (showing_ != shows::picture && was_clear_ &&
+      std::ranges::equal(window, clear_)) {
     // The numbers have moved on and the program has not drawn yet.
     other_ = 0;
     still_ = 0;

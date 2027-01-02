@@ -808,6 +808,7 @@ and never triggered.
 | `name-arrows-edit` | contrast | `name-arrows` (a Right, an Up, a Down and a Left among the letters of a name: the program types a letter for each) |
 | `menu-letters-quick` | identical | `menu-letters` (the party menu clicks no footstep) |
 | `walk-picture`, `fight-picture`, `wild-picture` | identical | `walk`, `fight`, `wild` (the smooth view and widescreen, in use the whole way: §7a) |
+| `curse-town-picture`, `curse-fight-picture`, `secret-town-picture`, `secret-fight-picture`, `pools-walk-picture`, `pools-fight-picture` | identical | the run each is named after (the same, on the three games after it) |
 | `walk-quick` | contrast | `walk` (the first footstep goes on without its wait) |
 | `quiet-message-pause` | identical | `quiet` (no message is shown, so neither point is reached) |
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |
@@ -1125,8 +1126,8 @@ to carry.
 
 | id | what | qualified by |
 |---|---|---|
-| `smooth-view` | the 3D view drawn by this build, filling its panel; turns and steps glide (§7a) | nothing: no points |
-| `widescreen` | a 16:9 picture, with more of a fight and of the overland (§7a) | nothing: no points |
+| `smooth-view` | the 3D view drawn by this build, filling its panel; turns and steps glide (§7a); on the four games of Pool of Radiance's series | nothing: no points |
+| `widescreen` | a 16:9 picture, with more of a fight and of the overland (§7a); on the same four | nothing: no points |
 | `code-wheel` | asks the copy-protection challenge once (#291): unanswered it watches; answered by a person, it steps over the boot's call and the challenge is never drawn again | the resident image |
 | `encamp-fix` | a `FIX` command on the camp bar: spends the cures the party holds, rests off the deficit, reports in a box the game draws | the camp screen's overlay |
 | `roster-fix` | **built in, always on, not listed** (§7): a character the roster names and the save directory does not hold is left off the Add list, instead of the program asking for a save disk for ever | overlay 17 (the roster list routine) |
@@ -1490,14 +1491,16 @@ with the `.SFX` removed the same, its search finding nothing and nothing
 opened in its place; with the `.WHO` removed nothing is listed and the menu
 comes back. Nothing asks for a disk, and nothing is ported.
 
-### The smooth view (#718)
+### The smooth view (#718, #722)
 
 No points; what follows is what `street_reader.cpp` reads, all of it in the
 data segment of the baseline, and what it means. Each was found in the
 disassembly and is checked by the second route in the same way: the view
 drawn from them equals the program's window on every frame of a driven
 walk where the party stands still (`walk`, `fight`, `temple` and
-`bar-script`, 88 by 88 pixels, no pixel different).
+`bar-script`, 88 by 88 pixels, no pixel different). The rows are in
+`core/src/machine/view_program.cpp`; these are Pool of Radiance's, and the
+other three games' are below.
 
 | what | where |
 | --- | --- |
@@ -1525,9 +1528,66 @@ walk where the party stands still (`walk`, `fight`, `temple` and
   off on as soon as the square changes.
 - **Between two places** there is half of each in memory for seconds. The
   window is the old street until the new one is drawn whole.
+- **Before another screen**, a fight's or the camp's, the mode says so up to
+  a dozen frames before the program draws it. The street stays until the
+  window changes.
 - **Back from another screen** the program wipes its window and draws the
   party, the clock and the bar before the view. A window of one colour is
   the street still to be drawn, for up to two seconds.
+
+**Curse of the Azure Bonds, Secret of the Silver Blades and Pools of
+Darkness (#722)** lay the same tables out, each in its own data segment, and
+draw the same ten pictures from them. Checked as above, on `curse-town`,
+`curse-fight`, `curse-temple`, `curse-carriage`, `secret-town`,
+`secret-ruins`, `secret-fight`, `pools-walk` and `pools-council`.
+
+| what | Curse | Secret | Pools |
+| --- | --- | --- | --- |
+| the walls' descriptions | `0x721C` | `0x89CA` | `0xA9E6` |
+| the tiles' banks | `0x65D0`, four | `0x7DEA`, four | `0x9DA8`, one, by the number itself |
+| the ten pictures' five tables, one after another | `0x0ADA` | `0x0AD8` | `0x0D64` |
+| the areas with nothing past their edge | 0, 10 | 0, 80 | 0, 80 |
+| a figure; a picture | `0x8B62`, `0x8B63` | `0xA4AC`, `0xA4AD` | `0xC56E`, `0xC56F` |
+| the four colours | `0x7224` | `0x89D2` | none |
+| whether there are pictures behind the walls as well | `0x5000` | `0x6816` | always |
+| the mountains, the sun, the ground, a far pointer each | `0x723A`, `0x723E`, `0x7242` | `0x89E8`, `0x89EC`, `0x89F0` | none |
+| the whole view under a roof, and under the sky | none | none | `0xC616`, `0xC61A` |
+
+- **A street is up** in the adventuring mode when the area's number is not
+  0 and its record says it is shown in three dimensions: none of the three
+  keeps a kind of view, and the area is 0 while the titles are up.
+- **A picture** has its rows and its blocks of eight pixels across in its
+  first two words. In Curse and Secret it is laid out as in Pool of
+  Radiance, its mask with four equal bytes to a block. In Pools it is a byte
+  a pixel from `+0x1B`, the bytes of one picture are counted at `+0x12`, and
+  the colour at `+0x16` is the one that is not there: 13 in a tile, 8 in a
+  figure.
+- **Curse's and Secret's backdrop**: without the pictures, the four colours
+  as in Pool of Radiance. With them, rows 0 to 43 are the first colour, 44 and
+  45 the third, the rest the fourth; then, where there is no roof over the
+  square and the first colour is 11, what is in the sky; then the ground, 48
+  rows from row 40. The mountains, 16 rows from the top, are there looking
+  north. The sun, 24 by 24, goes by the hour, which is the area record's word
+  `0x192`: from one to five in the eighth block of the view looking east,
+  and after two at block `hour - 3` looking south, at row of blocks `5 - hour`;
+  from thirteen to eighteen in the first block looking west, and before
+  sixteen at block `hour - 8` looking south, at row `hour - 13`.
+- **A roof** is bit 7 of the square's byte in the map's third plane.
+- **Pools' backdrop** is one picture of the whole view, the one under a roof
+  or the one under the sky. The program loads the second again with the
+  time of day and sets its colours; the pointer is nothing until it has.
+
+**A picture of a place from one spot is not the place** (`street_backdrop.h`).
+The ground is turned back into one square seen from above, and every square is
+paved with it: the nearest half a square of the picture, which has the most in
+it, in two courses, the second half a square to the side. A ceiling is the
+same the other way up. The sky goes round
+with the party, the picture of it five times to a turn. Where a picture meets
+itself its ends are laid over one another and cut along the line where they
+differ least, so that neither an edge nor a mirror image shows. The
+mountains and the sun are in the sky once: the sun, which the program shows in
+either of two views, is between its two places. Rows of one colour at the
+horizon stay rows.
 
 ### The automap panel (#173, M5-E2a to M5-E2e)
 

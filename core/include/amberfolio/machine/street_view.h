@@ -37,9 +37,14 @@
 // **Colours are mixed as light is**, not as the numbers they are stored as,
 // which would make every edge between a light and a dark colour too dark.
 //
+// The ground is the same the other way about: down a column it is exact,
+// and across one it is two lines of sight, which is enough for a picture
+// that lies flat. Where many blocks of it are in a pixel their colours are
+// taken four, sixteen or sixty-four at a time.
+//
 // **Sight ends where it is told to.** `sight` is how much of each square
 // is shown, none of it to all of it. Past the last square is the program's
-// own sky and ground.
+// own sky and ground (street_backdrop.h).
 
 #pragma once
 
@@ -49,6 +54,7 @@
 #include <span>
 
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/street_backdrop.h"
 
 namespace amberfolio::machine {
 
@@ -62,21 +68,16 @@ inline constexpr unsigned street_kinds = 16;
 /// and the eight rows above it that something on the wall may reach into.
 inline constexpr unsigned wall_art_side = 56;
 inline constexpr unsigned wall_art_above = 8;
-/// A pixel of it that is not there.
-inline constexpr std::uint8_t wall_see_through = 0xFF;
 
 struct wall_art {
-  /// Row-major, the rows above first.
-  std::array<std::uint8_t,
+  /// Row-major, the rows above first, and `wall_see_through` where there is
+  /// nothing.
+  std::array<street_color,
              std::size_t{wall_art_above + wall_art_side} * wall_art_side>
       pixels{};
 
   friend bool operator==(const wall_art&, const wall_art&) = default;
 };
-
-/// The program's own view is 88 pixels high, and its sky and ground are
-/// whole rows of one colour each.
-inline constexpr unsigned backdrop_rows = 88;
 
 struct street {
   /// `sides[y][x]`: the kind of wall on the square's north, east, south and
@@ -84,10 +85,10 @@ struct street {
   std::array<std::array<std::array<std::uint8_t, 4>, street_side>, street_side>
       sides{};
   std::array<wall_art, street_kinds> walls{};
-  std::array<std::uint8_t, backdrop_rows> backdrop{};
-  /// What the sixteen colour numbers look like: which colours are close to
-  /// one another is a question about these.
-  std::array<rgb, planar_colors> colors{};
+  street_backdrop backdrop{};
+  /// What the colour numbers look like: which colours are close to one
+  /// another is a question about these.
+  std::array<rgb, palette_entries> colors{};
 
   friend bool operator==(const street&, const street&) = default;
 };
@@ -181,7 +182,7 @@ class street_painter {
   /// `wall_see_through` where nobody stands. Nothing is drawn into a target
   /// with too few pixels, or taller than `street_most_rows`.
   void draw(const street_eye& eye, const street_sight& sight,
-            std::span<const std::uint8_t> figure,
+            std::span<const street_color> figure,
             const street_target& to) noexcept;
 
  private:
@@ -216,29 +217,90 @@ class street_painter {
     unsigned rows{};
   };
 
+  /// Rows, from one and as far as another.
+  struct extent {
+    unsigned first{};
+    unsigned last{};
+  };
+
   [[nodiscard]] line look(const view& from, double column) const noexcept;
   /// Draw what there is between two lines of sight, no more than a column
-  /// apart, into `to`: what they agree on in one go, and the rest halved.
+  /// apart, into these rows of `to`, which are all there is a wall in: what
+  /// they agree on in one go, and the rest halved.
   void fill(const view& from, const line& left, const line& right,
             double left_column, double right_column, unsigned halvings,
-            std::span<light> to) noexcept;
+            const extent& in, std::span<light> to) noexcept;
   void put_walls(const view& from, const line& left, const line& right,
                  std::span<light> to) noexcept;
+  /// Whether two lines of sight meet the same walls, and whether one of
+  /// those runs steeply from the one to the other.
+  struct likeness {
+    bool same{};
+    bool steep{};
+  };
+  [[nodiscard]] static likeness compare(const view& from, const line& left,
+                                        const line& right) noexcept;
+
+  /// Ground or ceiling, one square of it: as it is, and the mean of every
+  /// four of its blocks, of every four of those, and so on, as `counts_`
+  /// has colors.
+  struct plane {
+    static constexpr unsigned levels = 4;
+    static constexpr std::size_t means =
+        std::size_t{44} * 44 + std::size_t{22} * 22 + std::size_t{11} * 11;
+    static_assert(paving_side == 88);
+    paving blocks{};
+    std::array<std::uint64_t, means> coarse{};
+    std::uint64_t all{};
+  };
+  void set_backdrop() noexcept;
+  void set_plane(bool ceiling, plane& out) noexcept;
+  /// Find what there is at a column where no wall is, as far as a wall that
+  /// is this near (`hit::near`) leaves it to be seen.
+  void open_up(const view& from, unsigned column, double behind) noexcept;
+  /// Add to `edges_` what changes along one line of sight over a plane, as
+  /// far as so many rows from the middle; or in the sky down to a row; or
+  /// at one edge, `much` of it.
+  void lay_plane(const view& from, double column, const plane& of, bool above,
+                 double until) noexcept;
+  void lay_sky_to(const view& from, unsigned column, double foot) noexcept;
+  void add_edge(double at, std::uint64_t change, unsigned much) noexcept;
+  /// Make these rows of `open_` what was found.
+  void read_open(const extent& in) noexcept;
 
   street place_{};
-  /// The sixteen colours and, past them, nothing at all.
-  std::array<light, planar_colors + 1> lights_{};
+  /// The colours and, past them, nothing at all.
+  std::array<light, palette_entries + 1> lights_{};
+  /// The same in whole numbers, all three in one word.
+  std::array<std::uint64_t, palette_entries> counts_{};
   /// Each wall's picture column by column, as places in `lights_`.
   static constexpr std::size_t wall_art_rows =
       std::size_t{wall_art_above} + wall_art_side;
-  std::array<std::array<std::uint8_t, wall_art_rows * wall_art_side>,
+  std::array<std::array<street_color, wall_art_rows * wall_art_side>,
              street_kinds>
       upright_{};
   /// Whether nothing can be seen through a wall.
   std::array<bool, street_kinds> solid_{};
 
-  /// One column of the picture: where no wall is, as it is put together, and
-  /// a part of it.
+  /// What the backdrop is, above the horizon and below it: lines from side
+  /// to side, or the other things it can be.
+  enum class backing : std::uint8_t { lines, sky, plane };
+  backing above_{backing::lines};
+  backing below_{backing::lines};
+  plane ground_{};
+  plane ceiling_{};
+  std::array<street_color, sky_pixels> sky_{};
+  /// The rows that are the horizon, from one and as far as the other.
+  unsigned horizon_top_{backdrop_horizon};
+  unsigned horizon_foot_{backdrop_horizon};
+
+  /// One column of the picture: where no wall is, as it is put together,
+  /// and a part of it.
+  /// How each row where no wall is differs from the one above it, and what
+  /// that comes to.
+  std::array<std::uint64_t, street_most_rows + 2> edges_{};
+  std::array<std::uint64_t, street_most_rows> open_counts_{};
+  std::array<fine_pixel, street_most_rows> open_pixels_{};
   std::array<light, street_most_rows> open_{};
   std::array<light, street_most_rows> column_{};
   std::array<light, street_most_rows> part_{};

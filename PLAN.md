@@ -334,15 +334,17 @@ Pool of Radiance's. Which of them each later game gets, and why, is §7.
    would be a save file nobody else has. Each is its own switch and each
    is off by default, like every other seam.
 
-Two more came after the nine games, for Pool of Radiance first, and are
-about **the picture** and nothing in the machine:
+Two more came after the nine games, for Pool of Radiance and the three that
+follow it, and are about **the picture** and nothing in the machine:
 
 7. **The smooth view** (#718) — the 3D view is drawn by this build: one
    true perspective that fills its panel, in the game's own pictures of
    its walls, at the window's own pixels. A pixel of a wall is a hard
    block of one colour: nothing is filtered, and a colour is mixed only
-   where an edge runs through a pixel. A turn turns and a step walks. It shows two squares more than the
-   game's three, and no more, so that a level does not shrink.
+   where an edge runs through a pixel. A turn turns and a step walks. It
+   shows two squares more than the game's three, and no more, so that a
+   level does not shrink. A ground or a ceiling the game has a picture of
+   lies flat, and a sky goes round (#722).
 8. **Widescreen** (#719) — a 16:9 picture: 424 pixels where the game
    has 320, each as tall as the displays of the time made them. More of a
    fight and of the overland; every boxed screen grows to the right; the
@@ -667,8 +669,8 @@ batch files differ.
   screen is a host's to decide, and amberfolio.org has its own; the
   hosts here show the frame the machine drew, or the picture §5's two
   seams make of it.
-- The smooth view and widescreen on the games after Pool of Radiance,
-  until Pool of Radiance has shown what they are worth.
+- The smooth view and widescreen on the Krynn and the Savage Frontier
+  games.
 
 ## 10. Open questions
 

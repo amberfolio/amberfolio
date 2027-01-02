@@ -225,6 +225,32 @@ class mouse {
   /// Function 9.
   void set_cursor(std::int16_t hot_x, std::int16_t hot_y,
                   const masks& shape) noexcept;
+  [[nodiscard]] const masks& cursor() const noexcept { return shape_; }
+  /// The cursor's pixel that is at the position.
+  [[nodiscard]] std::int16_t hot_x() const noexcept { return hot_x_; }
+  [[nodiscard]] std::int16_t hot_y() const noexcept { return hot_y_; }
+
+  /// What a cursor does to the pixel it is over: whether that stays, and the
+  /// bits of it, or of nought, that are turned.
+  struct ink {
+    bool keeps{true};
+    std::uint8_t flips{};
+
+    [[nodiscard]] constexpr std::uint8_t over(
+        std::uint8_t pixel) const noexcept {
+      return static_cast<std::uint8_t>((keeps ? pixel : 0U) ^ flips);
+    }
+  };
+  [[nodiscard]] static constexpr ink ink_at(const masks& shape, unsigned across,
+                                            unsigned down) noexcept {
+    // All four planes of a pixel, and the same four bits of a byte in the mode
+    // of a byte a pixel, whose upper four stay the picture's.
+    constexpr std::uint8_t flipped_bits = 0x0F;
+    const unsigned bit = 0x8000U >> across;
+    return {.keeps = (shape[down] & bit) != 0,
+            .flips = (shape[cursor_size + down] & bit) != 0 ? flipped_bits
+                                                            : std::uint8_t{0}};
+  }
 
   // --- The frame --------------------------------------------------------
 

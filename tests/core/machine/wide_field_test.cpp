@@ -9,11 +9,13 @@
 
 #include "amberfolio/machine/wide_field.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "amberfolio/machine/automap.h"
@@ -36,15 +38,79 @@ constexpr const program_profile& program = pool_of_radiance;
 
 constexpr std::uint16_t data_terrain = 0x3648;
 constexpr std::uint16_t data_special_squares = 0x0C30;
-constexpr std::uint16_t data_square_banks = 0x5E52;
-constexpr std::uint16_t data_figure_pictures = 0x5E5A;
-constexpr std::uint16_t data_ground = 0x2744;
-constexpr std::uint16_t data_slot_squares = 0x5F27;
-constexpr std::uint16_t data_slot_records = 0x65B9;
-constexpr std::uint16_t data_block = 0x6716;
-constexpr std::uint16_t record_picture_slot = 0xBF;
-constexpr std::uint16_t record_action = 0x108;
 constexpr std::uint8_t marker_slot = 0x19;
+
+/// A fight's tables in one program, and how its pictures are kept: in four
+/// planes with so many bytes of mask to eight pixels, or for none a byte a
+/// pixel.
+struct layout {
+  const program_profile* profile;
+  const char* name;
+  std::uint16_t data_square_banks;
+  std::uint16_t data_figure_pictures;
+  std::uint16_t data_ground;
+  std::uint16_t data_slot_squares;
+  std::uint16_t data_slot_records;
+  std::uint16_t data_block;
+  std::uint16_t record_picture_slot;
+  std::uint16_t record_action;
+  std::uint16_t action_facing;
+  unsigned mask_bytes;
+  /// The ground number whose picture is drawn off the grid.
+  unsigned off_grid;
+};
+constexpr layout pool{.profile = &pool_of_radiance,
+                      .name = "PoolOfRadiance",
+                      .data_square_banks = 0x5E52,
+                      .data_figure_pictures = 0x5E5A,
+                      .data_ground = 0x2744,
+                      .data_slot_squares = 0x5F27,
+                      .data_slot_records = 0x65B9,
+                      .data_block = 0x6716,
+                      .record_picture_slot = 0xBF,
+                      .record_action = 0x108,
+                      .action_facing = 9,
+                      .mask_bytes = 1,
+                      .off_grid = 0};
+constexpr layout curse{.profile = &curse_of_the_azure_bonds,
+                       .name = "CurseOfTheAzureBonds",
+                       .data_square_banks = 0x65E8,
+                       .data_figure_pictures = 0x65F0,
+                       .data_ground = 0x26A4,
+                       .data_slot_squares = 0x66BD,
+                       .data_slot_records = 0x6D4F,
+                       .data_block = 0x6EAC,
+                       .record_picture_slot = 0x143,
+                       .record_action = 0x18D,
+                       .action_facing = 9,
+                       .mask_bytes = 4,
+                       .off_grid = 0};
+constexpr layout secret{.profile = &secret_of_the_silver_blades,
+                        .name = "SecretOfTheSilverBlades",
+                        .data_square_banks = 0x7E0A,
+                        .data_figure_pictures = 0x7E12,
+                        .data_ground = 0x1A9E,
+                        .data_slot_squares = 0x7EDF,
+                        .data_slot_records = 0x8571,
+                        .data_block = 0x86CE,
+                        .record_picture_slot = 0x155,
+                        .record_action = 0x1A1,
+                        .action_facing = 9,
+                        .mask_bytes = 4,
+                        .off_grid = 0};
+constexpr layout darkness{.profile = &pools_of_darkness,
+                          .name = "PoolsOfDarkness",
+                          .data_square_banks = 0x9DC0,
+                          .data_figure_pictures = 0x9DC4,
+                          .data_ground = 0x3EBA,
+                          .data_slot_squares = 0x9EF1,
+                          .data_slot_records = 0xA583,
+                          .data_block = 0xA6E0,
+                          .record_picture_slot = 0x19C,
+                          .record_action = 0x1E7,
+                          .action_facing = 8,
+                          .mask_bytes = 0,
+                          .off_grid = 0x15};
 
 // --- Where this test puts them ----------------------------------------------
 
@@ -56,7 +122,9 @@ constexpr std::uint16_t records_segment = 0x5B00;
 constexpr std::uint16_t actions_segment = 0x6000;
 constexpr std::uint16_t pictures_segment = 0x6100;
 /// A picture of 48 by 48 and its mask fit in this many paragraphs.
-constexpr unsigned picture_paragraphs = 0x80;
+constexpr unsigned picture_paragraphs = 0x100;
+/// The colour that is not there, where a picture is a byte a pixel.
+constexpr std::uint8_t gone_colour = 13;
 
 constexpr unsigned square = field_square;
 constexpr unsigned overland_side = 5;
@@ -89,14 +157,24 @@ std::uint8_t figure_colour(std::uint8_t slot) {
 
 class WideFieldTest : public ::testing::Test {
  protected:
-  WideFieldTest() {
-    load(program);
-    far_word(data_square_banks, first_bank_segment);
-    far_word(data_square_banks + 4, second_bank_segment);
+  explicit WideFieldTest(const layout& where = pool) : where_(where) {
+    load(*where_.profile);
+    const bool planes = where_.mask_bytes != 0;
+    far_word(where_.data_square_banks, first_bank_segment);
+    if (planes) {
+      far_word(where_.data_square_banks + 4U, second_bank_segment);
+    }
     for (const std::uint16_t bank : {first_bank_segment, second_bank_segment}) {
+      const std::uint32_t first = std::uint32_t{bank} * 16U;
       for (unsigned tile = 0; tile < 16; ++tile) {
-        fill_planes((std::uint32_t{bank} * 16U) + 0x17U + (tile * 288U), 72,
-                    static_cast<std::uint8_t>(tile));
+        const auto colour = static_cast<std::uint8_t>(tile);
+        if (planes) {
+          fill_planes(first + 0x17U + (tile * 288U), 72, colour);
+        } else {
+          std::fill_n(
+              ram().begin() + first + 0x1B + (std::ptrdiff_t{tile} * 576), 576,
+              colour);
+        }
       }
     }
   }
@@ -111,8 +189,8 @@ class WideFieldTest : public ::testing::Test {
 
   [[nodiscard]] std::span<std::uint8_t> ram() { return box_->memory().ram(); }
   void data(unsigned offset, std::uint8_t value) {
-    ram()[(std::uint32_t{image_segment} * 16U) + program.dgroup_offset() +
-          offset] = value;
+    ram()[(std::uint32_t{image_segment} * 16U) +
+          where_.profile->dgroup_offset() + offset] = value;
   }
   void data_word(unsigned offset, std::uint16_t value) {
     data(offset, static_cast<std::uint8_t>(value & 0xFFU));
@@ -205,9 +283,21 @@ class WideFieldTest : public ::testing::Test {
     const auto segment = static_cast<std::uint16_t>(
         pictures_segment + (slot * picture_paragraphs));
     const std::uint32_t at = std::uint32_t{segment} * 16U;
-    far_word(data_figure_pictures + (slot * 8U), segment);
+    far_word(where_.data_figure_pictures + (slot * 8U), segment);
     word_at(at, static_cast<std::uint16_t>(rows));
     word_at(at + 2, static_cast<std::uint16_t>(columns));
+    if (where_.mask_bytes == 0) {
+      word_at(at + 0x12, static_cast<std::uint16_t>(rows * columns * 8));
+      ram()[at + 0x16] = gone_colour;
+      for (unsigned i = 0; i < rows * columns * 8; ++i) {
+        const unsigned x = i % (columns * 8);
+        ram()[at + 0x1B + i] =
+            whole || x % square < square / 2
+                ? static_cast<std::uint8_t>(colour + (x / square))
+                : gone_colour;
+      }
+      return;
+    }
     word_at(at + 0x11, static_cast<std::uint16_t>(rows * columns * 4));
     const auto mask = static_cast<std::uint16_t>(0x17 + (rows * columns * 4));
     word_at(at + 0x13, mask);
@@ -223,13 +313,15 @@ class WideFieldTest : public ::testing::Test {
         ram()[at + 0x17 + (i * 4) + plane] =
             ((shown >> plane) & 1U) != 0 ? drawn : 0x00;
       }
-      ram()[at + mask + i] = static_cast<std::uint8_t>(~drawn);
+      std::fill_n(
+          ram().begin() + at + mask + (std::ptrdiff_t{i} * where_.mask_bytes),
+          where_.mask_bytes, static_cast<std::uint8_t>(~drawn));
     }
   }
 
   void battle(int x, int y, const std::vector<fighter>& who) {
-    data(program.data_game_mode, program.mode_combat);
-    far_word(data_block, block_segment);
+    data(where_.profile->data_game_mode, where_.profile->mode_combat);
+    far_word(where_.data_block, block_segment);
     const std::uint32_t block = std::uint32_t{block_segment} * 16U;
     ram()[block + 2] = static_cast<std::uint8_t>(x);
     ram()[block + 3] = static_cast<std::uint8_t>(y);
@@ -240,34 +332,36 @@ class WideFieldTest : public ::testing::Test {
       }
     }
     // Ground number n is the picture of colour n, and off the grid's is its
-    // own, from the second bank.
-    for (unsigned ground = 0; ground < 8; ++ground) {
-      data(data_ground + (ground * 4) + 3,
-           static_cast<std::uint8_t>(ground == 0 ? 0x80 + off_grid_colour
-                                                 : ground));
+    // own, from the second bank where there is one.
+    for (unsigned ground = 1; ground < 8; ++ground) {
+      data(where_.data_ground + (ground * 4) + 3,
+           static_cast<std::uint8_t>(ground));
     }
+    data(where_.data_ground + (where_.off_grid * 4) + 3,
+         static_cast<std::uint8_t>((where_.mask_bytes != 0 ? 0x80 : 0) +
+                                   off_grid_colour));
     picture(marker_slot, 1, marker_colour, true);
-    data(data_slot_squares + 3, static_cast<std::uint8_t>(who.size()));
+    data(where_.data_slot_squares + 3U, static_cast<std::uint8_t>(who.size()));
     for (unsigned i = 0; i < who.size(); ++i) {
       place(i + 1, who[i]);
     }
   }
   void place(unsigned slot, const fighter& who) {
-    const unsigned at = data_slot_squares + (slot * 4);
+    const unsigned at = where_.data_slot_squares + (slot * 4);
     data(at, static_cast<std::uint8_t>(who.x));
     data(at + 1, static_cast<std::uint8_t>(who.y));
     data(at + 2, static_cast<std::uint8_t>(slot));
     data(at + 3, who.shape);
     const auto record =
         static_cast<std::uint16_t>(records_segment + (slot * 0x20));
-    far_word(data_slot_records + (slot * 4), record);
+    far_word(where_.data_slot_records + (slot * 4), record);
     const std::uint32_t base = std::uint32_t{record} * 16U;
-    ram()[base + record_picture_slot] = who.slot;
-    ram()[base + program.record_held] = who.in_fight ? 1 : 0;
+    ram()[base + where_.record_picture_slot] = who.slot;
+    ram()[base + where_.profile->record_held] = who.in_fight ? 1 : 0;
     const auto action = static_cast<std::uint16_t>(actions_segment + slot);
-    word_at(base + record_action, 0);
-    word_at(base + record_action + 2, action);
-    ram()[(std::uint32_t{action} * 16U) + 9] = who.facing;
+    word_at(base + where_.record_action, 0);
+    word_at(base + where_.record_action + 2, action);
+    ram()[(std::uint32_t{action} * 16U) + where_.action_facing] = who.facing;
     picture(who.slot, who.shape == 4 ? 2 : 1, figure_colour(who.slot), false);
   }
   void draw_ground(int x, int y) {
@@ -320,6 +414,7 @@ class WideFieldTest : public ::testing::Test {
                            static_cast<std::size_t>(x)];
   }
 
+  const layout& where_;
   diagnostic_log log_;
   std::unique_ptr<machine> box_ =
       std::make_unique<machine>(memory_layout::pc, &log_);
@@ -519,7 +614,7 @@ TEST_F(WideFieldTest, AChangedModeLeavesTheSidesWhileTheWindowStands) {
 TEST_F(WideFieldTest, SquaresWhosePicturesAreOutsideMemoryAreRefused) {
   travel(0, 10, 12);
   draw_overland(8, 10);
-  far_word(data_square_banks, 0xFFF0);
+  far_word(where_.data_square_banks, 0xFFF0);
   EXPECT_FALSE(overland());
 
   battle(20, 9, {});
@@ -527,8 +622,8 @@ TEST_F(WideFieldTest, SquaresWhosePicturesAreOutsideMemoryAreRefused) {
   EXPECT_FALSE(fight());
 }
 
-TEST_F(WideFieldTest, AnotherProgramHasNoSides) {
-  load(curse_of_the_azure_bonds);
+TEST_F(WideFieldTest, AProgramWithoutARowHasNoSides) {
+  load(champions_of_krynn);
   travel(0, 10, 12);
   draw_overland(8, 10);
   EXPECT_FALSE(overland());
@@ -538,9 +633,29 @@ TEST_F(WideFieldTest, AnotherProgramHasNoSides) {
   EXPECT_FALSE(fight());
 }
 
+TEST_F(WideFieldTest, AnOverlandThatIsNoFieldHasNoSides) {
+  // Only the first game's is squares the party walks about on.
+  load(curse_of_the_azure_bonds);
+  travel(0, 10, 12);
+  draw_overland(8, 10);
+  EXPECT_FALSE(overland());
+}
+
 // --- A fight ----------------------------------------------------------------
 
-TEST_F(WideFieldTest, AFightsSidesAreTheNextSquaresOverAndWhoIsOnThem) {
+/// A fight in each program there is a row for.
+class FightFieldTest : public WideFieldTest,
+                       public ::testing::WithParamInterface<layout> {
+ protected:
+  FightFieldTest() : WideFieldTest(GetParam()) {}
+};
+INSTANTIATE_TEST_SUITE_P(Programs, FightFieldTest,
+                         ::testing::Values(pool, curse, secret, darkness),
+                         [](const ::testing::TestParamInfo<layout>& info) {
+                           return std::string{info.param.name};
+                         });
+
+TEST_P(FightFieldTest, AFightsSidesAreTheNextSquaresOverAndWhoIsOnThem) {
   const fighter inside{.x = 22, .y = 10};
   const fighter left{.x = 19, .y = 11, .slot = 1};
   const fighter right{.x = 28, .y = 12, .facing = 6, .slot = 2};
@@ -564,7 +679,7 @@ TEST_F(WideFieldTest, AFightsSidesAreTheNextSquaresOverAndWhoIsOnThem) {
   EXPECT_EQ(side(1, 3, 20), figure_colour(2));
 }
 
-TEST_F(WideFieldTest, OffTheGridIsTheGroundTheProgramDrawsThere) {
+TEST_P(FightFieldTest, OffTheGridIsTheGroundTheProgramDrawsThere) {
   const fighter inside{.x = 2, .y = 10};
   battle(1, 9, {inside});
   draw_ground(1, 9);
@@ -575,7 +690,7 @@ TEST_F(WideFieldTest, OffTheGridIsTheGroundTheProgramDrawsThere) {
   EXPECT_EQ(side(-2, 0), off_grid_colour);
 }
 
-TEST_F(WideFieldTest, ALargeFigureHalfInTheWindowHasItsOtherHalfBesideIt) {
+TEST_P(FightFieldTest, ALargeFigureHalfInTheWindowHasItsOtherHalfBesideIt) {
   fighter giant{.x = 26, .y = 10, .shape = 4};
   battle(20, 9, {giant});
   draw_ground(20, 9);
@@ -595,7 +710,7 @@ TEST_F(WideFieldTest, ALargeFigureHalfInTheWindowHasItsOtherHalfBesideIt) {
   EXPECT_EQ(side(0, 1, 20), figure_colour(0));
 }
 
-TEST_F(WideFieldTest, TheMarkerIsUnderBothHalvesOfALargeFigure) {
+TEST_P(FightFieldTest, TheMarkerIsUnderBothHalvesOfALargeFigure) {
   const fighter giant{.x = 26, .y = 10, .shape = 4};
   battle(20, 9, {giant});
   draw_ground(20, 9);
@@ -608,7 +723,7 @@ TEST_F(WideFieldTest, TheMarkerIsUnderBothHalvesOfALargeFigure) {
   EXPECT_EQ(side(0, 3, 20), ground_colour(27, 12));
 }
 
-TEST_F(WideFieldTest, WhoIsOffTheGridOrOutOfTheFightIsNotDrawn) {
+TEST_P(FightFieldTest, WhoIsOffTheGridOrOutOfTheFightIsNotDrawn) {
   const fighter inside{.x = 22, .y = 10};
   const fighter fallen{.x = 27, .y = 11, .shape = 0, .slot = 1};
   const fighter held{.x = 27, .y = 12, .slot = 2, .in_fight = false};
@@ -621,7 +736,7 @@ TEST_F(WideFieldTest, WhoIsOffTheGridOrOutOfTheFightIsNotDrawn) {
   EXPECT_EQ(side(0, 3, 4), ground_colour(27, 12));
 }
 
-TEST_F(WideFieldTest, AFightsSidesStayUntilItsWindowHasScrolled) {
+TEST_P(FightFieldTest, AFightsSidesStayUntilItsWindowHasScrolled) {
   const fighter inside{.x = 24, .y = 10};
   battle(20, 9, {inside});
   draw_ground(20, 9);
@@ -638,7 +753,7 @@ TEST_F(WideFieldTest, AFightsSidesStayUntilItsWindowHasScrolled) {
   EXPECT_EQ(side(0, 0), ground_colour(30, 9));
 }
 
-TEST_F(WideFieldTest, AScrolledWindowIsFollowedWithAFigureStillToBeDrawn) {
+TEST_P(FightFieldTest, AScrolledWindowIsFollowedWithAFigureStillToBeDrawn) {
   const fighter inside{.x = 24, .y = 10};
   battle(20, 9, {inside});
   draw_ground(20, 9);
@@ -659,7 +774,7 @@ TEST_F(WideFieldTest, AScrolledWindowIsFollowedWithAFigureStillToBeDrawn) {
   EXPECT_EQ(side(0, 0), ground_colour(30, 9));
 }
 
-TEST_F(WideFieldTest, AFigureStaysBesideTheWindowUntilTheWindowHasIt) {
+TEST_P(FightFieldTest, AFigureStaysBesideTheWindowUntilTheWindowHasIt) {
   const fighter inside{.x = 22, .y = 10};
   fighter walker{.x = 27, .y = 12, .slot = 1};
   battle(20, 9, {inside, walker});
@@ -678,7 +793,7 @@ TEST_F(WideFieldTest, AFigureStaysBesideTheWindowUntilTheWindowHasIt) {
   EXPECT_EQ(side(0, 3, 4), ground_colour(27, 12));
 }
 
-TEST_F(WideFieldTest, WhatFliesThroughAFightLeavesTheSidesBeside) {
+TEST_P(FightFieldTest, WhatFliesThroughAFightLeavesTheSidesBeside) {
   const fighter inside{.x = 22, .y = 10};
   battle(20, 9, {inside});
   draw_ground(20, 9);
@@ -688,12 +803,12 @@ TEST_F(WideFieldTest, WhatFliesThroughAFightLeavesTheSidesBeside) {
   EXPECT_EQ(side(0, 0), ground_colour(27, 9));
 }
 
-TEST_F(WideFieldTest, AFightWhoseWindowIsNotUpHasNoSides) {
+TEST_P(FightFieldTest, AFightWhoseWindowIsNotUpHasNoSides) {
   battle(20, 9, {{.x = 22, .y = 10}});
   EXPECT_FALSE(fight());
 }
 
-TEST_F(WideFieldTest, AWindowThatIsNoLongerAFightsIsGivenUp) {
+TEST_P(FightFieldTest, AWindowThatIsNoLongerAFightsIsGivenUp) {
   const fighter inside{.x = 22, .y = 10};
   battle(20, 9, {inside});
   draw_ground(20, 9);

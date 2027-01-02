@@ -3513,13 +3513,13 @@ A fight (game mode 5, the tactical grid):
   `0xA1C8`. **Driven** in three places, over the overland and in their fights,
   with both of the aim's cursors. Unit: `GatewayScene.*`.
 
-### Beside a fight's window (#719)
+### Beside a fight's window (#719, #722)
 
 `widescreen` draws two squares and four pixels of a third each side of a
-fight's window, and of the overland's
+fight's window, and of Pool of Radiance's overland's
 ([`explored-overlay.md`](explored-overlay.md), "Beside the window"), from
-what is in memory (`core/src/machine/wide_field.cpp`). On Pool of Radiance
-only. What it reads beyond the facts above:
+what is in memory (`core/src/machine/wide_field.cpp`). What it reads beyond
+the facts above, on Pool of Radiance:
 
 - **The ground's picture** is the last of a ground number's four bytes, as
   it is, in the overland's two banks. Off the grid is ground 0.
@@ -3540,6 +3540,17 @@ only. What it reads beyond the facts above:
   on each square of the figure, over the ground and under the figure. A
   large figure half in the window has it under both halves.
 
+The same on the other three of its series (`core/src/machine/view_program.cpp`;
+how a picture is laid out is `docs/seams.md` §10's, "The smooth view"):
+
+| | Curse | Secret | Pools |
+| --- | --- | --- | --- |
+| the squares' pictures | `0x65E8`, two banks | `0x7E0A`, two banks | `0x9DC0`, one |
+| the figures' pictures | `0x65F0` | `0x7E12` | `0x9DC4` |
+| a record's picture slot; its far pointer | `0x143`; `0x18D` | `0x155`; `0x1A1` | `0x19C`; `0x1E7` |
+| the facing behind that | `+9` | `+9` | `+8` |
+| what a square off the grid is drawn as | ground 0 | ground 0 | ground `0x15`, as is any number past `0x45` |
+
 **When the sides change.** The window is drawn from memory as well and
 compared with the frame, a square at a time. When each is what memory says,
 the sides are drawn anew. While some are still what they were they stay with
@@ -3556,7 +3567,7 @@ those next to it in the middle of a step or a blow, what was in flight, and
 the last rows of a window going up. Of 7,038 squares of the sides, 7,035
 were the same as in the window of another frame that had the square and the
 same figure on it; in the other three the figure there was the acting one,
-with the marker under it. Unit: `WideFieldTest.*`.
+with the marker under it. Unit: `WideFieldTest.*`, `*FightFieldTest.*`.
 
 ## 14. The mouse (#683)
 
@@ -3602,7 +3613,7 @@ a replay's `pointer=` (`docs/replay.md`).
 While the journal's reader is up the buttons are the reader's
 (`docs/seams.md` §10), and a host posts them as ever.
 The cursor a player sees is the program's own, in the frame: a host
-draws none. It is in the frame a host shows and in a `--dump` still,
+draws none (§16 has where the picture shows it). It is in the frame a host shows and in a `--dump` still,
 and in no read of the screen: the screen text (§10) is the same with
 the pointer on a word as off it (`docs/machine.md` §5).
 
@@ -3771,6 +3782,13 @@ across, and the panels are moved besides. So a host asks the picture:
 `presentation::machine_pixel()`, `af_machine_picture_to_frame`, or for a page
 `movePointerOver()`, which takes a place in the canvas's box. `--click` names
 a pixel of the frame, as ever.
+
+The program's cursor is the last thing drawn in the picture, and what the
+picture is made of is the frame without it: a street goes on under a cursor.
+It is shown where the host last asked about its own pointer, so it stays under
+the hand also where the picture has more in it than the frame. What the
+program is told there is the nearest pixel of its frame, which is its
+window's edge beside a fight.
 
 ### What a page owes it
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// Pool of Radiance's two fields of squares, as their two readers share
+// The fields of squares a program keeps whole, as their two readers share
 // them: the scene read (scene.cpp), which says what is on them, and the
 // picture beside their windows (wide_field.cpp), which draws it. The
 // overland's facts are `docs/explored-overlay.md` §2's and a fight's are
@@ -63,7 +63,40 @@ inline constexpr std::uint16_t ground_cost_stride = 4;
 inline constexpr std::uint16_t ground_picture = 3;
 inline constexpr std::uint8_t ground_off_grid = 0;
 
-// --- Where Pool of Radiance keeps them ---------------------------------------
+// --- Where the programs keep them --------------------------------------------
+
+/// The tactical grid's tables in one program, and how long a figure's record
+/// is.
+struct grid_facts {
+  std::uint16_t data_slot_records;
+  std::uint16_t data_slot_squares;
+  std::uint16_t data_combat_block;
+  std::uint16_t data_ground_cost;
+  std::uint16_t record_bytes;
+};
+
+inline constexpr grid_facts pool_of_radiance_grid{.data_slot_records = 0x65B9,
+                                                  .data_slot_squares = 0x5F27,
+                                                  .data_combat_block = 0x6716,
+                                                  .data_ground_cost = 0x2744,
+                                                  .record_bytes = 0x11D};
+inline constexpr grid_facts curse_of_the_azure_bonds_grid{
+    .data_slot_records = 0x6D4F,
+    .data_slot_squares = 0x66BD,
+    .data_combat_block = 0x6EAC,
+    .data_ground_cost = 0x26A4,
+    .record_bytes = 0x1A6};
+inline constexpr grid_facts secret_of_the_silver_blades_grid{
+    .data_slot_records = 0x8571,
+    .data_slot_squares = 0x7EDF,
+    .data_combat_block = 0x86CE,
+    .data_ground_cost = 0x1A9E,
+    .record_bytes = 0x1B7};
+inline constexpr grid_facts pools_of_darkness_grid{.data_slot_records = 0xA583,
+                                                   .data_slot_squares = 0x9EF1,
+                                                   .data_combat_block = 0xA6E0,
+                                                   .data_ground_cost = 0x3EBA,
+                                                   .record_bytes = 0x1FE};
 
 namespace pool_of_radiance_fields {
 
@@ -72,13 +105,6 @@ namespace pool_of_radiance_fields {
 /// in the profile's byte table.
 inline constexpr std::uint16_t data_terrain = 0x3648;
 inline constexpr std::uint16_t terrain_stride = 0x2C;
-
-/// The tactical grid's tables, and how long a figure's record is.
-inline constexpr std::uint16_t data_slot_records = 0x65B9;
-inline constexpr std::uint16_t data_slot_squares = 0x5F27;
-inline constexpr std::uint16_t data_combat_block = 0x6716;
-inline constexpr std::uint16_t data_ground_cost = 0x2744;
-inline constexpr std::uint16_t record_bytes = 0x11D;
 
 }  // namespace pool_of_radiance_fields
 
