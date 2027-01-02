@@ -105,6 +105,7 @@ import { fileURLToPath } from 'node:url';
 import { EXPECTED_EXPORTS } from './smoke-exports.mjs';
 import { checkKeyCard } from './smoke-key-card.mjs';
 import { checkMouse } from './smoke-mouse.mjs';
+import { checkPicture } from './smoke-picture.mjs';
 import { checkTreatAs } from './smoke-treat-as.mjs';
 import {
   loadAmberfolio,
@@ -6179,6 +6180,7 @@ if (missing.length === 0 && sessions !== null) {
 if (missing.length === 0) checkKeyCard({ module, problems });
 if (missing.length === 0) checkMouse({ module, sessions, spinner, problems });
 if (missing.length === 0) checkTreatAs({ sessions, problems });
+if (missing.length === 0) checkPicture({ module, sessions, spinner, problems });
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`smoke: FAIL: ${problem}`);

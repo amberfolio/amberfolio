@@ -32,15 +32,14 @@ void write_u16(std::ofstream& out, std::uint16_t v) {
 
 bool write_ppm(const std::filesystem::path& where,
                std::span<const std::uint8_t> pixels,
-               std::span<const machine::rgb> palette) {
-  if (pixels.size() < machine::frame_pixels ||
-      palette.size() < machine::palette_entries) {
+               std::span<const machine::rgb> palette, unsigned width) {
+  const std::size_t count = std::size_t{width} * machine::frame_height;
+  if (pixels.size() < count || palette.size() < machine::palette_entries) {
     return false;
   }
   std::ofstream out(where, std::ios::binary | std::ios::trunc);
-  out << "P6\n"
-      << machine::frame_width << ' ' << machine::frame_height << "\n255\n";
-  for (std::size_t i = 0; i < machine::frame_pixels; ++i) {
+  out << "P6\n" << width << ' ' << machine::frame_height << "\n255\n";
+  for (std::size_t i = 0; i < count; ++i) {
     const machine::rgb c = palette[pixels[i]];
     const std::array<std::uint8_t, 3> rgb = {c.red, c.green, c.blue};
     out.write(reinterpret_cast<const char*>(rgb.data()), 3);

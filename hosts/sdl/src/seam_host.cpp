@@ -156,6 +156,16 @@ bool enable_requested_seams(machine::machine& box, const options& opts) {
   return true;
 }
 
+bool shows_another_picture(const machine::seam_engine& seams) {
+  for (std::size_t i = 0; i < seams.count(); ++i) {
+    const machine::seam_status row = seams.status(i);
+    if (row.view && row.state == machine::seam_state::on) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void report_seam_listing(const machine::machine& box) {
   const machine::seam_engine& seams = box.seams();
   for (std::size_t i = 0; i < seams.count(); ++i) {

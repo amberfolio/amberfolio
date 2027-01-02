@@ -559,6 +559,51 @@ export class Machine {
     return this.module.HEAPU8.subarray(ptr, ptr + entries * 3);
   }
 
+  // --- The picture a page shows (#718, #719, machine/presentation.h) -----
+  //
+  // The frame above is the machine's, 320 by 200 whatever a player chose,
+  // and is what a recording, a dump and the screen text are about. This is
+  // what goes in front of a person: the same frame with neither of the two
+  // seams about the picture on, and a picture made from it otherwise, 424
+  // wide with `widescreen`. A page that never asks shows the frame.
+
+  /// Bring the picture up to the latest frame. True when there is something
+  /// new to draw. Once for each frame that was run, before the three below
+  /// are read: a glide is made a frame at a time.
+  composePicture() {
+    return this.module._af_machine_picture_compose(this.handle) !== 0;
+  }
+
+  /// 320, or 424 with `widescreen` on; and 200.
+  pictureWidth() {
+    return this.module._af_machine_picture_width(this.handle);
+  }
+
+  pictureHeight() {
+    return this.module._af_machine_picture_height(this.handle);
+  }
+
+  /// A live view of the picture, `pictureWidth() * pictureHeight()` palette
+  /// indices. `framebufferView()`'s rule, and one more: the picture is not
+  /// always in the same place, so ask again after every compose.
+  pictureView() {
+    const ptr = this.module._af_machine_picture(this.handle);
+    return this.module.HEAPU8.subarray(ptr, ptr + this.pictureWidth() * this.pictureHeight());
+  }
+
+  /// And of the palette it is read through, as `paletteView()` is.
+  picturePaletteView() {
+    const ptr = this.module._af_machine_picture_palette(this.handle);
+    return this.module.HEAPU8.subarray(ptr, ptr + this.paletteEntries() * 3);
+  }
+
+  /// The pixel of the machine's frame shown at pixel `x`, `y` of the
+  /// picture, or nearest to it: `{ x, y }`, as `postPointer()` takes them.
+  pictureToFrame(x, y) {
+    const packed = this.module._af_machine_picture_to_frame(this.handle, x, y) >>> 0;
+    return { x: packed & 0xffff, y: packed >>> 16 };
+  }
+
   /// The text on the screen now, read back in the program's own font
   /// (`machine/screen_text.h`): `{ rows }`, grouped by `screenTextRows()`
   /// below, or `{ rows: null, reason }` when there is none to read —
@@ -1394,6 +1439,13 @@ export class Machine {
         // What the row means, as one sentence core decided (#163).
         // Empty when the numbers say everything there is to say.
         reading: this.#text((out, max) => this.module._af_machine_seam_reading(this.handle, i, out, max), 128) ?? '',
+        // Whether it is about the picture a page shows and nothing in the
+        // machine, and whether it is on for a player who never said
+        // otherwise, which only such a seam may be (#718, #719). The
+        // machine turns nothing on: `startingSeams()` in toggle-panel.mjs
+        // is the page's rule.
+        view: this.module._af_machine_seam_view(this.handle, i) !== 0,
+        startsOn: this.module._af_machine_seam_starts_on(this.handle, i) !== 0,
         armed: this.module._af_machine_seam_armed(this.handle, i) !== 0,
         fired: this.module._af_machine_seam_fired(this.handle, i),
         trigger: this.module._af_machine_seam_triggered(this.handle, i) !== 0,
@@ -2393,6 +2445,12 @@ export class PointerFeed {
     };
   }
 
+  /// The pointer is over this pixel of the machine's frame, for a page
+  /// that worked out which it is: `movePointerOver()` below.
+  at(x, y) {
+    this.#at = { x, y };
+  }
+
   /// A button went down or came up. An edge that changes nothing — a
   /// second `down` with no `up` between — is not one.
   button(which, down) {
@@ -2430,6 +2488,18 @@ export class PointerFeed {
     this.#edges.splice(0, taken);
     return out;
   }
+}
+
+/// The pointer is at `x`, `y` of the box a page shows the **picture** in,
+/// `across` by `down`. The picture may be wider than the machine's frame,
+/// with more in it (#719), so the pixel under the pointer is found in the
+/// picture and then asked for in the frame.
+export function movePointerOver(machine, feed, x, y, across, down) {
+  const at = machine.pictureToFrame(
+    pixelOf(x, across, machine.pictureWidth()),
+    pixelOf(y, down, machine.pictureHeight()),
+  );
+  feed.at(at.x, at.y);
 }
 
 /// `at` of `extent`, as one of `pixels` pixels.
