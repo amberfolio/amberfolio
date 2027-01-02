@@ -98,6 +98,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -150,6 +151,7 @@
 #include "sound_report.h"
 #include "user_files.h"
 #include "window_checks.h"
+#include "window_watch.h"
 #include "wiring.h"
 
 // <cstdio> rather than std::format/std::print, and not only for the wasm
@@ -756,8 +758,32 @@ int main(int argc, char** argv) try {
   // Fast-forward moves the instant, and only when the pace changes
   // (`pacing.h`).
   sdl::frame_schedule schedule(std::chrono::steady_clock::now());
+  auto next_frame_at = std::chrono::steady_clock::now();
 
-  for (;;) {
+  // The window's events, and what goes on while one of its edges is held and
+  // the system has not given this thread back (`window_watch.h`): the frames
+  // that have fallen due, and the picture at the size the window is now. A
+  // few at a time, so that a machine that cannot keep up still lets go of the
+  // edge.
+  constexpr int frames_at_once = 4;
+  bool over = false;
+  std::function<bool(bool)> one_frame;
+  sdl::window_watch window_events([&] {
+    for (int i = 0; i < frames_at_once && !over &&
+                    std::chrono::steady_clock::now() >= next_frame_at;
+         ++i) {
+      over = !one_frame(true);
+    }
+    if (!over && screen.follow(picture)) {
+      static_cast<void>(picture.compose());
+      screen.present(picture, furniture, opts.verify, report);
+    }
+  });
+
+  // Once round the loop: a frame of virtual time, and everything a host owes
+  // it. False when the run is over. `nested` is a frame run from inside
+  // the poll of another, which polls nothing and waits for nothing.
+  one_frame = [&](bool nested) -> bool {
     // The store, if it has said it moved (M5-E4b, #222). Since M5-C1
     // (#229) the flag is the store's rather than the log's, so a
     // correction made any way at all is written. Once a frame rather than
@@ -786,7 +812,7 @@ int main(int argc, char** argv) try {
     }
     if (box.stopped()) {
       ended = machine::run_end::stopped;
-      break;
+      return false;
     }
     // A replay that reached the recording's `end` has verified all of it,
     // and one that diverged has nothing left worth running: every tick
@@ -800,19 +826,19 @@ int main(int argc, char** argv) try {
     // program that exits still reports the exit.
     if (replaying && player.status() != machine::replay_status::ok) {
       ended = machine::run_end::host_quit;
-      break;
+      return false;
     }
     if (quit) {
       ended = machine::run_end::host_quit;
-      break;
+      return false;
     }
     if (opts.step_budget != 0 && box.steps() >= opts.step_budget) {
       ended = machine::run_end::step_budget;
-      break;
+      return false;
     }
     if (opts.tick_budget != 0 && box.time() >= opts.tick_budget) {
       ended = machine::run_end::tick_budget;
-      break;
+      return false;
     }
 
     // Before the frame is run rather than after: `frame_index` is the
@@ -852,7 +878,7 @@ int main(int argc, char** argv) try {
       }
 
       SDL_Event event;
-      while (SDL_PollEvent(&event)) {
+      while (!nested && window_events.poll(event)) {
         if (event.type == SDL_EVENT_QUIT) {
           quit = true;
         } else if ((event.type == SDL_EVENT_KEY_DOWN) && !event.key.repeat &&
@@ -1004,6 +1030,11 @@ int main(int argc, char** argv) try {
       }
     }
 
+    if (over) {
+      // The run ended while the window was held.
+      return false;
+    }
+
     if (hand_on_mouse) {
       // The scripted clicks this frame owes (#683): a pixel of the machine's
       // frame whatever picture is shown, and a press the feed lets go of a
@@ -1084,6 +1115,7 @@ int main(int argc, char** argv) try {
       sdl::capture_samples(bridge, headless_audio);
     }
 
+    const bool resized = !opts.headless && screen.follow(picture);
     const bool fresh = pictured && picture.compose();
 
     // The overlay is a reason to present as much as a new picture is: a
@@ -1092,21 +1124,27 @@ int main(int argc, char** argv) try {
     // And the panel is a live readout: while it is up, `fired` is a
     // number that has to move when a handler runs, whether or not the
     // game happened to redraw anything (#383).
-    if (!opts.headless && (fresh || furniture.wants_present())) {
+    if (!opts.headless && (fresh || resized || furniture.wants_present())) {
       screen.present(picture, furniture, opts.verify, report);
     }
 
     if (!opts.headless && opts.fast != 0.0) {
-      sdl::wait_until(schedule.due(frame_ticks,
-                                   opts.fast * static_cast<double>(pace),
-                                   std::chrono::steady_clock::now()));
+      next_frame_at =
+          schedule.due(frame_ticks, opts.fast * static_cast<double>(pace),
+                       std::chrono::steady_clock::now());
+      if (!nested) {
+        sdl::wait_until(next_frame_at);
+      }
     }
 
     ++frame_index;
+    return true;
+  };
+  while (one_frame(false)) {
   }
 
   // The last slice's edges. The loop drains after each slice, and it
-  // leaves by a `break` that is above that drain — so without this, every
+  // leaves by a `return` that is above that drain — so without this, every
   // edge the final slice published would be in the machine's log and in
   // no file, which for a run that ends *because* of what it just did is
   // the part worth reading.

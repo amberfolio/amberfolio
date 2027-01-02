@@ -332,8 +332,10 @@ void widen_frame(std::span<const std::uint8_t> frame,
 
 presentation::switches presentation::read_switches() const noexcept {
   const seam_engine& seams = box_->seams();
+  const bool widescreen = seams.armed(widescreen_id);
   return {.smooth = seams.armed(smooth_view_id),
-          .across = seams.armed(widescreen_id) ? wide_width_ : frame_width};
+          .widescreen = widescreen,
+          .across = widescreen ? wide_width_ : frame_width};
 }
 
 bool presentation::set_wide_width(unsigned width) noexcept {

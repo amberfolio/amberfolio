@@ -49,8 +49,8 @@ namespace {
 }  // namespace
 
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
-                   unsigned src_width, const fine_source& fine,
-                   verify_report& report) {
+                   unsigned src_width, const picture_box& box,
+                   const fine_source& fine, verify_report& report) {
   SDL_Surface* shot = SDL_RenderReadPixels(renderer, nullptr);
   if (shot == nullptr) {
     ++report.unreadable;
@@ -64,14 +64,19 @@ void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
     return;
   }
 
-  // A target with fewer pixels than the picture leaves some out, and this
+  // A box with fewer pixels than the picture leaves some out, and this
   // function has no derivation for which, so it says so rather than
   // guessing.
-  const auto width = static_cast<unsigned>(rgb->w);
-  const auto height = static_cast<unsigned>(rgb->h);
+  const auto width = static_cast<unsigned>(box.width);
+  const auto height = static_cast<unsigned>(box.height);
+  const auto target_width = static_cast<unsigned>(rgb->w);
+  const auto target_height = static_cast<unsigned>(rgb->h);
+  const auto left = static_cast<unsigned>(box.left);
+  const auto top = static_cast<unsigned>(box.top);
   const auto src_height =
       static_cast<unsigned>(src_width == 0 ? 0 : src.size() / src_width);
-  if (src_height == 0 || width < src_width || height < src_height) {
+  if (src_height == 0 || width < src_width || height < src_height ||
+      left + width > target_width || top + height > target_height) {
     ++report.odd_size;
     SDL_DestroySurface(rgb);
     return;
@@ -89,13 +94,24 @@ void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
   const std::vector<sampled> across = sampled_along(width, src_width);
   const std::vector<sampled> down = sampled_along(height, src_height);
   std::uint64_t wrong = 0;
-  for (unsigned y = 0; y < height; ++y) {
-    const auto* row = reinterpret_cast<const std::uint32_t*>(base + y * pitch);
+  for (unsigned at_y = 0; at_y < target_height; ++at_y) {
+    const auto* row =
+        reinterpret_cast<const std::uint32_t*>(base + (at_y * pitch));
+    // Unsigned, so that what is before the box is past its end.
+    const unsigned y = at_y - top;
+    for (unsigned at_x = 0; at_x < target_width; ++at_x) {
+      if (y >= height || at_x - left >= width) {
+        wrong += (row[at_x] & 0x00FFFFFFU) != 0 ? 1 : 0;
+      }
+    }
+    if (y >= height) {
+      continue;
+    }
     const std::size_t upper = down[y].first * src_width;
     const std::size_t lower = down[y].second * src_width;
     for (unsigned x = 0; x < width; ++x) {
       // The top eight bits are the X of XRGB8888 and belong to nobody.
-      const std::uint32_t got = row[x] & 0x00FFFFFFU;
+      const std::uint32_t got = row[left + x] & 0x00FFFFFFU;
       // Unsigned, so that what is before the part is past its end.
       const unsigned in_x = x - fine.at.left;
       const unsigned in_y = y - fine.at.top;

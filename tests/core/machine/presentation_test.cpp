@@ -706,6 +706,21 @@ TEST_F(PictureTest, ANarrowerStreetIsTheMiddleOfAWiderOne) {
   }
 }
 
+TEST_F(PictureTest, SaysWhetherWidescreenIsOnAtTheWidthOfTheFrameToo) {
+  ASSERT_TRUE(picture_->set_wide_width(frame_width));
+  show(adventure());
+  EXPECT_FALSE(picture_->widescreen());
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  // The same pixels, and another picture: a host gives them another shape.
+  EXPECT_TRUE(picture_->compose());
+  EXPECT_TRUE(picture_->widescreen());
+  EXPECT_EQ(picture_->width(), frame_width);
+  EXPECT_FALSE(picture_->compose());
+  ASSERT_EQ(box_->seams().disable("widescreen"), seam_reason::none);
+  EXPECT_TRUE(picture_->compose());
+  EXPECT_FALSE(picture_->widescreen());
+}
+
 TEST_F(PictureTest, AStepGoesOnWhileTheWindowChanges) {
   ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
   ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);

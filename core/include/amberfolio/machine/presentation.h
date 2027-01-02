@@ -173,6 +173,11 @@ class presentation {
     return frame_height;
   }
 
+  /// Whether `widescreen` was on at the last `compose()`, which `width()` does
+  /// not say for a picture that was asked to be 320 wide: a host that shows
+  /// the wide picture's pixels taller than they are wide does so at any width.
+  [[nodiscard]] bool widescreen() const noexcept { return shown_.widescreen; }
+
   /// Make the picture this wide while `widescreen` is on, from the next
   /// `compose()` on: at `frame_width` it is the picture with the seam off.
   /// False, and the width what it was, unless `is_picture_width()`.
@@ -221,6 +226,7 @@ class presentation {
   /// What the two seams say now, and the host of the second.
   struct switches {
     bool smooth{false};
+    bool widescreen{false};
     unsigned across{frame_width};
     friend bool operator==(const switches&, const switches&) = default;
   };

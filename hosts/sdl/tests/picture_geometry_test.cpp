@@ -62,6 +62,60 @@ TEST(FittedWindow, AsksNothingOfADisplayThatDidNotSay) {
       << "and never goes below a pixel to a pixel";
 }
 
+TEST(WidthToFill, IsTheWholePictureInTheWindowThisHostOpens) {
+  for (unsigned scale = 1; scale <= 8; ++scale) {
+    EXPECT_EQ(width_to_fill(asked_window(wide, scale)), wide);
+  }
+  EXPECT_EQ(width_to_fill({.width = 1920, .height = 1080}), wide);
+  EXPECT_EQ(width_to_fill({}), wide) << "and where there is no window";
+}
+
+TEST(WidthToFill, GoesFromFourToThreeToSixteenToNine) {
+  EXPECT_EQ(width_to_fill({.width = 1600, .height = 1200}), plain);
+  EXPECT_EQ(width_to_fill({.width = 1920, .height = 1200}), 384U);
+  // Past either end it is the end.
+  EXPECT_EQ(width_to_fill({.width = 400, .height = 1400}), plain);
+  EXPECT_EQ(width_to_fill({.width = 3440, .height = 1000}), wide);
+
+  unsigned last = plain;
+  for (int across = 900; across <= 2000; ++across) {
+    const unsigned now = width_to_fill({.width = across, .height = 1000});
+    ASSERT_TRUE(machine::is_picture_width(now)) << across;
+    ASSERT_GE(now, last) << across;
+    ASSERT_LE(now - last, 8U) << across;
+    last = now;
+  }
+  EXPECT_EQ(last, wide);
+}
+
+TEST(BoxIn, IsTheWholeWindowAtEveryShapeThePictureCanFill) {
+  for (const int down : std::array<int, 4>{240, 777, 1200, 1369}) {
+    for (int across = (down * 4 / 3) + 1; across <= down * 424 / 240;
+         ++across) {
+      const window_size window{.width = across, .height = down};
+      ASSERT_EQ(box_in(width_to_fill(window), true, window),
+                (picture_box{.width = across, .height = down}))
+          << across << " by " << down;
+    }
+  }
+  const window_size square = asked_window(plain, 3);
+  EXPECT_EQ(box_in(plain, false, square),
+            (picture_box{.width = 960, .height = 600}));
+}
+
+TEST(BoxIn, KeepsThePicturesShapeInTheMiddleOfAnyOther) {
+  // Wider than 16:9: black at the sides.
+  EXPECT_EQ(box_in(wide, true, {.width = 3440, .height = 1200}),
+            (picture_box{.left = 660, .width = 2120, .height = 1200}));
+  // Taller than 4:3: black above and below.
+  EXPECT_EQ(box_in(plain, true, {.width = 800, .height = 1000}),
+            (picture_box{.top = 200, .width = 800, .height = 600}));
+  // With `widescreen` off the same pixels are square.
+  EXPECT_EQ(box_in(plain, false, {.width = 800, .height = 1000}),
+            (picture_box{.top = 250, .width = 800, .height = 500}));
+  EXPECT_EQ(box_in(wide, true, {}), picture_box{}) << "and no window is none";
+}
+
 TEST(KeptOnDisplay, MovesAWindowNoFurtherThanItHasTo) {
   const window_place corner{.x = 100, .y = 50};
   const window_size usable{.width = 1000, .height = 800};
