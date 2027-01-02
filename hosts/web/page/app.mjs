@@ -44,6 +44,7 @@ import {
   loadDemoProgram,
   scancodeFor,
   HeldKeys,
+  movePointerOver,
   PointerFeed,
   postPointerFeed,
   AF_MOUSE_LEFT,
@@ -123,6 +124,7 @@ import {
   SPEED_SETTING,
   FAST_FORWARD_SETTING,
   SEAMS_SETTING,
+  SEAMS_OFF_SETTING,
   SEAM_SETTINGS_SETTING,
 } from './persist.mjs';
 import {
@@ -131,8 +133,10 @@ import {
   panelRows,
   rowsAsLeft,
   seamSettingsToStore,
+  seamsOffToStore,
   seamsToStore,
   settingEntry,
+  startingSeams,
   storedSeamSettings,
   storedSeams,
   PANEL_COLUMNS,
@@ -1805,6 +1809,20 @@ export function runDevPage() {
         }
       }
 
+      // And the two about the picture, which are on unless this player
+      // turned one off here (#718, #719). `startingSeams()` is the rule;
+      // the machine turns nothing on by itself.
+      const turnedOff = storedSeams(await readSetting(SEAMS_OFF_SETTING));
+      const starting = applyStoredSeams(
+        box,
+        startingSeams(box.seamList(), turnedOff),
+      );
+      if (starting.on.length !== 0) {
+        appendConsole(
+          `[host] seams on unless you turn them off: ${starting.on.join(', ')}\n`,
+        );
+      }
+
       // And the numbers this player gave them (#531), the same way: the
       // record is read fail-closed, each value goes in through the
       // `setSeamSetting()` the panel's box takes, and one this build
@@ -1863,10 +1881,14 @@ export function runDevPage() {
         box,
         el(SEAMS_ID),
         appendConsole,
-        (ids) => {
+        async (left) => {
           // A toggle in the panel may be the code wheel's.
           paintCodeWheel();
-          return rememberSetting(SEAMS_SETTING, ids);
+          // Two records, since what is a choice about a seam that starts on
+          // is turning it off.
+          await rememberSetting(SEAMS_SETTING, seamsToStore(left));
+          const before = storedSeams(await readSetting(SEAMS_OFF_SETTING));
+          await rememberSetting(SEAMS_OFF_SETTING, seamsOffToStore(left, before));
         },
         (numbers) => rememberSetting(SEAM_SETTINGS_SETTING, numbers),
       );
@@ -2245,10 +2267,10 @@ function renderSeams(
       const left = rowsAsLeft(panelRows(machine), leftOff);
       for (const seam of left) writeRow(seam);
       // And a toggle **in the panel** is a player choosing, which is the
-      // only gesture on this page that is. `persist.mjs`'s `seams` key,
-      // with every row as the player left it: this one, and one switched
-      // off before it that is still stopping.
-      void remember(seamsToStore(left));
+      // only gesture on this page that is. `persist.mjs`'s `seams` and
+      // `seams-off` keys, with every row as the player left it: this one,
+      // and one switched off before it that is still stopping.
+      void remember(left);
     });
 
     body.append(line, readingRow);
@@ -2671,18 +2693,29 @@ async function run(
   // another one.
   let codeWheelKeep = null;
   const ctx = canvas.getContext('2d');
-  const width = machine.frameWidth();
-  const height = machine.frameHeight();
-  canvas.width = width;
-  canvas.height = height;
-  const imageData = ctx.createImageData(width, height);
-  // Every pixel is opaque; set once rather than every frame.
-  const alpha = imageData.data;
-  for (let i = 3; i < alpha.length; i += 4) alpha[i] = 255;
+  // The picture (docs/hosts.md §16): the machine's own frame, or with a
+  // seam about the picture on, what was made from it (#718, #719). The
+  // canvas is as many pixels across as the picture is, which changes only
+  // when `widescreen` is switched, and its box on the page is the shape
+  // that picture's pixels are made for (index.html's `#screen.wide`).
+  let imageData = null;
+  const shapeCanvas = () => {
+    const width = machine.pictureWidth();
+    const height = machine.pictureHeight();
+    if (imageData && imageData.width === width && imageData.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
+    canvas.classList.toggle('wide', width !== machine.frameWidth());
+    imageData = ctx.createImageData(width, height);
+    // Every pixel is opaque; set once rather than every frame.
+    const alpha = imageData.data;
+    for (let i = 3; i < alpha.length; i += 4) alpha[i] = 255;
+  };
 
   const present = () => {
-    const pixels = machine.framebufferView();
-    const palette = machine.paletteView();
+    shapeCanvas();
+    const pixels = machine.pictureView();
+    const palette = machine.picturePaletteView();
     const data = imageData.data;
     for (let i = 0; i < pixels.length; ++i) {
       const entry = pixels[i] * 3;
@@ -2754,7 +2787,8 @@ async function run(
   // --- The mouse: pointer events -> ABI pointer posts (#683) ------------
   //
   // Only on a machine that has one. The canvas is the screen, so where
-  // the pointer is over the canvas is where the machine's is: a position,
+  // the pointer is over the canvas is where the machine's is, by way of the
+  // picture it shows (`movePointerOver()`, #719): a position,
   // which is why nothing is captured or locked and why a finger works. A
   // `PointerFeed` (host.mjs) holds what these hear until the frame loop
   // posts it, one batch before each run, and keeps a quick click down
@@ -2764,11 +2798,15 @@ async function run(
   // is drawing its cursor, and comes back when it is not. The context
   // menu is prevented on the canvas because the right button is the
   // machine's here.
-  const pointer = machine.hasMouse() ? new PointerFeed(width, height) : null;
+  const pointer = machine.hasMouse()
+    ? new PointerFeed(machine.frameWidth(), machine.frameHeight())
+    : null;
   if (pointer) {
     const where = (event) => {
       const box = canvas.getBoundingClientRect();
-      pointer.moved(
+      movePointerOver(
+        machine,
+        pointer,
         event.clientX - box.left - canvas.clientLeft,
         event.clientY - box.top - canvas.clientTop,
         canvas.clientWidth,
@@ -2920,10 +2958,9 @@ async function run(
   // time falls behind the wall and stays behind — the loss is dropped,
   // not banked — and the readout says how often that happened.
   //
-  // Presentation is untouched by any of this and stays on the generation
-  // counter (platform.h's pull contract): a frame is drawn when a new one
-  // exists, which on a 240 Hz display is now every fourth callback rather
-  // than every one.
+  // Presentation is untouched by any of this: the picture is composed once a
+  // callback and drawn when `composePicture()` says it is a new one, which on
+  // a 240 Hz display is now every fourth callback rather than every one.
   // What the clock out here reads, at the tick this run is about to step
   // from (#343). `ensureMachine()` took one too, and this one replaces
   // it: everything between the two — choosing a directory, ingesting a
@@ -2938,7 +2975,6 @@ async function run(
   let lastTimestamp = null;
   let stalls = 0;
   let nextHealthTick = next;
-  let lastGeneration = -1;
 
   /// The run is over: say why, in the one fixed format the desktop host
   /// prints (machine/report.h). Formatted in core precisely so that "the
@@ -3095,11 +3131,7 @@ async function run(
     feedPointer();
     const status = machine.runUntil(next);
 
-    const generation = machine.frameGeneration();
-    if (generation !== lastGeneration) {
-      present();
-      lastGeneration = generation;
-    }
+    if (machine.composePicture()) present();
 
     const consoleBytes = machine.readConsole();
     if (consoleBytes.length > 0) {
