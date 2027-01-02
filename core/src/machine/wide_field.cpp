@@ -657,6 +657,11 @@ struct comparison {
 /// a blow, a figure going down.
 constexpr int effect_squares = 6;
 
+/// How many of the overland's twenty-five may be something else with the
+/// sides staying: an encounter stands its figure over the map, a few squares
+/// of it, where a picture takes some of every square there is.
+constexpr int figure_squares = 12;
+
 /// How long a fight's sides are repeated beside a window that is neither
 /// what memory says nor what it was: three quarters of a second.
 constexpr unsigned longest_wait = 45;
@@ -730,7 +735,7 @@ bool field_painter::repeat_if_unmoved(screen which,
       ++moved;
     }
   }
-  if (kept_ != which || moved > (overland ? 0 : effect_squares)) {
+  if (kept_ != which || moved > (overland ? figure_squares : effect_squares)) {
     forget();
     return false;
   }
@@ -764,6 +769,7 @@ bool field_painter::overland(const machine& box,
                                      : std::span<const std::uint8_t>{},
                         .fogged = fogged};
   bool drawn_again = true;
+  int foreign = 0;
   for (int i = 0; i < side * side; ++i) {
     // The party's icon is over its own square, and where the window does
     // not scroll, still over the one it left.
@@ -771,11 +777,12 @@ bool field_painter::overland(const machine& box,
       continue;
     }
     const standing square = seen.of(i % side, i / side);
-    if (square == standing::foreign) {
-      forget();
-      return false;
-    }
+    foreign += square == standing::foreign ? 1 : 0;
     drawn_again = drawn_again && square == standing::current;
+  }
+  if (foreign > (kept ? figure_squares : 0)) {
+    forget();
+    return false;
   }
   if (drawn_again) {
     party_ = at.party;

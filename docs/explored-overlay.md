@@ -133,8 +133,9 @@ of a third.
 - **The window is the check.** It is drawn from memory too and compared with
   the frame, but for the party's square, whose icon is animated. Where a
   square is neither what memory says nor what it was, a script has put
-  something there, and there are no sides: a picture, or the figure an
-  encounter stands over the map.
+  something there. The figure an encounter stands over the map covers a few
+  squares and the sides stay as they were; a picture covers some of every
+  square, and then there are none.
 - **The sides go with the window on the screen.** The program moves the
   party about fifty frames before it draws the window again, and the present
   is then seen half done for a frame or two, torn between two columns of one

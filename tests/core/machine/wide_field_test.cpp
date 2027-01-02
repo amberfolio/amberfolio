@@ -447,7 +447,21 @@ TEST_F(WideFieldTest, APictureInTheWindowIsNoOverland) {
   draw_overland(8, 10);
   ASSERT_TRUE(overland());
 
-  fill(30, 30, 60, 60, 15, overland_window);
+  // The program's pictures are 88 by 88, in the middle of the window.
+  fill(16, 16, 88, 88, 15, overland_window);
+  EXPECT_FALSE(overland());
+}
+
+TEST_F(WideFieldTest, AFigureStoodOverTheMapLeavesTheSides) {
+  travel(0, 10, 12);
+  draw_overland(8, 10);
+  ASSERT_TRUE(overland());
+
+  fill(40, 30, 40, 74, 15, overland_window);
+  ASSERT_TRUE(overland());
+  EXPECT_EQ(side(0, 0), overland_colour(13, 10));
+  // But it is no window to begin from.
+  painter_->forget();
   EXPECT_FALSE(overland());
 }
 
@@ -498,7 +512,7 @@ TEST_F(WideFieldTest, AChangedModeLeavesTheSidesWhileTheWindowStands) {
   ASSERT_TRUE(overland());
   EXPECT_EQ(side(0, 0), overland_colour(13, 10));
 
-  fill(0, 0, overland_window, 1, 0, overland_window);
+  fill(0, 0, overland_window, overland_window, 0, overland_window);
   EXPECT_FALSE(overland());
 }
 
