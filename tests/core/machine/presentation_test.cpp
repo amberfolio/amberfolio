@@ -155,6 +155,42 @@ TEST(Presentation, APanelAtTheRightStaysAtTheRight) {
   EXPECT_EQ(at(out, 250, 160), party.at(250, 160));
 }
 
+TEST(Presentation, ASelectionsMarginOnTheBorderDoesNotBreakIt) {
+  screen party;
+  party.fill_with_content();
+  party.border(23);
+  party.divider(16, 16, 1, 39);
+  const picture_border whole = find_border(party.pixels);
+  for (unsigned x = 0; x < 40; ++x) {
+    party.at(x, (23 * cell) + 7) = 14;
+  }
+  for (unsigned y = 30; y < 40; ++y) {
+    party.at((16 * cell) + 7, y) = 14;
+  }
+  EXPECT_EQ(find_border(party.pixels), whole);
+}
+
+TEST(Presentation, ALineWrittenOverTheSideStaysWhole) {
+  screen menu;
+  menu.fill_with_content();
+  menu.border(23);
+  for (unsigned x = 300; x < frame_width; ++x) {
+    for (unsigned y = 80; y < 88; ++y) {
+      menu.at(x, y) = static_cast<std::uint8_t>((x * y) % 16);
+    }
+  }
+  const picture_border border = find_border(menu.pixels);
+  ASSERT_TRUE(border.present);
+  wide out{};
+  widen_frame(menu.pixels, border, 16, out);
+  for (unsigned x = 300; x < frame_width; ++x) {
+    EXPECT_EQ(at(out, x, 83), menu.at(x, 83));
+  }
+  for (unsigned x = 0; x < cell; ++x) {
+    EXPECT_EQ(at(out, wide_picture_width - cell + x, 83), menu.at(x, cell + 3));
+  }
+}
+
 // --- The two switches ----------------------------------------------------------
 
 constexpr std::uint16_t image_segment = 0x1000;

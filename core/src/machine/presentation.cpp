@@ -50,10 +50,13 @@ constexpr unsigned panel_top = cell;
   return (std::size_t{row} * cell * frame_width) + (std::size_t{column} * cell);
 }
 
+/// Whether two cells are the same picture, by their insides: what stands
+/// beside the border may reach a pixel into it, as a selection's block does
+/// with its margin (`modern-controls`).
 [[nodiscard]] bool same_cell(std::span<const std::uint8_t> frame, std::size_t a,
                              std::size_t b) noexcept {
-  for (unsigned y = 0; y < cell; ++y) {
-    for (unsigned x = 0; x < cell; ++x) {
+  for (unsigned y = 1; y + 1 < cell; ++y) {
+    for (unsigned x = 1; x + 1 < cell; ++x) {
       if (frame[a + (std::size_t{y} * frame_width) + x] !=
           frame[b + (std::size_t{y} * frame_width) + x]) {
         return false;
@@ -131,10 +134,16 @@ picture_border find_border(std::span<const std::uint8_t> frame) noexcept {
   if (foot <= 1) {
     return out;
   }
+  // The program writes over its own border where a line of a list is a
+  // letter too long for the box.
+  constexpr unsigned most_broken = 4;
+  unsigned broken = 0;
   for (unsigned y = 1; y < foot; ++y) {
-    if (!runs_down(frame, 0, y) || !runs_down(frame, columns - 1, y)) {
-      return out;
-    }
+    broken += runs_down(frame, 0, y) ? 0U : 1U;
+    broken += runs_down(frame, columns - 1, y) ? 0U : 1U;
+  }
+  if (broken > most_broken) {
+    return out;
   }
   out.present = true;
   out.foot = static_cast<std::uint8_t>(foot);
@@ -182,9 +191,12 @@ void widen_frame(std::span<const std::uint8_t> frame,
     unsigned cut = columns;
     if (border.divider != 0 && row <= border.divider_foot) {
       cut = border.divider;
-    } else if (row <= border.foot) {
+    } else if (row <= border.foot && runs_down(frame, columns - 1, row)) {
       cut = columns - 1;
     }
+    // A line that is written over the side stays whole, and the side is
+    // where it belongs.
+    const bool side_gone = cut == columns && row <= border.foot;
     const bool carried =
         cut < columns && same_cell(frame, cell_at(cut - 1, row), along_cell);
     for (unsigned line = 0; line < cell; ++line) {
@@ -195,14 +207,19 @@ void widen_frame(std::span<const std::uint8_t> frame,
           out.subspan(std::size_t{y} * wide_picture_width, wide_picture_width);
       const std::size_t kept = std::size_t{cut} * cell;
       std::ranges::copy(from.first(kept), to.begin());
-      std::ranges::copy(
-          from.subspan(kept),
-          to.begin() + static_cast<std::ptrdiff_t>(kept + wide_picture_extra));
+      std::ranges::copy(from.subspan(kept),
+                        to.begin() + static_cast<std::ptrdiff_t>(
+                                         kept + wide_picture_extra));
       for (unsigned x = 0; x < wide_picture_extra; ++x) {
-        to[kept + x] =
-            carried ? frame[along_cell + (std::size_t{line} * frame_width) +
-                            (x % cell)]
-                    : paper;
+        to[kept + x] = carried ? frame[along_cell +
+                                       (std::size_t{line} * frame_width) +
+                                       (x % cell)]
+                               : paper;
+      }
+      if (side_gone) {
+        std::ranges::copy(
+            frame.subspan(down_cell + (std::size_t{line} * frame_width), cell),
+            to.end() - cell);
       }
     }
   }
