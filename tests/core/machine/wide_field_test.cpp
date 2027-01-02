@@ -651,8 +651,8 @@ class FightFieldTest : public WideFieldTest,
 };
 INSTANTIATE_TEST_SUITE_P(Programs, FightFieldTest,
                          ::testing::Values(pool, curse, secret, darkness),
-                         [](const ::testing::TestParamInfo<layout>& info) {
-                           return std::string{info.param.name};
+                         [](const ::testing::TestParamInfo<layout>& which) {
+                           return std::string{which.param.name};
                          });
 
 TEST_P(FightFieldTest, AFightsSidesAreTheNextSquaresOverAndWhoIsOnThem) {
