@@ -382,7 +382,7 @@ constexpr unsigned word_window_taken = 0;
 /// looked at: grey is a shade away from the terrain's own values and is
 /// the very colour of mountain rock, and black is the game's own word for
 /// the unknown (M5-E5g, #299; `docs/explored-overlay.md` §5.2).
-constexpr std::uint8_t fog_colour = 0x00;
+constexpr std::uint8_t fog_colour = overland_fog_colour;
 constexpr std::uint8_t all_planes = 0x0F;
 constexpr std::uint8_t all_bits = 0xFF;
 constexpr std::uint8_t no_planes = 0x00;
@@ -494,11 +494,6 @@ void fog_cell(machine& box, unsigned column, unsigned row) {
   }
 }
 
-/// The map's own bounds, as the signed type the arithmetic below is in.
-/// Named rather than cast at the comparison, which is what
-/// `modernize-use-integer-sign-comparison` actually wants.
-constexpr int overland_rows = static_cast<int>(automap_overland_rows);
-constexpr int overland_columns = static_cast<int>(automap_overland_columns);
 constexpr int window_cells = static_cast<int>(explored_window_cells);
 
 /// Which of the twenty-five cells of the window are covered, as a bitmap
@@ -506,8 +501,8 @@ constexpr int window_cells = static_cast<int>(explored_window_cells);
 /// laid out itself.
 ///
 /// A cell is fogged unless the party has stood within the reveal radius
-/// of it — so fog is the default and being shown is what has to be
-/// earned, which is the reversal M5-E5f is.
+/// of it (`overland_fogged`) — so fog is the default and being shown is
+/// what has to be earned, which is the reversal M5-E5f is.
 ///
 /// Two cells are never fogged, and they are different in kind. The one
 /// the party is **standing on** is where the program draws the party's
@@ -528,12 +523,10 @@ constexpr int window_cells = static_cast<int>(explored_window_cells);
     const int map_row = origin.row + row;
     for (int column = 0; column < window_cells; ++column) {
       const int map_col = origin.col + column - bias;
-      const bool off_this_area = map_col < 0 || map_col >= overland_columns ||
-                                 map_row < 0 || map_row >= overland_rows;
       if (map_col == party_x && map_row == party_y) {
         continue;
       }
-      if (!off_this_area && walked_near(map, map_col, map_row)) {
+      if (!overland_fogged(map, map_col, map_row)) {
         continue;
       }
       fogged |= 1U << static_cast<unsigned>((row * window_cells) + column);

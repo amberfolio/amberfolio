@@ -10,6 +10,10 @@
 // draw them, from the same numbers and the same pictures. What is inside
 // the window stays the program's own pixels.
 //
+// The window is also the check: the same squares are drawn for it as for
+// what is beside it, and the sides are only as good as that drawing agrees
+// with what is on the screen.
+//
 // Everything is read out of memory as storage, as scene.h's read is, and
 // nothing is written.
 //
@@ -18,6 +22,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -62,7 +67,52 @@ class field_painter {
                            const field_sides& out) noexcept;
 
   /// The screen has been something else since.
-  void forget() noexcept {}
+  void forget() noexcept;
+
+ private:
+  enum class screen : std::uint8_t { none, overland, fight };
+
+  /// The wider window and the three squares each side of it that the strips
+  /// are cut from.
+  static constexpr unsigned canvas_width =
+      fight_window + (2 * 3 * field_square);
+  using canvas =
+      std::array<std::uint8_t, std::size_t{canvas_width} * fight_window>;
+  using strip =
+      std::array<std::uint8_t, std::size_t{field_side_width} * fight_window>;
+
+  /// Keep what `drawn_` has beside the window, and the window it is beside,
+  /// and hand it out.
+  void paint(screen which, std::span<const std::uint8_t> frame,
+             const field_sides& out) noexcept;
+  /// The sides as they were last painted.
+  void repeat(const field_sides& out) const noexcept;
+  /// The program's numbers are not those of a field: the sides stay while
+  /// the window is still the one they were painted beside.
+  [[nodiscard]] bool repeat_if_unmoved(screen which,
+                                       std::span<const std::uint8_t> frame,
+                                       const field_sides& out) noexcept;
+
+  /// The field as memory has it now, and in a fight the same again with the
+  /// marker on every figure's squares. They are here and not on the stack,
+  /// which a wasm build has little of.
+  canvas drawn_{};
+  canvas marked_{};
+
+  /// The sides last painted, and the window of the screen they were
+  /// painted beside, `fight_window` to a row.
+  screen kept_{screen::none};
+  std::array<std::uint8_t, std::size_t{fight_window} * fight_window> window_{};
+  strip left_{};
+  strip right_{};
+  /// The overland party's square in that window, whose icon is animated.
+  int party_{};
+  /// A fight's square at that window's corner.
+  int x_{};
+  int y_{};
+  /// How many frames the sides have been repeated over a window that
+  /// disagrees.
+  unsigned waited_{};
 };
 
 }  // namespace amberfolio::machine
