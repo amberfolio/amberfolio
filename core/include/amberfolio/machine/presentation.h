@@ -61,6 +61,7 @@
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/street_view.h"
+#include "amberfolio/machine/street_walk.h"
 #include "amberfolio/machine/wide_field.h"
 
 namespace amberfolio::machine {
@@ -160,9 +161,34 @@ class presentation {
   void settle_border(std::span<const std::uint8_t> frame) noexcept;
   void read_palette() noexcept;
 
+  /// What the left panel of the adventuring screen shows.
+  enum class panel : std::uint8_t {
+    /// What the program put there, in its own frame.
+    picture,
+    /// The same, and a street behind it.
+    picture_in_street,
+    street,
+    /// A street with the window's figure standing in it.
+    figure,
+  };
+  /// Look at the program's window, and take the party along. `seconds` have
+  /// passed since the last look.
+  panel follow_street(std::span<const std::uint8_t> frame,
+                      double seconds) noexcept;
+  void forget_street() noexcept;
+  /// Draw the street into `view_`, unless it is there already.
+  void draw_street(unsigned across) noexcept;
+  void draw_figure(unsigned across) noexcept;
+  /// Put the machine's window, or the street, into the panel.
+  void fill_street_panel(std::span<const std::uint8_t> frame,
+                         panel what) noexcept;
+  void fill_field_panel(std::span<const std::uint8_t> frame,
+                        unsigned window) noexcept;
+
   const machine* box_;
   switches shown_{};
   std::uint64_t generation_{};
+  ticks completed_at_{};
   bool composed_{false};
 
   picture_border border_{};
@@ -172,7 +198,27 @@ class presentation {
   unsigned unsettled_{};
 
   field_painter field_;
+  static constexpr std::size_t side_pixels =
+      std::size_t{field_side_width} * fight_window;
+  std::array<std::uint8_t, side_pixels> left_{};
+  std::array<std::uint8_t, side_pixels> right_{};
+
   street_painter painter_;
+  street_walk walk_;
+  street_window window_;
+  /// The street the picture is made of, and room to read the next one.
+  street street_{};
+  street read_{};
+  bool street_known_{false};
+  /// The program's window, and the view its numbers describe.
+  std::array<std::uint8_t, street_window_pixels> in_window_{};
+  std::array<std::uint8_t, street_window_pixels> described_{};
+  /// The street as last drawn, and whether it is still that street.
+  std::array<std::uint8_t, std::size_t{street_view_wide} * street_view_height>
+      view_{};
+  unsigned view_width_{0};
+  bool view_stands_{false};
+
   std::array<std::uint8_t, std::size_t{wide_picture_width} * frame_height>
       pixels_{};
   std::array<rgb, palette_entries> palette_{};

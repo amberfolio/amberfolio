@@ -1341,9 +1341,9 @@ TEST(SeamGate, ADefinitionWithAGateNamesTheCurrentSchema) {
   // before schema 5 read as ungated would be a possession gate silently
   // not applied, which is the one failure a gate has. It moved again for
   // the group (schema 6), again for `inside_calls` (schema 7), and again
-  // for `at_moment` (schema 8), and again for points per program (schema
-  // 9).
-  EXPECT_EQ(seam_schema_version, 9);
+  // for `at_moment` (schema 8), again for points per program (schema 9),
+  // and again for a seam about the picture (schema 10).
+  EXPECT_EQ(seam_schema_version, 10);
   for (const seam_definition& seam : all_seams()) {
     EXPECT_EQ(seam.schema, seam_schema_version) << seam.id;
   }

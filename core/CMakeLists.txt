@@ -130,7 +130,9 @@ add_library(amberfolio-core STATIC
   src/machine/seam_select_yellow.cpp
   src/machine/seam_story_mode.cpp
   src/machine/story.cpp
+  src/machine/street_reader.cpp
   src/machine/street_view.cpp
+  src/machine/street_walk.cpp
   src/machine/seam_table.cpp
   src/machine/seam_text_entry.cpp
   src/machine/seam_aim_watch.cpp

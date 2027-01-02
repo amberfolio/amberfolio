@@ -83,7 +83,9 @@ PLAN.md §4 and §5 state it; in a diff it means:
   `tests/core/machine/seam_test.cpp` asserts all three. The exception is
   a built-in fix (`docs/seams.md` §7): on with its program and listed
   nowhere, for a failure no player could want, and untouching wherever
-  it finds nothing to fix.
+  it finds nothing to fix. A seam about the picture a host shows
+  (`docs/seams.md` §7a) has no breakpoint to consult and moves no hash
+  on or off, so a host may start with it on.
 - **An observation is not part of the run.** A trace ring, an edge log
   or a diagnostics sink must not move a state hash.
 - **Log, don't fake.** An unimplemented service, register or port is a

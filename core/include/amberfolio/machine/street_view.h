@@ -51,8 +51,9 @@
 
 namespace amberfolio::machine {
 
-/// The grid a street is on, squares a side.
-inline constexpr unsigned street_side = 16;
+/// The grid a street is on, squares a side: the program's sixteen, and the
+/// four round them that can be in sight from its edge.
+inline constexpr unsigned street_side = 24;
 /// How many kinds of wall a side of a square can carry; 0 is none.
 inline constexpr unsigned street_kinds = 16;
 
@@ -86,6 +87,8 @@ struct street {
   /// What the sixteen colour numbers look like: which colours are close to
   /// one another is a question about these.
   std::array<rgb, planar_colors> colors{};
+
+  friend bool operator==(const street&, const street&) = default;
 };
 
 /// How much of each square is shown, 0 to 1, with a square's margin round

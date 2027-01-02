@@ -15,6 +15,9 @@
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/seam.h"
+#include "amberfolio/machine/street_reader.h"
+#include "amberfolio/machine/street_view.h"
+#include "amberfolio/machine/street_walk.h"
 #include "amberfolio/machine/wide_field.h"
 #include "seam_builtin.h"
 
@@ -240,49 +243,149 @@ void presentation::settle_border(std::span<const std::uint8_t> frame) noexcept {
   }
 }
 
-bool presentation::compose() {
-  const switches now = read_switches();
-  const std::uint64_t generation = box_->display().generation();
-  if (composed_ && generation == generation_ && now == shown_) {
-    return false;
+void presentation::forget_street() noexcept {
+  window_.forget();
+  walk_.stand({});
+  painter_.forget();
+  street_known_ = false;
+  view_stands_ = false;
+}
+
+presentation::panel presentation::follow_street(
+    std::span<const std::uint8_t> frame, double seconds) noexcept {
+  const street_reading now = read_party(*box_);
+  for (unsigned y = 0; y < street_window_side; ++y) {
+    std::ranges::copy(
+        frame.subspan((std::size_t{street_window_top + y} * frame_width) +
+                          street_window_left,
+                      street_window_side),
+        in_window_.begin() +
+            static_cast<std::ptrdiff_t>(std::size_t{y} * street_window_side));
   }
-  composed_ = true;
-  generation_ = generation;
-  shown_ = now;
-  if (plain()) {
-    border_ = {};
-    unsettled_ = 0;
-    field_.forget();
-    painter_.forget();
-    return true;
+  if (now.up) {
+    draw_street_window(*box_, now.party, described_);
+  }
+  const street_window::shows showing = window_.judge(
+      {.on_street = now.up, .figure = now.figure, .picture = now.picture},
+      in_window_, described_);
+
+  if (window_.sure()) {
+    // The window is the street the numbers describe, so this is the time to
+    // believe them: between two places there is half of each in memory.
+    read_street(*box_, read_);
+    if (!street_known_ || read_ != street_) {
+      street_ = read_;
+      painter_.set_street(street_);
+      view_stands_ = false;
+    }
+    if (!street_known_ || !walk_.go(now.party)) {
+      walk_.stand(now.party);
+      painter_.forget();
+      view_stands_ = false;
+    }
+    street_known_ = true;
+  } else if (showing != street_window::shows::picture && street_known_) {
+    // It set off. It is taken along before the program has drawn anything,
+    // and a party that is suddenly somewhere else waits for the program.
+    (void)walk_.go(now.party);
   }
 
-  const std::span<const std::uint8_t> frame = box_->display().pixels();
-  read_palette();
-  settle_border(frame);
-  if (!shown_.wide) {
-    std::ranges::copy(frame, pixels_.begin());
-    return true;
+  if (!now.up) {
+    walk_.stand(walk_.there());
+    return panel::picture;
   }
-  widen_frame(frame, border_, always_black, pixels_);
+  if (walk_.moving()) {
+    // A walk is finished before what was met at its end is shown.
+    walk_.pass(seconds);
+    view_stands_ = false;
+    return panel::street;
+  }
+  switch (showing) {
+    case street_window::shows::street:
+      return panel::street;
+    case street_window::shows::figure:
+      return panel::figure;
+    case street_window::shows::picture:
+      break;
+  }
+  return street_known_ ? panel::picture_in_street : panel::picture;
+}
 
-  // The window on a place, in its wider panel: in the middle of it, with
-  // what is beside it where that is known.
-  const bool adventure = is_adventure(border_);
-  const bool fight = is_fight(border_);
-  if (!adventure && !fight) {
-    field_.forget();
-    return true;
+void presentation::draw_street(unsigned across) noexcept {
+  if (view_stands_ && view_width_ == across) {
+    // Nothing moves, so there is time to get the small drawings ready that
+    // the next step will want.
+    constexpr std::size_t a_few = 4096;
+    (void)painter_.prepare(a_few);
+    return;
   }
-  const unsigned window = adventure ? overland_window : fight_window;
-  std::array<std::uint8_t, std::size_t{field_side_width} * fight_window> left{};
-  std::array<std::uint8_t, std::size_t{field_side_width} * fight_window>
-      right{};
-  const field_sides sides{
-      .left = std::span(left).first(std::size_t{field_side_width} * window),
-      .right = std::span(right).first(std::size_t{field_side_width} * window)};
-  const bool painted = adventure ? field_.overland(*box_, frame, sides)
-                                 : field_.fight(*box_, frame, sides);
+  painter_.draw(walk_.eye(), walk_.sight(), across, walk_.hold(), view_);
+  view_width_ = across;
+  view_stands_ = !walk_.moving();
+}
+
+void presentation::draw_figure(unsigned across) noexcept {
+  // The window over the whole height of the view: everything in it was
+  // drawn about its middle row, which is the height the eye is at, so that
+  // is the same figure a little nearer.
+  constexpr unsigned high = street_view_height;
+  const std::span<const std::uint8_t> figure = window_.figure();
+  const unsigned left = (across - high) / 2U;
+  for (unsigned y = 0; y < high; ++y) {
+    const unsigned row = ((2U * y) + 1U) * street_window_side / (2U * high);
+    for (unsigned x = 0; x < high; ++x) {
+      const unsigned column =
+          ((2U * x) + 1U) * street_window_side / (2U * high);
+      const std::uint8_t colour =
+          figure[(std::size_t{row} * street_window_side) + column];
+      if (colour != street_window::nobody) {
+        pixels_[(std::size_t{panel_top + y} * width()) + panel_left + left +
+                x] = colour;
+      }
+    }
+  }
+}
+
+void presentation::fill_street_panel(std::span<const std::uint8_t> frame,
+                                     panel what) noexcept {
+  const unsigned across = shown_.wide ? street_view_wide : street_view_narrow;
+  if (what != panel::picture) {
+    draw_street(across);
+    for (unsigned y = 0; y < street_view_height; ++y) {
+      std::ranges::copy(
+          std::span(view_).subspan(std::size_t{y} * across, across),
+          pixels_.begin() +
+              static_cast<std::ptrdiff_t>(
+                  (std::size_t{panel_top + y} * width()) + panel_left));
+    }
+  }
+  if (what == panel::figure) {
+    draw_figure(across);
+  }
+  if (what != panel::picture_in_street) {
+    return;
+  }
+  // The program's own frame round its window, and what is in it.
+  constexpr unsigned framed = street_window_side + (2U * cell);
+  constexpr unsigned framed_left = street_window_left - cell;
+  constexpr unsigned framed_top = street_window_top - cell;
+  const unsigned at = panel_left + ((across - framed) / 2U);
+  for (unsigned y = framed_top; y < framed_top + framed; ++y) {
+    std::ranges::copy(
+        frame.subspan((std::size_t{y} * frame_width) + framed_left, framed),
+        pixels_.begin() +
+            static_cast<std::ptrdiff_t>((std::size_t{y} * width()) + at));
+  }
+}
+
+void presentation::fill_field_panel(std::span<const std::uint8_t> frame,
+                                    unsigned window) noexcept {
+  const std::size_t size = std::size_t{field_side_width} * window;
+  const field_sides sides{.left = std::span(left_).first(size),
+                          .right = std::span(right_).first(size)};
+  const bool painted = window == overland_window
+                           ? field_.overland(*box_, frame, sides)
+                           : field_.fight(*box_, frame, sides);
   for (unsigned y = 0; y < window; ++y) {
     const auto to = std::span(pixels_).subspan(
         (std::size_t{panel_top + y} * wide_picture_width) + panel_left,
@@ -297,6 +400,66 @@ bool presentation::compose() {
       std::ranges::copy(sides.right.subspan(at, field_side_width),
                         to.end() - field_side_width);
     }
+  }
+}
+
+bool presentation::compose() {
+  const switches now = read_switches();
+  const framebuffer& display = box_->display();
+  const std::uint64_t generation = display.generation();
+  if (composed_ && generation == generation_ && now == shown_) {
+    return false;
+  }
+  const ticks completed = display.completed_at();
+  const bool follows = composed_ && completed >= completed_at_;
+  const double seconds = follows
+                             ? static_cast<double>(completed - completed_at_) /
+                                   static_cast<double>(pit_input_hz)
+                             : 0.0;
+  const bool was_smooth = shown_.smooth;
+  composed_ = true;
+  generation_ = generation;
+  completed_at_ = completed;
+  shown_ = now;
+  if (!follows || plain()) {
+    // Another run, or nobody looking: nothing that was true still is.
+    border_ = {};
+    unsettled_ = 0;
+    field_.forget();
+    forget_street();
+  }
+  if (plain()) {
+    return true;
+  }
+  if (!shown_.smooth && was_smooth) {
+    forget_street();
+  }
+
+  const std::span<const std::uint8_t> frame = display.pixels();
+  read_palette();
+  settle_border(frame);
+  if (shown_.wide) {
+    widen_frame(frame, border_, always_black, pixels_);
+  } else {
+    std::ranges::copy(frame, pixels_.begin());
+  }
+
+  const bool adventure = is_adventure(border_);
+  const bool fight = is_fight(border_);
+  panel what = panel::picture;
+  if (adventure && shown_.smooth) {
+    what = follow_street(frame, seconds);
+  } else if (shown_.smooth) {
+    window_.forget();
+    walk_.stand(walk_.there());
+  }
+  if (shown_.wide && (adventure || fight)) {
+    fill_field_panel(frame, adventure ? overland_window : fight_window);
+  } else {
+    field_.forget();
+  }
+  if (what != panel::picture) {
+    fill_street_panel(frame, what);
   }
   return true;
 }
