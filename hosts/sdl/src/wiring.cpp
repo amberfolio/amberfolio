@@ -9,12 +9,14 @@
 #include "amberfolio/cpu/registers.h"
 #include "amberfolio/machine/dos.h"
 #include "amberfolio/machine/int10.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/report.h"
 
 namespace amberfolio::sdl {
 
 wired_machine::wired_machine(machine::diagnostics* log)
     : box(std::make_unique<machine::machine>(machine::memory_layout::pc, log)),
+      picture(std::make_unique<machine::presentation>(*box)),
       irq(*box),
       timer(*box, irq),
       spk(*box, timer),

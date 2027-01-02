@@ -23,6 +23,7 @@ posted scan code) is §1's windowed cases and §3's person.
 | `sdl-host-presents-a-frame` | windowed: the picture on the render target, and a keystroke that reached the program |
 | `sdl-host-sounds-a-tone` | windowed: a tone at the divisor the program asked for reached the audio device |
 | `sdl-host-mutes-the-tone` | windowed: that program with `--mute` reports `sounded 0` (§4) |
+| `sdl-host-shows-its-picture` | windowed and headless: the window is the picture's size, what is shown is beside the frame in a dump, and the frame is the same with the seams about the picture on and off (§16) |
 
 The rest (`sdl-host-vfs-door`, `sdl-host-presents-a-document`,
 `sdl-host-ingests-a-journal`, `sdl-host-records-and-replays`,
@@ -40,9 +41,14 @@ and audio drivers with `SDL_RENDER_DRIVER=software`: SDL's real window,
 renderer, texture, audio stream and event queue, pointed at no hardware.
 
 - `--verify` reads the render target back after each frame is drawn and
-  before it is presented, and compares every pixel against what the host
-  uploaded: under nearest-neighbour integer scaling, target pixel `(x, y)`
-  is source pixel `(x / scale, y / scale)`. It also counts SDL's audio
+  before it is presented, and compares every pixel against the picture the
+  host uploaded (§16): the machine's own frame, or with a seam about the
+  picture on, what was made from it. So it claims that the window shows that
+  picture, and with both seams off that it shows the machine's pixels. Under
+  nearest-neighbour scaling target pixel `(x, y)` is source pixel
+  `(x / scale, y / scale)`, and where a pixel of the picture is no whole
+  number of the window's, the one under its middle
+  (`hosts/sdl/src/picture_geometry.h`). It also counts SDL's audio
   callbacks and non-silent samples and prints §4's three counters, and
   fails if nothing was presented or the picture did not match.
 - `--press KEY@FRAME` pushes a real SDL keyboard event onto SDL's own
@@ -97,19 +103,20 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--headless` | no window, no audio device; `--verify`, `--fast`, `--fast-forward`, `--volume` and `--mute` are refused with it. |
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
 | `--previous-saves FOLDER` | the folder whose files a sequel sees where it looks for the saves of the game before it (§2c). Without it, that folder beside the copy's, if there is one. |
-| `--scale N` | integer scale of the window. |
+| `--scale N` | how many pixels of the window a pixel of the picture is across: a window of 320 by 200 times `N`, or with `widescreen` on, 424 by 240 times (§16). A wide window too big for the display is the largest whole scale that fits it, and a line on stderr says which. |
 | `--verify` | §1. |
 | `--mouse` | plug a mouse into the machine (#683, §14): the window's pointer and its left and right buttons are the program's. Off by default; `mouse on` in the config file is the same. Works headless, where `--click` is its hand. Refused with `--replay`, whose recording says which machine it was made on. |
 | `--click X,Y@FRAME[:right]` | with `--mouse`: at the top of frame `FRAME` put the pointer on pixel `X,Y` of the 320 by 200 frame and press the left button, or the right, for that frame; it comes up at the next. Repeatable. `hosts/sdl/src/press_spec.h`. |
 | `--press KEY@FRAME[:down\|:up]` | post a real SDL key event at frame `FRAME`. `KEY` is any `SDL_GetScancodeFromName` name: `A`, `Escape`, `Left`, `Keypad 5`. Bare, the make and the break; `:down` the make only, so the key stays held (`Left Alt@7580:down`); `:up` the break only. `hosts/sdl/src/press_spec.h`. Repeatable. |
 | `--pull ID@FRAME` | pull a seam's trigger at the top of frame `FRAME` (#161, `docs/seams.md` §3a). Needs `--seam ID`, works headless, refused with `--replay`. Repeatable. |
 | `--steps N`, `--until TICKS` | bound the run, the only way to catch a hang. `--steps N` ends on step N exactly. |
-| `--dump PREFIX` | at the end of the run write `PREFIX.ppm` (composed frame), `PREFIX.txt` (its screen text, §10), `PREFIX.scene.json` (the scene, §13), `PREFIX.wav` (the speaker and the Tandy chip rendered, the first minute) and `PREFIX.edges` (the speaker's edges, §4). |
-| `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.txt` and `.scene.json` every N frames, numbered in the frames `--press` counts. Needs `--dump`. |
+| `--dump PREFIX` | at the end of the run write `PREFIX.ppm` (the machine's composed frame, whatever seams are on), `PREFIX.shown.ppm` (the picture shown, while a seam about the picture is on: §16), `PREFIX.txt` (its screen text, §10), `PREFIX.scene.json` (the scene, §13), `PREFIX.wav` (the speaker and the Tandy chip rendered, the first minute) and `PREFIX.edges` (the speaker's edges, §4). |
+| `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.txt` and `.scene.json` every N frames, and `.shown.ppm` on the same terms, numbered in the frames `--press` counts. Needs `--dump`. |
 | `--dump-memory` | also `PREFIX.ram`, the machine's memory (a megabyte, byte N at linear address N), and `PREFIX.regs`, the processor's registers on one line, at the end and beside every `--dump-every` still (#619). The instrument a program's facts are found with (`docs/seams.md` §8.1). Needs `--dump`. **A `.ram` holds the program that was running**: it is the player's, `.gitignore` names it, and it is never committed (CONTRIBUTING.md). |
 | `--trace` | keep and print with the report the last 256 instructions, 64 service calls and 32 naming file calls; print each file the program names as it happens. |
 | `--watch OFF[:N]` | print a data-segment word when it changes. `OFF` is a hex offset in the data segment, `N` is 1 or 2 bytes, default 1. Repeatable. Reads `memory_map::ram()`, not the bus, so it disturbs no EGA latch. Line format: the comment atop `hosts/sdl/src/options.h`. |
 | `--seam ID` | turn one seam on (PLAN.md §5, `machine/seam.h`), refused unless the loaded program is the binary its addresses are facts about. Repeatable. |
+| `--no-seam ID` | leave one seam off for this run (#718, #719). For `smooth-view` and `widescreen`, which a run with a window has on unless it is told otherwise (§16); `--headless` and `--replay` start with neither. Also leaves off one the config file turns on. Repeatable. Refused with `--replay`, and for an id this build does not have or one that `--seam` also names. |
 | `--seams` | list every seam this build carries, and exit. |
 | `--setting ID=VALUE` | the one number a seam takes (#531, `seam_setting` in `machine/seam.h`), such as `message-pause=2000`, in its unit (milliseconds there). Applied after the seams, whether or not this one is on; a seam that takes none, or a value outside its bounds, is **refused, not clamped**, and stops the launch. Refused with `--replay`. Repeatable; the last for a seam wins. The `--seams` listing and the end-of-run seam line carry the value as `pause=2000ms`: `amberfolio: seam message-pause armed fired=12 pause=2000ms`. |
 | `--vfs-list`, `--vfs-get PATH`, `--vfs-remove PATH` | after the run: list the disk; print one file's size and SHA-256, never its bytes; delete one. |
@@ -279,11 +286,12 @@ PATH` points at another file, which is what the checks in
 person's own.
 
 ```
-amberfolio-config 4
+amberfolio-config 5
 game-directory C:\Games\POR
 program START.EXE
 seam automap
 seam journal
+seam-off widescreen
 setting message-pause 2000
 journal-ocr none
 volume 75
@@ -297,11 +305,14 @@ fast-forward-factor 4
 ```
 
 One `key value` a line, the value being the whole rest of the line so a
-path with spaces needs no quoting; `seam` and `setting` are the
+path with spaces needs no quoting; `seam`, `seam-off` and `setting` are the
 repeatable keys, `setting` naming a seam and its number and each seam at
-most once; every key is optional. The version is the first line's second
+most once; every key is optional. `seam-off` is a seam that is on for
+somebody who never said, and that this player turned off (§16); the same
+file naming a seam both on and off is malformed. The version is the first line's second
 token, so a file from a later build is refused rather than half-read;
-this build writes 4 and still reads 3, 2 and 1: a 3 is a 4 with neither
+this build writes 5 and still reads 4, 3, 2 and 1: a 4 is a 5 with no
+`seam-off`, which has both of those seams on; a 3 is a 4 with neither
 `fast-forward` line (§15), a 2 a 3 with no `mouse`
 line (#683, written only when there is a mouse), and a 1 a 2 with no
 `setting`. `speed` is written only when somebody chose one, so that a file
@@ -315,15 +326,18 @@ overruled — including a flag that names the default, which is why the
 host records *which* settings the command line mentioned rather than
 comparing values. `--seam` on the command line **replaces** the file's
 list rather than adding to it, so a run can turn a remembered seam off
-without editing anything. `--setting` wins **seam by seam**: it replaces
+without editing anything. It does not turn off the two that start on:
+`--no-seam` does, and wins over the file's `seam` line as `--seam` wins over
+its `seam-off`, **seam by seam**. `--setting` wins **seam by seam**: it replaces
 the file's number for the seam it names and leaves another seam's alone.
 
 **Only `--remember` writes it**, with one exception (§2b). A host that
 wrote its settings down at the end of every run would make the next run's
 seams whatever the last command line happened to say, so a driving
 script's `--seam automap` would leave the seam on for a player who never
-chose one. Every seam is off for somebody who never chose (CLAUDE.md's
-fidelity invariant), and asking is how that stays true. A discovered OCR
+chose one. Every seam that can touch the machine is off for somebody who
+never chose (CLAUDE.md's fidelity invariant), and asking is how that stays
+true. A discovered OCR
 engine is not written down either (`docs/journal.md` §5): a path frozen
 into a file is the answer that stops being true without saying so.
 
@@ -333,7 +347,7 @@ settings. The reason above is untouched by it: a key a person was asked
 for in so many words is not a driving script's flag.
 
 **The one exception is a toggle in the panel** (§8, #383), which writes
-the `seam` lines and nothing else about the run; a number set there
+the `seam` and `seam-off` lines and nothing else about the run; a number set there
 writes that seam's `setting` line and nothing else, and fast-forward's row
 there writes its two lines. The rule above is about
 a *flag*, and the reason it exists is that a script's `--seam` may not be
@@ -1038,7 +1052,7 @@ python3 scripts/serve-web.py
 
 ### The release bundle
 
-`scripts/release-bundle.sh` stages thirteen files from the module,
+`scripts/release-bundle.sh` stages fourteen files from the module,
 `hosts/web/page/` and `data/`, the OCR engine when the tree has one, plus
 `SHA256SUMS` and `manifest.json`. `scripts/test-release-bundle.sh` is its
 self-test.
@@ -1054,6 +1068,7 @@ self-test.
 | `journal.mjs` | the journal store and ingestion; `host.mjs` imports it (#229) |
 | `persist.mjs` | what the page keeps between visits, in IndexedDB (#381) |
 | `toggle-panel.mjs` | the panel's rows and the stored choice (§8); `app.mjs` imports it (#383) |
+| `picture.mjs` | the picture put on a canvas (§16); `app.mjs` imports it (#718) |
 | `documents.mjs` | the document control's two outcomes (§9); `app.mjs` imports it (#384) |
 | `sidecars.mjs` | the one question the page asks before writing beside a save (§2b, #385) |
 | `editions.mjs` | the reader over the table below; `app.mjs` imports it (#207) |
@@ -1343,7 +1358,7 @@ rename or removal of either moves these numbers — `abi.h` says so at
 compares `major` against what it was written for and refuses before
 fetching the module.
 
-The ABI moved as follows (`abi.h` has the whole list, now at 3.10): 1.1 added the two doors below (#228, #229), 1.2 added
+The ABI moved as follows (`abi.h` has the whole list, now at 3.11): 1.1 added the two doors below (#228, #229), 1.2 added
 `af_machine_code_wheel_answered` and `af_machine_set_code_wheel_answered`
 (#291), 1.3 added `af_web_journal_part_begins_paragraph` (#361), which is
 how a fragment boundary that is a paragraph break reaches the page that
@@ -1392,7 +1407,15 @@ byte a pixel. 3.8 adds `af_machine_attention`, whether the program is
 fighting or holding a line up to be read (§15). 3.9 adds
 `af_machine_load_from_vfs_as`, the load as a named edition (§5a). 3.10
 adds `af_web_journal_part_text`, what a piece of a scan says given what the
-page's engine read in it (`docs/journal.md` §3c).
+page's engine read in it (`docs/journal.md` §3c). 3.11 adds the picture a
+host shows (#718, #719, §16): `af_machine_picture_compose`,
+`af_machine_picture`, its `_width`, `_height` and `_palette`, and
+`af_machine_picture_to_frame` for a pointer over it;
+`af_machine_picture_fine`, `_fine_changes` and `_draw_fine`, the part of it
+that is as fine as the window; and
+`af_machine_seam_view` and `af_machine_seam_starts_on`, which seams are
+about it and which of them a page turns on by itself. Nothing that was there
+changed: a page that calls none of them shows the frame it showed.
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -1503,7 +1526,7 @@ it; `app.mjs` uses it and no other file knows the schema.
 | `disk` | the file's canonical path (`\SAVE\SAVGAMA.DAT`) | its bytes | at the drop, and for a `config` row that changed |
 | `play` | the same | the same | when `af_machine_vfs_generation()` moves |
 | `text` | the `localStorage` key it had; a journal store's has the fingerprint of the game it is the journal of after it (#584) | one string | at an ingestion, a correction, a *Forget*, an answered code wheel |
-| `settings` | a name | JSON | the program last booted, as the filesystem lists it; the speed last chosen (#626); whether this build may keep sidecars beside the saves (#385, §2b); the seams turned on in the panel and the numbers given them (§8) |
+| `settings` | a name | JSON | the program last booted, as the filesystem lists it; the speed last chosen (#626); whether this build may keep sidecars beside the saves (#385, §2b); the seams turned on in the panel, the two about the picture turned off there, and the numbers given them (§8) |
 
 **The save layer draws the line between the first two** (§6). On a
 generation change the page walks `vfsList()` and asks
@@ -1551,10 +1574,10 @@ the page says so.
   bookkeeping — the generation last seen, which records the drawer owes —
   is the page's.
 - **Nothing here turns a seam on.** Seam state is configuration and is
-  safe to persist, but off-by-default has to survive persistence: the
-  `settings` store holds none today, and a panel that persists one (#383)
-  applies it through the same `seamEnable()` a click takes and reports
-  the refusal.
+  safe to persist, but off-by-default has to survive persistence: a choice
+  made in the panel (§8) is applied through the same `seamEnable()` a click
+  takes, with the refusal reported, and a record that is not a list of
+  names is no choice.
 - **The sidecar answer is three-state** (§2b). `save-sidecars` in
   `settings` is `true`, `false`, or *not there* — and *not there* is not
   a `false`: it keeps the sidecars off and leaves the question to ask.
@@ -1618,8 +1641,8 @@ every keystroke silently echoes nothing.
 60 Hz frame of virtual time per callback, because it ran the machine at 4x
 on a 240 Hz display (#157). `pacedAdvance()` in `host.mjs`, a pure
 function, takes the callback's `DOMHighResTimeStamp` and answers where
-elapsed real time says virtual time should be. A frame is drawn when
-`frameGeneration()` reports a new one (`platform.h`'s pull contract).
+elapsed real time says virtual time should be. The picture is drawn when
+`composePicture()` says it is a new one (§16).
 
 - **The catch-up is clamped at a tenth of a second, and what is past the
   clamp is dropped, not banked.** Virtual time falls behind and stays
@@ -1708,8 +1731,8 @@ beside the module, so it imports `./host.mjs` with no path.
 | `--speed xt\|turbo\|at\|386` | the governor, spelled as on the desktop host, with the same answer when it is not given. |
 | `--treat-as WORD` | the desktop's flag (§5a). Its lines go to stderr here too, the only ones that do; a word no edition has **ends the run**. Refused with `--replay`. |
 | `--trace` | the trace ring and the service-call and file channels. |
-| `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), and `PREFIX.scene.json`, `scene()`'s (§13). |
-| `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json` and `.scene.json` every N frames. |
+| `--dump PREFIX` | `PREFIX.ppm`, `PREFIX.wav` and `PREFIX.edges`, in the SDL host's formats, `PREFIX.json`, `screenText()`'s answer (§10), `PREFIX.scene.json`, `scene()`'s (§13), and with a seam about the picture on, `PREFIX.shown.ppm` (§16). Neither is on unless `--seam` names it, as with the desktop's `--headless`. |
+| `--dump-every N` | also `PREFIX-NNNNNN.ppm`, `.json`, `.scene.json` and `.shown.ppm` every N frames. |
 | `--vfs-list` | every file on the disk after the run, in the SDL host's spelling. |
 | `--vfs-get PATH` | one file read back after the run, as size and SHA-256, never bytes (#273). Repeatable. |
 | `--save-layer` | which of the disk's files are the player's (#208, §6), in the SDL host's spelling: the table beside the edition line, the files it names after the run. |
@@ -2291,8 +2314,8 @@ The rule is `panel_lists()` in `src/seam_panel.h` and `panelLists()` in
 | column | what it is |
 |---|---|
 | seam | `seam_status::id`, with what the seam is for beside it |
-| state | `off`, `on armed`, `on inert` or `unavailable` |
-| fired | how many times a handler has **acted**, as a number |
+| state | `off`, `on armed`, `on inert` or `unavailable`; `on` for a seam about the picture |
+| fired | how many times a handler has **acted**, as a number; `-` for a seam about the picture |
 | reason | `seam_reason_name()` — core's word, or `-` |
 | waits for | the document the row is gated on, or `-` |
 | setting | the seam's number, `<pause 1500 ms>`, or blank for a seam that takes none; the page shows a number box in its place (#531) |
@@ -2309,6 +2332,9 @@ the only thing on the row that makes that visible. It is why the column
 is fixed-width and right-aligned on both hosts: a reader has to be able
 to find a zero among the others at a glance, and a column that moved
 with the longest id would put every run's zeros somewhere different.
+A seam about the picture has nothing that could fire (`seams.md` §7a), and a
+zero beside `armed` would be the words of a failure over the two that cannot
+have one, so its row reads `on` and `-`.
 
 **`reason` is core's own word.** A panel that showed `off` where core
 said `document_not_presented` would be throwing away the part a player
@@ -2335,18 +2361,25 @@ cannot disagree about the same seam.
 
 | host | where | key |
 |---|---|---|
-| desktop | `config.txt` (§2a) | `seam ID`, one line each; `setting ID VALUE` for a number |
-| page | IndexedDB, the `settings` store | `seams`, an array of ids; `seam-settings`, `{ id: number }` for numbers moved off their initial |
+| desktop | `config.txt` (§2a) | `seam ID`, one line each; `seam-off ID` for one that starts on and was turned off; `setting ID VALUE` for a number |
+| page | IndexedDB, the `settings` store | `seams`, an array of ids; `seams-off`, the same for those that start on and were turned off; `seam-settings`, `{ id: number }` for numbers moved off their initial |
 
-**Absence of a stored choice is *off*, never "unset means inherit".** A
-player who has never opened the panel gets every seam off, which is the
-fidelity invariant and not a preference. Both hosts read it fail-closed:
+**Absence of a stored choice is *off*, except for the two about the
+picture, never "unset means inherit".** A
+player who has never opened the panel gets every seam that can touch the
+machine off, which is the
+fidelity invariant and not a preference. `smooth-view` and `widescreen`
+touch nothing in it, and are on for that player (§16): what is remembered
+of one is that it was turned **off**, in a record of its own, and the
+record of seams turned on never names it. So a file or a browser record
+written by an earlier build, which says nothing of either, has both on. Both
+hosts read all of it fail-closed:
 a config with no `seam` line is a player who chose none, and
 `storedSeams()` in `page/toggle-panel.mjs` answers "no choice" for a
-record that is missing, `null`, a string, a number, or a list with
-anything but names in it. A player who turns every seam back off leaves
-the same record a player who never opened the panel has — there is one
-meaning of off and it does not depend on how you reached it.
+record, of either kind, that is missing, `null`, a string, a number, or a
+list with anything but names in it. A player who puts every seam back as it
+was leaves the same record a player who never opened the panel has — there
+is one meaning of off and it does not depend on how you reached it.
 
 A stored choice is **applied through the same `enable()` a click takes,
 with the refusal reported** — never by assuming it took. And a refusal
@@ -2361,10 +2394,10 @@ a driving script's `--seam automap` is not somebody choosing an
 enhancement — remembering it would leave the seam on for the next person
 who ran the script. A click or a Return **in a panel** is nobody but a
 player, and it is the only gesture either host has that cannot be
-anything else. So the desktop panel writes `.seams` and nothing else
+anything else. So the desktop panel writes the file's `seam` and `seam-off` lines and nothing else
 about the run (`remember_panel_seams()` in `launch_config.cpp` — only the seams,
 because `config_of()` would also write down this run's `--speed` and
-`--scale`), and the page writes its `seams` key. `--no-config` says so
+`--scale`), and the page writes its `seams` and `seams-off` keys. `--no-config` says so
 and writes nothing.
 
 **What is written down is the choice, not the moment.** A seam switched
@@ -3480,6 +3513,51 @@ A fight (game mode 5, the tactical grid):
   `0xA1C8`. **Driven** in three places, over the overland and in their fights,
   with both of the aim's cursors. Unit: `GatewayScene.*`.
 
+### Beside a fight's window (#719)
+
+`widescreen` draws two squares and four pixels of a third each side of a
+fight's window, and of the overland's
+([`explored-overlay.md`](explored-overlay.md), "Beside the window"), from
+what is in memory (`core/src/machine/wide_field.cpp`). On Pool of Radiance
+only. What it reads beyond the facts above:
+
+- **The ground's picture** is the last of a ground number's four bytes, as
+  it is, in the overland's two banks. Off the grid is ground 0.
+- **A figure's picture** is behind a far pointer at `0x5E5A`, eight bytes a
+  slot, and its slot is the record's `+0xBF`: rows, columns of eight pixels
+  at `+2`, the bytes of it at `+0x11`, a far pointer to the mask at `+0x13`,
+  the pixels from `+0x17` as a square's are. The mask is a byte a column,
+  for all four planes, and where it is set the ground stays. The record's
+  far pointer at `+0x108` has the facing at `+9`; 4 to 7 are drawn mirrored.
+- **Which figures are drawn.** The program draws the ground, and then the
+  figures in the order of their slots, and asks two things of each: a shape,
+  and the record's in-the-fight byte. It does not ask whether anyone can see
+  the figure: one that is invisible is drawn like the rest. So the sides ask
+  the same two, and show nobody the window would not. The fallen of the
+  party are ground, a number of their own put in the grid, and come with it;
+  the other side's fallen lose their shape and are gone.
+- **The marker** under whoever is acting or aimed at is picture slot `0x19`,
+  on each square of the figure, over the ground and under the figure. A
+  large figure half in the window has it under both halves.
+
+**When the sides change.** The window is drawn from memory as well and
+compared with the frame, a square at a time. When each is what memory says,
+the sides are drawn anew. While some are still what they were they stay with
+the window: a scroll is in memory up to five seconds before it is on the
+screen, and a step most of one. So a figure that steps between the two is in
+one of them and not in both. Up to six squares may be something else, which
+is a missile, a blow or a death, and the sides are kept current beside it.
+More than that for three quarters of a second is no fight's window.
+
+**Driven**, in seven fights and with figures of all four shapes, the large
+ones put in an ordinary encounter's place on a scratch copy. Every square of
+the window was the frame's pixel for pixel, but for the acting figure's and
+those next to it in the middle of a step or a blow, what was in flight, and
+the last rows of a window going up. Of 7,038 squares of the sides, 7,035
+were the same as in the window of another frame that had the square and the
+same figure on it; in the other three the figure there was the acting one,
+with the marker under it. Unit: `WideFieldTest.*`.
+
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless
@@ -3514,7 +3592,7 @@ a replay's `pointer=` (`docs/replay.md`).
 | | desktop | page |
 | --- | --- | --- |
 | asked for by | `--mouse`, or `mouse on` in the config file | the `mouse` checkbox, read when a run starts |
-| the pointer | the window's, scaled to the frame | the canvas's, scaled to the frame; a finger too |
+| the pointer | the window's, through the picture to the frame (§16) | the canvas's, the same way; a finger too |
 | the buttons | left and right; an overlay under the pointer takes the left first | left and right; the canvas's context menu is off |
 | the host's own pointer | hidden while the program's cursor is shown and no overlay is up | hidden over the canvas while the program's cursor is shown |
 | losing the window | both buttons come up, as held keys do (#313) | the same, on `blur` and on the tab going hidden |
@@ -3603,3 +3681,130 @@ The fight is the program's own mode, on every game this build knows and
 whatever seams are on. The line is `message-pause`'s own note of when its
 hold ends (`machine/attention.h`), so it is known only while that seam is
 on. It is an observation: in no hash and no serialization.
+
+---
+
+## 16. The picture a host shows (#718, #719)
+
+The machine draws a frame of 320 by 200 pixels, and a host shows a person
+the *picture*: that frame, or while one of two seams is on, something made
+from it. `smooth-view` draws the 3D view itself, filling its panel and
+gliding from square to square; `widescreen` makes the picture 424 pixels
+wide, which is 16:9, with more of a fight and of the overland in it. What
+they draw is `docs/enhancements.md`'s and `docs/seams.md` §7a's; this is
+what a host does with it. `machine::presentation`
+(`core/include/amberfolio/machine/presentation.h`) is the picture, one to a
+machine, made from a `const machine&`.
+
+**The frame is what it was.** `machine::display()`, `af_machine_framebuffer`
+and `af_frame_width`, a `--dump`'s `.ppm`, the screen text, the scene, a
+recording and its hashes are the 320 by 200 the program drew, with the seams
+on and off. The picture is in none of them. To see it, a dump writes
+`PREFIX.shown.ppm` beside the frame's still while one of the two is on, a
+file pixel to a pixel of the window: the desktop's own, or headless the one
+`--scale` would have opened, and on the page's driver its box at one pixel to
+a CSS pixel. A glide is made a frame at a time, so the picture is then made on
+every frame whether or not it is written.
+
+### On, unless a player turned it off
+
+These are the two seams that say `starts_on`, and nothing in the machine
+reads it: **a host turns them on**, after the program is loaded and before
+it runs, and only for somebody looking.
+
+| | desktop | page |
+| --- | --- | --- |
+| the rule | `starting_seams()`, `hosts/sdl/src/seam_host.h` | `startingSeams()`, `page/toggle-panel.mjs` |
+| turned off by | its row in the panel, `--no-seam ID` for a run, `seam-off ID` in the config file (§2a) | its row in the panel, kept in the `seams-off` record (§8) |
+| not at all | with `--headless` or `--replay`, where `--seam ID` still turns one on | in `drive.mjs`, where `--seam ID` does |
+| on a program that has neither | neither is on, and neither is a row in the panel | the same |
+
+A recording made in a window names the seams that were on (`docs/replay.md`),
+these among them: its hashes are those of a run without, and `--no-seam`
+keeps them out of the file.
+
+### Its shape
+
+| | pixels | a pixel's shape | on the desktop | on the page |
+| --- | --- | --- | --- | --- |
+| `widescreen` off | 320 by 200 | square | 320 by 200 times `--scale` | 640 by 400 |
+| `widescreen` on | 424 by 200 | 5 across to 6 down | 424 by 240 times `--scale` | 848 by 480, or as wide as the page has room for |
+
+Nearest neighbour always, on both. Off is the window and the canvas this
+build always had. The wide picture has the pixels of the display the program
+was drawn for, a fifth taller than they are wide, and it is only then that
+it is 16:9. So a row is a whole number of the window's pixels only at a
+`--scale` that is a multiple of five; at 3 some rows are three of them high
+and some four, and never a mixture of two colours.
+
+The desktop composes the picture once before the window opens, so that it
+opens in the right shape, and changes it about its own middle when the
+switch is flipped in the panel. A wide window that does not fit the display,
+its title bar and the taskbar counted, is the largest whole `--scale` that
+does, and says so once:
+
+```
+amberfolio: --scale 6 is a window of 2544x1440, more than this display has room for; it is 2120x1200
+```
+
+**The 3D view is as fine as the window.** While `smooth-view` has a street to
+show, its panel is not made of the picture's pixels: `presentation::fine_in()`
+says which of the window's pixels it takes up, `draw_fine()` draws every one
+of them (`machine/street_view.h`), and the host lays them over the rest, one
+to one. So a host gives it the pixels of the display and not some smaller
+number that is enlarged afterwards, which would be neither sharp nor still.
+Under it the picture has the program's own view, which is what a host that
+leaves the step out shows. `fine_changes()` is another number when there is
+something new to draw: at rest nothing is drawn again. `--verify` compares
+each pixel of it with the one that was drawn.
+
+The overlays are the window's and not the picture's: the panel, the keyboard,
+the key card and fast-forward's mark are laid out over whatever size it is
+(`hosts/sdl/tests/seam_panel_test.cpp` and `screen_keyboard_view_test.cpp`
+try the wide ones).
+
+### The pointer
+
+A program with a mouse is told a pixel of its own frame (§14), which is not
+where the picture was touched: with `widescreen` on the two are 424 and 320
+across, and the panels are moved besides. So a host asks the picture:
+`presentation::machine_pixel()`, `af_machine_picture_to_frame`, or for a page
+`movePointerOver()`, which takes a place in the canvas's box. `--click` names
+a pixel of the frame, as ever.
+
+### What a page owes it
+
+A page that does nothing keeps what it has: both seams off, and
+`framebufferView()` the 320 by 200 frame it always was. To show the picture,
+with `host.mjs`, `toggle-panel.mjs` and `picture.mjs` from the bundle:
+
+1. **After the load and the stored seams, before the first step**, turn on
+   the ones that start on:
+   `applyStoredSeams(machine, startingSeams(machine.seamList(), storedSeams(off)))`,
+   `off` being this browser's `seams-off` record. Not for a recording being
+   verified.
+2. **Once a frame, after `runUntil()`**, call `composePicture()`. True is a
+   picture to draw: `draw(machine)` of a `PictureCanvas`, made once over the
+   page's canvas. It gives the canvas as many pixels as its box has on the
+   display, whatever the zoom, and lays the fine part over the rest. It is
+   called on every frame and not only on a new one of the machine's, since a
+   glide goes on between them.
+3. **Give the canvas's box its shape** before that: 424 by 240 when
+   `pictureWidth()` is more than `frameWidth()`, each time, since the switch
+   can be flipped in the middle of a run. The size is the style's, never the
+   canvas's own `width`, and it has `image-rendering: pixelated`.
+4. **Give a pointer to `movePointerOver(machine, feed, x, y, width, height)`**
+   where it went to `feed.moved()`, or map a pixel with `pictureToFrame(x, y)`.
+   The feed stays the size of the frame.
+5. **On a toggle in the panel write two records**, `seamsToStore(rows)` under
+   `seams` and `seamsOffToStore(rows, before)` under `seams-off`. A page with
+   a panel of its own needs the second only.
+
+`hosts/web/page/app.mjs` does each in that order. A page that draws from the
+ABI itself has the same calls under their C names (`abi.h`, 3.11).
+
+Checked by `picture_geometry_test.cpp` (the window), `seam_host_test.cpp`,
+`launch_config_test.cpp` and `desktop_config_test.cpp` (who has them on),
+`sdl-host-shows-its-picture`, `AbiPicture.*` and `SeamView.*`, and for the
+page `hosts/web/tests/smoke-picture.mjs`. None of them looks at a game's
+picture, which a person does.

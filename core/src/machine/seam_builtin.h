@@ -363,6 +363,14 @@ inline constexpr std::uint16_t selection_mark = 0x8000;
 [[nodiscard]] bool aim_watch_now(const machine& box,
                                  scene_aim_frame& out) noexcept;
 
+/// The two seams about the picture (seam_view.cpp, presentation.h): the 3D
+/// view drawn smoothly into the whole of its panel (#718), and the 16:9
+/// picture (#719). They have no points.
+inline constexpr std::string_view smooth_view_id = "smooth-view";
+inline constexpr std::string_view widescreen_id = "widescreen";
+[[nodiscard]] const seam_definition& smooth_view_seam() noexcept;
+[[nodiscard]] const seam_definition& widescreen_seam() noexcept;
+
 /// A character the roster names and the save directory does not hold is
 /// left off the Add list (seam_roster_fix.cpp). A built-in fix, not a
 /// listed seam: `built_in_fixes()`, not `all_seams()`.

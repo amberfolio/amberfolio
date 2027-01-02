@@ -163,7 +163,7 @@ subtly wrong for decades.
 
 - **Core** — freestanding C++ library, no host dependencies. Exposes a
   narrow platform interface: present a frame (320×200 indexed + 16-color
-  palette), pull audio samples, receive input events, read/write the
+  palette) or the picture made from it (§5), pull audio samples, receive input events, read/write the
   virtual filesystem, date/time access. Compiled to each native target
   and, via Emscripten, to wasm32 with a small C ABI for the JS host.
 - **Deterministic core.** All machine-visible time derives from the
@@ -227,7 +227,10 @@ Design requirements:
 
 - **Individually toggleable.** Every seam has its own config key and
   UI toggle; any subset can be active. Defaults are **off** —
-  fidelity first, enhancement by choice.
+  fidelity first, enhancement by choice. The exception is a seam about
+  the picture alone (*The smooth view* and *Widescreen*, below): it has
+  no interception point and moves nothing in the machine, so a host may
+  start with it on, and both hosts do.
 - **Per-binary.** Seam sets are keyed by binary fingerprint; an
   unrecognized binary runs with no seams available rather than
   misapplied ones.
@@ -330,6 +333,21 @@ Pool of Radiance's. Which of them each later game gets, and why, is §7.
    something a driven leg can arrange and a save file this project wrote
    would be a save file nobody else has. Each is its own switch and each
    is off by default, like every other seam.
+
+Two more came after the nine games, for Pool of Radiance first, and are
+about **the picture** and nothing in the machine:
+
+7. **The smooth view** (#718) — the 3D view is drawn by this build: one
+   true perspective that fills its panel, in the game's own pictures of
+   its walls, at the window's own pixels. A pixel of a wall is a hard
+   block of one colour: nothing is filtered, and a colour is mixed only
+   where an edge runs through a pixel. A turn turns and a step walks. It shows two squares more than the
+   game's three, and no more, so that a level does not shrink.
+8. **Widescreen** (#719) — a 16:9 picture: 424 pixels where the game
+   has 320, each as tall as the displays of the time made them. More of a
+   fight and of the overland; every boxed screen grows to the right; the
+   game's own 3D view stands in the middle of its panel when the smooth
+   view is off. Nothing is stretched.
 
 Save and roster management was withdrawn from v1 by decision (#176); a
 machine-state export/import (#209) and a host-supplied VFS adapter (#206)
@@ -647,7 +665,10 @@ batch files differ.
   localization, 32-bit builds.
 - A CRT presentation filter. What a frame looks like on the way to a
   screen is a host's to decide, and amberfolio.org has its own; the
-  hosts here show the frame the machine drew.
+  hosts here show the frame the machine drew, or the picture §5's two
+  seams make of it.
+- The smooth view and widescreen on the games after Pool of Radiance,
+  until Pool of Radiance has shown what they are worth.
 
 ## 10. Open questions
 

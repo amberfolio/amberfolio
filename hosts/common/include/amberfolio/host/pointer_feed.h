@@ -43,11 +43,21 @@ struct pointer_post {
                                    const pointer_post&) = default;
 };
 
+/// Which of `pixels` is under `at`, along one axis of a surface `extent`
+/// long that shows them all. Outside the surface is its nearest edge.
+[[nodiscard]] unsigned pixel_under(float at, float extent,
+                                   unsigned pixels) noexcept;
+
 class pointer_feed {
  public:
   /// The pointer is at `x`, `y` of a surface `width` by `height` that
   /// shows the whole frame. Outside the surface is its nearest edge.
   void moved(float x, float y, float width, float height) noexcept;
+
+  /// The pointer is over this pixel of the frame: for a host that shows
+  /// another picture than the frame and has asked that picture which pixel
+  /// it is (`machine::presentation::machine_pixel()`, #719).
+  void at(unsigned x, unsigned y) noexcept;
 
   /// A button went down or came up.
   void button(machine::mouse_button which, bool down);

@@ -201,8 +201,9 @@ TEST(SeamPanel, SaysWhatTheFocusedSeamIsFor) {
 }
 
 TEST(SeamPanel, FitsInsideTheWindowItIsGiven) {
-  constexpr std::array<std::pair<int, int>, 4> windows{{
+  constexpr std::array<std::pair<int, int>, 5> windows{{
       {960, 600},
+      {1272, 720},
       {320, 200},
       {1920, 480},
       {600, 1200},
@@ -215,6 +216,51 @@ TEST(SeamPanel, FitsInsideTheWindowItIsGiven) {
     EXPECT_GE(box.scale, 1.0F);
     EXPECT_LE(box.height, static_cast<float>(height));
   }
+}
+
+TEST(SeamPanel, EveryRowCanBeClickedInAWideWindowAndAFlatOne) {
+  // The program with the most rows there are, with fast-forward's under
+  // them, in the window either shape opens at the default scale: turning
+  // `widescreen` off is done with the panel up, and it has to be there to
+  // turn back on.
+  machine::seam_engine pool;
+  load(pool, machine::known_editions()[0]);
+  std::vector<panel_row> rows = panel_rows(pool);
+  rows.push_back(fast_forward_row(host::fast_forward{}));
+  const std::vector<std::string> lines = panel_lines(rows, 0);
+  constexpr std::array<std::pair<int, int>, 3> windows{{
+      {1272, 720},
+      {960, 600},
+      {848, 480},
+  }};
+  for (const auto& [width, height] : windows) {
+    SCOPED_TRACE(std::to_string(width) + "x" + std::to_string(height));
+    const panel_box box = fit_panel(lines, width, height);
+    EXPECT_GE(box.left, 0.0F);
+    EXPECT_GE(box.top, 0.0F);
+    EXPECT_LE(box.left + box.width, static_cast<float>(width));
+    EXPECT_LE(box.top + box.height, static_cast<float>(height));
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+      const float middle =
+          box.top +
+          (box.scale * 8.0F * (static_cast<float>(i + panel_first_row) + 0.5F));
+      EXPECT_EQ(row_under(box, rows.size(), box.left + 1.0F, middle), i);
+    }
+  }
+}
+
+TEST(SeamPanel, ShowsNoCountForASeamThatIsAboutThePicture) {
+  machine::seam_status status = a_status();
+  status.id = "widescreen";
+  status.view = true;
+  status.fired = 0;
+  status.addressed = false;
+  const panel_row row = panel_row_of(status, machine::document_kind::none);
+  EXPECT_EQ(row.state, "on") << "it has no point to be armed or inert at";
+  EXPECT_NE(row.reading.find("how the picture is shown"), std::string::npos);
+  const std::string line = row_line(panel_lines({row}, 0), 0);
+  EXPECT_EQ(line.find('0'), std::string::npos)
+      << "a zero under `fired` is a seam that failed";
 }
 
 TEST(SeamPanel, FindsTheRowAPointerLandedOn) {

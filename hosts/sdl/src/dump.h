@@ -26,6 +26,8 @@
 #include <span>
 
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/presentation.h"
+#include "picture_geometry.h"
 
 namespace amberfolio::sdl {
 
@@ -39,6 +41,15 @@ namespace amberfolio::sdl {
 [[nodiscard]] bool write_ppm(const std::filesystem::path& where,
                              std::span<const std::uint8_t> pixels,
                              std::span<const machine::rgb> palette);
+
+/// Write `picture`, as it was last composed, the way a window of this size
+/// shows it, as a binary PPM: a window's pixel to a pixel, the picture's own
+/// by the one under its middle, and the part of it that is as fine as the
+/// window over them (`machine/presentation.h`). False if the window is
+/// smaller than the picture or the file could not be written.
+[[nodiscard]] bool write_shown(const std::filesystem::path& where,
+                               machine::presentation& picture,
+                               window_size window);
 
 /// Write `samples` as a 16-bit mono WAV at `sample_rate`. False if there
 /// are no samples or the file could not be written.

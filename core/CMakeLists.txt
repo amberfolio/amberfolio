@@ -80,6 +80,7 @@ add_library(amberfolio-core STATIC
   src/machine/platform.cpp
   src/machine/port_map.cpp
   src/machine/process.cpp
+  src/machine/presentation.cpp
   src/machine/program_profile.cpp
   src/machine/psg.cpp
   src/machine/renderer.cpp
@@ -120,6 +121,7 @@ add_library(amberfolio-core STATIC
   src/machine/seam_fanfare.cpp
   src/machine/seam_roster_fix.cpp
   src/machine/seam_timer_fix.cpp
+  src/machine/seam_view.cpp
   src/machine/seam_tithe_automap.cpp
   src/machine/seam_tithe_font.cpp
   src/machine/seam_tithe_journal.cpp
@@ -128,6 +130,9 @@ add_library(amberfolio-core STATIC
   src/machine/seam_select_yellow.cpp
   src/machine/seam_story_mode.cpp
   src/machine/story.cpp
+  src/machine/street_reader.cpp
+  src/machine/street_view.cpp
+  src/machine/street_walk.cpp
   src/machine/seam_table.cpp
   src/machine/seam_text_entry.cpp
   src/machine/seam_aim_watch.cpp
@@ -142,6 +147,7 @@ add_library(amberfolio-core STATIC
   src/machine/tithe_scene.cpp
   src/machine/trace.cpp
   src/machine/vfs.cpp
+  src/machine/wide_field.cpp
   src/sha256.cpp
   src/version.cpp)
 add_library(amberfolio::core ALIAS amberfolio-core)

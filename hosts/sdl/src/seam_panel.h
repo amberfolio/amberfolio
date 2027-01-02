@@ -22,7 +22,10 @@
 //     resident yet.
 //   * **fired** is a **number** and never a tick (#131, #163). A seam
 //     that armed and fired nothing reads exactly like one that worked;
-//     the count is the only thing on the row that makes that visible.
+//     the count is the only thing on the row that makes that visible. A
+//     seam about the picture (#718, #719) has nothing that could run, so
+//     its row is `on` and `-`: an `armed` and a zero there would be the
+//     words of a failure over the two seams that cannot have one.
 //   * **reason** is `seam_reason_name()` — core's word, not this host's
 //     paraphrase. A panel that showed `off` where core said
 //     `document_not_presented` would be throwing away the part a player
@@ -100,6 +103,8 @@ struct panel_row {
   /// The seam's number in words, `pause 1500 ms` (`setting_text()`), or
   /// empty for a seam that takes none (#531).
   std::string setting;
+  /// Whether the seam is about the picture, and so has no count to show.
+  bool view{false};
   /// Whether the box is ticked, and whether it may be.
   bool on{false};
   bool available{false};

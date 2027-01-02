@@ -204,6 +204,15 @@
 //     and a launch after that is not asked at all. It was gated on a PDF
 //     of the wheel until #290, and nothing in this build is gated now.
 //
+//   --no-seam ID     leave one seam off, for this run
+//
+//     For the two seams that are about the picture and not the machine
+//     (#718, #719), which a run with a window has on unless it is told
+//     otherwise (`starting_seams()`, seam_host.h). Repeatable. It also
+//     leaves off a seam the config file turns on; a seam nobody turned on
+//     is off already. An id this build does not have stops the launch, for
+//     `--seam`'s reason. Remembered only by `--remember`.
+//
 //   --treat-as WORD  load the program as the edition this word names
 //
 //     For somebody writing a program, whose fingerprint is another at every
@@ -784,6 +793,15 @@ struct options {
   /// reason on it, and stopping the launch over it would be persistence
   /// taking the game away.
   bool seams_from_config{false};
+
+  /// The seams to leave off (#718, #719): `seams_off` off the command line,
+  /// `remembered_seams_off` out of the config file. Two lists for
+  /// `settings`' reason: a `--no-seam` for one seam says nothing about
+  /// another's remembered choice, and a wrong id costs each what it should.
+  /// `settle_config()` settles them against `seams`, so that no seam is
+  /// named both on and off once it has run.
+  std::vector<std::string> seams_off;
+  std::vector<std::string> remembered_seams_off;
 
   /// The numbers seams take (#531): `settings` off the command line,
   /// `remembered_settings` out of the config file. Two lists rather than

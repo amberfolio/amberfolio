@@ -144,6 +144,7 @@ import {
 } from './host.mjs';
 import { readStore, troubleName } from './journal.mjs';
 import { describeDocument, showDocument } from './documents.mjs';
+import { pictureBox, shownPicture } from './picture.mjs';
 
 /// `AF_SEAM_*` as core spells the states (`machine::seam_state_name`), so
 /// the seam table below reads exactly like the SDL host's `--seams`.
@@ -317,8 +318,11 @@ const USAGE = `usage: node drive.mjs <dir> <PROGRAM.EXE> [options]
                         the pointer there and the button down for that
                         frame, up at the next
   --trace               keep the trace ring and the service-call channel
-  --dump PREFIX         write PREFIX.ppm, PREFIX.wav and PREFIX.edges
-  --dump-every N        also write PREFIX-NNNNNN.ppm every N frames
+  --dump PREFIX         write PREFIX.ppm, PREFIX.wav and PREFIX.edges, and
+                        PREFIX.shown.ppm with a seam about the picture on:
+                        what a page would have shown
+  --dump-every N        also write PREFIX-NNNNNN.ppm every N frames, and
+                        PREFIX-NNNNNN.shown.ppm on the same terms
   --quiet               only the report lines, no per-frame console output
   -- ARGUMENTS          everything after -- becomes the command tail
 
@@ -1024,6 +1028,10 @@ export async function drive(opts) {
   const captured = opts.dumpPrefix === null ? null : [];
   let capturedSamples = 0;
   let stills = 0;
+  // And what a page would have shown, when that is another picture (#718,
+  // #719). Composed from the start, as the desktop host's is.
+  const shown = opts.dumpPrefix !== null && showsAnotherPicture(machine);
+  if (shown) machine.composePicture();
 
   // --- The edge list, written as the run makes it (#148) ----------------
   //
@@ -1197,11 +1205,17 @@ export async function drive(opts) {
     }
     drainEdges();
 
+    // Every frame and not only the ones written: a glide is made a frame at
+    // a time (`machine/presentation.h`).
+    if (shown) machine.composePicture();
+
     // Announced only in the count at the end: sixty stills a virtual
     // second is a line of output per still, and the caller asked to watch
     // a film rather than to read about one.
     if (opts.dumpEvery !== 0 && frame % opts.dumpEvery === 0) {
-      writeFrame(machine, `${opts.dumpPrefix}-${String(frame).padStart(6, '0')}.ppm`, false);
+      const still = `${opts.dumpPrefix}-${String(frame).padStart(6, '0')}.ppm`;
+      writeFrame(machine, still, false);
+      if (shown) writeShown(machine, still, false);
       stills += 1;
     }
 
@@ -1285,6 +1299,7 @@ export async function drive(opts) {
 
   if (opts.dumpPrefix !== null) {
     writeFrame(machine, `${opts.dumpPrefix}.ppm`, true);
+    if (shown) writeShown(machine, `${opts.dumpPrefix}.ppm`, true);
     if (stills > 0) {
       say(`amberfolio: dump stills=${stills} every=${opts.dumpEvery} frames`);
     }
@@ -1496,6 +1511,30 @@ function reportHostServices(machine) {
         ` last=${row.argument} at=${row.at}`,
     );
   }
+}
+
+/// Whether a seam about the picture is on, and so whether what a page would
+/// show is another picture than the frame (#718, #719).
+function showsAnotherPicture(machine) {
+  return machine.seamList().some((seam) => seam.view && seam.state === AF_SEAM_ON);
+}
+
+/// What was shown, beside the frame's own still: `PREFIX.shown.ppm`, the
+/// size of a page's box on a display with one pixel to a CSS pixel
+/// (picture.mjs). The desktop host writes its window's the same way.
+function writeShown(machine, path, announce) {
+  const shown = path.replace(/\.ppm$/, '.shown.ppm');
+  const { across, down } = pictureBox(machine);
+  const pixels = shownPicture(machine, across, down);
+  const header = Buffer.from(`P6\n${across} ${down}\n255\n`, 'latin1');
+  const body = Buffer.alloc(across * down * 3);
+  for (let i = 0; i < across * down; ++i) {
+    body[i * 3] = pixels[i * 4];
+    body[i * 3 + 1] = pixels[i * 4 + 1];
+    body[i * 3 + 2] = pixels[i * 4 + 2];
+  }
+  writeFileSync(shown, Buffer.concat([header, body]));
+  if (announce) say(`amberfolio: dump shown=${shown} size=${across}x${down}`);
 }
 
 function writeFrame(machine, path, announce) {

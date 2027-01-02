@@ -57,6 +57,14 @@
         background: #000;
         border: 1px solid #3a2f22;
       }
+      /* The 16:9 picture (#719): 424 pixels by 200, each a fifth taller
+         than it is wide, which is the shape 424 by 240 has. */
+      #screen.wide {
+        width: 848px;
+        max-width: 100%;
+        height: auto;
+        aspect-ratio: 424 / 240;
+      }
       .controls {
         margin: 1rem 0;
         display: flex;
@@ -376,7 +384,8 @@
            default and disabled with the reason when the seam is not
            available for this program (PLAN.md §5). A seam that takes a
            number has a box for it, set at once. A choice made here is
-           remembered in this browser; a seam nobody chose is off. -->
+           remembered in this browser; a seam nobody chose is off, but for
+           the two about the picture, which are then on (#718, #719). -->
       <div class="controls">
         <span id="edition"></span>
       </div>

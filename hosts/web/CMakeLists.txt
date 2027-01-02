@@ -93,6 +93,16 @@ set(_amberfolio_web_export_names
   _af_machine_screen_text
   _af_machine_palette
   _af_machine_frame_generation
+  # The picture a host shows: the frame, or one made from it (#718, #719).
+  _af_machine_picture_compose
+  _af_machine_picture_width
+  _af_machine_picture_height
+  _af_machine_picture
+  _af_machine_picture_palette
+  _af_machine_picture_to_frame
+  _af_machine_picture_fine
+  _af_machine_picture_fine_changes
+  _af_machine_picture_draw_fine
   _af_machine_render_audio
   _af_machine_audio_underruns
   _af_machine_audio_resyncs
@@ -147,6 +157,8 @@ set(_amberfolio_web_export_names
   _af_machine_seam_fired
   _af_machine_seam_enable
   _af_machine_seam_disable
+  _af_machine_seam_view
+  _af_machine_seam_starts_on
   _af_machine_seam_triggered
   _af_machine_seam_waiting
   _af_machine_seam_reached
@@ -371,6 +383,7 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/page/journal.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/persist.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/toggle-panel.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/page/picture.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/documents.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/sidecars.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/editions.mjs"
@@ -390,6 +403,7 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-exports.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-key-card.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-mouse.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-picture.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke-treat-as.mjs")
 
 # A file-level rule per copy, rather than one POST_BUILD command on the

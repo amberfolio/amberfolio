@@ -175,7 +175,7 @@ jobs:
             echo
             echo 'The web host of this project, for a page that wants to run the'
             echo 'emulator without containing it. `manifest.json` states the sha256'
-            echo 'and the size of each of the six bundle files, and the commit they'
+            echo 'and the size of each of the bundle files, and the commit they'
             echo 'were built from; `SHA256SUMS` covers every asset here, notices'
             echo 'included.'
             echo

@@ -14,10 +14,12 @@
 
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/report.h"
 #include "audio_device.h"
 #include "edge_dump.h"
 #include "options.h"
+#include "picture_geometry.h"
 
 namespace amberfolio::sdl {
 
@@ -30,9 +32,12 @@ namespace amberfolio::sdl {
 /// thing being observed would have destroyed what it was there to show;
 /// the missing file is the report.
 ///
-/// With `memory`, also `PREFIX-NNNNNN.ram` and `.regs` (memory_dump.h).
+/// With `memory`, also `PREFIX-NNNNNN.ram` and `.regs` (memory_dump.h); and
+/// with a seam about the picture on, `PREFIX-NNNNNN.shown.ppm`, `picture` as
+/// it was last composed, in a window of this size (`write_shown()`).
 void write_still(const std::string& prefix, std::uint64_t frame,
-                 const machine::machine& box, bool memory);
+                 const machine::machine& box, machine::presentation& picture,
+                 window_size window, bool memory);
 
 /// Drain whatever DOS console output has accumulated to stdout.
 ///
@@ -135,8 +140,10 @@ void report_stop(const machine::machine& box, machine::run_end ended,
                  bool trace);
 
 /// `--dump`'s files, written once the run is over: the last frame and its
-/// text, the WAV, and the edge list's trailer.
+/// text, what a window of this size shows when that is another picture, the
+/// WAV, and the edge list's trailer.
 void report_dump(const options& opts, const machine::machine& box,
+                 machine::presentation& picture, window_size window,
                  const audio_bridge& bridge, edge_dump& edges);
 
 /// The speaker's two host-pacing symptoms and the Tandy chip's traffic.

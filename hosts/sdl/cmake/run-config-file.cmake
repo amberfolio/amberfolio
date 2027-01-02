@@ -71,7 +71,7 @@ if(NOT EXISTS "${config}")
 endif()
 file(READ "${config}" kept)
 foreach(expected
-    "amberfolio-config 4"
+    "amberfolio-config 5"
     "program HELLO.EXE"
     "save-sidecars off")
   if(NOT kept MATCHES "${expected}")

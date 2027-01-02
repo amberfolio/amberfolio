@@ -83,7 +83,9 @@ PLAN.md §4 and §5 state it; in a diff it means:
   `tests/core/machine/seam_test.cpp` asserts all three. The exception is
   a built-in fix (`docs/seams.md` §7): on with its program and listed
   nowhere, for a failure no player could want, and untouching wherever
-  it finds nothing to fix.
+  it finds nothing to fix. A seam about the picture a host shows
+  (`docs/seams.md` §7a) has no breakpoint to consult and moves no hash
+  on or off, so a host may start with it on.
 - **An observation is not part of the run.** A trace ring, an edge log
   or a diagnostics sink must not move a state hash.
 - **Log, don't fake.** An unimplemented service, register or port is a
@@ -156,11 +158,11 @@ from `v1.0.0` on, a tag is a full release.
 
 **What a tag publishes.** Pushing a `v*` tag runs `ci.yml` and, past the
 same gate the deploy job waits on, publishes a GitHub Release carrying the
-web host's build: thirteen files (the module, its glue, the page's
+web host's build: fourteen files (the module, its glue, the page's
 modules and the editions table, listed in `docs/hosts.md` "The release
 bundle") plus `vendor-tesseract.tar.gz`, `SHA256SUMS`, `manifest.json`
 and the notices, flattened into one namespace. `manifest.json`'s
-`sourceCommit` is a full commit sha, never the tag. The thirteen
+`sourceCommit` is a full commit sha, never the tag. The fourteen
 filenames are lockfile keys in a consuming site: renaming one is a
 breaking change. The tarball
 is the OCR engine `page/journal.mjs` asks for by name (#287): the page

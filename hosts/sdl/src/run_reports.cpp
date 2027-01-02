@@ -18,18 +18,21 @@
 #include "amberfolio/machine/automap.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/overlay.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/report.h"
 #include "amberfolio/machine/trace.h"
 #include "amberfolio/sha256.h"
 #include "dump.h"
 #include "memory_dump.h"
 #include "screen_text_dump.h"
+#include "seam_host.h"
 #include "sound_report.h"
 
 namespace amberfolio::sdl {
 
 void write_still(const std::string& prefix, std::uint64_t frame,
-                 const machine::machine& box, bool memory) {
+                 const machine::machine& box, machine::presentation& picture,
+                 window_size window, bool memory) {
   std::array<char, 32> suffix{};
   std::snprintf(suffix.data(), suffix.size(), "-%06llu",
                 static_cast<unsigned long long>(frame));
@@ -38,6 +41,10 @@ void write_still(const std::string& prefix, std::uint64_t frame,
                        box.display().pixels(), box.display().palette());
   sdl::write_screen_text(stem + ".txt", box);
   sdl::write_scene(stem + ".scene.json", box);
+  if (shows_another_picture(box.seams())) {
+    (void)sdl::write_shown(std::filesystem::path(stem + ".shown.ppm"), picture,
+                           window);
+  }
   if (memory) {
     (void)sdl::write_memory(stem, box);
   }
@@ -175,6 +182,7 @@ void report_stop(const machine::machine& box, machine::run_end ended,
 }
 
 void report_dump(const options& opts, const machine::machine& box,
+                 machine::presentation& picture, window_size window,
                  const audio_bridge& bridge, edge_dump& edges) {
   if (!opts.dump_prefix.empty()) {
     const std::filesystem::path ppm(opts.dump_prefix + ".ppm");
@@ -191,6 +199,16 @@ void report_dump(const options& opts, const machine::machine& box,
     } else {
       std::fprintf(stderr, "amberfolio: dump could not write %s\n",
                    ppm.string().c_str());
+    }
+    if (shows_another_picture(box.seams())) {
+      const std::filesystem::path shown(opts.dump_prefix + ".shown.ppm");
+      if (sdl::write_shown(shown, picture, window)) {
+        std::fprintf(stderr, "amberfolio: dump shown=%s size=%dx%d\n",
+                     shown.string().c_str(), window.width, window.height);
+      } else {
+        std::fprintf(stderr, "amberfolio: dump could not write %s\n",
+                     shown.string().c_str());
+      }
     }
 
     // Whatever the one consumer managed to put there, whichever thread it

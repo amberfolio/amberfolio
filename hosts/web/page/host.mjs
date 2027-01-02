@@ -445,6 +445,10 @@ export class Machine {
   }
 
   destroy() {
+    if (this.fineRoom !== undefined) {
+      this.module._free(this.fineRoom.at);
+      this.fineRoom = undefined;
+    }
     if (this.handle !== 0) {
       this.module._af_machine_destroy(this.handle);
       this.handle = 0;
@@ -557,6 +561,95 @@ export class Machine {
     const entries = this.paletteEntries();
     const ptr = this.module._af_machine_palette(this.handle);
     return this.module.HEAPU8.subarray(ptr, ptr + entries * 3);
+  }
+
+  // --- The picture a page shows (#718, #719, machine/presentation.h) -----
+  //
+  // The frame above is the machine's, 320 by 200 whatever a player chose,
+  // and is what a recording, a dump and the screen text are about. This is
+  // what goes in front of a person: the same frame with neither of the two
+  // seams about the picture on, and a picture made from it otherwise, 424
+  // wide with `widescreen`. A page that never asks shows the frame.
+
+  /// Bring the picture up to the latest frame. True when there is something
+  /// new to draw. Once for each frame that was run, before the three below
+  /// are read: a glide is made a frame at a time.
+  composePicture() {
+    return this.module._af_machine_picture_compose(this.handle) !== 0;
+  }
+
+  /// 320, or 424 with `widescreen` on; and 200.
+  pictureWidth() {
+    return this.module._af_machine_picture_width(this.handle);
+  }
+
+  pictureHeight() {
+    return this.module._af_machine_picture_height(this.handle);
+  }
+
+  /// A live view of the picture, `pictureWidth() * pictureHeight()` palette
+  /// indices. `framebufferView()`'s rule, and one more: the picture is not
+  /// always in the same place, so ask again after every compose.
+  pictureView() {
+    const ptr = this.module._af_machine_picture(this.handle);
+    return this.module.HEAPU8.subarray(ptr, ptr + this.pictureWidth() * this.pictureHeight());
+  }
+
+  /// And of the palette it is read through, as `paletteView()` is.
+  picturePaletteView() {
+    const ptr = this.module._af_machine_picture_palette(this.handle);
+    return this.module.HEAPU8.subarray(ptr, ptr + this.paletteEntries() * 3);
+  }
+
+  /// The pixel of the machine's frame shown at pixel `x`, `y` of the
+  /// picture, or nearest to it: `{ x, y }`, as `postPointer()` takes them.
+  pictureToFrame(x, y) {
+    const packed = this.module._af_machine_picture_to_frame(this.handle, x, y) >>> 0;
+    return { x: packed & 0xffff, y: packed >>> 16 };
+  }
+
+  /// Where the part of the picture that is finer than its pixels goes, in a
+  /// box of `across` by `down` of the display's pixels with the whole picture
+  /// in it: `{ left, top, across, down }`, or null while there is none. It is
+  /// the 3D view, with `smooth-view` on.
+  pictureFine(across, down) {
+    const scratch = this.module._malloc(16);
+    if (scratch === 0) throw new Error('out of wasm heap while asking for the fine part');
+    try {
+      if (this.module._af_machine_picture_fine(this.handle, across, down, scratch) === 0) {
+        return null;
+      }
+      const at = new DataView(this.module.HEAPU8.buffer, scratch, 16);
+      const [left, top, wide, high] = [0, 4, 8, 12].map((i) => at.getUint32(i, true));
+      return { left, top, across: wide, down: high };
+    } finally {
+      this.module._free(scratch);
+    }
+  }
+
+  /// Another number whenever `drawPictureFine()` would draw something else.
+  pictureFineChanges() {
+    return this.module._af_machine_picture_fine_changes(this.handle);
+  }
+
+  /// Draw that part: red, green, blue and 255 a byte each, row by row, in a
+  /// live view that is good until the next call of anything. Null while there
+  /// is no such part. The room for it is kept, since a glide wants it sixty
+  /// times a second.
+  drawPictureFine(across, down) {
+    const part = this.pictureFine(across, down);
+    if (part === null) return null;
+    const size = part.across * part.down * 4;
+    if (this.fineRoom === undefined || this.fineRoom.size < size) {
+      if (this.fineRoom !== undefined) this.module._free(this.fineRoom.at);
+      this.fineRoom = undefined;
+      const at = this.module._malloc(size);
+      if (at === 0) throw new Error('out of wasm heap while drawing the fine part');
+      this.fineRoom = { at, size };
+    }
+    const { at } = this.fineRoom;
+    const drawn = this.module._af_machine_picture_draw_fine(this.handle, across, down, at, size);
+    return this.module.HEAPU8.subarray(at, at + drawn);
   }
 
   /// The text on the screen now, read back in the program's own font
@@ -1394,6 +1487,13 @@ export class Machine {
         // What the row means, as one sentence core decided (#163).
         // Empty when the numbers say everything there is to say.
         reading: this.#text((out, max) => this.module._af_machine_seam_reading(this.handle, i, out, max), 128) ?? '',
+        // Whether it is about the picture a page shows and nothing in the
+        // machine, and whether it is on for a player who never said
+        // otherwise, which only such a seam may be (#718, #719). The
+        // machine turns nothing on: `startingSeams()` in toggle-panel.mjs
+        // is the page's rule.
+        view: this.module._af_machine_seam_view(this.handle, i) !== 0,
+        startsOn: this.module._af_machine_seam_starts_on(this.handle, i) !== 0,
         armed: this.module._af_machine_seam_armed(this.handle, i) !== 0,
         fired: this.module._af_machine_seam_fired(this.handle, i),
         trigger: this.module._af_machine_seam_triggered(this.handle, i) !== 0,
@@ -2393,6 +2493,12 @@ export class PointerFeed {
     };
   }
 
+  /// The pointer is over this pixel of the machine's frame, for a page
+  /// that worked out which it is: `movePointerOver()` below.
+  at(x, y) {
+    this.#at = { x, y };
+  }
+
   /// A button went down or came up. An edge that changes nothing — a
   /// second `down` with no `up` between — is not one.
   button(which, down) {
@@ -2430,6 +2536,18 @@ export class PointerFeed {
     this.#edges.splice(0, taken);
     return out;
   }
+}
+
+/// The pointer is at `x`, `y` of the box a page shows the **picture** in,
+/// `across` by `down`. The picture may be wider than the machine's frame,
+/// with more in it (#719), so the pixel under the pointer is found in the
+/// picture and then asked for in the frame.
+export function movePointerOver(machine, feed, x, y, across, down) {
+  const at = machine.pictureToFrame(
+    pixelOf(x, across, machine.pictureWidth()),
+    pixelOf(y, down, machine.pictureHeight()),
+  );
+  feed.at(at.x, at.y);
 }
 
 /// `at` of `extent`, as one of `pixels` pixels.

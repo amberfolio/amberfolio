@@ -1341,9 +1341,9 @@ TEST(SeamGate, ADefinitionWithAGateNamesTheCurrentSchema) {
   // before schema 5 read as ungated would be a possession gate silently
   // not applied, which is the one failure a gate has. It moved again for
   // the group (schema 6), again for `inside_calls` (schema 7), and again
-  // for `at_moment` (schema 8), and again for points per program (schema
-  // 9).
-  EXPECT_EQ(seam_schema_version, 9);
+  // for `at_moment` (schema 8), again for points per program (schema 9),
+  // and again for `view` and `starts_on` (schema 10).
+  EXPECT_EQ(seam_schema_version, 10);
   for (const seam_definition& seam : all_seams()) {
     EXPECT_EQ(seam.schema, seam_schema_version) << seam.id;
   }
@@ -1384,6 +1384,100 @@ TEST(SeamGate, PresentingADocumentWithEverySeamOffChangesNothing) {
   EXPECT_EQ(plain_time, shown.pc().time());
   EXPECT_EQ(plain_hash.whole, hash_state(shown.pc()).whole)
       << "the whole machine, and not only the page the program wrote";
+}
+
+// --- The seams about the picture (#718, #719) --------------------------------
+
+TEST(SeamTable, OnlyASeamAboutThePictureStartsOn) {
+  // The two halves of why a seam may be on for somebody who never asked:
+  // it says so only where it is about the picture, and a seam about the
+  // picture has nothing in it that could act on the machine.
+  unsigned views = 0;
+  for (const std::span<const seam_definition> seams :
+       {all_seams(), built_in_fixes()}) {
+    for (const seam_definition& seam : seams) {
+      EXPECT_TRUE(!seam.starts_on || seam.view) << seam.id;
+      if (!seam.view) {
+        continue;
+      }
+      ++views;
+      EXPECT_TRUE(seam.points.empty()) << seam.id;
+      EXPECT_TRUE(seam.programs.empty()) << seam.id;
+      EXPECT_FALSE(seam.trigger) << seam.id;
+      EXPECT_EQ(seam.stop, nullptr) << seam.id;
+    }
+  }
+  EXPECT_EQ(views, 2U) << "`smooth-view` and `widescreen`";
+}
+
+/// A machine with `seam`'s own program loaded, and a few steps of some
+/// other instructions in it.
+[[nodiscard]] std::unique_ptr<machine> running_for(const seam_definition& seam,
+                                                   bool on) {
+  auto box = std::make_unique<machine>(memory_layout::pc);
+  sha256_digest digest;
+  EXPECT_TRUE(parse_digest(seam.fingerprints.front(), digest));
+  box->seams().loaded(digest, image_load_segment);
+  if (on) {
+    EXPECT_EQ(box->seams().enable(seam.id), seam_error::none) << seam.id;
+  }
+  // MOV AX, 1111h ; NOP ; MOV [0200h], AX ; HLT
+  constexpr std::array<std::uint8_t, 8> code{0xB8, 0x11, 0x11, 0x90,
+                                             0xA3, 0x00, 0x02, 0xF4};
+  std::uint32_t at = cpu::physical_address(image_load_segment, 0);
+  for (const std::uint8_t byte : code) {
+    box->memory().ram()[at] = byte;
+    ++at;
+  }
+  box->processor().reset();
+  cpu::registers& regs = box->processor().regs();
+  regs[cpu::sreg::cs] = image_load_segment;
+  regs[cpu::sreg::ss] = image_load_segment;
+  regs[cpu::reg16::sp] = 0x0400;
+  regs.ip = 0;
+  return box;
+}
+
+TEST(SeamView, OneThatIsOnLeavesTheMachineWhatItWas) {
+  // Every other seam may say this only while it is not used. Here there is
+  // no using it: the engine has nothing of it to run.
+  for (const seam_definition& seam : all_seams()) {
+    if (!seam.view) {
+      continue;
+    }
+    const std::unique_ptr<machine> plain = running_for(seam, false);
+    const std::unique_ptr<machine> shown = running_for(seam, true);
+    EXPECT_EQ(hash_state(*plain).whole, hash_state(*shown).whole) << seam.id;
+    for (int i = 0; i < 3; ++i) {
+      plain->step();
+      shown->step();
+    }
+    EXPECT_EQ(plain->processor().regs(), shown->processor().regs()) << seam.id;
+    EXPECT_EQ(plain->time(), shown->time()) << seam.id;
+    EXPECT_EQ(hash_state(*plain).whole, hash_state(*shown).whole) << seam.id;
+
+    const seam_status row = shown->seams().status(seam.id);
+    EXPECT_TRUE(row.view) << seam.id;
+    EXPECT_TRUE(row.armed) << seam.id;
+    EXPECT_EQ(row.fired, 0U) << seam.id;
+    EXPECT_EQ(seam_reading_of(row), seam_reading::changes_only_the_picture)
+        << seam.id << ": a zero here is not a seam that failed";
+  }
+}
+
+TEST(SeamView, TheEngineTurnsNothingOnByItself) {
+  // `starts_on` is a word for a host (seam.h): a machine nobody configured
+  // is the plain machine, whatever program is in it.
+  for (const seam_definition& seam : all_seams()) {
+    if (!seam.starts_on) {
+      continue;
+    }
+    const std::unique_ptr<machine> box = running_for(seam, false);
+    const seam_status row = box->seams().status(seam.id);
+    EXPECT_EQ(row.state, seam_state::off) << seam.id;
+    EXPECT_TRUE(row.starts_on) << seam.id;
+    EXPECT_EQ(box->seams().enabled_count(), 0U) << seam.id;
+  }
 }
 
 // --- The fidelity boundary ---------------------------------------------------

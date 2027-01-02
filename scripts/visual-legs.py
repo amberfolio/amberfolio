@@ -313,6 +313,13 @@ def run_side(host: Path, disk: Path, leg: Leg, into: Path,
         command += ["--speed", leg.speed]
     for seam in seams:
         command += ["--seam", seam]
+    # And for the same reason the two seams this host has on in a window
+    # unless it is told not to (docs/hosts.md section 16).  They change no
+    # frame a leg compares; named here, off is what the off side says it is,
+    # and a run writes one picture a still and not two.
+    for seam in ("smooth-view", "widescreen"):
+        if seam not in seams:
+            command += ["--no-seam", seam]
     for one in documents:
         # A seam with a possession gate does nothing until the player
         # presents the document (#115), and both sides of a pair need it:

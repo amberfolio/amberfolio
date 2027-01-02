@@ -18,6 +18,7 @@
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/pic.h"
 #include "amberfolio/machine/pit.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/renderer.h"
 #include "amberfolio/machine/report.h"
 #include "amberfolio/machine/sound_blaster.h"
@@ -40,6 +41,9 @@ struct wired_machine {
   void fit_sound_blaster();
 
   std::unique_ptr<machine::machine> box;
+  /// The picture this host shows of it (machine/presentation.h): a reader of
+  /// the machine and no part of it.
+  std::unique_ptr<machine::presentation> picture;
   machine::pic::controller irq;
   machine::pit timer;
   machine::speaker spk;

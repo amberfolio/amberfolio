@@ -4,14 +4,18 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <atomic>
+#include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <span>
+#include <vector>
 
 #include "amberfolio/machine/machine.h"
-#include "amberfolio/machine/renderer.h"
 #include "audio_device.h"
+#include "picture_geometry.h"
 
 namespace amberfolio::sdl {
 
@@ -28,7 +32,24 @@ void push_key_event(SDL_Window* window, SDL_Scancode code, bool down) {
   SDL_PushEvent(&event);
 }
 
+namespace {
+
+/// `sampled_pixel()` of each of `target`, so that the walk over a window of
+/// three million pixels works each answer out once.
+[[nodiscard]] std::vector<sampled> sampled_along(unsigned target,
+                                                 unsigned source) {
+  std::vector<sampled> out;
+  out.reserve(target);
+  for (unsigned at = 0; at < target; ++at) {
+    out.push_back(sampled_pixel(at, target, source));
+  }
+  return out;
+}
+
+}  // namespace
+
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
+                   unsigned src_width, const fine_source& fine,
                    verify_report& report) {
   SDL_Surface* shot = SDL_RenderReadPixels(renderer, nullptr);
   if (shot == nullptr) {
@@ -43,16 +64,14 @@ void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
     return;
   }
 
-  // Whole multiples only. A HiDPI backing store makes the target a larger
-  // multiple than `--scale` asked for, which is still exact and still
-  // checkable; anything that is not a multiple at all is a target this
-  // function has no derivation for, and it says so rather than guessing.
+  // A target with fewer pixels than the picture leaves some out, and this
+  // function has no derivation for which, so it says so rather than
+  // guessing.
   const auto width = static_cast<unsigned>(rgb->w);
   const auto height = static_cast<unsigned>(rgb->h);
-  const unsigned scale_x = width / machine::frame_width;
-  const unsigned scale_y = height / machine::frame_height;
-  if (scale_x == 0 || scale_y == 0 || width != machine::frame_width * scale_x ||
-      height != machine::frame_height * scale_y) {
+  const auto src_height =
+      static_cast<unsigned>(src_width == 0 ? 0 : src.size() / src_width);
+  if (src_height == 0 || width < src_width || height < src_height) {
     ++report.odd_size;
     SDL_DestroySurface(rgb);
     return;
@@ -67,14 +86,32 @@ void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
 
   const auto* base = static_cast<const std::uint8_t*>(rgb->pixels);
   const auto pitch = static_cast<std::size_t>(rgb->pitch);
+  const std::vector<sampled> across = sampled_along(width, src_width);
+  const std::vector<sampled> down = sampled_along(height, src_height);
   std::uint64_t wrong = 0;
   for (unsigned y = 0; y < height; ++y) {
     const auto* row = reinterpret_cast<const std::uint32_t*>(base + y * pitch);
-    const std::size_t source_row =
-        static_cast<std::size_t>(y / scale_y) * machine::frame_width;
+    const std::size_t upper = down[y].first * src_width;
+    const std::size_t lower = down[y].second * src_width;
     for (unsigned x = 0; x < width; ++x) {
       // The top eight bits are the X of XRGB8888 and belong to nobody.
-      if ((row[x] & 0x00FFFFFFU) != src[source_row + (x / scale_x)]) {
+      const std::uint32_t got = row[x] & 0x00FFFFFFU;
+      // Unsigned, so that what is before the part is past its end.
+      const unsigned in_x = x - fine.at.left;
+      const unsigned in_y = y - fine.at.top;
+      if (in_x < fine.at.across && in_y < fine.at.down) {
+        const auto bytes = std::bit_cast<std::array<std::uint8_t, 4>>(
+            fine.pixels[(std::size_t{in_y} * fine.at.across) + in_x]);
+        const std::uint32_t wanted = (std::uint32_t{bytes[0]} << 16) |
+                                     (std::uint32_t{bytes[1]} << 8) |
+                                     std::uint32_t{bytes[2]};
+        wrong += got != wanted ? 1 : 0;
+        continue;
+      }
+      if (got != src[upper + across[x].first] &&
+          got != src[upper + across[x].second] &&
+          got != src[lower + across[x].first] &&
+          got != src[lower + across[x].second]) {
         ++wrong;
       }
     }
@@ -112,7 +149,7 @@ bool report_verify(verify_report& report, const machine::machine& box,
   if (report.unreadable != 0 || report.odd_size != 0) {
     std::fprintf(stderr,
                  "amberfolio: verify - %llu targets would not read back,"
-                 " %llu were not a whole multiple of the frame\n",
+                 " %llu were smaller than the picture\n",
                  static_cast<unsigned long long>(report.unreadable),
                  static_cast<unsigned long long>(report.odd_size));
   }

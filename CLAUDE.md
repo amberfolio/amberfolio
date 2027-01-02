@@ -15,7 +15,7 @@ Frontier games at the same bar; no milestone is open past it
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M13 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.11.1` is the current tag. Every one of the nine games
+defines, and `v1.12.0` is the current tag. Every one of the nine games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
@@ -66,6 +66,11 @@ sets out, changed at camp's Alter, kept beside the save, and the regular game
 until chosen: #700.
 Fast-forward is a host's and no seam's: a key that runs the game faster
 until it is pressed again, off by default (`docs/hosts.md` §15): #695.
+Two seams are about the picture a host shows and nothing in the machine
+(`presentation.h`, `docs/seams.md` §7a), on Pool of Radiance, and both hosts
+start with them on: `smooth-view` draws the 3D view itself at the window's own
+pixels, filling its panel, turning and stepping smoothly: #718; `widescreen`
+is a 16:9 picture with more of a fight and of the overland: #719.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the
@@ -84,8 +89,9 @@ needs no disk.
   SHA-256s. Full rule in CONTRIBUTING.md. Run `bash scripts/check-clean.sh`
   before every commit. **Never `git add -A`**: a stray dump beside the
   tree once reached public history (#134), and history is never rewritten.
-- **Fidelity invariant.** Every seam is off by default. Nothing outside
-  the seam engine mutates machine state. With all seams off the machine
+- **Fidelity invariant.** Every seam that can touch the machine is off by
+  default; the two about the picture (`seam_definition::view`) have no points
+  and may start on. Nothing outside the seam engine mutates machine state. With all seams off the machine
   is a plain machine, and that is a test, not a sentence. Seam state is
   configuration, not machine state. The one exception is a **built-in
   fix** (`built_in_fixes()`, `docs/seams.md` §7): on with its program,

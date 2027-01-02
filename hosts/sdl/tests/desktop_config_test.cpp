@@ -137,7 +137,7 @@ TEST(DesktopConfig, RefusesAFileThatIsNotOne) {
 TEST(DesktopConfig, RefusesAConfigFromALaterBuild) {
   desktop_config config;
   const config_reading read =
-      config.parse("amberfolio-config 5\ngame-directory /x\n");
+      config.parse("amberfolio-config 6\ngame-directory /x\n");
   EXPECT_EQ(read.why, config_trouble::later_version);
   EXPECT_FALSE(config.game_directory.has_value());
 }
@@ -204,6 +204,41 @@ TEST(DesktopConfig, RefusesASeamWhoseNumberIsGivenTwice) {
   EXPECT_EQ(read.line, 3U);
 }
 
+TEST(DesktopConfig, KeepsTheSeamsThePlayerTurnedOff) {
+  desktop_config config;
+  const config_reading read = config.parse(
+      "amberfolio-config 5\n"
+      "seam automap\n"
+      "seam-off widescreen\n"
+      "seam-off smooth-view\n");
+  ASSERT_TRUE(read.ok()) << config_trouble_name(read.why);
+  EXPECT_EQ(config.seams,
+            (std::optional<std::vector<std::string>>{{"automap"}}));
+  EXPECT_EQ(
+      config.seams_off,
+      (std::optional<std::vector<std::string>>{{"widescreen", "smooth-view"}}));
+  desktop_config back;
+  ASSERT_TRUE(back.parse(config.serialize()).ok());
+  EXPECT_EQ(back.seams, config.seams);
+  EXPECT_EQ(back.seams_off, config.seams_off);
+
+  desktop_config alone;
+  alone.seams_off = {"widescreen"};
+  EXPECT_FALSE(alone.empty()) << "off is an answer";
+}
+
+TEST(DesktopConfig, RefusesASeamThatIsBothOnAndOff) {
+  for (const std::string_view lines :
+       {std::string_view("seam widescreen\nseam-off widescreen\n"),
+        std::string_view("seam-off widescreen\nseam widescreen\n")}) {
+    desktop_config config;
+    const config_reading read =
+        config.parse("amberfolio-config 5\n" + std::string(lines));
+    EXPECT_EQ(read.why, config_trouble::bad_value) << lines;
+    EXPECT_EQ(read.line, 3U) << lines;
+  }
+}
+
 TEST(DesktopConfig, KeepsFastForwardsNumberApartFromItsSwitch) {
   desktop_config config;
   config.fast_forward = false;
@@ -215,11 +250,19 @@ TEST(DesktopConfig, KeepsFastForwardsNumberApartFromItsSwitch) {
   EXPECT_EQ(back.fast_forward_factor, 6U);
 }
 
-TEST(DesktopConfig, StillReadsTheFirstVersion) {
-  // Every 1 is a 2 that names no setting.
-  desktop_config config;
-  ASSERT_TRUE(config.parse("amberfolio-config 1\nspeed at\n").ok());
-  EXPECT_EQ(config.speed, "at");
+TEST(DesktopConfig, StillReadsEveryEarlierVersion) {
+  // Each is a later one that left the newer keys out: a 1 names no setting,
+  // and a 4 turned no seam off.
+  for (const std::string_view version : {"1", "2", "3", "4"}) {
+    desktop_config config;
+    ASSERT_TRUE(
+        config
+            .parse("amberfolio-config " + std::string(version) + "\nspeed at\n")
+            .ok())
+        << version;
+    EXPECT_EQ(config.speed, "at");
+    EXPECT_FALSE(config.seams_off.has_value());
+  }
 }
 
 TEST(DesktopConfig, ReadsAFileSomebodyEditedOnWindows) {
@@ -239,7 +282,7 @@ TEST(DesktopConfig, ReadsAFileSomebodyEditedOnWindows) {
 TEST(DesktopConfig, ForgettingSerializesToAHeaderAlone) {
   const desktop_config nothing;
   EXPECT_TRUE(nothing.empty());
-  EXPECT_EQ(nothing.serialize(), "amberfolio-config 4\n");
+  EXPECT_EQ(nothing.serialize(), "amberfolio-config 5\n");
 
   desktop_config back;
   EXPECT_TRUE(back.parse(nothing.serialize()).ok());

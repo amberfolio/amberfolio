@@ -6,7 +6,9 @@ What this emulator adds to the game, as a player meets it. `docs/seams.md`
 is the mechanism and the house style for writing another.
 
 **Every enhancement is off by default**, and with all of them off the
-machine is a plain machine (`docs/seams.md` §7 is the test). The
+machine is a plain machine (`docs/seams.md` §7 is the test), except **two
+that change only the picture**, the smooth view and widescreen: they start
+on, and the game cannot tell whether they are. The other
 exceptions are **fixes** for ways the game breaks that nobody could want
 (the roster fix and the timer fix, below): they are always on and there
 is nothing to turn. **Nothing is
@@ -873,6 +875,51 @@ to lose.
 
 The later games have a difficulty setting of their own, which this leaves
 alone; the two can be used together.
+
+## The smooth view
+
+**What you see.** In Pool of Radiance the street fills its panel, without
+the second border round it, and it moves: a turn turns and a step walks,
+in about a third of a second. You see five squares ahead instead of three.
+The walls are the game's own pictures of them, every pixel a hard block of
+one colour, drawn as finely as your window or your screen can: a line stays a
+line however slowly it passes, and nothing is smoothed over.
+
+**What it does not change.** The party is where the game put it from the
+moment you press the key, and the next key counts at once: hold one down and
+the picture hurries after you. A figure that stands in the street is the
+game's, a little larger. A portrait, the camp, a shop and the game's
+overhead map are the game's own, in the frame they always had; in the
+wide picture the street goes on at both sides of them.
+
+**How you turn it on.** It is on. Its toggle in the panel turns it off, and
+so does `--no-seam smooth-view`; the choice is remembered. It works with
+widescreen or without.
+
+**How it knows.** It reads the map, the walls and the party's square where
+the game keeps them, draws the game's own view from them the game's own way,
+and compares that with the window on the screen, pixel for pixel. What
+matches is a street, and what does not is left to the game.
+
+## Widescreen
+
+**What you see.** In Pool of Radiance the picture is 16:9: 424 pixels wide
+where the game's is 320, each a fifth taller than it is wide, which is the
+shape the displays of the time gave them. Nothing is stretched. What is added:
+
+- **a fight** shows eleven squares across and a bit of the next at each
+  side, where it showed seven: the same ground and the same figures, those
+  the game had and did not show among them;
+- **the overland** shows nine squares and a bit where it showed five; with
+  the explored overlay on, the new ones have the same fog;
+- **the street** has a panel nearly twice as wide, which the smooth view
+  fills. With the smooth view off the game's own view stands in the middle;
+- **every other boxed screen** grows to the right, with what stood at its
+  right edge still there. The title pictures stand in the middle.
+
+**How you turn it on.** It is on. Its toggle in the panel turns it off, and
+so does `--no-seam widescreen`; the choice is remembered, and without it the
+window is the shape it always was.
 
 ## Fast-forward
 

@@ -20,7 +20,9 @@ std::span<const seam_definition> all_seams() {
   // dangles nothing. Built on first use rather than at static-init time,
   // so the order the accessors' own statics are constructed in is decided
   // here and not by link order.
-  static const std::array<seam_definition, 15> table{code_wheel_seam(),
+  static const std::array<seam_definition, 17> table{smooth_view_seam(),
+                                                     widescreen_seam(),
+                                                     code_wheel_seam(),
                                                      encamp_fix_seam(),
                                                      automap_seam(),
                                                      journal_seam(),
