@@ -63,6 +63,7 @@ void desktop_window::shape_window(unsigned width) {
   const display_room display = room();
   const window_size asked = asked_window(width, scale_);
   const window_size now = fitted_window(width, scale_, display.inside());
+  given_ = now;
   if (now != asked && !said_fitted_) {
     said_fitted_ = true;
     std::fprintf(stderr,
@@ -80,6 +81,35 @@ void desktop_window::shape_window(unsigned width) {
     at = kept_on_display(at, now, display.borders, display.at, display.usable);
   }
   SDL_SetWindowPosition(window_, at.x, at.y);
+  // Some systems answer later, and until then the window has the size
+  // somebody else gave it.
+  static_cast<void>(SDL_SyncWindow(window_));
+}
+
+bool desktop_window::sized_by_hand() const {
+  window_size now{};
+  return SDL_GetWindowSize(window_, &now.width, &now.height) && now != given_;
+}
+
+window_size desktop_window::target() const {
+  // Not SDL_GetRenderOutputSize(), which asks the system: a window somebody
+  // has just resized is the new size there before SDL has been told, and
+  // what is drawn until then still goes to a target of the old one.
+  window_size out{};
+  SDL_GetCurrentRenderOutputSize(renderer_, &out.width, &out.height);
+  return out;
+}
+
+void desktop_window::lay_out() {
+  pixels_ = target();
+  box_ = box_in(picture_width_, widescreen_, pixels_);
+}
+
+bool desktop_window::follow(machine::presentation& picture) {
+  const window_size now = target();
+  static_cast<void>(picture.set_wide_width(
+      sized_by_hand() ? width_to_fill(now) : machine::wide_picture_width));
+  return now != pixels_;
 }
 
 bool desktop_window::open(const options& opts,
@@ -88,18 +118,23 @@ bool desktop_window::open(const options& opts,
                           audio_bridge& bridge) {
   scale_ = opts.scale;
   picture_width_ = picture.width();
+  widescreen_ = picture.widescreen();
   // A wide window is not shown until it is known to fit, which the display
   // and the window's own borders say and only a window can ask.
   const bool wide = is_wide(picture_width_);
   const window_size asked = asked_window(picture_width_, scale_);
-  if (!SDL_CreateWindowAndRenderer("amberfolio", asked.width, asked.height,
-                                   wide ? SDL_WINDOW_HIDDEN : 0, &window_,
-                                   &renderer_)) {
+  if (!SDL_CreateWindowAndRenderer(
+          "amberfolio", asked.width, asked.height,
+          SDL_WINDOW_RESIZABLE | (wide ? SDL_WINDOW_HIDDEN : 0), &window_,
+          &renderer_)) {
     std::fprintf(stderr, "SDL_CreateWindowAndRenderer failed: %s\n",
                  SDL_GetError());
     SDL_Quit();
     return false;
   }
+  given_ = asked;
+  SDL_SetWindowMinimumSize(window_, static_cast<int>(machine::frame_width),
+                           static_cast<int>(machine::frame_height));
   if (wide) {
     shape_window(picture_width_);
     SDL_ShowWindow(window_);
@@ -121,7 +156,7 @@ bool desktop_window::open(const options& opts,
     SDL_Quit();
     return false;
   }
-  SDL_GetRenderOutputSize(renderer_, &pixels_.width, &pixels_.height);
+  lay_out();
 
   const SDL_AudioSpec spec{.format = SDL_AUDIO_F32,
                            .channels = 1,
@@ -135,8 +170,8 @@ bool desktop_window::open(const options& opts,
 }
 
 void desktop_window::lay_fine(machine::presentation& picture) {
-  const auto across = static_cast<unsigned>(pixels_.width);
-  const auto down = static_cast<unsigned>(pixels_.height);
+  const auto across = static_cast<unsigned>(box_.width);
+  const auto down = static_cast<unsigned>(box_.height);
   const machine::fine_part part = picture.fine_in(across, down);
   if (part.across == 0) {
     fine_ = {};
@@ -170,10 +205,11 @@ void desktop_window::lay_fine(machine::presentation& picture) {
     fine_changes_ = picture.fine_changes();
   }
   fine_ = part;
-  const SDL_FRect at{.x = static_cast<float>(part.left),
-                     .y = static_cast<float>(part.top),
-                     .w = static_cast<float>(part.across),
-                     .h = static_cast<float>(part.down)};
+  const SDL_FRect at{
+      .x = static_cast<float>(box_.left) + static_cast<float>(part.left),
+      .y = static_cast<float>(box_.top) + static_cast<float>(part.top),
+      .w = static_cast<float>(part.across),
+      .h = static_cast<float>(part.down)};
   SDL_RenderTexture(renderer_, fine_texture_, nullptr, &at);
 }
 
@@ -185,9 +221,14 @@ void desktop_window::present(machine::presentation& picture,
       return;
     }
     picture_width_ = picture.width();
-    shape_window(picture_width_);
   }
-  SDL_GetRenderOutputSize(renderer_, &pixels_.width, &pixels_.height);
+  if (picture.widescreen() != widescreen_) {
+    widescreen_ = picture.widescreen();
+    if (!sized_by_hand()) {
+      shape_window(picture_width_);
+    }
+  }
+  lay_out();
   const std::span<const std::uint8_t> pixels = picture.pixels();
   const std::span<const machine::rgb> palette = picture.palette();
   argb_.resize(pixels.size());
@@ -199,11 +240,17 @@ void desktop_window::present(machine::presentation& picture,
   }
   SDL_UpdateTexture(texture_, nullptr, argb_.data(),
                     static_cast<int>(picture_width_ * sizeof(std::uint32_t)));
+  // Black round the picture, whatever an overlay drew with last.
+  SDL_SetRenderDrawColor(renderer_, 0, 0, 0, SDL_ALPHA_OPAQUE);
   SDL_RenderClear(renderer_);
-  SDL_RenderTexture(renderer_, texture_, nullptr, nullptr);
+  const SDL_FRect at{.x = static_cast<float>(box_.left),
+                     .y = static_cast<float>(box_.top),
+                     .w = static_cast<float>(box_.width),
+                     .h = static_cast<float>(box_.height)};
+  SDL_RenderTexture(renderer_, texture_, nullptr, &at);
   lay_fine(picture);
   if (verify) {
-    verify_target(renderer_, argb_, picture_width_,
+    verify_target(renderer_, argb_, picture_width_, box_,
                   {.at = fine_, .pixels = fine_pixels_}, report);
   }
   // After the read-back, and deliberately: `--verify` is a claim
@@ -219,12 +266,20 @@ void desktop_window::point_at(float x, float y,
                               host::pointer_feed& into) const {
   int width = 0;
   int height = 0;
-  if (window_ == nullptr || !SDL_GetWindowSize(window_, &width, &height)) {
+  if (window_ == nullptr || !SDL_GetWindowSize(window_, &width, &height) ||
+      width <= 0 || height <= 0) {
     return;
   }
+  // From the window's units to its pixels, and into the picture's box.
+  const auto along = [](float at, int units, int pixels, int start) {
+    return (at * static_cast<float>(pixels) / static_cast<float>(units)) -
+           static_cast<float>(start);
+  };
   const machine::presentation::place under = picture.machine_pixel(
-      host::pixel_under(x, static_cast<float>(width), picture.width()),
-      host::pixel_under(y, static_cast<float>(height), picture.height()));
+      host::pixel_under(along(x, width, pixels_.width, box_.left),
+                        static_cast<float>(box_.width), picture.width()),
+      host::pixel_under(along(y, height, pixels_.height, box_.top),
+                        static_cast<float>(box_.height), picture.height()));
   into.at(under.x, under.y);
 }
 

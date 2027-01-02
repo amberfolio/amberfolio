@@ -493,8 +493,13 @@ uint32_t af_version(void);
 ///     seams are about it and which are on for a player who never said
 ///     otherwise. Minor: a host that never asks shows the machine's own
 ///     frame, and no seam is on that it did not turn on.
+///   * **3.12** — #724, one added entry point and nothing changed:
+///     `af_machine_set_picture_width`, how wide the `widescreen` picture
+///     is, for a host whose window has no room for all of it at the scale
+///     it shows the rest at. Minor: a host that never calls it has the 424
+///     pixels it had.
 #define AF_ABI_VERSION_MAJOR 3u
-#define AF_ABI_VERSION_MINOR 11u
+#define AF_ABI_VERSION_MINOR 12u
 
 // --- Facts about the machine ------------------------------------------
 //
@@ -709,9 +714,9 @@ double af_machine_frame_generation(const af_machine* box);
 // The frame above is the machine's, and is what a recording, a dump and
 // the screen text are about. This is what a host puts in front of a
 // person: the same frame while neither of the two seams about the picture
-// is on, and a picture made from it, 320 or 424 pixels wide, while one is
-// (`machine/presentation.h`). Making it reads the machine and writes
-// nothing, so a host that never asks runs the same run.
+// is on, and a picture made from it, 320 pixels wide or with `widescreen`
+// 424, while one is (`machine/presentation.h`). Making it reads the machine
+// and writes nothing, so a host that never asks runs the same run.
 //
 //     if (af_machine_picture_compose(box) != 0) {
 //       width = af_machine_picture_width(box);
@@ -720,7 +725,9 @@ double af_machine_frame_generation(const af_machine* box);
 //
 // **Its pixels are a fifth taller than they are wide** where it is to have
 // the shape the program was drawn for: 424 by 200 shown as 424 by 240 is
-// 16:9.
+// 16:9. Shown square they are wider than that, and a host that shows them so
+// asks for as many as its window has room for
+// (`af_machine_set_picture_width`).
 //
 // **A part of it is finer than its pixels** while the `smooth-view` seam has
 // a street to show: the 3D view, drawn at the pixels of the window the
@@ -734,18 +741,35 @@ double af_machine_frame_generation(const af_machine* box);
 //     }
 
 /// Bring the picture up to the machine's latest frame. 1 when it is not the
-/// picture it was: a new frame, a seam switched, or one more step of a
-/// glide. 0 when there is nothing new to show, and for a null handle.
+/// picture it was: a new frame, a seam switched, another width asked for, or
+/// one more step of a glide. 0 when there is nothing new to show, and for a
+/// null handle.
 ///
 /// Once for every frame the host runs, between slices: a glide is made a
 /// frame at a time, so a frame this is not called for is one it skipped.
 int32_t af_machine_picture_compose(af_machine* box);
 
-/// The picture's size in pixels: 320 or 424 by 200. The width changes only
-/// when the `widescreen` seam is switched, at the compose that follows.
-/// 0 for a null handle.
+/// The picture's size in pixels, by 200: 320, or while the `widescreen` seam
+/// is on 424 or what `af_machine_set_picture_width` asked for. The width
+/// changes only when the seam is switched or another is asked for, at the
+/// compose that follows. 0 for a null handle.
 uint32_t af_machine_picture_width(const af_machine* box);
 uint32_t af_machine_picture_height(const af_machine* box);
+
+/// Make the picture `width` pixels wide while the `widescreen` seam is on,
+/// from the next compose on: a multiple of eight from 320, which is the
+/// picture with the seam off, to 424, which is what it is for a host that
+/// never calls this. A fight, the overland and the street show as much less
+/// at their sides, and every boxed screen is as much narrower.
+///
+/// A host may call it at any time, whenever its window changes; a glide goes
+/// on through it. With the seam off it is kept for when it is on, and
+/// `af_machine_reset` leaves it. It is about the picture alone, and nothing
+/// in the machine, a recording or its hashes depends on it.
+///
+/// `AF_OK`; `AF_NO_MACHINE` for a null handle; `AF_INVALID`, and the width
+/// what it was, for any other number.
+uint32_t af_machine_set_picture_width(af_machine* box, uint32_t width);
 
 /// `width * height` palette indices, row-major. Core-owned like the frame,
 /// but **not one address for the machine's life**: with neither seam on it

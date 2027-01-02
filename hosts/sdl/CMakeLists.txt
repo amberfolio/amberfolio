@@ -112,7 +112,9 @@ add_executable(amberfolio-sdl
   # The machine this host runs, and the sink it reports to (#472).
   src/wiring.cpp
   # `--verify`'s readback, its tally, and the key `--press` pushes.
-  src/window_checks.cpp)
+  src/window_checks.cpp
+  # The loop going on while an edge of the window is held (#724).
+  src/window_watch.cpp)
 
 # ...and the linked one beside it when there is one. Both implement
 # `journal_ocr`, `journal_host.cpp` picks between them, and the program-driven one

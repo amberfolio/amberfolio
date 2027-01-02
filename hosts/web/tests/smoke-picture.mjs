@@ -6,7 +6,8 @@
 //   1. **The calls**, over the demo program: with neither seam on the
 //      picture is the frame, in the frame's own place, and with one on it
 //      is another picture while the frame stays 320 wide and where it was;
-//      and what a page puts on its canvas is that picture (picture.mjs).
+//      and what a page puts on its canvas is that picture (picture.mjs),
+//      as wide as the page asked for (#724).
 //   2. **The pointer**: a place over the picture is a pixel of the frame.
 //   3. **Who has them on**: toggle-panel.mjs's rule for a player who never
 //      said, the record that remembers one turned off, and the row the
@@ -155,6 +156,31 @@ function checkWide(module, spinner, check) {
   check(same(over(0, 0), { x: 0, y: 0 }), 'the left side is not the nearest edge');
   check(same(over(WIDE * 3, 720), { x: 319, y: 199 }), 'the right side is not the nearest edge');
 
+  // A page whose window has no room for all of it asks for less (#724).
+  check(
+    machine.setPictureWidth(384) && machine.pictureWidth() === WIDE,
+    'a width was refused, or there before the next picture',
+  );
+  check(
+    machine.composePicture() &&
+      machine.pictureWidth() === 384 &&
+      machine.pictureView().length === 384 * TALL,
+    `the picture asked to be 384 wide is ${machine.pictureWidth()}`,
+  );
+  check(same(pictureBox(machine), { across: 768, down: 480 }), 'its box is another shape');
+  check(same(machine.pictureToFrame(32, 7), { x: 0, y: 7 }), 'its frame is not in the middle');
+  for (const none of [0, 312, 383, 384.5, 432, -384, 2 ** 32 + 384, NaN, '384', undefined]) {
+    check(!machine.setPictureWidth(none), `a picture ${none} wide was not refused`);
+  }
+  check(
+    !machine.composePicture() && machine.pictureWidth() === 384,
+    'a width that was refused changed the picture',
+  );
+  check(
+    machine.setPictureWidth(WIDE) && machine.composePicture() && machine.pictureWidth() === WIDE,
+    'the picture did not go back to its full width',
+  );
+
   check(machine.seamDisable('widescreen') === AF_OK, 'widescreen would not go off');
   check(
     machine.composePicture() &&
@@ -272,7 +298,7 @@ export function checkPicture({ module, sessions, spinner, problems }) {
   checkDriver(sessions, check);
   console.log(
     'smoke: the picture is the frame with neither seam on and 424 wide with' +
-      ' widescreen, both are on for a player who never said, and the frame, the' +
+      ' widescreen or what a page asked for, both are on for a player who never said, and the frame, the' +
       ' pointer and a dump still mean the machine',
   );
 }

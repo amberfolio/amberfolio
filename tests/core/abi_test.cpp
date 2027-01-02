@@ -133,6 +133,7 @@ TEST(Abi, EveryCallToleratesANullHandle) {
   EXPECT_EQ(af_machine_picture_compose(nullptr), 0);
   EXPECT_EQ(af_machine_picture_width(nullptr), 0u);
   EXPECT_EQ(af_machine_picture_height(nullptr), 0u);
+  EXPECT_EQ(af_machine_set_picture_width(nullptr, 384), AF_NO_MACHINE);
   EXPECT_EQ(af_machine_picture(nullptr), nullptr);
   EXPECT_EQ(af_machine_picture_palette(nullptr), nullptr);
   EXPECT_EQ(af_machine_picture_to_frame(nullptr, 1, 1), 0u);
@@ -2136,6 +2137,27 @@ TEST(AbiPicture, IsAnotherWidthWithWidescreenOnAndTheFrameStaysWhatItIs) {
   EXPECT_EQ(af_machine_picture_to_frame(box.get(), 0, 7), 7u << 16);
   EXPECT_EQ(af_machine_picture_to_frame(box.get(), 423, 199),
             (199u << 16) | 319u);
+
+  // As wide as its window has room for (#724), from the next one made on.
+  EXPECT_EQ(af_machine_set_picture_width(box.get(), 384), AF_OK);
+  EXPECT_EQ(af_machine_picture_width(box.get()), 424u);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1);
+  EXPECT_EQ(af_machine_picture_width(box.get()), 384u);
+  EXPECT_EQ(af_machine_picture_to_frame(box.get(), 32, 7), 7u << 16);
+  for (const std::uint32_t none : {0u, 312u, 383u, 432u}) {
+    EXPECT_EQ(af_machine_set_picture_width(box.get(), none), AF_INVALID)
+        << none;
+  }
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 0);
+  // It is the host's and not the machine's: a reset leaves it, for whatever
+  // is loaded next.
+  ASSERT_EQ(af_machine_reset(box.get()), AF_OK);
+  ASSERT_EQ(
+      af_machine_load_from_vfs_as(box.get(), "PROBE.EXE", nullptr, "pool"),
+      AF_OK);
+  ASSERT_EQ(af_machine_seam_enable(box.get(), "widescreen"), AF_OK);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1);
+  EXPECT_EQ(af_machine_picture_width(box.get()), 384u);
 
   ASSERT_EQ(af_machine_seam_disable(box.get(), "widescreen"), AF_OK);
   EXPECT_EQ(af_machine_picture_compose(box.get()), 1);

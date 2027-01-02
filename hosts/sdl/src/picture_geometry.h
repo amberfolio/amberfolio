@@ -17,6 +17,11 @@
 // other some of the picture's pixels would be wider than the ones beside
 // them. A window of the first kind is the size it was asked to be, whatever
 // the display, which is what somebody who turns `widescreen` off had before.
+//
+// That is the window this host opens. From then on it is whatever size
+// somebody drags it to (#724), and the picture takes the width that fills it:
+// `width_to_fill()` while `widescreen` is on, and `box_in()` where there is
+// none that does.
 
 #pragma once
 
@@ -63,6 +68,30 @@ struct window_borders {
 /// not say, and is no reason to change anything.
 [[nodiscard]] window_size fitted_window(unsigned picture_width, unsigned scale,
                                         window_size room) noexcept;
+
+/// How many pixels across the picture is, with `widescreen` on, in a window
+/// with `inside` pixels: the multiple of eight nearest to the window's own
+/// shape, from 320, which is 4:3, to 424, which is 16:9. 424 for a window
+/// that has no size.
+[[nodiscard]] unsigned width_to_fill(window_size inside) noexcept;
+
+/// The part of a window the picture is in.
+struct picture_box {
+  int left{};
+  int top{};
+  int width{};
+  int height{};
+
+  friend bool operator==(const picture_box&, const picture_box&) = default;
+};
+
+/// Where a picture goes in a window with `inside` pixels: all of it when the
+/// two are the same shape to within half a step of `width_to_fill()`, which
+/// makes a pixel an eightieth wider or narrower at most, and otherwise the
+/// largest box of the picture's shape, in the middle. `tall` is whether its
+/// pixels are a fifth taller than they are wide.
+[[nodiscard]] picture_box box_in(unsigned picture_width, bool tall,
+                                 window_size inside) noexcept;
 
 /// Where the inside of a window goes so that it and its borders are inside
 /// `usable` of a display: `wanted`, moved no further than it has to be. The

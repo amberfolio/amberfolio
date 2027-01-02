@@ -114,7 +114,8 @@ inline constexpr double street_eye_back = 1800.0 / 4096.0;
 ///
 /// A wall one square in front of the eye is this many pixels wide.
 inline constexpr unsigned street_focal = 80;
-/// The view is this high, and as wide as either of these.
+/// The view is this high, and as wide as the first of these, the second, or
+/// anything between them.
 inline constexpr unsigned street_view_height = 120;
 inline constexpr unsigned street_view_narrow = 120;
 inline constexpr unsigned street_view_wide = 224;

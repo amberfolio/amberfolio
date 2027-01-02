@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstdlib>
 
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/presentation.h"
@@ -20,6 +22,12 @@ constexpr unsigned wide_lines =
     machine::frame_height * machine::pixel_tall / machine::pixel_wide;
 static_assert(wide_lines * machine::pixel_wide ==
               machine::frame_height * machine::pixel_tall);
+
+/// What the width of the wide picture goes up by, and the most a picture may
+/// be wider or narrower than its window and still be given all of it.
+constexpr unsigned width_step = 8;
+constexpr unsigned width_slack = width_step / 2;
+static_assert(machine::is_picture_width(machine::frame_width + width_step));
 
 /// Along one axis: as far towards `wanted` as keeps `extent` inside, and the
 /// near side where it cannot be.
@@ -50,6 +58,45 @@ window_size fitted_window(unsigned picture_width, unsigned scale,
   // for it would show a part of rather than nothing anybody could read.
   while (scale > 1 && (out.width > room.width || out.height > room.height)) {
     out = asked_window(picture_width, --scale);
+  }
+  return out;
+}
+
+unsigned width_to_fill(window_size inside) noexcept {
+  if (inside.width <= 0 || inside.height <= 0) {
+    return machine::wide_picture_width;
+  }
+  const auto across = static_cast<std::uint64_t>(inside.width) * wide_lines;
+  const auto down = static_cast<std::uint64_t>(inside.height);
+  const std::uint64_t steps =
+      (across + (down * width_slack)) / (down * width_step);
+  return static_cast<unsigned>(std::clamp<std::uint64_t>(
+      steps * width_step, machine::frame_width, machine::wide_picture_width));
+}
+
+picture_box box_in(unsigned picture_width, bool tall,
+                   window_size inside) noexcept {
+  const picture_box all{.width = inside.width, .height = inside.height};
+  if (picture_width == 0 || inside.width <= 0 || inside.height <= 0) {
+    return all;
+  }
+  const std::int64_t lines = tall ? wide_lines : machine::frame_height;
+  const std::int64_t pixels = picture_width;
+  // How much wider the window is than the picture's shape, in the picture's
+  // pixels, times the window's height.
+  const std::int64_t over = (inside.width * lines) - (inside.height * pixels);
+  if (std::abs(over) <= std::int64_t{width_slack} * inside.height) {
+    return all;
+  }
+  picture_box out = all;
+  if (over > 0) {
+    out.width =
+        static_cast<int>(((inside.height * pixels) + (lines / 2)) / lines);
+    out.left = (inside.width - out.width) / 2;
+  } else {
+    out.height =
+        static_cast<int>(((inside.width * lines) + (pixels / 2)) / pixels);
+    out.top = (inside.height - out.height) / 2;
   }
   return out;
 }

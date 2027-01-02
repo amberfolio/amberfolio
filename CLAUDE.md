@@ -71,7 +71,7 @@ Two seams are about the picture a host shows and nothing in the machine
 games that follow it, and both hosts start with them on: `smooth-view` draws
 the 3D view itself at the window's own pixels, filling its panel, turning and
 stepping smoothly: #718; `widescreen` is a 16:9 picture with more of a fight
-and of the overland: #719; #722 is the other three, whose ground, sky and
+and of the overland: #719, or as much of it as a host asks for: #724; #722 is the other three, whose ground, sky and
 ceilings are pictures.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open

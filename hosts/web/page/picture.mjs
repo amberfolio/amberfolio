@@ -3,7 +3,7 @@
 // The picture a page shows, put on a canvas (docs/hosts.md §16, #718, #719).
 //
 // Two things are laid over one another. The picture is the program's pixels,
-// 320 or 424 by 200 of them, each made a block of the display's. And a part
+// 320 to 424 by 200 of them, each made a block of the display's. And a part
 // of it, the 3D view while `smooth-view` is on, is drawn at the display's own
 // pixels: drawn any smaller and enlarged by the browser it would be neither
 // sharp nor still. So the canvas has as many pixels as its box has on the
@@ -14,12 +14,11 @@
 // array, for a driver and a test that have no canvas.
 
 /// The box a page shows the picture in, in CSS pixels, when it has the room:
-/// 16:9 for the wide picture (index.html's `#screen.wide`), whose pixels are a
-/// fifth taller than they are wide.
+/// two to each of its own, and down a fifth more for the wide picture, which
+/// is 16:9 at its full width (index.html's `#screen.wide`).
 export function pictureBox(machine) {
-  return machine.pictureWidth() === machine.frameWidth()
-    ? { across: 640, down: 400 }
-    : { across: 848, down: 480 };
+  const width = machine.pictureWidth();
+  return { across: 2 * width, down: width === machine.frameWidth() ? 400 : 480 };
 }
 
 /// The composed picture as `across` by `down` pixels of red, green, blue and

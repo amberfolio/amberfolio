@@ -879,6 +879,13 @@ uint32_t af_machine_picture_height(const af_machine* handle) {
   return handle == nullptr ? 0 : handle->picture.height();
 }
 
+uint32_t af_machine_set_picture_width(af_machine* handle, uint32_t width) {
+  if (handle == nullptr) {
+    return AF_NO_MACHINE;
+  }
+  return handle->picture.set_wide_width(width) ? AF_OK : AF_INVALID;
+}
+
 const uint8_t* af_machine_picture(const af_machine* handle) {
   return handle == nullptr ? nullptr : handle->picture.pixels().data();
 }

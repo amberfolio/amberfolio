@@ -74,6 +74,7 @@
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/presentation.h"
 #include "audio_device.h"
+#include "picture_geometry.h"
 
 namespace amberfolio::sdl {
 
@@ -84,7 +85,7 @@ struct verify_report {
   std::uint64_t checked{};     ///< Presented frames read back and compared.
   std::uint64_t mismatched{};  ///< Pixels that came back wrong, in total.
   std::uint64_t unreadable{};  ///< Presents whose target would not read back.
-  std::uint64_t odd_size{};    ///< Presents whose target was smaller than
+  std::uint64_t odd_size{};    ///< Presents whose box was smaller than
                                ///< the picture, which cannot show all of it,
                                ///< and so was not compared.
   std::uint64_t keys{};        ///< Key events this host posted to the machine.
@@ -107,13 +108,15 @@ void push_key_event(SDL_Window* window, SDL_Scancode code, bool down);
 /// (x / scale, y / scale), and nothing else, and by any other factor it is
 /// the source pixel under the target pixel's middle (`sampled_pixel()`).
 /// So this checks the upload, the scaling and the draw in one pass over the
-/// whole target, without a golden anywhere — a wrong stride, a swapped
+/// whole box, without a golden anywhere — a wrong stride, a swapped
 /// colour channel, a texture that never got the new frame and a picture that
 /// was smoothed all show up as a mismatch count rather than as a picture
 /// nobody looked at. `src` is `src_width` pixels to a row.
 ///
 /// Where the picture has a part as fine as the window, each of the target's
 /// pixels there is that part's own, and nothing is scaled.
+///
+/// The picture is in `box` of the target, and everything round it is black.
 ///
 /// Called before `SDL_RenderPresent`: after it, an accelerated backend's
 /// back buffer holds whatever the driver left there.
@@ -122,8 +125,8 @@ struct fine_source {
   std::span<const machine::fine_pixel> pixels;
 };
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
-                   unsigned src_width, const fine_source& fine,
-                   verify_report& report);
+                   unsigned src_width, const picture_box& box,
+                   const fine_source& fine, verify_report& report);
 
 /// `--verify`'s tally and its verdict, printed at the end of the run. False
 /// when the check failed -- the caller's exit code is then the check's, ahead

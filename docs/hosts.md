@@ -103,7 +103,7 @@ authority (`docs/machine.md` §5). The SHA-256 is the seam table's key
 | `--headless` | no window, no audio device; `--verify`, `--fast`, `--fast-forward`, `--volume` and `--mute` are refused with it. |
 | `--install DIR` | where the directory given appears on the machine's drive, and the directory the program starts in (#397, §2c): `--install \POOLRAD` puts it at `C:\POOLRAD` and makes that current, as the storefront launchers do. Without it, the edition row's own `install` directory when every file that edition requires is here, else the root. |
 | `--previous-saves FOLDER` | the folder whose files a sequel sees where it looks for the saves of the game before it (§2c). Without it, that folder beside the copy's, if there is one. |
-| `--scale N` | how many pixels of the window a pixel of the picture is across: a window of 320 by 200 times `N`, or with `widescreen` on, 424 by 240 times (§16). A wide window too big for the display is the largest whole scale that fits it, and a line on stderr says which. |
+| `--scale N` | how many pixels of the window a pixel of the picture is across: a window of 320 by 200 times `N`, or with `widescreen` on, 424 by 240 times (§16). A wide window too big for the display is the largest whole scale that fits it, and a line on stderr says which. It is the size the window opens at: an edge can be dragged from there (§16). |
 | `--verify` | §1. |
 | `--mouse` | plug a mouse into the machine (#683, §14): the window's pointer and its left and right buttons are the program's. Off by default; `mouse on` in the config file is the same. Works headless, where `--click` is its hand. Refused with `--replay`, whose recording says which machine it was made on. |
 | `--click X,Y@FRAME[:right]` | with `--mouse`: at the top of frame `FRAME` put the pointer on pixel `X,Y` of the 320 by 200 frame and press the left button, or the right, for that frame; it comes up at the next. Repeatable. `hosts/sdl/src/press_spec.h`. |
@@ -654,7 +654,7 @@ in the commit.
       directory, boot, save a party, reload, boot, and load that slot. CI
       checks where a file is kept and what a refusal says (`smoke.mjs`),
       never a party, because no test here runs the game.
-- [ ] A resync produced on purpose: a stalled tab, a dragged window, or
+- [ ] A resync produced on purpose: a stalled tab, or
       `--fast` past what a 48 kHz device can consume (§4).
 - [ ] Whether the game sounds right, and whether 25% is a useful quarter.
 - [ ] The Tandy chip heard against a real Tandy 1000 or the Steam release
@@ -814,7 +814,7 @@ amberfolio: audio underruns=11 resyncs=0 dropped edges=0
   up.
 - **resyncs**: the horizon ran more than 200 ms ahead of playback. Policy:
   jump the cursor to 20 ms behind the horizon and drop the backlog. Expect
-  these under `--fast`, a dragged window or a stalled tab.
+  these under `--fast` or a stalled tab.
 - **dropped edges**: the ring overflowed. Should be zero; the smoke test
   asserts it.
 
@@ -1415,7 +1415,9 @@ host shows (#718, #719, §16): `af_machine_picture_compose`,
 that is as fine as the window; and
 `af_machine_seam_view` and `af_machine_seam_starts_on`, which seams are
 about it and which of them a page turns on by itself. Nothing that was there
-changed: a page that calls none of them shows the frame it showed.
+changed: a page that calls none of them shows the frame it showed. 3.12 adds
+`af_machine_set_picture_width` (#724, §16), how wide the `widescreen` picture
+is; a page that never calls it has the 424 pixels it had.
 
 **`exportsDigest` does not depend on anyone having bumped the right
 number.** It is the sha256 of the `exports` list, sorted and
@@ -3701,7 +3703,8 @@ The machine draws a frame of 320 by 200 pixels, and a host shows a person
 the *picture*: that frame, or while one of two seams is on, something made
 from it. `smooth-view` draws the 3D view itself, filling its panel and
 gliding from square to square; `widescreen` makes the picture 424 pixels
-wide, which is 16:9, with more of a fight and of the overland in it. What
+wide, which is 16:9, or as much of that as the host asks for, with more of a
+fight and of the overland in it. What
 they draw is `docs/enhancements.md`'s and `docs/seams.md` §7a's; this is
 what a host does with it. `machine::presentation`
 (`core/include/amberfolio/machine/presentation.h`) is the picture, one to a
@@ -3748,9 +3751,51 @@ it is 16:9. So a row is a whole number of the window's pixels only at a
 `--scale` that is a multiple of five; at 3 some rows are three of them high
 and some four, and never a mixture of two colours.
 
+**A host can ask for a narrower one** (#724): `presentation::set_wide_width()`,
+`af_machine_set_picture_width`, `setPictureWidth()` on the page. It takes any
+multiple of eight from 320, which is the picture with the seam off, to 424,
+which is what nobody asking gets, and refuses every other number. It is for a
+host that shows the pixels square, each a whole number of the display's own:
+424 by 200 is then 2.12 to 1, wider than a 16:9 display, and in full screen it
+may only fit at a smaller scale than the 320 picture does. Such a host works
+out how many fit at that scale and asks for them.
+
+| | 424 | 384 | 336 |
+| --- | --- | --- | --- |
+| a fight, squares across | 11 1/3 | 9 2/3 | 7 2/3 |
+| the overland | 9 1/3 | 7 2/3 | 5 2/3 |
+| the street's panel, pixels | 224 | 184 | 136 |
+
+A narrower picture is the widest with less at the two sides of the window on a
+place, and with less of the empty part of a box. The width is there from the
+next compose on, which is a new picture though the frame is the same; it can
+change in the middle of a run and of a glide, which goes on. With the seam off
+it is kept for when it is on, and a reset leaves it. Like the picture it is in
+no recording and no hash. This project's page shows the pixels a fifth taller
+and never asks; the desktop asks for what fills its window.
+
+**The desktop's window can be any size.** It opens at the one `--scale` says,
+and somebody can drag an edge or fill the screen with it. The picture then
+takes the width that fills it (`width_to_fill()`,
+`hosts/sdl/src/picture_geometry.h`): the multiple of eight nearest to the
+window's shape, from 320, which is 4:3, to 424, which is 16:9. What is left
+over is made up by the pixels, an eightieth wider or narrower at most.
+Outside those two shapes, and with `widescreen` off, where the picture is
+always 320 square pixels across, it keeps its shape in the middle and the
+rest is black (`box_in()`). It has no whole number of the window's pixels to
+each of its own except by chance, so some rows and columns are a pixel wider
+than others: the sizes `--scale` opens at have whole columns.
+
+The game goes on while an edge is held. On Windows and macOS the system keeps
+the thread until it is let go of, so the loop's frames are then run from an
+SDL event watch (`window_watch.h`), and the picture follows the edge. On
+Windows that is so for a window being moved as well. No frame is skipped and
+none is another length for it, so a recording is the same one.
+
 The desktop composes the picture once before the window opens, so that it
 opens in the right shape, and changes it about its own middle when the
-switch is flipped in the panel. A wide window that does not fit the display,
+switch is flipped in the panel, unless somebody has given it a size of their
+own, which it keeps. A wide window that does not fit the display,
 its title bar and the taskbar counted, is the largest whole `--scale` that
 does, and says so once:
 
@@ -3777,8 +3822,8 @@ try the wide ones).
 ### The pointer
 
 A program with a mouse is told a pixel of its own frame (§14), which is not
-where the picture was touched: with `widescreen` on the two are 424 and 320
-across, and the panels are moved besides. So a host asks the picture:
+where the picture was touched: with `widescreen` on the picture is the wider
+of the two, and the panels are moved besides. So a host asks the picture:
 `presentation::machine_pixel()`, `af_machine_picture_to_frame`, or for a page
 `movePointerOver()`, which takes a place in the canvas's box. `--click` names
 a pixel of the frame, as ever.
@@ -3810,7 +3855,10 @@ with `host.mjs`, `toggle-panel.mjs` and `picture.mjs` from the bundle:
 3. **Give the canvas's box its shape** before that: 424 by 240 when
    `pictureWidth()` is more than `frameWidth()`, each time, since the switch
    can be flipped in the middle of a run. The size is the style's, never the
-   canvas's own `width`, and it has `image-rendering: pixelated`.
+   canvas's own `width`, and it has `image-rendering: pixelated`. A page that
+   shows the pixels square calls `setPictureWidth()` whenever its room changes,
+   before `composePicture()`, and gives the box the shape of
+   `pictureWidth()` by 200.
 4. **Give a pointer to `movePointerOver(machine, feed, x, y, width, height)`**
    where it went to `feed.moved()`, or map a pixel with `pictureToFrame(x, y)`.
    The feed stays the size of the frame.
@@ -3819,10 +3867,11 @@ with `host.mjs`, `toggle-panel.mjs` and `picture.mjs` from the bundle:
    a panel of its own needs the second only.
 
 `hosts/web/page/app.mjs` does each in that order. A page that draws from the
-ABI itself has the same calls under their C names (`abi.h`, 3.11).
+ABI itself has the same calls under their C names (`abi.h`, 3.11 and 3.12).
 
 Checked by `picture_geometry_test.cpp` (the window), `seam_host_test.cpp`,
 `launch_config_test.cpp` and `desktop_config_test.cpp` (who has them on),
-`sdl-host-shows-its-picture`, `AbiPicture.*` and `SeamView.*`, and for the
-page `hosts/web/tests/smoke-picture.mjs`. None of them looks at a game's
+`sdl-host-shows-its-picture`, `AbiPicture.*` and `SeamView.*`, for every width
+there is `presentation_test.cpp` and `wide_field_test.cpp`, and for the page
+`hosts/web/tests/smoke-picture.mjs`. None of them looks at a game's
 picture, which a person does.
