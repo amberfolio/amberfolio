@@ -26,13 +26,13 @@ namespace {
 namespace osk = machine::screen_keyboard;
 
 /// Window sizes worth trying: the host's own default (320x200 at scale
-/// 3), a 16:9 one at that scale and at a scale of its own (#719), a small
+/// 3), a 16:9 one at that scale and the next one down (#719), a small
 /// window, a wide one and a tall one — the tall one because the height share
 /// is what stops a one-row layout from filling it.
 constexpr std::array<std::pair<int, int>, 6> windows{{
     {960, 600},
     {1272, 720},
-    {1007, 570},
+    {848, 480},
     {320, 200},
     {1920, 480},
     {600, 1200},
