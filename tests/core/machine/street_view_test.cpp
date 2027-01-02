@@ -155,8 +155,9 @@ class view {
 }
 /// The furthest apart two pixels are in any of the three.
 [[nodiscard]] double apart(const light& a, const light& b) {
-  return std::max({std::abs(a.red - b.red), std::abs(a.green - b.green),
-                   std::abs(a.blue - b.blue)});
+  return static_cast<double>(
+      std::max({std::abs(a.red - b.red), std::abs(a.green - b.green),
+                std::abs(a.blue - b.blue)}));
 }
 
 // -- light -----------------------------------------------------------------
@@ -221,7 +222,7 @@ TEST(StreetView, AWallAheadOfAPartyAtRestIsTheSizePerspectiveSays) {
       view seen{*place};
       double area = 0;
       for (const fine_pixel pixel : seen.draw(street_eye_at(12, 12, facing))) {
-        area += light_in(pixel).red;
+        area += static_cast<double>(light_in(pixel).red);
       }
       const double size = size_at(away_of(square));
       EXPECT_NEAR(area / (size * size * fine_across * fine_down), 1.0, 0.002)
@@ -385,13 +386,16 @@ TEST(StreetView, EveryPixelIsWhatItCoversWorkedOutAnotherWay) {
             const light in = light_of(place->colors[wall.color]);
             const light out =
                 light_of(place->colors[y < middle ? sky : ground]);
-            const auto mix = [covered](float a, float b) {
+            const auto mix = [covered](double a, double b) {
               return static_cast<float>(((covered * a) + ((1 - covered) * b)) /
                                         cuts);
             };
-            wanted.red += mix(in.red, out.red);
-            wanted.green += mix(in.green, out.green);
-            wanted.blue += mix(in.blue, out.blue);
+            wanted.red +=
+                mix(static_cast<double>(in.red), static_cast<double>(out.red));
+            wanted.green += mix(static_cast<double>(in.green),
+                                static_cast<double>(out.green));
+            wanted.blue += mix(static_cast<double>(in.blue),
+                               static_cast<double>(out.blue));
           }
           // Two eighths of a pixel are the oracle's own doubt, where an edge
           // runs between two of its cuts.
