@@ -137,16 +137,23 @@ inline constexpr double street_hold = 0.3;
 /// to a host's picture, on the heap with it.
 class street_painter {
  public:
+  /// For `draw`: every small drawing the picture wants is made.
+  static constexpr std::size_t all_it_takes = ~std::size_t{0};
+
   /// Draw from `place` from now on. The small drawings of a wall whose
   /// picture and colours have not changed are kept.
   void set_street(const street& place) noexcept;
 
   /// Make small drawings nobody has asked for yet, so that a move does not
-  /// wait for them: at most about `pixels` pixels of them, the ones a party
-  /// standing still sees and the near ones first. A very small drawing
-  /// counts for more than its pixels, as it is more work than they are; with
-  /// anything allowed at all, at least one is made. False when there are
-  /// none left to make: then `draw` makes none, whatever it is asked for.
+  /// wait for them, at most about `pixels` of work: those a wall in the last
+  /// picture should have had, then those the party's next step and its turns
+  /// to either side will want, soonest first, and then every other there can
+  /// be, the near ones first. False when there are none left to make: then
+  /// `draw` makes none, whatever it is asked for.
+  ///
+  /// The work is counted in pixels of small drawings, and looking at the
+  /// large one counts for some more: a thousand is well under a millisecond
+  /// on a desktop. With anything allowed at all, at least one is made.
   bool prepare(std::size_t pixels) noexcept;
 
   /// Draw the street seen from `eye` into `out`, `width` (one of the two)
@@ -155,8 +162,16 @@ class street_painter {
   /// `hold` is how far a colour is held, in pixels; 0 draws a picture on
   /// its own, and so does the first picture after `forget()`, a
   /// `set_street()` that changed anything, or another `width`.
-  void draw(const street_eye& eye, const street_sight& sight, unsigned width,
-            double hold, std::span<std::uint8_t> out) noexcept;
+  ///
+  /// A small drawing that is wanted and not there is made, up to about
+  /// `pixels` of work for the picture, counted as in `prepare()`. Past that
+  /// a wall is drawn from the size nearest its own that there is, and the
+  /// answer is false: the picture is good enough to go by, and to draw it
+  /// again is to come nearer to the right one. What is drawn depends on the
+  /// calls made and never on how long they took.
+  bool draw(const street_eye& eye, const street_sight& sight, unsigned width,
+            double hold, std::span<std::uint8_t> out,
+            std::size_t pixels = all_it_takes) noexcept;
 
   /// The picture before is not one this next picture follows from.
   void forget() noexcept { follows_ = false; }
@@ -166,6 +181,9 @@ class street_painter {
 
  private:
   // -- the small drawings ------------------------------------------------
+
+  /// No picture has been drawn of this street to look ahead from.
+  static constexpr unsigned never_looked = ~0U;
 
   struct drawings {
     wall_sheet<0, wall_size_own + 1> small{};
@@ -179,22 +197,51 @@ class street_painter {
     unsigned stride{};
   };
 
-  /// The drawing of a wall for a height and a width (their places among
-  /// `wall_sizes`), which is made if it is not there. A wall taller than the
+  /// A height and a width, as their places among `wall_sizes`.
+  struct extent {
+    unsigned height{};
+    unsigned width{};
+    friend bool operator==(const extent&, const extent&) = default;
+  };
+  /// The drawing a wall of this extent is drawn from. One taller than the
   /// program's picture and no wider has none of its own: it is drawn from
   /// the one 56 high.
-  [[nodiscard]] drawing drawing_of(unsigned kind, unsigned height,
-                                   unsigned width) noexcept;
-  void make(unsigned kind, unsigned height, unsigned width) noexcept;
+  [[nodiscard]] static constexpr extent drawn_from(extent of) noexcept {
+    if (of.height > wall_size_own && of.width <= wall_size_own) {
+      of.height = wall_size_own;
+    }
+    return of;
+  }
+  [[nodiscard]] bool made(unsigned kind, extent of) const noexcept {
+    return drawings_[kind].made[of.height][of.width];
+  }
+  /// Make a drawing that is not there, if there is work left for it.
+  bool afford(unsigned kind, extent of) noexcept;
+  void make(unsigned kind, extent of) noexcept;
+  /// The made drawing nearest in size; the program's own picture of the
+  /// wall is always one.
+  [[nodiscard]] extent nearest_to(unsigned kind, extent of) noexcept;
   /// Where in the sheets a drawing is.
-  [[nodiscard]] drawing find(unsigned kind, unsigned height,
-                             unsigned width) noexcept;
+  [[nodiscard]] drawing find(unsigned kind, extent of) noexcept;
+  /// Make what the next step or turn will want. False when the work ran out.
+  bool look_ahead() noexcept;
 
   std::array<drawings, street_kinds> drawings_{};
   wall_levels levels_{};
   std::array<std::uint8_t, std::size_t{2} * wall_art_side * 2 * wall_art_side>
       halfway_{};
   std::size_t made_{};
+  /// The work this call may do, and has done.
+  std::size_t allowed_{};
+  std::size_t done_{};
+  /// Nothing is left to make for this street.
+  bool all_made_{false};
+  /// How many of the pictures of a next step or turn have been looked at
+  /// for what they want; the sight of the last picture, and the one they
+  /// are looked at in, which is a square further each way.
+  unsigned looked_{never_looked};
+  street_sight sight_{};
+  street_sight ahead_sight_{};
 
   // -- the street --------------------------------------------------------
 
@@ -217,7 +264,7 @@ class street_painter {
     double ahead_x{};
     double ahead_y{};
   };
-  /// A wall on one column of the picture.
+  /// A wall on one column of a picture.
   struct hit {
     /// How far ahead, and where along the wall, 0 to 1.
     double away{};
@@ -228,6 +275,7 @@ class street_painter {
     std::uint8_t kind{};
   };
   using hits = std::array<hit, std::size_t{2} * street_side>;
+  [[nodiscard]] static extent extent_of(const hit& wall) noexcept;
 
   [[nodiscard]] std::size_t look(const street_eye& eye, double toward_x,
                                  double toward_y, const street_sight& sight,
@@ -241,6 +289,8 @@ class street_painter {
   unsigned latest_{};
   unsigned width_{};
   bool follows_{false};
+  /// Whether every wall of this picture had its own drawing so far.
+  bool right_{true};
 };
 
 }  // namespace amberfolio::machine

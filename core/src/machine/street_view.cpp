@@ -36,9 +36,33 @@ static_assert(widest * widest * street_focal * street_focal >=
               (street_focal * street_focal) +
                   (street_view_wide / 2.0 * street_view_wide / 2.0));
 
-/// The least a drawing counts for in `prepare`, in pixels: looking at the
-/// large one is most of the work of making a very small one.
-constexpr std::size_t smallest_work = 256;
+/// The work of making a drawing, in pixels of one: its own and as many
+/// again as looking at the large one is worth. The largest are not made the
+/// way the small ones are, and are quicker than their size; and the
+/// program's own picture is only copied.
+constexpr std::size_t looking_work = 256;
+constexpr std::size_t enlarging_work = 1024;
+[[nodiscard]] constexpr std::size_t work_of(unsigned height,
+                                            unsigned width) noexcept {
+  if (height > wall_size_own) {
+    return enlarging_work;
+  }
+  if (height == wall_size_own && width == wall_size_own) {
+    return 0;
+  }
+  return looking_work + (std::size_t{wall_sizes[height] +
+                                     wall_rows_above(wall_sizes[height])} *
+                         wall_sizes[width]);
+}
+
+/// The pictures of a next move that are looked at for what they want: the
+/// last one drawn, and then this many each of a step, a turn to the left
+/// and a turn to the right, one of each at a time. Every other column of
+/// one is enough to go by.
+constexpr unsigned looks_a_move = 12;
+constexpr unsigned looks = 1 + (3 * looks_a_move);
+constexpr unsigned look_columns = 2;
+constexpr std::size_t look_work = 32;
 
 /// Nearer than this is as near as anything gets.
 constexpr double nearest = 1e-3;
@@ -113,6 +137,8 @@ void street_painter::set_street(const street& place) noexcept {
   if (place == place_) {
     return;
   }
+  looked_ = never_looked;
+  all_made_ = false;
   std::uint32_t recolored = 0;
   for (unsigned color = 0; color < planar_colors; ++color) {
     if (place.colors[color] != place_.colors[color]) {
@@ -147,22 +173,23 @@ void street_painter::set_street(const street& place) noexcept {
   forget();
 }
 
-street_painter::drawing street_painter::find(unsigned kind, unsigned height,
-                                             unsigned width) noexcept {
-  drawings& of = drawings_[kind];
-  const auto in = [height, width](auto& sheet) noexcept {
-    return drawing{.pixels = sheet.pixels.data() +
-                             (std::size_t{wall_sheet_top(sheet.first, height)} *
-                              sheet.stride) +
-                             wall_sheet_left(sheet.first, width),
-                   .stride = sheet.stride};
+street_painter::drawing street_painter::find(unsigned kind,
+                                             extent of) noexcept {
+  drawings& all = drawings_[kind];
+  const auto in = [of](auto& sheet) noexcept {
+    return drawing{
+        .pixels = sheet.pixels.data() +
+                  (std::size_t{wall_sheet_top(sheet.first, of.height)} *
+                   sheet.stride) +
+                  wall_sheet_left(sheet.first, of.width),
+        .stride = sheet.stride};
   };
-  return height <= wall_size_own ? in(of.small) : in(of.large);
+  return of.height <= wall_size_own ? in(all.small) : in(all.large);
 }
 
-void street_painter::make(unsigned kind, unsigned height,
-                          unsigned width) noexcept {
-  const drawing to = find(kind, height, width);
+void street_painter::make(unsigned kind, extent of) noexcept {
+  const auto [height, width] = of;
+  const drawing to = find(kind, of);
   const unsigned rows = wall_sizes[height];
   const unsigned above = wall_rows_above(rows);
   const unsigned columns = wall_sizes[width];
@@ -207,7 +234,11 @@ void street_painter::make(unsigned kind, unsigned height,
     enlarge(art_wall, wall);
     enlarge(art_strip, strip);
   } else {
-    const drawing from = drawing_of(kind, whole, whole);
+    constexpr extent enlarged{.height = whole, .width = whole};
+    if (!made(kind, enlarged)) {
+      make(kind, enlarged);
+    }
+    const drawing from = find(kind, enlarged);
     constexpr unsigned whole_above = wall_rows_above(wall_sizes[whole]);
     commonest_colors({.pixels = from.pixels,
                       .rows = wall_sizes[whole],
@@ -225,34 +256,129 @@ void street_painter::make(unsigned kind, unsigned height,
   ++made_;
 }
 
-street_painter::drawing street_painter::drawing_of(unsigned kind,
-                                                   unsigned height,
-                                                   unsigned width) noexcept {
-  if (height > wall_size_own && width <= wall_size_own) {
-    height = wall_size_own;
+bool street_painter::afford(unsigned kind, extent of) noexcept {
+  if (done_ >= allowed_) {
+    return false;
   }
-  if (!drawings_[kind].made[height][width]) {
-    make(kind, height, width);
+  make(kind, of);
+  done_ += work_of(of.height, of.width);
+  return true;
+}
+
+street_painter::extent street_painter::nearest_to(unsigned kind,
+                                                  extent of) noexcept {
+  constexpr extent own{.height = wall_size_own, .width = wall_size_own};
+  if (!made(kind, own)) {
+    make(kind, own);
   }
-  return find(kind, height, width);
+  const auto steps = [of](extent other) noexcept {
+    const auto between = [](unsigned a, unsigned b) noexcept {
+      return a > b ? a - b : b - a;
+    };
+    return between(of.height, other.height) + between(of.width, other.width);
+  };
+  // Of two as near the larger is the better: it has all there is to show.
+  extent best = own;
+  constexpr auto every = static_cast<unsigned>(wall_sizes.size());
+  for (unsigned height = every; height-- > 0;) {
+    for (unsigned width = every; width-- > 0;) {
+      const extent other{.height = height, .width = width};
+      if (made(kind, other) && steps(other) < steps(best)) {
+        best = other;
+      }
+    }
+  }
+  return best;
+}
+
+street_painter::extent street_painter::extent_of(const hit& wall) noexcept {
+  extent of{.height = pick(street_focal / std::max(wall.away, nearest)),
+            .width = pick(wall.across)};
+  // A wall can be seen wider than it is tall, and then has no more columns
+  // than the program's picture of it while it has no more rows.
+  if (of.height <= wall_size_own) {
+    of.width = std::min(of.width, wall_size_own);
+  }
+  return of;
+}
+
+bool street_painter::look_ahead() noexcept {
+  if (looked_ == never_looked) {
+    return true;
+  }
+  const street_eye& from = pictures_[latest_].eye;
+  if (looked_ == 0) {
+    for (std::size_t y = 0; y < ahead_sight_.size(); ++y) {
+      for (std::size_t x = 0; x < ahead_sight_[y].size(); ++x) {
+        float most = 0.0F;
+        for (std::size_t row = y == 0 ? 0 : y - 1;
+             row < std::min(y + 2, sight_.size()); ++row) {
+          for (std::size_t column = x == 0 ? 0 : x - 1;
+               column < std::min(x + 2, sight_[row].size()); ++column) {
+            most = std::max(most, sight_[row][column]);
+          }
+        }
+        ahead_sight_[y][x] = most;
+      }
+    }
+  }
+  hits walls{};
+  for (; looked_ < looks; ++looked_) {
+    if (done_ >= allowed_) {
+      return false;
+    }
+    street_eye eye = from;
+    if (looked_ > 0) {
+      const unsigned how_far = ((looked_ - 1) / 3) + 1;
+      const double part = how_far / static_cast<double>(looks_a_move);
+      switch ((looked_ - 1) % 3) {
+        case 0:
+          eye.x += part * std::sin(from.angle);
+          eye.y -= part * std::cos(from.angle);
+          break;
+        case 1:
+          eye.angle -= part * std::numbers::pi / 2.0;
+          break;
+        default:
+          eye.angle += part * std::numbers::pi / 2.0;
+          break;
+      }
+    }
+    const double ahead_x = std::sin(eye.angle);
+    const double ahead_y = -std::cos(eye.angle);
+    const street_sight& sight = looked_ == 0 ? sight_ : ahead_sight_;
+    for (unsigned column = 0; column < width_;
+         column += looked_ == 0 ? 1 : look_columns) {
+      const double aside = (column + 0.5 - (width_ / 2.0)) / street_focal;
+      const std::size_t count = look(eye, ahead_x - (ahead_y * aside),
+                                     ahead_y + (ahead_x * aside), sight, walls);
+      for (const hit& wall : std::span{walls}.first(count)) {
+        const extent of = drawn_from(extent_of(wall));
+        if (!made(wall.kind, of) && !afford(wall.kind, of)) {
+          return false;
+        }
+      }
+    }
+    done_ += look_work;
+  }
+  return true;
 }
 
 bool street_painter::prepare(std::size_t pixels) noexcept {
-  std::size_t done = 0;
+  if (all_made_) {
+    return false;
+  }
+  allowed_ = pixels;
+  done_ = 0;
+  if (!look_ahead()) {
+    return true;
+  }
   // False when there is one still to make and no more may be made now.
-  const auto every_kind = [&](unsigned height, unsigned width) noexcept {
+  const auto every_kind = [this](extent of) noexcept {
     for (unsigned kind = 1; kind < street_kinds; ++kind) {
-      if (!used_[kind] || drawings_[kind].made[height][width]) {
-        continue;
-      }
-      if (done >= pixels) {
+      if (used_[kind] && !made(kind, of) && !afford(kind, of)) {
         return false;
       }
-      make(kind, height, width);
-      const unsigned rows =
-          wall_sizes[height] + wall_rows_above(wall_sizes[height]);
-      done += std::max<std::size_t>(std::size_t{rows} * wall_sizes[width],
-                                    smallest_work);
     }
     return true;
   };
@@ -262,7 +388,7 @@ bool street_painter::prepare(std::size_t pixels) noexcept {
   for (unsigned size = every; size-- > 0;) {
     const bool ahead =
         std::ranges::find(rest_sizes, wall_sizes[size]) != rest_sizes.end();
-    if (ahead && !every_kind(size, size)) {
+    if (ahead && !every_kind({.height = size, .width = size})) {
       return true;
     }
   }
@@ -272,11 +398,13 @@ bool street_painter::prepare(std::size_t pixels) noexcept {
         height + 1 < every ? wall_sizes[height + 1] : wall_sizes[height];
     for (unsigned width = enlarged ? every : wall_size_own + 1;
          width-- > (enlarged ? wall_size_own + 1 : 0);) {
-      if (wall_sizes[width] <= next * widest && !every_kind(height, width)) {
+      if (wall_sizes[width] <= next * widest &&
+          !every_kind({.height = height, .width = width})) {
         return true;
       }
     }
   }
+  all_made_ = true;
   return false;
 }
 
@@ -348,17 +476,20 @@ std::size_t street_painter::look(const street_eye& eye, double toward_x,
 void street_painter::paint(const hit& wall, double was_x, double was_y,
                            unsigned column, const picture* before, double hold,
                            picture& now) noexcept {
-  const unsigned height = pick(street_focal / std::max(wall.away, nearest));
-  unsigned width = pick(wall.across);
-  if (height <= wall_size_own) {
-    width = std::min(width, wall_size_own);
+  const extent seen = extent_of(wall);
+  extent of = drawn_from(seen);
+  bool stretched = of != seen;
+  if (!made(wall.kind, of) && !afford(wall.kind, of)) {
+    of = nearest_to(wall.kind, of);
+    stretched = false;
+    right_ = false;
   }
-  const drawing from = drawing_of(wall.kind, height, width);
+  const drawing from = find(wall.kind, of);
 
-  const int rows = static_cast<int>(wall_sizes[height]);
-  const int above = static_cast<int>(wall_rows_above(wall_sizes[height]));
-  const bool stretched = height > wall_size_own && width <= wall_size_own;
-  const int columns = static_cast<int>(wall_sizes[width]);
+  const unsigned tall = wall_sizes[stretched ? seen.height : of.height];
+  const int rows = static_cast<int>(tall);
+  const int above = static_cast<int>(wall_rows_above(tall));
+  const int columns = static_cast<int>(wall_sizes[of.width]);
   // The rows a wall taller than the drawing it is drawn from has.
   const auto row_at = [&](int row) noexcept {
     return stretched
@@ -457,13 +588,19 @@ void street_painter::paint(const hit& wall, double was_x, double was_y,
   }
 }
 
-void street_painter::draw(const street_eye& eye, const street_sight& sight,
+bool street_painter::draw(const street_eye& eye, const street_sight& sight,
                           unsigned width, double hold,
-                          std::span<std::uint8_t> out) noexcept {
-  const std::size_t pixels = std::size_t{width} * street_view_height;
-  if (width == 0 || width > street_view_wide || out.size() < pixels) {
-    return;
+                          std::span<std::uint8_t> out,
+                          std::size_t pixels) noexcept {
+  if (width == 0 || width > street_view_wide ||
+      out.size() < std::size_t{width} * street_view_height) {
+    return true;
   }
+  allowed_ = pixels;
+  done_ = 0;
+  right_ = true;
+  looked_ = 0;
+  sight_ = sight;
   const picture* const before =
       follows_ && width == width_ && hold > 0.0 ? &pictures_[latest_] : nullptr;
   latest_ = 1 - latest_;
@@ -521,6 +658,7 @@ void street_painter::draw(const street_eye& eye, const street_sight& sight,
           now.colors[(std::size_t{column} * street_view_height) + row];
     }
   }
+  return right_;
 }
 
 }  // namespace amberfolio::machine

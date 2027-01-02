@@ -664,6 +664,79 @@ TEST(StreetView, PreparingStopsAtWhatItWasAllowed) {
   }
 }
 
+TEST(StreetView, APictureWithNoTimeForDrawingsIsMadeOfWhatThereIs) {
+  const auto place = rough_lane();
+  view plain{*place};
+  const auto wanted = plain.draw(up_the_lane(0));
+  view seen{*place};
+  std::vector<std::uint8_t> out(wanted.size());
+  const auto draw = [&](std::size_t pixels) {
+    return seen.painter().draw(up_the_lane(0), everything(), street_view_wide,
+                               0.0, out, pixels);
+  };
+
+  // With none at all there is the program's own picture of the wall, in the
+  // right place and its own colours.
+  EXPECT_FALSE(draw(0));
+  EXPECT_EQ(seen.painter().drawings_made(), 1U);
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    const bool wall = wanted[i] == 9 || wanted[i] == 12;
+    ASSERT_EQ(out[i] == 9 || out[i] == 12, wall) << i;
+  }
+
+  // Drawn again it comes right, a drawing at a time, or two where one is
+  // made from the other.
+  unsigned times = 0;
+  for (std::size_t made = 1; !draw(1); ++times) {
+    const std::size_t now = seen.painter().drawings_made();
+    ASSERT_GT(now, made);
+    ASSERT_LE(now, made + 2);
+    made = now;
+  }
+  EXPECT_GT(times, 2U);
+  EXPECT_EQ(out, wanted);
+}
+
+TEST(StreetView, TheSameCallsDrawTheSamePicturesHoweverLittleIsAllowed) {
+  const auto place = rough_lane();
+  const auto walk = [&place] {
+    view seen{*place};
+    std::vector<std::uint8_t> all;
+    std::vector<std::uint8_t> out(std::size_t{street_view_wide} *
+                                  street_view_height);
+    for (unsigned step = 0; step < 8; ++step) {
+      seen.painter().draw(up_the_lane(step * 9), everything(), street_view_wide,
+                          street_hold, out, 600);
+      seen.painter().prepare(600);
+      all.insert(all.end(), out.begin(), out.end());
+    }
+    return all;
+  };
+  EXPECT_EQ(walk(), walk());
+}
+
+TEST(StreetView, WhatTheNextMoveWantsIsPreparedBeforeTheRest) {
+  // A lane of one wall, and a dozen others where nobody is going.
+  auto place = rough_lane();
+  for (unsigned i = 2; i < 14; ++i) {
+    place->walls[i] = plain_wall(i);
+    place->sides[1][i][south] = static_cast<std::uint8_t>(i);
+  }
+  const street_sight sight = street_sight_at(12, 13, 5);
+  view seen{*place};
+  const street_eye from = street_eye_at(12, 13, 0);
+  seen.draw(from, 0.0, sight);
+  EXPECT_TRUE(seen.painter().prepare(40000));
+  const std::size_t made = seen.painter().drawings_made();
+  for (unsigned i = 1; i <= 12; ++i) {
+    const double part = i / 12.0;
+    seen.draw({.x = from.x, .y = from.y - part, .angle = 0.0}, 0.0, sight);
+    seen.draw({.x = from.x, .y = from.y, .angle = part * pi / 2}, 0.0, sight);
+    seen.draw({.x = from.x, .y = from.y, .angle = -part * pi / 2}, 0.0, sight);
+  }
+  EXPECT_EQ(seen.painter().drawings_made(), made);
+}
+
 TEST(StreetView, AWallThatChangedIsTheOnlyOneDrawnAgain) {
   auto place = open_air();
   place->walls[1] = plain_wall(9);
