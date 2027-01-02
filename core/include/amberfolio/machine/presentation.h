@@ -71,6 +71,7 @@
 #include <span>
 
 #include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/mouse.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/street_view.h"
 #include "amberfolio/machine/street_walk.h"
@@ -85,11 +86,12 @@ class machine;
 inline constexpr unsigned wide_picture_width = 424;
 inline constexpr unsigned wide_picture_extra = wide_picture_width - frame_width;
 
-/// The program's border, as the frame shows it (#719). Every screen of the
+/// The program's border, as the frame shows it (#719). Every screen of a
 /// program's that has one is laid out on a grid of cells of eight pixels,
-/// and the border is three pictures of one cell each: a corner, a length
-/// along and a length down. So where it runs is found by comparing cells
-/// with one another, whatever they are pictures of.
+/// and the border is a few pictures of one cell each, used over and over:
+/// those along the top edge run along, and those that come more than once
+/// down the two sides run down. So where it runs is found by comparing
+/// cells with one another, whatever they are pictures of.
 struct picture_border {
   /// Cells each way.
   static constexpr unsigned columns = frame_width / 8U;
@@ -103,6 +105,9 @@ struct picture_border {
   /// at, and the row it ends at; 0 when none does.
   std::uint8_t divider{};
   std::uint8_t divider_foot{};
+  /// The row that closes a picture as wide as the box at the top of it; 0
+  /// when there is none.
+  std::uint8_t shelf{};
 
   friend bool operator==(const picture_border&,
                          const picture_border&) = default;
@@ -114,8 +119,8 @@ struct picture_border {
 
 /// Lay `frame` out `wide_picture_width` across in `out`: the box grows to
 /// the right, its content stays at the left, and a panel at its right edge
-/// stays at the right edge. A frame with no border is put in the middle,
-/// with `surround` at its sides.
+/// stays at the right edge. A picture as wide as the box is in the middle of
+/// it, and so is a frame with no border, with `surround` at their sides.
 void widen_frame(std::span<const std::uint8_t> frame,
                  const picture_border& border, std::uint8_t surround,
                  std::span<std::uint8_t> out) noexcept;
@@ -155,9 +160,9 @@ class presentation {
   /// `width() * height()` palette indices, row-major.
   [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept;
 
-  /// All 256 entries: the frame's own, and past its `colors()` the few this
-  /// picture needs of its own (a black that is black in a fight, where the
-  /// program's black is grey).
+  /// All 256 entries: the frame's own, and one this picture needs of its
+  /// own, in a place the frame does not use (a black that is black in a
+  /// fight, where the program's black is grey).
   [[nodiscard]] std::span<const rgb> palette() const noexcept;
 
   /// Where the 3D view goes in a window of `across` by `down` pixels with
@@ -179,7 +184,14 @@ class presentation {
     unsigned x{};
     unsigned y{};
   };
+  ///
+  /// A host asks this of its own pointer, so it is also where the program's
+  /// cursor is shown: at this pixel of the picture, and not at the nearest
+  /// one that is a pixel of the frame's.
   [[nodiscard]] place machine_pixel(unsigned x, unsigned y) const noexcept;
+  /// Where the picture shows this pixel of the machine's frame, or would if
+  /// nothing were drawn there instead.
+  [[nodiscard]] place picture_pixel(unsigned x, unsigned y) const noexcept;
 
  private:
   /// What the two seams say now.
@@ -192,10 +204,31 @@ class presentation {
   [[nodiscard]] bool plain() const noexcept {
     return !shown_.smooth && !shown_.wide;
   }
+  /// The frame's cells, as the picture lays a row of them out.
+  struct row_of_cells {
+    /// The row is a picture's, in the middle from the side of the box on.
+    bool pictured{false};
+    /// The left panel is a window on a place, and in the middle of its own.
+    bool windowed{false};
+    /// The frame's pixel the picture is wider before.
+    unsigned cut{};
+  };
+  [[nodiscard]] row_of_cells row_at(unsigned y) const noexcept;
+  /// The program's cursor, in the picture.
+  struct cursor {
+    bool shown{false};
+    int left{};
+    int top{};
+    mouse::masks shape{};
+    friend bool operator==(const cursor&, const cursor&) = default;
+  };
+  /// The cursor there is now, and it drawn in the picture.
+  [[nodiscard]] cursor find_cursor() const noexcept;
+  void draw_cursor() noexcept;
   /// Find the border to lay this frame out by. False while the program is
   /// half way through drawing another screen.
   bool settle_border(std::span<const std::uint8_t> frame) noexcept;
-  void read_palette() noexcept;
+  void read_palette(std::span<const std::uint8_t> frame) noexcept;
 
   /// What the left panel of the adventuring screen shows.
   enum class panel : std::uint8_t {
@@ -220,6 +253,18 @@ class presentation {
   std::uint64_t generation_{};
   ticks completed_at_{};
   bool composed_{false};
+
+  /// The frame without the cursor, which is drawn last: what is under it is
+  /// what is compared, widened and looked at.
+  std::array<std::uint8_t, frame_pixels> frame_{};
+  cursor cursor_{};
+  /// The last place a host asked about: across the picture, and across the
+  /// frame.
+  struct hand {
+    unsigned shown{};
+    unsigned told{frame_width};
+  };
+  mutable hand hand_{};
 
   picture_border border_{};
   /// The frame before this one, and for how many frames a border that is
@@ -249,6 +294,8 @@ class presentation {
   std::array<std::uint8_t, std::size_t{wide_picture_width} * frame_height>
       pixels_{};
   std::array<rgb, palette_entries> palette_{};
+  /// The one that is always black.
+  std::uint8_t black_{};
 };
 
 }  // namespace amberfolio::machine

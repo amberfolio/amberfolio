@@ -130,6 +130,8 @@ add_library(amberfolio-core STATIC
   src/machine/seam_select_yellow.cpp
   src/machine/seam_story_mode.cpp
   src/machine/story.cpp
+  src/machine/stored_picture.cpp
+  src/machine/street_backdrop.cpp
   src/machine/street_reader.cpp
   src/machine/street_view.cpp
   src/machine/street_walk.cpp
@@ -147,6 +149,7 @@ add_library(amberfolio-core STATIC
   src/machine/tithe_scene.cpp
   src/machine/trace.cpp
   src/machine/vfs.cpp
+  src/machine/view_program.cpp
   src/machine/wide_field.cpp
   src/sha256.cpp
   src/version.cpp)

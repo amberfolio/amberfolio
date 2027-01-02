@@ -38,9 +38,9 @@ constexpr std::uint8_t ground = 2;
 enum side : std::uint8_t { north, east, south, west };
 
 /// Sixteen colours that are well apart.
-[[nodiscard]] std::array<rgb, planar_colors> some_colors() {
-  std::array<rgb, planar_colors> out{};
-  for (unsigned i = 0; i < out.size(); ++i) {
+[[nodiscard]] std::array<rgb, palette_entries> some_colors() {
+  std::array<rgb, palette_entries> out{};
+  for (unsigned i = 0; i < planar_colors; ++i) {
     const auto light = static_cast<std::uint8_t>(i < 8 ? 120 : 250);
     out[i] = {.red = (i & 1U) != 0 ? light : std::uint8_t{0},
               .green = (i & 2U) != 0 ? light : std::uint8_t{0},
@@ -58,7 +58,7 @@ template <typename Color>
   for (unsigned y = 0; y < wall_art_side; ++y) {
     for (unsigned x = 0; x < wall_art_side; ++x) {
       out.pixels[(std::size_t{wall_art_above + y} * wall_art_side) + x] =
-          static_cast<std::uint8_t>(color(x, y));
+          static_cast<street_color>(color(x, y));
     }
   }
   return out;
@@ -74,11 +74,18 @@ template <typename Color>
   });
 }
 
+/// Make a row of the backdrop all of one colour.
+void backdrop_row(street& place, unsigned row, std::uint8_t color) {
+  std::fill_n(place.backdrop.pixels.begin() +
+                  static_cast<std::ptrdiff_t>(std::size_t{row} * backdrop_rows),
+              backdrop_rows, color);
+}
+
 [[nodiscard]] std::unique_ptr<street> open_air() {
   auto out = std::make_unique<street>();
   out->colors = some_colors();
   for (unsigned row = 0; row < backdrop_rows; ++row) {
-    out->backdrop[row] = row < backdrop_rows / 2 ? sky : ground;
+    backdrop_row(*out, row, row < backdrop_rows / 2 ? sky : ground);
   }
   for (wall_art& wall : out->walls) {
     wall.pixels.fill(wall_see_through);
@@ -120,7 +127,7 @@ class view {
 
   const std::vector<fine_pixel>& draw(
       const street_eye& eye, const street_sight& sight = everything(),
-      std::span<const std::uint8_t> figure = {}) {
+      std::span<const street_color> figure = {}) {
     painter_->draw(eye, sight, figure,
                    {.across = across_,
                     .columns = width(),
@@ -131,7 +138,7 @@ class view {
   [[nodiscard]] fine_pixel at(unsigned x, unsigned y) const {
     return pixels_[(std::size_t{y} * width()) + x];
   }
-  /// What one of the sixteen colours is, unmixed.
+  /// What one of the colours is, unmixed.
   [[nodiscard]] fine_pixel color(unsigned number) const {
     return pixel_of(light_of(colors_[number]));
   }
@@ -141,7 +148,7 @@ class view {
 
  private:
   std::unique_ptr<street_painter> painter_;
-  std::array<rgb, planar_colors> colors_;
+  std::array<rgb, palette_entries> colors_;
   unsigned across_;
   std::vector<fine_pixel> pixels_;
 };
@@ -187,22 +194,245 @@ TEST(StreetView, HalfTheLightOfWhiteIsNotHalfItsNumber) {
 
 TEST(StreetView, OpenAirIsTheBackdropsRowsAboutTheMiddle) {
   auto place = open_air();
-  place->backdrop[0] = 3;
-  place->backdrop[43] = 4;
-  place->backdrop[44] = 5;
-  place->backdrop[87] = 6;
+  backdrop_row(*place, 0, 3);
+  backdrop_row(*place, 43, 4);
+  backdrop_row(*place, 44, 5);
+  backdrop_row(*place, 87, 6);
   for (const unsigned across : {street_view_narrow, street_view_wide}) {
     view seen{*place, across};
     seen.draw(street_eye_at(10, 10, 2));
     for (unsigned y = 0; y < seen.height(); ++y) {
       const int row = std::clamp(static_cast<int>(y / fine_down) - 16, 0, 87);
-      const unsigned wanted = place->backdrop[static_cast<unsigned>(row)];
+      const unsigned wanted =
+          place->backdrop.pixels[static_cast<std::size_t>(row) * backdrop_rows];
       for (unsigned x = 0; x < seen.width(); ++x) {
         ASSERT_EQ(seen.at(x, y), seen.color(wanted)) << x << ", " << y;
       }
     }
   }
 }
+
+// -- a sky and a ground that are pictures -----------------------------------
+
+/// Cobbles of two colours on the ground, no two places of them alike, under
+/// a plain sky.
+[[nodiscard]] std::unique_ptr<street> cobbles() {
+  auto out = open_air();
+  for (unsigned row = backdrop_horizon; row < backdrop_rows; ++row) {
+    for (unsigned column = 0; column < backdrop_rows; ++column) {
+      const unsigned mixed =
+          ((column * 2654435761U) ^ (row * 40503U * 65537U)) >> 13U;
+      out->backdrop.pixels[(std::size_t{row} * backdrop_rows) + column] =
+          (mixed % 7U) < 3U ? 9 : 2;
+    }
+  }
+  return out;
+}
+/// How many pixels of two pictures are not the same, give or take a little,
+/// in these rows.
+[[nodiscard]] std::size_t unlike(const std::vector<fine_pixel>& a,
+                                 const std::vector<fine_pixel>& b,
+                                 std::size_t from, std::size_t end) {
+  std::size_t out = 0;
+  for (std::size_t i = from; i < end; ++i) {
+    out += apart(light_in(a[i]), light_in(b[i])) > 0.05 ? 1U : 0U;
+  }
+  return out;
+}
+
+TEST(StreetView, EverySquareOfTheGroundIsPavedAlike) {
+  const auto place = cobbles();
+  view seen{*place};
+  const auto here = seen.draw(street_eye_at(12, 12, 2));
+  const std::size_t half = std::size_t{middle} * seen.width();
+  const auto next = seen.draw(street_eye_at(13, 12, 2));
+  EXPECT_EQ(unlike(here, next, 0, here.size()), 0U);
+  // And between the two it goes by.
+  street_eye between = street_eye_at(12, 12, 2);
+  between.x += 0.5;
+  const auto moving = seen.draw(between);
+  EXPECT_EQ(unlike(here, moving, 0, half), 0U);
+  EXPECT_GT(unlike(here, moving, half, here.size()), here.size() / 10);
+}
+
+TEST(StreetView, TheGroundStaysUnderTheWallsThatStandOnIt) {
+  // A line across the ground a quarter of a square before a wall: as far
+  // below the horizon as a thing there is, from wherever it is seen.
+  auto place = open_air();
+  backdrop_row(*place, 78, 9);
+  // Something for the picture not to be plain rows.
+  place->backdrop.pixels[(std::size_t{60} * backdrop_rows) + 44] = 3;
+  place->walls[3] = plain_wall(4);
+  place->sides[10][12][north] = 3;
+  view seen{*place};
+  for (const double step : {0.0, 0.3, 0.7, 1.0}) {
+    street_eye eye = street_eye_at(12, 12, 0);
+    eye.y -= step;
+    (void)seen.draw(eye);
+    const unsigned column = seen.width() / 2;
+    const auto row_of = [&](unsigned from, fine_pixel color, bool is) {
+      while (from < seen.height() && (seen.at(column, from) == color) != is) {
+        ++from;
+      }
+      return from;
+    };
+    // The ground between the two is plain, and the line may be thinner than
+    // a pixel.
+    const unsigned foot = row_of(middle, seen.color(4), false) + 1;
+    const unsigned first = row_of(foot, seen.color(ground), false);
+    const unsigned last = row_of(first, seen.color(ground), true);
+    ASSERT_LT(last, seen.height());
+    const double away = 2.5 + 0.44 - step;
+    EXPECT_NEAR(((first + last) / 2.0) - middle,
+                (foot - middle) * away / (away - 0.25), 4.0)
+        << step;
+  }
+}
+
+TEST(StreetView, FarOffTheGroundIsTheMeanOfItsColours) {
+  const auto place = cobbles();
+  view seen{*place};
+  const auto& picture = seen.draw(street_eye_at(12, 12, 0));
+  const auto mean_of_rows = [&](unsigned from, unsigned end) {
+    light sum{};
+    for (std::size_t i = std::size_t{from} * seen.width();
+         i < std::size_t{end} * seen.width(); ++i) {
+      const light one = light_in(picture[i]);
+      sum.red += one.red;
+      sum.green += one.green;
+      sum.blue += one.blue;
+    }
+    const auto all = static_cast<float>((end - from) * seen.width());
+    sum.red /= all;
+    sum.green /= all;
+    sum.blue /= all;
+    return sum;
+  };
+  const light far = mean_of_rows(middle + 1, middle + 4);
+  const light near = mean_of_rows(seen.height() - 150, seen.height());
+  EXPECT_LT(apart(far, near), 0.05);
+  // And hardly one pixel of it is unlike the next.
+  const std::size_t row = std::size_t{middle + 2} * seen.width();
+  for (std::size_t x = 1; x < seen.width(); ++x) {
+    ASSERT_LT(apart(light_in(picture[row + x]), light_in(picture[row + x - 1])),
+              0.05)
+        << x;
+  }
+}
+
+TEST(StreetView, ACeilingIsTheGroundTheOtherWayUp) {
+  auto place = cobbles();
+  place->backdrop.roofed = true;
+  for (unsigned row = 0; row < backdrop_horizon; ++row) {
+    for (unsigned column = 0; column < backdrop_rows; ++column) {
+      place->backdrop.pixels[(std::size_t{row} * backdrop_rows) + column] =
+          place->backdrop
+              .pixels[(std::size_t{backdrop_rows - 1 - row} * backdrop_rows) +
+                      column];
+    }
+  }
+  view seen{*place};
+  street_eye eye = street_eye_at(12, 12, 4);
+  eye.angle += 0.3;
+  const auto& picture = seen.draw(eye);
+  for (unsigned y = 0; y < middle; ++y) {
+    for (unsigned x = 0; x < seen.width(); ++x) {
+      const light upper = light_in(seen.at(x, y));
+      const light lower = light_in(seen.at(x, seen.height() - 1 - y));
+      ASSERT_LT(apart(upper, lower), 0.02) << x << ", " << y;
+    }
+  }
+  EXPECT_GT(
+      unlike(picture, std::vector<fine_pixel>(picture.size(), seen.color(sky)),
+             0, picture.size() / 2),
+      picture.size() / 4);
+}
+
+TEST(StreetView, TheSkyTurnsWithThePartyAndComesNoNearer) {
+  // A tower of a cloud due north, on a sky of one colour.
+  auto place = open_air();
+  sky_mark& cloud = place->backdrop.marks[0];
+  cloud.columns = 8;
+  cloud.rows = 40;
+  cloud.pixels.fill(7);
+  view seen{*place};
+  const auto column_of_it = [&](const street_eye& eye) {
+    seen.draw(eye);
+    for (unsigned x = 0; x < seen.width(); ++x) {
+      if (seen.at(x, 30) == seen.color(7)) {
+        return static_cast<int>(x);
+      }
+    }
+    return -1;
+  };
+  street_eye eye = street_eye_at(12, 12, 0);
+  const int ahead = column_of_it(eye);
+  // Eight columns of it, where a quarter turn is as many as the program's
+  // view has and the middle is the middle.
+  EXPECT_NEAR(ahead, (seen.width() / 2.0) - (4 * 1.36 * fine_across), 3.0);
+  eye.y -= 1.0;
+  EXPECT_EQ(column_of_it(eye), ahead);
+  eye.angle = 0.4;
+  EXPECT_LT(column_of_it(eye), ahead - 100);
+  eye.angle = -0.4;
+  EXPECT_GT(column_of_it(eye), ahead + 100);
+  EXPECT_EQ(column_of_it(street_eye_at(12, 12, 4)), -1);
+  // All the rows of it are above the horizon, and it is all in sight.
+  EXPECT_EQ(seen.count(7), 0U);
+  seen.draw(street_eye_at(12, 12, 0));
+  for (unsigned x = 0; x < seen.width(); ++x) {
+    EXPECT_EQ(seen.at(x, middle + 1), seen.color(ground));
+  }
+}
+
+TEST(StreetView, TheHorizonsOwnRowsStayLinesAcrossTheView) {
+  auto place = cobbles();
+  place->backdrop.pixels[5] = 3;
+  backdrop_row(*place, 42, 4);
+  backdrop_row(*place, 43, 4);
+  backdrop_row(*place, 44, 5);
+  backdrop_row(*place, 45, 5);
+  view seen{*place};
+  for (const double angle : {0.0, 0.5, 2.0}) {
+    street_eye eye = street_eye_at(12, 12, 0);
+    eye.angle = angle;
+    seen.draw(eye);
+    for (unsigned x = 0; x < seen.width(); ++x) {
+      ASSERT_EQ(seen.at(x, middle - (2 * fine_down) - 1), seen.color(sky));
+      for (unsigned y = 0; y < 2 * fine_down; ++y) {
+        ASSERT_EQ(seen.at(x, middle - 1 - y), seen.color(4));
+        ASSERT_EQ(seen.at(x, middle + y), seen.color(5));
+      }
+    }
+  }
+}
+
+TEST(StreetView, AWallIsTheSameInFrontOfWhateverIsBehindIt) {
+  auto plain = open_air();
+  auto paved = cobbles();
+  for (street* place : {plain.get(), paved.get()}) {
+    place->walls[3] = rough_wall(4, 12);
+    place->sides[12][13][east] = 3;
+  }
+  view one{*plain};
+  view other{*paved};
+  one.draw(street_eye_at(12, 12, 2));
+  other.draw(street_eye_at(12, 12, 2));
+  // All but the rows its edges run through.
+  std::size_t of_it = 0;
+  for (unsigned y = 0; y < one.height(); ++y) {
+    for (unsigned x = 0; x < one.width(); ++x) {
+      const fine_pixel pixel = one.at(x, y);
+      if (pixel == one.color(4) || pixel == one.color(12)) {
+        ++of_it;
+        ASSERT_EQ(other.at(x, y), pixel) << x << ", " << y;
+      }
+    }
+  }
+  EXPECT_GT(of_it, 10000U);
+}
+
+// -- walls ------------------------------------------------------------------
 
 TEST(StreetView, AWallAheadOfAPartyAtRestIsTheSizePerspectiveSays) {
   // White on black, so that the light there is says how much of it is wall,
@@ -211,7 +441,7 @@ TEST(StreetView, AWallAheadOfAPartyAtRestIsTheSizePerspectiveSays) {
   for (unsigned square = 1; square <= 5; ++square) {
     for (unsigned facing = 0; facing < 8; facing += 2) {
       auto place = open_air();
-      place->backdrop.fill(0);
+      place->backdrop.pixels.fill(0);
       place->colors[wall] = {.red = 255, .green = 255, .blue = 255};
       place->walls[3] = plain_wall(wall);
       const int ahead = static_cast<int>(square) - 1;
@@ -635,7 +865,7 @@ TEST(StreetView, APartyInACornerOfTheGridSeesItsWalls) {
 
 TEST(StreetView, AFigureStandsInTheMiddleOverTheWholeHeight) {
   constexpr unsigned side = street_figure_side;
-  std::vector<std::uint8_t> figure(std::size_t{side} * side, wall_see_through);
+  std::vector<street_color> figure(std::size_t{side} * side, wall_see_through);
   for (unsigned y = 0; y < side; ++y) {
     for (unsigned x = 22; x < 66; ++x) {
       figure[(std::size_t{y} * side) + x] = y < side / 2 ? 9 : 12;

@@ -18,7 +18,6 @@
 #include <span>
 
 #include "amberfolio/machine/automap.h"
-#include "amberfolio/machine/edition.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/program_profile.h"
@@ -28,29 +27,28 @@
 #include "field_facts.h"
 #include "scene_parts.h"
 #include "seam_builtin.h"
+#include "stored_picture.h"
+#include "view_program.h"
 
 namespace amberfolio::machine {
 namespace {
 
-/// The program this file's facts are about (program_profile.h), and only
-/// it.
-constexpr const program_profile& profile = pool_of_radiance;
-namespace facts = pool_of_radiance_fields;
-
 // ---------------------------------------------------------------------------
-// The facts, those field_facts.h does not share
+// The facts, those view_program.h does not have
 // ---------------------------------------------------------------------------
 
 /// **The squares' pictures**: two banks of up to 128, each behind a far
-/// pointer, and bit 7 of a picture's number says which. A picture is 24 rows
-/// of three columns of eight pixels, each column a byte a plane, plane 0
-/// first. The window painter takes the overland's from the terrain number
-/// less one, and a fight's from the ground table as it is.
-constexpr std::uint16_t data_square_banks = 0x5E52;
+/// pointer, and bit 7 of a picture's number says which; or one bank. A
+/// picture is 24 rows of three blocks. The window painter takes the
+/// overland's from the terrain number less one, and a fight's from the
+/// ground table as it is.
 constexpr std::uint8_t second_bank = 0x80;
-constexpr std::uint32_t bank_header = 0x17;
-constexpr std::uint8_t planes = 4;
-constexpr unsigned square_bytes = 3 * planes * field_square;
+constexpr int square_blocks = static_cast<int>(field_square / picture_block);
+constexpr int square_rows = static_cast<int>(field_square);
+
+/// The overland is Pool of Radiance's alone.
+constexpr const program_profile& overland_profile = pool_of_radiance;
+namespace overland_facts = pool_of_radiance_fields;
 
 /// **The special squares**: nine places on the overland whose terrain the
 /// window painter replaces, a later one over an earlier. Six bytes each,
@@ -63,81 +61,39 @@ constexpr std::uint16_t special_terrain = 4;
 constexpr unsigned special_last = 9;
 constexpr std::uint32_t area_record_reach = 0x3A6;
 
-/// **The figures' pictures**: a far pointer a picture, eight bytes a slot,
-/// the standing pose first and the striking one after it. Behind it a
-/// header — rows, columns of eight pixels, the bytes of it, a far pointer
-/// to its mask — and the pixels, laid out as a square's are. The mask is a
-/// byte a column, and its set bits are where the ground stays.
-constexpr std::uint16_t data_figure_pictures = 0x5E5A;
+/// **The figures' pictures**, eight bytes of far pointers a slot. The bits of
+/// a mask, or one colour, are where the ground stays.
 constexpr std::uint16_t figure_slot_stride = 8;
-constexpr std::uint32_t picture_columns = 2;
-constexpr std::uint32_t picture_bytes = 0x11;
-constexpr std::uint32_t picture_mask = 0x13;
-constexpr std::uint32_t picture_pixels = 0x17;
-constexpr int picture_rows_max = 3 * field_square;
-constexpr int picture_columns_max = 9;
+constexpr int picture_rows_max = 3 * square_rows;
+constexpr int picture_columns_max = 3 * square_blocks;
 
 /// The marker under the figure whose turn it is, or that is aimed at.
 constexpr std::uint8_t marker_slot = 0x19;
 
-/// In a figure's record: its picture's slot, and a far pointer to what it
-/// is doing in this fight, where the way it faces is. The pictures face one
-/// way, and the four facings from `facing_mirrored` on are drawn mirrored.
-constexpr std::uint16_t record_picture_slot = 0xBF;
-constexpr std::uint16_t record_action = 0x108;
-constexpr std::uint16_t action_facing = 9;
+/// The pictures of figures face one way, and the four facings from here on
+/// are drawn mirrored.
 constexpr std::uint8_t facing_mirrored = 4;
 
 // ---------------------------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------------------------
 //
-// Everything here is eight pixels at a time: a byte of every plane. Squares
-// are three such blocks across, the windows begin on a whole one, and the
-// program's own drawing and the fog's put them there whole.
+// Everything here is eight pixels at a time. Squares are three such blocks
+// across, the windows begin on a whole one, and the program's own drawing
+// and the fog's put them there whole.
 
-constexpr unsigned block = 8;
-constexpr int square_blocks = static_cast<int>(field_square / block);
-constexpr int square_rows = static_cast<int>(field_square);
+constexpr unsigned block = picture_block;
 
 /// The squares drawn each side of a window: two and the edge of a third
 /// are shown.
 constexpr int squares_beside = 3;
 constexpr unsigned field_edge = squares_beside * field_square;
 
-/// Eight pixels, leftmost first, as one word. What it is used for does not
-/// depend on which end of the word the first is.
-using pixels8 = std::uint64_t;
-/// Times this, eight pixels of 0 or 1 are eight of no plane or of all.
-constexpr pixels8 every_plane = 0x0F;
-
 [[nodiscard]] pixels8 load(std::span<const std::uint8_t, block> from) noexcept {
   std::array<std::uint8_t, block> bytes{};
   std::ranges::copy(from, bytes.begin());
   return std::bit_cast<pixels8>(bytes);
 }
-
-/// A byte of a plane as eight pixels of 0 or 1, and the same mirrored.
-struct bit_pixels {
-  std::array<pixels8, 256> plain{};
-  std::array<pixels8, 256> mirrored{};
-};
-constexpr bit_pixels spread = [] {
-  bit_pixels out{};
-  for (unsigned byte = 0; byte < 256; ++byte) {
-    std::array<std::uint8_t, block> pixels{};
-    std::array<std::uint8_t, block> back{};
-    for (unsigned i = 0; i < block; ++i) {
-      const auto bit =
-          static_cast<std::uint8_t>((byte >> (block - 1 - i)) & 1U);
-      pixels.at(i) = bit;
-      back.at(block - 1 - i) = bit;
-    }
-    out.plain.at(byte) = std::bit_cast<pixels8>(pixels);
-    out.mirrored.at(byte) = std::bit_cast<pixels8>(back);
-  }
-  return out;
-}();
 
 /// The field round a window, `stride` pixels to a row, with the window's
 /// own first square `squares_beside` in.
@@ -184,33 +140,14 @@ struct surface {
   return std::bit_cast<pixels8>(left);
 }
 
-/// A picture in memory, checked: every byte of it is there.
-struct picture {
-  std::uint32_t pixels{};
-  /// Zero: it covers whatever it is drawn on.
-  std::uint32_t mask{};
-  int rows{};
-  /// Blocks across.
-  int columns{};
-};
-
 /// Draw `what` with its top left at this square of the window.
-void draw(const scene_memory& m, const picture& what, bool mirrored, int x,
-          int y, const surface& to) noexcept {
-  const std::array<pixels8, 256>& bits =
-      mirrored ? spread.mirrored : spread.plain;
-  std::uint32_t pixels = what.pixels;
-  std::uint32_t mask = what.mask;
+void draw(const scene_memory& m, const stored_picture& what, bool mirrored,
+          int x, int y, const surface& to) noexcept {
   for (int row = 0; row < what.rows; ++row) {
     for (int i = 0; i < what.columns; ++i) {
-      pixels8 colour = 0;
-      for (unsigned plane = 0; plane < planes; ++plane) {
-        colour |= bits.at(m.at(pixels++)) << plane;
-      }
-      const pixels8 kept =
-          what.mask == 0 ? 0 : bits.at(m.at(mask++)) * every_plane;
+      const picture_pixels eight = block_of(m, what, i, row, mirrored);
       to.put((x * square_blocks) + (mirrored ? what.columns - 1 - i : i),
-             (y * square_rows) + row, kept, colour);
+             (y * square_rows) + row, eight.gone, eight.colours);
     }
   }
 }
@@ -232,54 +169,27 @@ void copy_square(int x, int y, const surface& from,
 
 /// Draw the square at (x, y) of the window as the picture of this number.
 /// False when its bank is not where it can be read.
-[[nodiscard]] bool draw_square(const scene_memory& m, std::uint8_t number,
-                               int x, int y, const surface& to) noexcept {
-  const bool second = (number & second_bank) != 0;
-  const std::uint32_t at =
-      bank_header +
-      ((number & static_cast<std::uint32_t>(~second_bank)) * square_bytes);
-  const std::uint32_t bank =
-      m.follow(static_cast<std::uint16_t>(data_square_banks + (second ? 4 : 0)),
-               at + square_bytes);
-  if (bank == 0) {
-    return false;
-  }
-  draw(m,
-       {.pixels = bank + at,
-        .mask = 0,
-        .rows = square_rows,
-        .columns = square_blocks},
-       false, x, y, to);
-  return true;
+[[nodiscard]] bool draw_square(const scene_memory& m, const fight_facts& facts,
+                               std::uint8_t number, int x, int y,
+                               const surface& to) noexcept {
+  const bool second = facts.two_square_banks && (number & second_bank) != 0;
+  const stored_picture square = picture_in_bank(
+      m, facts.pictures,
+      static_cast<std::uint16_t>(facts.data_square_banks + (second ? 4 : 0)),
+      second ? static_cast<std::uint32_t>(number - second_bank) : number,
+      square_rows, square_blocks, false);
+  draw(m, square, false, x, y, to);
+  return square.rows != 0;
 }
 
 /// The standing picture in a slot; no rows when it is not one.
-[[nodiscard]] picture figure_picture(const scene_memory& m,
-                                     std::uint8_t slot) noexcept {
-  const auto entry = static_cast<std::uint16_t>(data_figure_pictures +
-                                                (slot * figure_slot_stride));
-  std::uint32_t at = m.follow(entry, picture_pixels);
-  if (at == 0) {
-    return {};
-  }
-  const int rows = m.word_at(at);
-  const int columns = m.word_at(at + picture_columns);
-  const int blocks = rows * columns;
-  const std::uint16_t bytes = m.word_at(at + picture_bytes);
-  if (rows == 0 || rows > picture_rows_max || columns == 0 ||
-      columns > picture_columns_max || bytes != blocks * int{planes}) {
-    return {};
-  }
-  at = m.follow(entry, picture_pixels + bytes);
-  const std::uint32_t mask =
-      m.far_at(at + picture_mask, static_cast<std::uint32_t>(blocks));
-  if (at == 0 || mask == 0) {
-    return {};
-  }
-  return {.pixels = at + picture_pixels,
-          .mask = mask,
-          .rows = rows,
-          .columns = columns};
+[[nodiscard]] stored_picture figure_picture(const scene_memory& m,
+                                            const fight_facts& facts,
+                                            std::uint8_t slot) noexcept {
+  return picture_behind(m, facts.pictures,
+                        static_cast<std::uint16_t>(facts.data_figure_pictures +
+                                                   (slot * figure_slot_stride)),
+                        picture_rows_max, picture_columns_max);
 }
 
 // ---------------------------------------------------------------------------
@@ -299,28 +209,29 @@ struct overland_numbers {
 
 [[nodiscard]] bool read_overland(const scene_memory& m,
                                  overland_numbers& out) noexcept {
-  const std::uint8_t kind = m.data(profile.data_view_kind);
-  if (m.data(profile.data_game_mode) != profile.mode_travel ||
-      kind < profile.view_kind_first_overland ||
-      kind > profile.view_kind_last_overland ||
-      m.data(profile.data_in_transition) != 0) {
+  const std::uint8_t kind = m.data(overland_profile.data_view_kind);
+  if (m.data(overland_profile.data_game_mode) != overland_profile.mode_travel ||
+      kind < overland_profile.view_kind_first_overland ||
+      kind > overland_profile.view_kind_last_overland ||
+      m.data(overland_profile.data_in_transition) != 0) {
     return false;
   }
-  out.disk = m.data(profile.data_disk_number);
-  out.area = m.data(profile.data_area_id);
-  out.record = m.follow(profile.data_area_record, area_record_reach);
+  out.disk = m.data(overland_profile.data_disk_number);
+  out.area = m.data(overland_profile.data_area_id);
+  out.record = m.follow(overland_profile.data_area_record, area_record_reach);
   if (out.record == 0 || !overland_area_settled(kind, out.disk, out.area) ||
-      m.word_at(out.record + profile.area_shown_in_3d) != 0) {
+      m.word_at(out.record + overland_profile.area_shown_in_3d) != 0) {
     return false;
   }
   const std::uint16_t column =
-      m.word_at(out.record + profile.area_overland_column);
-  const std::uint16_t row = m.word_at(out.record + profile.area_overland_row);
+      m.word_at(out.record + overland_profile.area_overland_column);
+  const std::uint16_t row =
+      m.word_at(out.record + overland_profile.area_overland_row);
   if (column >= automap_overland_columns || row >= automap_overland_rows) {
     return false;
   }
-  out.bias =
-      m.data(static_cast<std::uint16_t>(profile.data_view_column_bias + kind));
+  out.bias = m.data(static_cast<std::uint16_t>(
+      overland_profile.data_view_column_bias + kind));
   out.origin = explored_window_top_left(out.bias, column, row);
   const int across = out.bias + column - out.origin.col;
   const int down = row - out.origin.row;
@@ -363,7 +274,8 @@ struct overland_numbers {
                                       std::uint32_t record, int column,
                                       int row) noexcept {
   std::uint8_t terrain = m.data(static_cast<std::uint16_t>(
-      facts::data_terrain + (row * facts::terrain_stride) + column));
+      overland_facts::data_terrain + (row * overland_facts::terrain_stride) +
+      column));
   for (unsigned i = 1; i <= special_last; ++i) {
     const auto at =
         static_cast<std::uint16_t>(data_special_squares + (i * special_stride));
@@ -392,6 +304,7 @@ void cover_square(int x, int y, const surface& to) noexcept {
 [[nodiscard]] bool draw_overland(const scene_memory& m,
                                  const overland_numbers& at, bool fogged,
                                  const automap_record* walked,
+                                 const fight_facts& pictures,
                                  const surface& to) noexcept {
   constexpr int side = static_cast<int>(explored_window_cells);
   for (int row = 0; row < side; ++row) {
@@ -399,12 +312,13 @@ void cover_square(int x, int y, const surface& to) noexcept {
          ++column) {
       const int table_column = at.origin.col + column;
       const int table_row = at.origin.row + row;
-      if (table_column < 0 || table_column >= int{facts::terrain_stride}) {
+      if (table_column < 0 ||
+          table_column >= int{overland_facts::terrain_stride}) {
         continue;
       }
       const auto number = static_cast<std::uint8_t>(
           terrain_at(m, at.record, table_column, table_row) - 1U);
-      if (!draw_square(m, number, column, row, to)) {
+      if (!draw_square(m, pictures, number, column, row, to)) {
         return false;
       }
       const bool beside = column < 0 || column >= side;
@@ -428,7 +342,7 @@ struct figure {
   int y{};
   shape_size size{};
   bool mirrored{};
-  picture shown{};
+  stored_picture shown{};
 
   /// The squares it is on, and where each of them is.
   [[nodiscard]] int squares() const noexcept {
@@ -450,9 +364,11 @@ struct fight_numbers {
 /// a shape, which the fallen and the fled have none of, and for the
 /// record's in-the-fight byte, and for nothing else: a figure nobody can
 /// see it draws like any other.
-[[nodiscard]] bool read_figure(const scene_memory& m, unsigned slot,
+[[nodiscard]] bool read_figure(const scene_memory& m,
+                               const view_program& program, unsigned slot,
                                figure& out) noexcept {
-  const auto at = static_cast<std::uint16_t>(facts::data_slot_squares +
+  const fight_facts& facts = program.fight;
+  const auto at = static_cast<std::uint16_t>(facts.grid.data_slot_squares +
                                              (slot * slot_stride));
   const std::uint8_t shape =
       m.data(static_cast<std::uint16_t>(at + square_shape));
@@ -460,30 +376,35 @@ struct fight_numbers {
     return false;
   }
   const std::uint32_t record =
-      m.follow(static_cast<std::uint16_t>(facts::data_slot_records +
+      m.follow(static_cast<std::uint16_t>(facts.grid.data_slot_records +
                                           (slot * slot_stride)),
-               facts::record_bytes);
-  if (record == 0 || m.at(record + profile.record_held) == 0) {
+               facts.grid.record_bytes);
+  if (record == 0 || m.at(record + program.street.profile.record_held) == 0) {
     return false;
   }
   const std::uint32_t action =
-      m.far_at(record + record_action, action_facing + 1U);
+      m.far_at(record + facts.record_action, facts.action_facing + 1U);
   out.x = m.data(static_cast<std::uint16_t>(at + square_column));
   out.y = m.data(static_cast<std::uint16_t>(at + square_row));
   out.size = shapes.at(shape);
-  out.mirrored = action != 0 && m.at(action + action_facing) >= facing_mirrored;
-  out.shown = figure_picture(m, m.at(record + record_picture_slot));
+  out.mirrored =
+      action != 0 && m.at(action + facts.action_facing) >= facing_mirrored;
+  out.shown =
+      figure_picture(m, facts, m.at(record + facts.record_picture_slot));
   return out.shown.rows != 0;
 }
 
 [[nodiscard]] bool read_fight(const scene_memory& m,
+                              const view_program& program,
                               fight_numbers& out) noexcept {
+  const program_profile& profile = program.street.profile;
+  const grid_facts& tables = program.fight.grid;
   if (m.data(profile.data_game_mode) != profile.mode_combat) {
     return false;
   }
-  const std::uint32_t grid = m.follow(facts::data_combat_block, block_bytes);
+  const std::uint32_t grid = m.follow(tables.data_combat_block, block_bytes);
   const unsigned slots = m.data(
-      static_cast<std::uint16_t>(facts::data_slot_squares + square_shape));
+      static_cast<std::uint16_t>(tables.data_slot_squares + square_shape));
   if (grid == 0 || slots == 0) {
     return false;
   }
@@ -495,7 +416,7 @@ struct fight_numbers {
   }
   for (unsigned slot = 1; slot <= slots && out.count < out.figures.size();
        ++slot) {
-    if (read_figure(m, slot, out.figures.at(out.count))) {
+    if (read_figure(m, program, slot, out.figures.at(out.count))) {
       ++out.count;
     }
   }
@@ -506,30 +427,34 @@ struct fight_numbers {
 /// draws the window's: every square's ground, and then the figures in the
 /// order of their slots. `marked` has the marker between the two on every
 /// square a figure is on.
-[[nodiscard]] bool draw_fight(const scene_memory& m, const fight_numbers& at,
-                              bool marked, const surface& to) noexcept {
+[[nodiscard]] bool draw_fight(const scene_memory& m, const fight_facts& facts,
+                              const fight_numbers& at, bool marked,
+                              const surface& to) noexcept {
   constexpr int side = scene_combat_side;
   constexpr int columns = scene_combat_columns;
   for (int row = 0; row < side; ++row) {
     for (int column = -squares_beside; column < side + squares_beside;
          ++column) {
       const int x = at.x + column;
-      const std::uint8_t ground =
+      std::uint8_t ground =
           x < 0 || x >= columns
               ? ground_off_grid
               : m.at(at.ground +
                      static_cast<std::uint32_t>(((at.y + row) * columns) + x));
+      if (ground == ground_off_grid || ground > facts.last_ground) {
+        ground = facts.ground_nowhere;
+      }
       const std::uint8_t number = m.data(static_cast<std::uint16_t>(
-          facts::data_ground_cost + (ground * ground_cost_stride) +
+          facts.grid.data_ground_cost + (ground * ground_cost_stride) +
           ground_picture));
-      if (!draw_square(m, number, column, row, to)) {
+      if (!draw_square(m, facts, number, column, row, to)) {
         return false;
       }
     }
   }
   const std::span<const figure> figures = std::span(at.figures).first(at.count);
   if (marked) {
-    const picture marker = figure_picture(m, marker_slot);
+    const stored_picture marker = figure_picture(m, facts, marker_slot);
     for (const figure& who : figures) {
       for (int i = 0; i < who.squares(); ++i) {
         draw(m, marker, false, who.x_of(i) - at.x, who.y_of(i) - at.y, to);
@@ -666,15 +591,6 @@ constexpr int figure_squares = 12;
 /// what memory says nor what it was: three quarters of a second.
 constexpr unsigned longest_wait = 45;
 
-[[nodiscard]] bool is_the_program(const machine& box) noexcept {
-  return digest_is(box.seams().program(), profile.fingerprint);
-}
-
-[[nodiscard]] scene_memory memory_of(const machine& box) noexcept {
-  return {box.memory().ram(),
-          box.seams().image_base() + profile.dgroup_offset()};
-}
-
 /// Whether the two strips and the frame are as long as a window needs.
 [[nodiscard]] bool fits(std::span<const std::uint8_t> frame,
                         const field_sides& out, unsigned window) noexcept {
@@ -746,19 +662,22 @@ bool field_painter::repeat_if_unmoved(screen which,
 bool field_painter::overland(const machine& box,
                              std::span<const std::uint8_t> frame,
                              const field_sides& out) noexcept {
-  if (!is_the_program(box) || !fits(frame, out, overland_window)) {
+  const view_program* program = view_program_of(box);
+  if (program == nullptr || !program->overland_field ||
+      !fits(frame, out, overland_window)) {
     forget();
     return false;
   }
   constexpr int side = explored_window_cells;
-  const scene_memory m = memory_of(box);
+  const scene_memory m = view_memory_of(box, *program);
   const bool fogged = box.seams().armed(explored_seam().id);
   const surface drawn{.pixels = drawn_, .stride = canvas_width, .side = side};
   overland_numbers at;
   std::ranges::fill(drawn_, std::uint8_t{0});
   if (!read_overland(m, at) ||
       !draw_overland(m, at, fogged,
-                     box.automap().find_overland(at.disk, at.area), drawn)) {
+                     box.automap().find_overland(at.disk, at.area),
+                     program->fight, drawn)) {
     return repeat_if_unmoved(screen::overland, frame, out);
   }
 
@@ -796,17 +715,19 @@ bool field_painter::overland(const machine& box,
 bool field_painter::fight(const machine& box,
                           std::span<const std::uint8_t> frame,
                           const field_sides& out) noexcept {
-  if (!is_the_program(box) || !fits(frame, out, fight_window)) {
+  const view_program* program = view_program_of(box);
+  if (program == nullptr || !fits(frame, out, fight_window)) {
     forget();
     return false;
   }
   constexpr int side = scene_combat_side;
-  const scene_memory m = memory_of(box);
+  const scene_memory m = view_memory_of(box, *program);
   const surface drawn{.pixels = drawn_, .stride = canvas_width, .side = side};
   const surface marked{.pixels = marked_, .stride = canvas_width, .side = side};
   fight_numbers at;
-  if (!read_fight(m, at) || !draw_fight(m, at, false, drawn) ||
-      !draw_fight(m, at, true, marked)) {
+  if (!read_fight(m, *program, at) ||
+      !draw_fight(m, program->fight, at, false, drawn) ||
+      !draw_fight(m, program->fight, at, true, marked)) {
     return repeat_if_unmoved(screen::fight, frame, out);
   }
 

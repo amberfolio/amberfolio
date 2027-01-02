@@ -133,8 +133,8 @@ class street_window {
   [[nodiscard]] bool sure() const noexcept { return sure_; }
 
   /// A pixel of `figure()` nobody stands on.
-  static constexpr std::uint8_t nobody = 0xFF;
-  [[nodiscard]] std::span<const std::uint8_t> figure() const noexcept {
+  static constexpr street_color nobody = wall_see_through;
+  [[nodiscard]] std::span<const street_color> figure() const noexcept {
     return figure_;
   }
 
@@ -146,11 +146,12 @@ class street_window {
 
   shows showing_{shows::picture};
   bool sure_{false};
-  /// The window when it last was the street and nothing else, and the
-  /// window one frame ago.
+  /// The window when it last was the street and nothing else, if it has
+  /// been, and the window one frame ago.
+  bool was_clear_{false};
   std::array<std::uint8_t, street_window_pixels> clear_{};
   std::array<std::uint8_t, street_window_pixels> before_{};
-  std::array<std::uint8_t, street_window_pixels> figure_{};
+  std::array<street_color, street_window_pixels> figure_{};
   /// For how many frames it has been something else, and how many of them
   /// it stood still.
   unsigned other_{0};

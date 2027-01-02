@@ -131,7 +131,7 @@ frame that carries an input is checkpointed whatever the cadence says.
 
 ### Curse of the Azure Bonds
 
-Fifty-six sessions, `curse-*`, on the Steam copy at `--speed 386` and
+Fifty-nine sessions, `curse-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#554, #555, #588). Every one is `disk external`: `curse-load` is
 pinned to the disk `curse-save` wrote (the `curse-saved` snapshot), the
 three `curse-journey` sessions to a disk with the party saved in slot D
@@ -158,6 +158,9 @@ party in play is asked nothing) and `curse-fight-story-mode` `contrast
 curse-fight-story-no` (34 of 198 identical, divergent from tick 69,620,886,
 the answer as the party sets out: `curse-fight` with story mode declined, and
 with it chosen, when nobody goes down in the brawl);
+the smooth view's and widescreen's, `curse-town-picture` `identical
+curse-town` and `curse-fight-picture` `identical curse-fight`, with both in
+use the whole way (`docs/seams.md` §7a);
 the journal's: `curse-quiet-journal` `contrast curse-quiet` (on, `Notes`
 never chosen: 39 of 58 identical, divergent from tick 78,927,534, where
 the party's bar is first drawn with `Notes` on it, as Pool of Radiance's
@@ -225,7 +228,7 @@ the sweep and on the wasm module (`drive.mjs --install '\CURSE'
 
 ### Secret of the Silver Blades
 
-Sixty-five sessions, `secret-*`, on the Steam copy at `--speed 386` and
+Sixty-seven sessions, `secret-*`, on the Steam copy at `--speed 386` and
 `--wall none` (#608, #609, #668), each `disk external`: `secret-load` is
 pinned to the disk `secret-save` wrote (the `secret-saved` snapshot), the
 nineteen from the mine's lift to the end of the story each to the disk
@@ -267,7 +270,10 @@ message pause reached) and `secret-fight-pause` `contrast secret-fight`
 (every combat line stands the setting); and the story mode's,
 `secret-load-story-mode` `identical secret-load` (a party in play) and
 `secret-fight-story-mode` `contrast secret-fight-story-no` (39 of 374
-identical, to the answer as the party sets out); and `modern-controls`', whose
+identical, to the answer as the party sets out); and the smooth view's and
+widescreen's, `secret-town-picture` `identical secret-town` and
+`secret-fight-picture` `identical secret-fight`, both in use the whole way;
+and `modern-controls`', whose
 hero keys number the party menu's roster on sight, whose selection block
 draws the first selection on the screen, the title's lit `PLAY`, as a
 block with a margin, whose menu letters mark that menu's rows, and whose other two pieces on this program only
@@ -295,7 +301,7 @@ host through the sweep.
 
 ### Pools of Darkness
 
-Thirty-eight sessions, `pools-*`, on the Steam copy at `--speed 386` and
+Forty sessions, `pools-*`, on the Steam copy at `--speed 386` and
 `--wall none`, each `disk external`: those that fight on the copy with a
 slot D saved on the overland map (the `pools-moonsea` snapshot), the rest
 on the copy with its shipped slots A and B (`pools-pristine`).
@@ -317,6 +323,9 @@ The pairs: `pools-boot-quiet` `identical pools-boot` and
 exercised); `pools-question` `identical pools-camp` (the start-up
 question watched) and `pools-question-answered` `contrast pools-camp` (not
 asked again, so the keys that answered it land on the town's first page);
+`pools-walk-picture` `identical pools-walk` and `pools-fight-picture`
+`identical pools-fight` (the smooth view and widescreen, both in use the
+whole way);
 and a `contrast` each with the run it is named after for the map
 (`pools-walk-map`), quick steps (`pools-walk-quick`), the reader over
 `tests/visual/pools-reader-store.txt` (`pools-notes`), the faces
@@ -577,7 +586,7 @@ there is one disk and no slot to say. The journal's text is on that disk
 | `encamp-fix` | `camp-fix` | `quiet-encamp` |
 | `roster-fix` (built in, always on) | `roster-add` | none can exist: there is no off. Every other session verifies with it on, `party` reaching it twice |
 | `timer-fix` (built in, always on) | `walk-quick`, at every sound after a skipped wait | none can exist: there is no off. Every session without quick steps verifies with it on: the driver's vector is the BIOS's at every install |
-| `smooth-view`, `widescreen` | `walk-picture`, `fight-picture`, `wild-picture`, `identical` though in use (`docs/seams.md` §7a) | the same three |
+| `smooth-view`, `widescreen` | `walk-picture`, `fight-picture`, `wild-picture`, `identical` though in use (`docs/seams.md` §7a); on Curse `curse-town-picture`, `curse-fight-picture`; on Secret `secret-town-picture`, `secret-fight-picture`; on Pools `pools-walk-picture`, `pools-fight-picture` | the same nine |
 | `automap` | `walk-map`; on Curse `curse-town-map`, `curse-temple-map`, `curse-map-reader`; on Secret `secret-town-map`, `secret-ruins-map`; on Pools `pools-walk-map`; on Champions `champions-walk-map`, `champions-ending-map`; on Death Knights `knights-walk-map`; on Treasures `treasures-walk-map`, `treasures-tunnel-map`, `treasures-ending-map`; on Dark Queen `queen-walk-map`, `queen-ending-map`; on Gateway `gateway-walk-map`, `gateway-ending-map`; on The Candle Tithe `tithe-walk-map` | `quiet-automap`; on Curse `curse-quiet-automap` and `curse-quiet-all`; on Secret `secret-camp-automap`, `secret-ruins-automap`; on Pools `pools-camp-quiet`; on Champions `champions-camp-quiet`; on Death Knights `knights-camp-quiet`, `knights-journey-quiet`; on Treasures `treasures-boot-quiet`, `treasures-camp-quiet`, `treasures-journey-quiet`; on Dark Queen `queen-boot-quiet`, `queen-camp-quiet`, `queen-journey-quiet`; on Gateway `gateway-boot-quiet`, `gateway-camp-quiet`; on The Candle Tithe `tithe-quiet-automap` |
 | `journal` | `reader`, `notes`, `cite`; on Curse `curse-notes`, `curse-cite`, `curse-map-reader`; on Secret `secret-notes`; on Pools `pools-notes`; on Champions `champions-notes`; on Death Knights `knights-notes`; on Treasures `treasures-notes`, `treasures-notes-mouse`; on Dark Queen `queen-notes`, `queen-journey-notes`; on Gateway `gateway-notes`; on The Candle Tithe `tithe-notes` | `quiet-journal` (a `contrast`); on Curse `curse-quiet-journal` (a `contrast`) and `curse-journey-journal` (an `identical`: the party's bar is never drawn); on Secret `secret-boot-journal` (an `identical`), and `secret-camp-journal` and `secret-town-journal` (each a `contrast`: `NOTES` on the party's bar); on Pools `pools-boot-quiet`; on Champions `champions-camp-quiet` (an `identical`: the overland's bar has no `NOTES`); on Death Knights `knights-boot-quiet`; on Treasures `treasures-boot-quiet`; on Dark Queen `queen-boot-quiet`; on Gateway `gateway-boot-quiet`; on The Candle Tithe `tithe-quiet-journal` (a `contrast`: `NOTES` on the party's bar) |
 | `explored` | `wild-trail`; on Gateway `gateway-journey-fog` | `quiet-explored`; on Gateway `gateway-walk-quiet`, `gateway-camp-quiet` |

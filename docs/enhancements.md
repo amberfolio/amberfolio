@@ -878,12 +878,16 @@ alone; the two can be used together.
 
 ## The smooth view
 
-**What you see.** In Pool of Radiance the street fills its panel, without
+**What you see.** In Pool of Radiance, Curse of the Azure Bonds, Secret of
+the Silver Blades and Pools of Darkness the street fills its panel, without
 the second border round it, and it moves: a turn turns and a step walks,
 in about a third of a second. You see five squares ahead instead of three.
 The walls are the game's own pictures of them, every pixel a hard block of
 one colour, drawn as finely as your window or your screen can: a line stays a
-line however slowly it passes, and nothing is smoothed over.
+line however slowly it passes, and nothing is smoothed over. Where the game
+paints the ground, a ceiling or a sky, the ground lies still under your feet,
+the ceiling above you, and the sky, its clouds, its mountains and its sun go
+round as you turn.
 
 **What it does not change.** The party is where the game put it from the
 moment you press the key, and the next key counts at once: hold one down and
@@ -903,15 +907,16 @@ matches is a street, and what does not is left to the game.
 
 ## Widescreen
 
-**What you see.** In Pool of Radiance the picture is 16:9: 424 pixels wide
+**What you see.** In the same four games the picture is 16:9: 424 pixels wide
 where the game's is 320, each a fifth taller than it is wide, which is the
 shape the displays of the time gave them. Nothing is stretched. What is added:
 
 - **a fight** shows eleven squares across and a bit of the next at each
   side, where it showed seven: the same ground and the same figures, those
   the game had and did not show among them;
-- **the overland** shows nine squares and a bit where it showed five; with
-  the explored overlay on, the new ones have the same fog;
+- **the overland** of Pool of Radiance shows nine squares and a bit where it
+  showed five; with the explored overlay on, the new ones have the same fog.
+  The other three travel over a picture, and it stands in the middle;
 - **the street** has a panel nearly twice as wide, which the smooth view
   fills. With the smooth view off the game's own view stands in the middle;
 - **every other boxed screen** grows to the right, with what stood at its

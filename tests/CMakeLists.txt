@@ -133,6 +133,8 @@ add_executable(amberfolio-core-tests
   core/machine/speaker_test.cpp
   core/machine/state_test.cpp
   core/machine/story_test.cpp
+  core/machine/street_backdrop_test.cpp
+  core/machine/street_programs_test.cpp
   core/machine/street_view_test.cpp
   core/machine/trace_test.cpp
   core/machine/vfs_test.cpp

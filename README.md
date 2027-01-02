@@ -10,7 +10,7 @@ the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
 ("seams"), off by default, leaving the bytes on disk untouched. Two that
 change only how the picture is shown, a 16:9 screen and a smooth 3D view for
-Pool of Radiance, start on.
+Pool of Radiance and the three games that follow it, start on.
 
 **Status: 1.12.** `v1.12.0` is the current release. 1.12 gives Pool of Radiance
 a smooth 3D view, drawn at your window's own pixels and gliding where the
