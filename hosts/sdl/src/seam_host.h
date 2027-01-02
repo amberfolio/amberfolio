@@ -10,6 +10,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "amberfolio/host/host_services.h"
 #include "amberfolio/machine/machine.h"
@@ -24,11 +25,23 @@ namespace amberfolio::sdl {
 /// useless for.
 [[nodiscard]] const char* seam_refusal(machine::seam_error why) noexcept;
 
+/// The seams this launch turns on though nobody named them (#718, #719):
+/// every one that says it starts on, that this program has, and that is not
+/// turned off by `--no-seam` or the config file.
+///
+/// **Only where somebody is looking.** None with `--headless`, which shows
+/// nobody a picture, and none with `--replay`: a recording's seams are its
+/// own. Nothing in the engine reads `starts_on`, so a machine whose host
+/// does not ask this is the plain machine.
+[[nodiscard]] std::vector<std::string> starting_seams(
+    const machine::seam_engine& seams, const options& opts);
+
 /// Enable every seam the run was asked for, now that there is a program to
-/// key them on, then give each seam the number it was asked for (#531),
-/// and say why any was refused. False when the launch should stop: a
-/// `--seam` or a `--setting` this host cannot honour is a command line to
-/// fix. A remembered one is a line on stderr and the run goes on (#383).
+/// key them on, and after them `starting_seams()`; then give each seam the
+/// number it was asked for (#531), and say why any was refused. False when
+/// the launch should stop: a `--seam`, a `--no-seam` or a `--setting` this
+/// host cannot honour is a command line to fix. A remembered one is a line
+/// on stderr and the run goes on (#383).
 [[nodiscard]] bool enable_requested_seams(machine::machine& box,
                                           const options& opts);
 

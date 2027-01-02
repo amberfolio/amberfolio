@@ -2,11 +2,13 @@
 
 #include "seam_host.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "amberfolio/host/slot_store.h"
 #include "amberfolio/machine/document.h"
@@ -108,6 +110,27 @@ std::string setting_words(const machine::seam_engine& seams,
   return out;
 }
 
+std::vector<std::string> starting_seams(const machine::seam_engine& seams,
+                                        const options& opts) {
+  std::vector<std::string> ids;
+  if (opts.headless || !opts.replay_path.empty()) {
+    return ids;
+  }
+  const auto names = [](const std::vector<std::string>& list,
+                        std::string_view id) {
+    return std::ranges::find(list, id) != list.end();
+  };
+  for (std::size_t i = 0; i < seams.count(); ++i) {
+    const machine::seam_status row = seams.status(i);
+    if (row.starts_on && row.state == machine::seam_state::off &&
+        !names(opts.seams_off, row.id) &&
+        !names(opts.remembered_seams_off, row.id)) {
+      ids.emplace_back(row.id);
+    }
+  }
+  return ids;
+}
+
 bool enable_requested_seams(machine::machine& box, const options& opts) {
   for (const std::string& id : opts.seams) {
     const machine::seam_error why = box.seams().enable(id);
@@ -131,6 +154,29 @@ bool enable_requested_seams(machine::machine& box, const options& opts) {
       continue;
     }
     return false;
+  }
+  for (const std::string& id : opts.seams_off) {
+    if (box.seams().find(id) == nullptr) {
+      std::fprintf(stderr, "amberfolio: --no-seam %s refused (%s)\n",
+                   id.c_str(), seam_refusal(machine::seam_error::unknown_seam));
+      return false;
+    }
+  }
+  for (const std::string& id : opts.remembered_seams_off) {
+    if (box.seams().find(id) == nullptr) {
+      std::fprintf(stderr,
+                   "amberfolio: seam %s was remembered off and this build has"
+                   " %s - carrying on without it\n",
+                   id.c_str(), seam_refusal(machine::seam_error::unknown_seam));
+    }
+  }
+  for (const std::string& id : starting_seams(box.seams(), opts)) {
+    // Nobody asked for it, so a refusal is not a command line to fix.
+    if (const machine::seam_error why = box.seams().enable(id);
+        why != machine::seam_error::none) {
+      std::fprintf(stderr, "amberfolio: seam %s refused (%s)\n", id.c_str(),
+                   seam_refusal(why));
+    }
   }
   // The numbers, after the seams, whether or not each seam came on: a
   // setting is the player's even while its seam is off. Remembered ones

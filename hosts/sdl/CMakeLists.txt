@@ -667,6 +667,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     src/press_spec.cpp
     src/rehash.cpp
     src/screen_keyboard_view.cpp
+    src/seam_host.cpp
     src/seam_panel.cpp
     src/sidecar_consent.cpp
     src/sound_report.cpp
@@ -691,6 +692,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/press_spec_test.cpp
     tests/rehash_test.cpp
     tests/screen_keyboard_view_test.cpp
+    tests/seam_host_test.cpp
     tests/seam_panel_test.cpp
     tests/sidecar_consent_test.cpp
     tests/sound_report_test.cpp

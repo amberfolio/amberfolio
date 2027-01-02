@@ -177,6 +177,61 @@ TEST(SettledSettings, TheCommandLineWinsSeamBySeam) {
   EXPECT_EQ(config_of(opts).settings, settled_settings(opts));
 }
 
+TEST(ConfigOf, WritesASeamThatStartsOnOnlyWhenItIsOff) {
+  options opts;
+  opts.seams = {"automap", "widescreen"};
+  opts.seams_off = {"smooth-view", "journal"};
+  opts.remembered_seams_off = {"smooth-view", "a-later-builds-seam"};
+  const desktop_config config = config_of(opts);
+  EXPECT_THAT(config.seams.value_or(std::vector<std::string>{}),
+              ElementsAre("automap"))
+      << "`widescreen` is on for somebody who never said";
+  EXPECT_THAT(config.seams_off.value_or(std::vector<std::string>{}),
+              ElementsAre("smooth-view", "a-later-builds-seam"))
+      << "`journal` is off for that person, and no line says so twice";
+}
+
+TEST_F(LaunchConfig, AFlagForOneSeamLeavesTheFilesWordOnAnother) {
+  const std::string file = config_with(
+      "amberfolio-config 5\n"
+      "game-directory /games/por\n"
+      "program START.EXE\n"
+      "seam automap\n"
+      "seam journal\n"
+      "seam-off smooth-view\n"
+      "seam-off widescreen\n");
+  const auto settled = [&file](const auto& say) {
+    options opts;
+    opts.headless = true;
+    opts.config_path = file;
+    say(opts);
+    testing::internal::CaptureStderr();
+    EXPECT_TRUE(settle_config(opts));
+    static_cast<void>(testing::internal::GetCapturedStderr());
+    return opts;
+  };
+
+  const options silent = settled([](options&) {});
+  EXPECT_THAT(silent.seams, ElementsAre("automap", "journal"));
+  EXPECT_THAT(silent.remembered_seams_off,
+              ElementsAre("smooth-view", "widescreen"));
+
+  // `--seam` replaces the file's `seam` lines, and of its `seam-off` lines
+  // only the one for the seam it names.
+  const options on = settled([](options& opts) {
+    opts.seams = {"widescreen"};
+    opts.given.seams = true;
+  });
+  EXPECT_THAT(on.seams, ElementsAre("widescreen"));
+  EXPECT_THAT(on.remembered_seams_off, ElementsAre("smooth-view"));
+
+  const options off =
+      settled([](options& opts) { opts.seams_off = {"journal"}; });
+  EXPECT_THAT(off.seams, ElementsAre("automap"));
+  EXPECT_THAT(off.remembered_seams_off,
+              ElementsAre("smooth-view", "widescreen"));
+}
+
 TEST_F(LaunchConfig, TheConfigFillsWhatTheCommandLineLeftOut) {
   options opts;
   opts.headless = true;
@@ -463,6 +518,54 @@ TEST_F(LaunchConfig, ASeamOnItsWayOffIsRememberedOff) {
   ASSERT_TRUE(back.parse(text).ok());
   EXPECT_FALSE(back.seams.has_value())
       << "the player switched it off, whatever the engine is finishing";
+}
+
+TEST_F(LaunchConfig, ThePanelRemembersASeamThatStartsOnOnlyWhenItIsOff) {
+  const auto owned =
+      std::make_unique<machine::machine>(machine::memory_layout::pc);
+  machine::seam_engine& seams = owned->seams();
+  options opts;
+  opts.config_path = config_with(
+      "amberfolio-config 4\n"
+      "program START.EXE\n");
+  const auto written = [&opts, &seams] {
+    testing::internal::CaptureStderr();
+    remember_panel_seams(opts, seams);
+    static_cast<void>(testing::internal::GetCapturedStderr());
+    desktop_config back;
+    std::ifstream file(opts.config_path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(file)),
+                           std::istreambuf_iterator<char>());
+    EXPECT_TRUE(back.parse(text).ok());
+    return back;
+  };
+  const machine::seam_definition* wide = seams.find("widescreen");
+  ASSERT_NE(wide, nullptr);
+  sha256_digest digest;
+  ASSERT_TRUE(machine::parse_digest(wide->fingerprints.front(), digest));
+  seams.loaded(digest, machine::image_load_segment);
+  ASSERT_EQ(seams.enable("widescreen"), machine::seam_reason::none);
+  ASSERT_EQ(seams.enable("automap"), machine::seam_reason::none);
+
+  // `smooth-view` is off on this machine, and that is what is written.
+  EXPECT_THAT(written().seams.value_or(std::vector<std::string>{}),
+              ElementsAre("automap"));
+  EXPECT_THAT(written().seams_off.value_or(std::vector<std::string>{}),
+              ElementsAre("smooth-view"));
+
+  // On again is the file that never said.
+  ASSERT_EQ(seams.enable("smooth-view"), machine::seam_reason::none);
+  EXPECT_FALSE(written().seams_off.has_value());
+
+  // And with a program that has neither, what was said of them stays.
+  ASSERT_EQ(seams.disable("widescreen"), machine::seam_reason::none);
+  EXPECT_THAT(written().seams_off.value_or(std::vector<std::string>{}),
+              ElementsAre("widescreen"));
+  ASSERT_TRUE(machine::parse_digest(held_hex, digest));
+  seams.loaded(digest, machine::image_load_segment);
+  ASSERT_EQ(seams.status("widescreen").state, machine::seam_state::unavailable);
+  EXPECT_THAT(written().seams_off.value_or(std::vector<std::string>{}),
+              ElementsAre("widescreen"));
 }
 
 TEST_F(LaunchConfig, ThePanelRemembersFastForwardOverWhatTheFileHeld) {

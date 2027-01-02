@@ -2,6 +2,7 @@
 
 #include "options.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +43,9 @@ void print_usage() {
       " [--until TICKS] [--dump PREFIX] [--dump-every N]\n"
       "                                      [--trace]"
       " [--watch OFF[:N]]\n"
-      "                                      [--seam ID] [--seams]"
-      " [--seam-panel] [--setting ID=VALUE]\n"
+      "                                      [--seam ID] [--no-seam ID]"
+      " [--seams] [--seam-panel]\n"
+      "                                      [--setting ID=VALUE]\n"
       "                                      [--treat-as WORD]\n"
       "                                      [--vfs-list]"
       " [--vfs-get PATH] [--vfs-remove PATH]\n"
@@ -290,6 +292,8 @@ void settle_speed(options& opts, machine::machine& box) {
     } else if (arg == "--seam" && i + 1 < argc) {
       opts.seams.emplace_back(argv[++i]);
       opts.given.seams = true;
+    } else if (arg == "--no-seam" && i + 1 < argc) {
+      opts.seams_off.emplace_back(argv[++i]);
     } else if (arg == "--setting" && i + 1 < argc) {
       seam_setting_choice choice;
       if (!parse_setting(argv[++i], choice)) {
@@ -600,6 +604,18 @@ void settle_speed(options& opts, machine::machine& box) {
     return opts;
   }
 
+  // One seam, asked for on and off in one breath. Which of the two was
+  // meant is not this host's to guess.
+  for (const std::string& off : opts.seams_off) {
+    if (std::ranges::find(opts.seams, off) != opts.seams.end()) {
+      std::fprintf(stderr,
+                   "amberfolio: --seam %s and --no-seam %s ask for opposite"
+                   " things; ask for one\n",
+                   off.c_str(), off.c_str());
+      return opts;
+    }
+  }
+
   // The stills share `--dump`'s prefix, so without one there is nowhere
   // to put them. Refused for the reason above: an option that silently
   // did nothing is worse than one that says why it cannot.
@@ -696,6 +712,8 @@ void settle_speed(options& opts, machine::machine& box) {
     const char* also = nullptr;
     if (opts.given.seams) {
       also = "--seam";
+    } else if (!opts.seams_off.empty()) {
+      also = "--no-seam";
     } else if (!opts.settings.empty()) {
       also = "--setting";
     } else if (opts.given.speed) {

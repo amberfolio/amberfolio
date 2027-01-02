@@ -2,6 +2,7 @@
 
 #include "launch_config.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -10,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -196,6 +198,36 @@ void remember_the_sidecar_answer(const std::string& path,
   return true;
 }
 
+/// Whether the seam `id` is one a person who never said anything about it
+/// has on (#718, #719).
+[[nodiscard]] bool starts_on(std::string_view id) {
+  return std::ranges::any_of(machine::all_seams(),
+                             [id](const machine::seam_definition& seam) {
+                               return seam.id == id && seam.starts_on;
+                             });
+}
+
+/// Whether this build has a seam called `id`.
+[[nodiscard]] bool is_a_seam(std::string_view id) {
+  return std::ranges::any_of(
+      machine::all_seams(),
+      [id](const machine::seam_definition& seam) { return seam.id == id; });
+}
+
+/// A list of seams as the config holds one: not there rather than empty.
+[[nodiscard]] std::optional<std::vector<std::string>> unless_empty(
+    std::vector<std::string> ids) {
+  if (ids.empty()) {
+    return std::nullopt;
+  }
+  return ids;
+}
+
+[[nodiscard]] bool contains(const std::vector<std::string>& ids,
+                            std::string_view id) {
+  return std::ranges::find(ids, id) != ids.end();
+}
+
 /// `choice` into `into`, replacing the line for the same seam if there
 /// is one.
 void put_setting(std::vector<seam_setting_choice>& into,
@@ -232,9 +264,22 @@ void put_setting(std::vector<seam_setting_choice>& into,
   if (!opts.program.empty()) {
     out.program = opts.program;
   }
-  if (!opts.seams.empty()) {
-    out.seams = opts.seams;
+  // A seam that starts on is written down when it is off and not when it is
+  // on, so that there is one way to say each. What was remembered about a
+  // seam this build does not have is another build's answer, and kept.
+  std::vector<std::string> on;
+  std::ranges::copy_if(opts.seams, std::back_inserter(on),
+                       [](const std::string& id) { return !starts_on(id); });
+  out.seams = unless_empty(std::move(on));
+  std::vector<std::string> off;
+  for (const auto& list : {opts.remembered_seams_off, opts.seams_off}) {
+    for (const std::string& id : list) {
+      if (!contains(off, id) && (starts_on(id) || !is_a_seam(id))) {
+        off.push_back(id);
+      }
+    }
   }
+  out.seams_off = unless_empty(std::move(off));
   if (std::vector<seam_setting_choice> settings = settled_settings(opts);
       !settings.empty()) {
     out.settings = std::move(settings);
@@ -280,16 +325,26 @@ void remember_panel_seams(const options& opts,
     return;
   }
   std::vector<std::string> on;
+  std::vector<std::string> off =
+      what.seams_off.value_or(std::vector<std::string>{});
   for (std::size_t i = 0; i < seams.count(); ++i) {
+    const machine::seam_status row = seams.status(i);
     // A seam on its way off is off to the person who unticked it, though
     // the engine reports it on until it has put the screen back (#657).
-    if (const machine::seam_status row = seams.status(i);
-        row.state == machine::seam_state::on && !row.stopping) {
-      on.emplace_back(row.id);
+    const bool is_on = row.state == machine::seam_state::on && !row.stopping;
+    if (!row.starts_on) {
+      if (is_on) {
+        on.emplace_back(row.id);
+      }
+    } else if (row.state != machine::seam_state::unavailable) {
+      std::erase(off, row.id);
+      if (!is_on) {
+        off.emplace_back(row.id);
+      }
     }
   }
-  what.seams = on.empty() ? std::optional<std::vector<std::string>>{}
-                          : std::optional<std::vector<std::string>>{on};
+  what.seams = unless_empty(std::move(on));
+  what.seams_off = unless_empty(std::move(off));
   write_config(path, what, "seams remembered in");
 }
 
@@ -408,6 +463,21 @@ void remember_fast_forward(const options& opts,
         opts.seams_from_config =
             !opts.given.seams && from_file.seams.has_value();
         sdl::prefer(opts.given.seams, from_file.seams, opts.seams);
+        // And which to leave off, seam by seam (#718, #719): a flag for one
+        // seam, either way, beats the file's line for it and leaves the
+        // file's line for another alone.
+        if (from_file.seams_off.has_value()) {
+          opts.remembered_seams_off = *from_file.seams_off;
+        }
+        if (opts.given.seams) {
+          std::erase_if(opts.remembered_seams_off, [&](const std::string& id) {
+            return contains(opts.seams, id);
+          });
+        } else {
+          std::erase_if(opts.seams, [&](const std::string& id) {
+            return contains(opts.seams_off, id);
+          });
+        }
         // Per seam rather than through `prefer()` (#531,
         // `options::remembered_settings`): the command line's are applied
         // after these and win seam by seam.
