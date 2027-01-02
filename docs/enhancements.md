@@ -924,7 +924,9 @@ shape the displays of the time gave them. Nothing is stretched. What is added:
 
 **How you turn it on.** It is on. Its toggle in the panel turns it off, and
 so does `--no-seam widescreen`; the choice is remembered, and without it the
-window is the shape it always was.
+window is the shape it always was. A site that plays the game may make the
+picture a little narrower where your screen has no room for all of it, and then
+there is that much less at the sides.
 
 ## Fast-forward
 

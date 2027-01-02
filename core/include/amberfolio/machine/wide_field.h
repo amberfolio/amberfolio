@@ -32,7 +32,8 @@ namespace amberfolio::machine {
 class machine;
 
 /// How much is added at each side of a window: two squares, and four
-/// pixels of a third.
+/// pixels of a third. That is the widest picture's (presentation.h), and what
+/// is painted whatever the width of the one it is for.
 inline constexpr unsigned field_side_width = 52;
 inline constexpr unsigned field_square = 24;
 /// The overland's window is five squares by five at (8, 8), a fight's seven

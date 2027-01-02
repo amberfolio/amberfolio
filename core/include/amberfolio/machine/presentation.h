@@ -6,7 +6,7 @@
 //
 //   * `widescreen` (#719): 424 pixels by 200 in the shape of pixel a 4:3
 //     display gives the 320 by 200 frame, a fifth taller than it is wide,
-//     which is 16:9.
+//     which is 16:9; or as much of that as a host asks for (#724).
 //   * `smooth-view` (#718): the 3D view fills its panel, turns and steps
 //     glide, and it is drawn at the pixels of the window.
 //
@@ -37,7 +37,12 @@
 // `compose()` answers whether there is something new to show. With neither
 // seam on it is the machine's own frame, pixel for pixel, so a host needs
 // one path and not two. `width()` changes only when `widescreen` is
-// switched on or off.
+// switched on or off, or when a host asks for another width.
+//
+// **How wide is the host's to say** (`set_wide_width()`), because it depends
+// on the window. A host that shows the pixels square, each a whole number of
+// the display's, may have room for the 320 at a scale the 424 do not fit at,
+// and asks for as many as do. It is configuration, as the switch is.
 //
 // **A part of it may be finer than its pixels.** The 3D view (street_view.h)
 // is drawn for the window the host shows the picture in, `across` by `down`
@@ -46,9 +51,10 @@
 // `smooth-view` off, so a host that leaves this out shows the program's own
 // view. `fine_changes()` says when it has to be drawn again.
 //
-// **The pixels are not square.** At either width a pixel is
+// **The pixels are not square.** At any width a pixel is
 // `pixel_tall`/`pixel_wide` as tall as it is wide where the display is to
-// have the shape the program was drawn for; `widescreen` is 16:9 only then.
+// have the shape the program was drawn for; `widescreen` is 16:9 only then,
+// and only at its full width.
 //
 // A pointer over the picture is over some pixel of it, and the machine's
 // mouse wants a pixel of the machine's frame: `machine_pixel()` says which.
@@ -81,10 +87,17 @@ namespace amberfolio::machine {
 
 class machine;
 
-/// The width of the 16:9 picture. The thirteen columns of eight pixels
-/// beyond the frame's forty keep everything on the program's own grid.
+/// The width of the 16:9 picture, which is the widest there is. The thirteen
+/// columns of eight pixels beyond the frame's forty keep everything on the
+/// program's own grid.
 inline constexpr unsigned wide_picture_width = 424;
 inline constexpr unsigned wide_picture_extra = wide_picture_width - frame_width;
+
+/// Whether `widescreen` can make a picture this wide: the frame's own forty
+/// columns of eight pixels, and any number of the thirteen.
+[[nodiscard]] constexpr bool is_picture_width(unsigned width) noexcept {
+  return width >= frame_width && width <= wide_picture_width && width % 8U == 0;
+}
 
 /// The program's border, as the frame shows it (#719). Every screen of a
 /// program's that has one is laid out on a grid of cells of eight pixels,
@@ -117,10 +130,12 @@ struct picture_border {
 [[nodiscard]] picture_border find_border(
     std::span<const std::uint8_t> frame) noexcept;
 
-/// Lay `frame` out `wide_picture_width` across in `out`: the box grows to
-/// the right, its content stays at the left, and a panel at its right edge
-/// stays at the right edge. A picture as wide as the box is in the middle of
-/// it, and so is a frame with no border, with `surround` at their sides.
+/// Lay `frame` out over the whole of `out`, `frame_height` rows of a width
+/// that `is_picture_width()`: the box grows to the right, its content stays at
+/// the left, and a panel at its right edge stays at the right edge. A picture
+/// as wide as the box is in the middle of it, and so is a frame with no
+/// border, with `surround` at their sides. Nothing is written when `out` is
+/// any other size.
 void widen_frame(std::span<const std::uint8_t> frame,
                  const picture_border& border, std::uint8_t surround,
                  std::span<std::uint8_t> out) noexcept;
@@ -151,11 +166,20 @@ class presentation {
   /// once a frame; a frame that was never composed is one a glide skipped.
   bool compose();
 
-  /// 320, or 424 while `widescreen` is on.
-  [[nodiscard]] unsigned width() const noexcept;
+  /// 320, or while `widescreen` is on the width it was given: 424 unless a
+  /// host asked for less.
+  [[nodiscard]] unsigned width() const noexcept { return shown_.across; }
   [[nodiscard]] static constexpr unsigned height() noexcept {
     return frame_height;
   }
+
+  /// Make the picture this wide while `widescreen` is on, from the next
+  /// `compose()` on: at `frame_width` it is the picture with the seam off.
+  /// False, and the width what it was, unless `is_picture_width()`.
+  ///
+  /// For a host to call whenever its window changes, in the middle of a glide
+  /// too. Nothing of the machine's depends on it, and a reset leaves it.
+  [[nodiscard]] bool set_wide_width(unsigned width) noexcept;
 
   /// `width() * height()` palette indices, row-major.
   [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept;
@@ -194,15 +218,26 @@ class presentation {
   [[nodiscard]] place picture_pixel(unsigned x, unsigned y) const noexcept;
 
  private:
-  /// What the two seams say now.
+  /// What the two seams say now, and the host of the second.
   struct switches {
     bool smooth{false};
-    bool wide{false};
+    unsigned across{frame_width};
     friend bool operator==(const switches&, const switches&) = default;
   };
   [[nodiscard]] switches read_switches() const noexcept;
+  /// How much wider the picture is than the frame, half of it at each side of
+  /// what stands in the middle.
+  [[nodiscard]] unsigned extra() const noexcept {
+    return shown_.across - frame_width;
+  }
+  [[nodiscard]] bool wide() const noexcept { return extra() != 0; }
   [[nodiscard]] bool plain() const noexcept {
-    return !shown_.smooth && !shown_.wide;
+    return !shown_.smooth && !wide();
+  }
+  /// The 3D view's panel: the program's own, and as much wider as the picture
+  /// is.
+  [[nodiscard]] unsigned street_width() const noexcept {
+    return street_view_narrow + extra();
   }
   /// The frame's cells, as the picture lays a row of them out.
   struct row_of_cells {
@@ -249,6 +284,7 @@ class presentation {
                         unsigned window) noexcept;
 
   const machine* box_;
+  unsigned wide_width_{wide_picture_width};
   switches shown_{};
   std::uint64_t generation_{};
   ticks completed_at_{};

@@ -578,13 +578,26 @@ export class Machine {
     return this.module._af_machine_picture_compose(this.handle) !== 0;
   }
 
-  /// 320, or 424 with `widescreen` on; and 200.
+  /// 320, or with `widescreen` on 424 or what `setPictureWidth()` asked for;
+  /// and 200.
   pictureWidth() {
     return this.module._af_machine_picture_width(this.handle);
   }
 
   pictureHeight() {
     return this.module._af_machine_picture_height(this.handle);
+  }
+
+  /// How wide `widescreen` makes the picture, from the next
+  /// `composePicture()` on (#724): a multiple of eight from 320 to 424. True
+  /// if it took; false, and the width what it was, for any other number. For
+  /// a page to call whenever its box changes, the seam on or off, and it
+  /// outlasts a reset.
+  setPictureWidth(width) {
+    return (
+      width === width >>> 0 &&
+      this.module._af_machine_set_picture_width(this.handle, width) === AF_OK
+    );
   }
 
   /// A live view of the picture, `pictureWidth() * pictureHeight()` palette

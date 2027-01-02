@@ -97,6 +97,7 @@ set(_amberfolio_web_export_names
   _af_machine_picture_compose
   _af_machine_picture_width
   _af_machine_picture_height
+  _af_machine_set_picture_width
   _af_machine_picture
   _af_machine_picture_palette
   _af_machine_picture_to_frame

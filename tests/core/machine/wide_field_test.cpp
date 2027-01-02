@@ -23,6 +23,7 @@
 #include "amberfolio/machine/log.h"
 #include "amberfolio/machine/machine.h"
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/presentation.h"
 #include "amberfolio/machine/program_profile.h"
 #include "amberfolio/machine/seam.h"
 #include "amberfolio/sha256.h"
@@ -395,6 +396,69 @@ class WideFieldTest : public ::testing::Test {
     return painter_->fight(*box_, frame_, {.left = left_, .right = right_});
   }
 
+  // --- A picture of it ------------------------------------------------------
+
+  /// The program's border round the window and the rest of the screen: a
+  /// length along and one down, each a cell of two colours.
+  void border(unsigned divider, unsigned divider_foot) {
+    const auto cell = [this](unsigned column, unsigned row, unsigned by_x) {
+      for (unsigned i = 0; i < 64; ++i) {
+        const unsigned x = i % 8;
+        const unsigned y = i / 8;
+        frame_[(((row * 8U) + y) * frame_width) + (column * 8U) + x] =
+            (by_x != 0 ? x : y) % 4 == 1 ? 15 : 7;
+      }
+    };
+    for (unsigned row = 1; row < 23; ++row) {
+      cell(0, row, 1);
+      cell(39, row, 1);
+      if (row < divider_foot) {
+        cell(divider, row, 1);
+      }
+    }
+    for (unsigned column = 0; column < 40; ++column) {
+      cell(column, 0, 0);
+      cell(column, divider_foot, 0);
+      cell(column, 23, 0);
+    }
+  }
+  /// What a picture this wide has where the window is, the sides with it:
+  /// `window` rows of as many pixels and what the picture has more.
+  std::vector<std::uint8_t> panel(unsigned across, unsigned window) {
+    EXPECT_TRUE(picture_->set_wide_width(across));
+    EXPECT_TRUE(picture_->compose());
+    EXPECT_EQ(picture_->width(), across);
+    std::vector<std::uint8_t> out;
+    for (unsigned y = 0; y < window; ++y) {
+      const auto row = picture_->pixels().subspan(
+          (std::size_t{8 + y} * across) + 8U, window + across - frame_width);
+      out.insert(out.end(), row.begin(), row.end());
+    }
+    return out;
+  }
+  /// Every picture narrower than the widest has the middle of its window.
+  void expect_the_middle_at_every_width(unsigned window) {
+    ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+    std::ranges::copy(frame_, box_->display().writable_pixels().begin());
+    box_->display().complete(1000);
+    const std::vector<std::uint8_t> widest = panel(wide_picture_width, window);
+    const std::size_t stride = window + wide_picture_extra;
+    for (std::size_t y = 0; y < window; ++y) {
+      ASSERT_NE(widest[y * stride], 0) << "no sides to compare";
+      ASSERT_NE(widest[(y * stride) + stride - 1], 0);
+    }
+    for (unsigned across = wide_picture_width - 8; across > frame_width;
+         across -= 8) {
+      const std::vector<std::uint8_t> now = panel(across, window);
+      const std::size_t shown = window + across - frame_width;
+      const std::size_t cut = (stride - shown) / 2;
+      for (std::size_t i = 0; i < now.size(); ++i) {
+        ASSERT_EQ(now[i], widest[((i / shown) * stride) + cut + (i % shown)])
+            << i % shown << ", " << i / shown << " of " << across;
+      }
+    }
+  }
+
   // --- The sides ------------------------------------------------------------
 
   /// A pixel of the sides, by the square of the field it is of and the
@@ -419,6 +483,8 @@ class WideFieldTest : public ::testing::Test {
   std::unique_ptr<machine> box_ =
       std::make_unique<machine>(memory_layout::pc, &log_);
   std::unique_ptr<field_painter> painter_ = std::make_unique<field_painter>();
+  std::unique_ptr<presentation> picture_ =
+      std::make_unique<presentation>(*box_);
   std::vector<std::uint8_t> frame_ = std::vector<std::uint8_t>(frame_pixels);
   std::vector<std::uint8_t> left_;
   std::vector<std::uint8_t> right_;
@@ -440,6 +506,13 @@ TEST_F(WideFieldTest, TheOverlandsSidesAreTheNextSquaresOver) {
     EXPECT_EQ(side(1, row), overland_colour(14, 10 + row));
     EXPECT_EQ(side(2, row, 3), overland_colour(15, 10 + row));
   }
+}
+
+TEST_F(WideFieldTest, ANarrowerPictureHasTheOverlandNextToItsWindow) {
+  travel(0, 10, 12);
+  draw_overland(8, 10);
+  border(16, 16);
+  expect_the_middle_at_every_width(overland_window);
 }
 
 TEST_F(WideFieldTest, PastTheTerrainTablesEndsThereIsNothing) {
@@ -677,6 +750,17 @@ TEST_P(FightFieldTest, AFightsSidesAreTheNextSquaresOverAndWhoIsOnThem) {
   EXPECT_EQ(side(-1, 2, 20), ground_colour(19, 11));
   EXPECT_EQ(side(1, 3, 4), ground_colour(28, 12));
   EXPECT_EQ(side(1, 3, 20), figure_colour(2));
+}
+
+TEST_P(FightFieldTest, ANarrowerPictureHasTheFightNextToItsWindow) {
+  const fighter inside{.x = 22, .y = 10};
+  const fighter left{.x = 19, .y = 11, .slot = 1};
+  const fighter right{.x = 28, .y = 12, .facing = 6, .slot = 2};
+  battle(20, 9, {inside, left, right});
+  draw_ground(20, 9);
+  draw_figure(inside, 20, 9);
+  border(22, 22);
+  expect_the_middle_at_every_width(fight_window);
 }
 
 TEST_P(FightFieldTest, OffTheGridIsTheGroundTheProgramDrawsThere) {

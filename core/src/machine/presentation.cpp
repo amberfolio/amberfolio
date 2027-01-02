@@ -30,8 +30,10 @@ namespace {
 constexpr unsigned cell = 8;
 constexpr unsigned columns = picture_border::columns;
 constexpr unsigned rows = picture_border::rows;
-constexpr unsigned extra_cells = wide_picture_extra / cell;
-static_assert(extra_cells * cell == wide_picture_extra);
+constexpr unsigned most_extra_cells = wide_picture_extra / cell;
+static_assert(is_picture_width(wide_picture_width));
+static_assert(field_side_width == wide_picture_extra / 2);
+static_assert(street_view_wide == street_view_narrow + wide_picture_extra);
 
 /// The program's background.
 constexpr std::uint8_t paper = 0;
@@ -244,18 +246,20 @@ picture_border find_border(std::span<const std::uint8_t> frame) noexcept {
 void widen_frame(std::span<const std::uint8_t> frame,
                  const picture_border& border, std::uint8_t surround,
                  std::span<std::uint8_t> out) noexcept {
-  if (frame.size() < frame_pixels ||
-      out.size() < std::size_t{wide_picture_width} * frame_height) {
+  const auto across = static_cast<unsigned>(out.size() / frame_height);
+  if (frame.size() < frame_pixels || out.size() % frame_height != 0 ||
+      !is_picture_width(across)) {
     return;
   }
-  constexpr unsigned half = wide_picture_extra / 2;
+  const unsigned extra = across - frame_width;
+  const unsigned extra_cells = extra / cell;
+  const unsigned half = extra / 2;
   border_pictures made_of;
-  if (!border.present || !look_for_border(frame, made_of)) {
+  if (extra == 0 || !border.present || !look_for_border(frame, made_of)) {
     for (unsigned y = 0; y < frame_height; ++y) {
       const auto from =
           frame.subspan(std::size_t{y} * frame_width, frame_width);
-      const auto to =
-          out.subspan(std::size_t{y} * wide_picture_width, wide_picture_width);
+      const auto to = out.subspan(std::size_t{y} * across, across);
       std::ranges::fill(to, surround);
       std::ranges::copy(from, to.begin() + half);
     }
@@ -282,7 +286,7 @@ void widen_frame(std::span<const std::uint8_t> frame,
     // What the border is made of along the gap is what it is before it, for
     // a border that is not the same all along: as much of that again, with
     // no corner in it.
-    std::array<std::size_t, extra_cells> gap{};
+    std::array<std::size_t, most_extra_cells> gap{};
     unsigned again = 0;
     while (again < extra_cells && again < cut && cut < columns &&
            made_of.along.has(frame, cell_at(cut - 1 - again, row)) &&
@@ -299,14 +303,12 @@ void widen_frame(std::span<const std::uint8_t> frame,
       const unsigned y = (row * cell) + line;
       const auto from =
           frame.subspan(std::size_t{y} * frame_width, frame_width);
-      const auto to =
-          out.subspan(std::size_t{y} * wide_picture_width, wide_picture_width);
+      const auto to = out.subspan(std::size_t{y} * across, across);
       const std::size_t kept = std::size_t{cut} * cell;
       std::ranges::copy(from.first(kept), to.begin());
-      std::ranges::copy(
-          from.subspan(kept),
-          to.begin() + static_cast<std::ptrdiff_t>(kept + wide_picture_extra));
-      for (unsigned x = 0; x < wide_picture_extra; ++x) {
+      std::ranges::copy(from.subspan(kept),
+                        to.begin() + static_cast<std::ptrdiff_t>(kept + extra));
+      for (unsigned x = 0; x < extra; ++x) {
         to[kept + x] =
             again != 0 ? frame[gap[x / cell] +
                                (std::size_t{line} * frame_width) + (x % cell)]
@@ -331,7 +333,15 @@ void widen_frame(std::span<const std::uint8_t> frame,
 presentation::switches presentation::read_switches() const noexcept {
   const seam_engine& seams = box_->seams();
   return {.smooth = seams.armed(smooth_view_id),
-          .wide = seams.armed(widescreen_id)};
+          .across = seams.armed(widescreen_id) ? wide_width_ : frame_width};
+}
+
+bool presentation::set_wide_width(unsigned width) noexcept {
+  if (!is_picture_width(width)) {
+    return false;
+  }
+  wide_width_ = width;
+  return true;
 }
 
 void presentation::read_palette(std::span<const std::uint8_t> frame) noexcept {
@@ -476,10 +486,9 @@ fine_part presentation::fine_in(unsigned across, unsigned down) const noexcept {
     return static_cast<unsigned>(((std::uint64_t{2} * at * in) + of - 1U) /
                                  (std::uint64_t{2} * of));
   };
-  const unsigned wide = shown_.wide ? street_view_wide : street_view_narrow;
   fine_part out{.left = first(panel_left, width(), across),
                 .top = first(panel_top, height(), down)};
-  out.across = first(panel_left + wide, width(), across) - out.left;
+  out.across = first(panel_left + street_width(), width(), across) - out.left;
   out.down = first(panel_top + street_view_height, height(), down) - out.top;
   return out.down <= street_most_rows ? out : fine_part{};
 }
@@ -493,16 +502,14 @@ void presentation::draw_fine(unsigned across, unsigned down,
   painter_.draw(walk_.eye(), walk_.sight(),
                 showing_ == panel::figure ? window_.figure()
                                           : std::span<const street_color>{},
-                {.across = shown_.wide ? street_view_wide : street_view_narrow,
+                {.across = street_width(),
                  .columns = part.across,
                  .rows = part.down,
                  .pixels = out});
   // What is over the street, as the picture has it: the program's own frame
   // round its window with what is in it, and its cursor.
   constexpr unsigned framed = street_window_side + (2U * cell);
-  const unsigned left =
-      panel_left +
-      (((shown_.wide ? street_view_wide : street_view_narrow) - framed) / 2U);
+  const unsigned left = panel_left + ((street_width() - framed) / 2U);
   constexpr unsigned top = street_window_top - cell;
   const bool pictured = showing_ == panel::picture_in_street;
   const auto under = [](unsigned at, unsigned in, unsigned of) noexcept {
@@ -553,19 +560,22 @@ void presentation::fill_field_panel(std::span<const std::uint8_t> frame,
   const bool painted = window == overland_window
                            ? field_.overland(*box_, frame, sides)
                            : field_.fight(*box_, frame, sides);
+  // The sides are painted for the widest picture there is. A narrower one has
+  // the part of them that is next to the window.
+  const unsigned side = extra() / 2;
   for (unsigned y = 0; y < window; ++y) {
     const auto to = std::span(pixels_).subspan(
-        (std::size_t{panel_top + y} * wide_picture_width) + panel_left,
-        std::size_t{window} + wide_picture_extra);
+        (std::size_t{panel_top + y} * width()) + panel_left,
+        std::size_t{window} + extra());
     std::ranges::fill(to, paper);
     const auto from = frame.subspan(
         (std::size_t{panel_top + y} * frame_width) + panel_left, window);
-    std::ranges::copy(from, to.begin() + field_side_width);
+    std::ranges::copy(from, to.begin() + side);
     if (painted) {
       const std::size_t at = std::size_t{y} * field_side_width;
-      std::ranges::copy(sides.left.subspan(at, field_side_width), to.begin());
-      std::ranges::copy(sides.right.subspan(at, field_side_width),
-                        to.end() - field_side_width);
+      std::ranges::copy(sides.left.subspan(at, field_side_width).last(side),
+                        to.begin());
+      std::ranges::copy(sides.right.subspan(at, side), to.end() - side);
     }
   }
 }
@@ -586,6 +596,10 @@ bool presentation::compose() {
   const bool was_smooth = shown_.smooth;
   const panel was_showing = showing_;
   const bool switched = now != shown_;
+  if (now.across != shown_.across) {
+    // Where the hand was is a place in a picture of another width.
+    hand_ = {};
+  }
   composed_ = true;
   generation_ = generation;
   completed_at_ = completed;
@@ -617,19 +631,16 @@ bool presentation::compose() {
                 ((std::size_t{covered.top} + y) * frame_width) + covered.left));
   }
   const std::span<const std::uint8_t> frame = frame_;
-  if (shown_.wide && !settle_border(frame) && !switched) {
+  if (wide() && !settle_border(frame) && !switched) {
     // Half a screen: the last whole one stands a moment longer.
     return false;
   }
   read_palette(display.pixels());
-  if (!shown_.wide) {
+  if (!wide()) {
     border_ = find_border(frame);
   }
-  if (shown_.wide) {
-    widen_frame(frame, border_, black_, pixels_);
-  } else {
-    std::ranges::copy(frame, pixels_.begin());
-  }
+  widen_frame(frame, border_, black_,
+              std::span(pixels_).first(std::size_t{width()} * height()));
 
   const bool adventure = is_adventure(border_);
   const bool fight = is_fight(border_);
@@ -645,7 +656,7 @@ bool presentation::compose() {
   if (showing_ != was_showing || switched) {
     ++fine_changes_;
   }
-  if (shown_.wide && (adventure || fight)) {
+  if (wide() && (adventure || fight)) {
     fill_field_panel(frame, adventure ? overland_window : fight_window);
   } else {
     field_.forget();
@@ -657,10 +668,6 @@ bool presentation::compose() {
     draw_cursor();
   }
   return true;
-}
-
-unsigned presentation::width() const noexcept {
-  return shown_.wide ? wide_picture_width : frame_width;
 }
 
 std::span<const std::uint8_t> presentation::pixels() const noexcept {
@@ -693,23 +700,21 @@ presentation::place presentation::machine_pixel(unsigned x,
     return place{.x = column, .y = row};
   };
   const unsigned down = std::min(y, frame_height - 1U);
-  if (!shown_.wide) {
+  if (!wide()) {
     return told(std::min(x, frame_width - 1U), down);
   }
-  constexpr unsigned side = wide_picture_extra / 2;
+  const unsigned side = extra() / 2;
   if (!border_.present) {
     return told(std::clamp(x, side, side + frame_width - 1U) - side, down);
   }
   const row_of_cells row = row_at(down);
-  if (row.pictured && x >= cell && x < wide_picture_width - cell) {
+  if (row.pictured && x >= cell && x < width() - cell) {
     constexpr unsigned last = frame_width - cell - 1U;
     return told(std::clamp(x, cell + side, last + side) - side, down);
   }
-  if (row.pictured || x >= row.cut + wide_picture_extra) {
+  if (row.pictured || x >= row.cut + extra()) {
     // The sides of the box a picture is in are where they were.
-    return told(
-        x < cell ? x : std::min(x - wide_picture_extra, frame_width - 1U),
-        down);
+    return told(x < cell ? x : std::min(x - extra(), frame_width - 1U), down);
   }
   if (row.windowed && x >= panel_left) {
     return told(std::clamp(x, panel_left + side, row.cut + side - 1U) - side,
@@ -720,20 +725,19 @@ presentation::place presentation::machine_pixel(unsigned x,
 
 presentation::place presentation::picture_pixel(unsigned x,
                                                 unsigned y) const noexcept {
-  if (!shown_.wide) {
+  if (!wide()) {
     return {.x = x, .y = y};
   }
-  constexpr unsigned side = wide_picture_extra / 2;
+  const unsigned side = extra() / 2;
   if (!border_.present) {
     return {.x = x + side, .y = y};
   }
   const row_of_cells row = row_at(y);
   if (row.pictured && x >= cell) {
-    return {.x = x + (x < frame_width - cell ? side : wide_picture_extra),
-            .y = y};
+    return {.x = x + (x < frame_width - cell ? side : extra()), .y = y};
   }
   if (x >= row.cut) {
-    return {.x = x + wide_picture_extra, .y = y};
+    return {.x = x + extra(), .y = y};
   }
   return {.x = x + (row.windowed && x >= panel_left ? side : 0U), .y = y};
 }

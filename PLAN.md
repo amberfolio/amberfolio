@@ -349,7 +349,8 @@ follow it, and are about **the picture** and nothing in the machine:
    has 320, each as tall as the displays of the time made them. More of a
    fight and of the overland; every boxed screen grows to the right; the
    game's own 3D view stands in the middle of its panel when the smooth
-   view is off. Nothing is stretched.
+   view is off. Nothing is stretched. A host may ask for fewer pixels, for a
+   window with no room for them all (#724).
 
 Save and roster management was withdrawn from v1 by decision (#176); a
 machine-state export/import (#209) and a host-supplied VFS adapter (#206)

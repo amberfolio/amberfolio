@@ -326,6 +326,105 @@ TEST(Presentation, ALineWrittenOverTheSideStaysWhole) {
   }
 }
 
+// --- Every width there is -----------------------------------------------------
+
+/// The widths a host may ask for (#724).
+[[nodiscard]] std::vector<unsigned> widths() {
+  std::vector<unsigned> out;
+  for (unsigned across = frame_width; across <= wide_picture_width;
+       across += cell) {
+    out.push_back(across);
+  }
+  return out;
+}
+
+TEST(Presentation, AWidthIsAnyNumberOfCellsFromTheFramesToTheWidest) {
+  for (unsigned across = 0; across < 1000; ++across) {
+    const std::vector<unsigned> all = widths();
+    EXPECT_EQ(is_picture_width(across),
+              std::ranges::find(all, across) != all.end())
+        << across;
+  }
+}
+
+TEST(Presentation, AScreenIsLaidOutTheSameWayAtEveryWidth) {
+  screen title;
+  title.fill_with_content();
+  fancy_screen party;
+  party.adventure();
+  screen journey;
+  journey.fill_with_content();
+  journey.border(23);
+  for (unsigned column = 1; column < 39; ++column) {
+    journey.along(column, 16);
+  }
+  for (const unsigned across : widths()) {
+    SCOPED_TRACE(across);
+    const unsigned extra = across - frame_width;
+    std::vector<std::uint8_t> out(std::size_t{across} * frame_height);
+    const auto now = [&out, across](unsigned x, unsigned y) {
+      return out[(std::size_t{y} * across) + x];
+    };
+
+    widen_frame(title.pixels, find_border(title.pixels), 16, out);
+    EXPECT_EQ(now(extra / 2, 100), title.at(0, 100));
+    EXPECT_EQ(now((extra / 2) + 319, 100), title.at(319, 100));
+    if (extra != 0) {
+      EXPECT_EQ(now((extra / 2) - 1, 100), 16);
+      EXPECT_EQ(now((extra / 2) + 320, 100), 16);
+    }
+
+    // What is left of the divider, what is right of it, and the edge between
+    // them going on as it did before.
+    widen_frame(party.pixels, find_border(party.pixels), 16, out);
+    for (unsigned x = 0; x < frame_width; ++x) {
+      const unsigned to = x < 16 * cell ? x : x + extra;
+      ASSERT_EQ(now(to, 3), party.at(x, 3)) << x;
+      ASSERT_EQ(now(to, 60), party.at(x, 60)) << x;
+    }
+    for (unsigned x = 0; x < extra; ++x) {
+      ASSERT_EQ(now((16 * cell) + x, 60), 0) << x;
+      ASSERT_EQ(now((16 * cell) + x, 3), party.at((16 * cell) + x - extra, 3))
+          << x;
+    }
+
+    widen_frame(journey.pixels, find_border(journey.pixels), 17, out);
+    for (unsigned x = cell; x < 312; ++x) {
+      ASSERT_EQ(now(x + (extra / 2), 60), journey.at(x, 60)) << x;
+    }
+    EXPECT_EQ(now(3, 60), journey.at(3, 60));
+    EXPECT_EQ(now(across - 3, 60), journey.at(317, 60));
+  }
+}
+
+TEST(Presentation, AtTheFramesOwnWidthItIsTheFrame) {
+  // One that has something written over its side, which a wider picture puts
+  // the side back beside.
+  screen menu;
+  menu.fill_with_content();
+  menu.border(23);
+  for (unsigned x = 300; x < frame_width; ++x) {
+    menu.at(x, 83) = static_cast<std::uint8_t>(x % 16);
+  }
+  std::vector<std::uint8_t> out(frame_pixels);
+  widen_frame(menu.pixels, find_border(menu.pixels), 16, out);
+  EXPECT_TRUE(std::ranges::equal(out, menu.pixels));
+}
+
+TEST(Presentation, NothingIsLaidOutAtAnyOtherWidth) {
+  screen title;
+  title.fill_with_content();
+  const picture_border border = find_border(title.pixels);
+  for (const std::size_t size :
+       {std::size_t{0}, std::size_t{312} * 200, std::size_t{384} * 199,
+        std::size_t{385} * 200, std::size_t{432} * 200}) {
+    std::vector<std::uint8_t> out(size, 99);
+    widen_frame(title.pixels, border, 16, out);
+    EXPECT_TRUE(std::ranges::all_of(out, [](auto p) { return p == 99; }))
+        << size;
+  }
+}
+
 // --- The two switches ----------------------------------------------------------
 
 constexpr std::uint16_t image_segment = 0x1000;
@@ -540,6 +639,96 @@ TEST_F(PictureTest, WithoutTheSmoothViewTheWindowIsInTheMiddle) {
   EXPECT_EQ(shown(220, 60), 0);
 }
 
+TEST_F(PictureTest, AHostSaysHowWideTheWidePictureIs) {
+  const screen title = [] {
+    screen out;
+    out.fill_with_content();
+    return out;
+  }();
+  // Asked for with the seam off it waits for it.
+  EXPECT_TRUE(picture_->set_wide_width(384));
+  show(title);
+  EXPECT_EQ(picture_->width(), frame_width);
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  EXPECT_TRUE(picture_->compose());
+  EXPECT_EQ(picture_->width(), 384U);
+  EXPECT_EQ(picture_->pixels().size(), std::size_t{384} * frame_height);
+  EXPECT_EQ(shown(32, 100), title.pixels[std::size_t{100} * frame_width]);
+
+  // Another one is there from the next picture on, and is a new picture of
+  // the same frame, once.
+  EXPECT_TRUE(picture_->set_wide_width(360));
+  EXPECT_EQ(picture_->width(), 384U);
+  EXPECT_TRUE(picture_->compose());
+  EXPECT_EQ(picture_->width(), 360U);
+  EXPECT_TRUE(picture_->set_wide_width(360));
+  EXPECT_FALSE(picture_->compose());
+
+  // What it cannot draw it does not take.
+  for (const unsigned none : {0U, 312U, 361U, 364U, 432U, 0xFFFFFFF8U}) {
+    EXPECT_FALSE(picture_->set_wide_width(none)) << none;
+  }
+  EXPECT_FALSE(picture_->compose());
+  EXPECT_EQ(picture_->width(), 360U);
+
+  // At the frame's own it is the picture with the seam off.
+  EXPECT_TRUE(picture_->set_wide_width(frame_width));
+  EXPECT_TRUE(picture_->compose());
+  EXPECT_EQ(picture_->pixels().data(), box_->display().pixels().data());
+  EXPECT_EQ(picture_->palette().data(), box_->display().palette().data());
+}
+
+TEST_F(PictureTest, ANarrowerStreetIsTheMiddleOfAWiderOne) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  show(adventure());
+  const std::vector<fine_pixel> widest = fine();
+  constexpr std::size_t stride = std::size_t{4} * street_view_wide;
+  ASSERT_EQ(widest.size(), stride * 480);
+  for (const unsigned across : widths()) {
+    const std::uint64_t before = picture_->fine_changes();
+    ASSERT_TRUE(picture_->set_wide_width(across));
+    ASSERT_TRUE(picture_->compose());
+    EXPECT_NE(picture_->fine_changes(), before);
+    const fine_part part = picture_->fine_in(4 * across, 800);
+    ASSERT_EQ(
+        part,
+        (fine_part{
+            .left = 32, .top = 32, .across = 4 * (across - 200), .down = 480}));
+    const std::vector<fine_pixel> now = fine();
+    const std::size_t cut = (stride - part.across) / 2;
+    for (std::size_t i = 0; i < now.size(); ++i) {
+      ASSERT_EQ(now[i],
+                widest[((i / part.across) * stride) + cut + (i % part.across)])
+          << i << " at " << across;
+    }
+  }
+}
+
+TEST_F(PictureTest, AStepGoesOnWhileTheWindowChanges) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  const screen before = adventure();
+  show(before, 3);
+  data(data_y, 8);
+  show(before, 3);
+  const std::vector<fine_pixel> on_the_way = fine();
+  // Back and forth, and no time has passed.
+  for (const unsigned across : {384U, 320U, 424U}) {
+    ASSERT_TRUE(picture_->set_wide_width(across));
+    ASSERT_TRUE(picture_->compose());
+  }
+  EXPECT_EQ(fine(), on_the_way);
+  show(before);
+  EXPECT_NE(fine(), on_the_way);
+  show(before, 30);
+  const std::vector<fine_pixel> arrived = fine();
+  show(adventure());
+  EXPECT_EQ(fine(), arrived);
+}
+
 TEST_F(PictureTest, AStepIsSetOffOnBeforeTheProgramHasDrawnIt) {
   ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
   street_ahead_of(5, 9);
@@ -645,21 +834,37 @@ TEST_F(PointerTest, TheCursorIsUnderTheHandWhereverThatIs) {
   boxed.border(23);
   screen bare;
   bare.fill_with_content();
-  for (const screen& frame : {adventure(), journey, boxed, bare}) {
-    box_->pointer().plug(false);
-    show(frame, 50);
-    const std::vector<std::uint8_t> without = picture();
-    plug();
-    for (unsigned y = 2; y < 200; y += 28) {
-      for (unsigned x = 0; x < 424; x += 3) {
-        point(x, y);
-        show(frame);
-        std::vector<std::uint8_t> expected = without;
-        expected[(std::size_t{y} * 424) + x] = cursor_white;
-        ASSERT_EQ(picture(), expected) << x << ", " << y;
+  for (const unsigned across : {424U, 360U}) {
+    ASSERT_TRUE(picture_->set_wide_width(across));
+    for (const screen& frame : {adventure(), journey, boxed, bare}) {
+      box_->pointer().plug(false);
+      show(frame, 50);
+      const std::vector<std::uint8_t> without = picture();
+      plug();
+      for (unsigned y = 2; y < 200; y += 28) {
+        for (unsigned x = 0; x < across; x += 3) {
+          point(x, y);
+          show(frame);
+          std::vector<std::uint8_t> expected = without;
+          expected[(std::size_t{y} * across) + x] = cursor_white;
+          ASSERT_EQ(picture(), expected) << x << ", " << y << " of " << across;
+        }
       }
     }
   }
+}
+
+TEST_F(PointerTest, AHandInAPictureOfAnotherWidthIsForgotten) {
+  plug();
+  screen bare;
+  show(bare, 50);
+  // Beside the frame, where the program is told its edge.
+  point(420, 100);
+  show(bare);
+  EXPECT_EQ(shown(420, 100), cursor_white);
+  ASSERT_TRUE(picture_->set_wide_width(360));
+  ASSERT_TRUE(picture_->compose());
+  EXPECT_EQ(shown(20 + 319, 100), cursor_white);
 }
 
 TEST_F(PointerTest, WhereNobodySaidAHandIsItIsWhereTheFrameHasIt) {
@@ -740,17 +945,23 @@ TEST_F(PictureTest, EveryPixelOfTheFrameIsFoundWhereItIsShown) {
   }
   for (const screen& frame : {adventure(), menu, journey, title}) {
     show(frame, 50);
-    std::array<bool, frame_pixels> found{};
-    for (unsigned y = 0; y < frame_height; ++y) {
-      for (unsigned x = 0; x < wide_picture_width; ++x) {
-        const presentation::place p = picture_->machine_pixel(x, y);
-        ASSERT_LT(p.x, frame_width);
-        ASSERT_EQ(p.y, y);
-        const std::size_t i = (std::size_t{p.y} * frame_width) + p.x;
-        found[i] = found[i] || shown(x, y) == frame.pixels[i];
+    for (const unsigned across : widths()) {
+      ASSERT_TRUE(picture_->set_wide_width(across));
+      (void)picture_->compose();
+      ASSERT_EQ(picture_->width(), across);
+      std::array<bool, frame_pixels> found{};
+      for (unsigned y = 0; y < frame_height; ++y) {
+        for (unsigned x = 0; x < across; ++x) {
+          const presentation::place p = picture_->machine_pixel(x, y);
+          ASSERT_LT(p.x, frame_width);
+          ASSERT_EQ(p.y, y);
+          const std::size_t i = (std::size_t{p.y} * frame_width) + p.x;
+          found[i] = found[i] || shown(x, y) == frame.pixels[i];
+        }
       }
+      EXPECT_TRUE(std::ranges::all_of(found, [](bool b) { return b; }))
+          << across;
     }
-    EXPECT_TRUE(std::ranges::all_of(found, [](bool b) { return b; }));
   }
 }
 
