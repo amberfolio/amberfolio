@@ -323,6 +323,21 @@
 // it then (the seam's own section of docs/seams.md §10 says why).
 //
 //
+// A seam about the picture (#718, #719)
+// -------------------------------------
+//
+// Two of this build's seams change nothing inside the machine, whether
+// they are on, off or in use: what they change is how a host shows the
+// frame the machine made (presentation.h). Such a definition says `view`
+// and has **no points at all**, so the engine never acts for it, and a run
+// with it on is the run without it to the last byte, exercised or not.
+// That is a stronger claim than any other seam can make, and it is why
+// such a seam, and no other, may say `starts_on`: on for a player who has
+// never said otherwise. The engine itself turns nothing on. A host reads
+// the word and enables the seam, so a machine nobody configured is still
+// the plain machine.
+//
+//
 // Qualified points
 // ----------------
 //
@@ -503,7 +518,11 @@ struct edition;
 /// runs its own points instead of `points`. A definition written before
 /// this version means "one set of points on every program it names"; the
 /// field decides *where* a handler runs, which is never inferred.
-inline constexpr std::uint16_t seam_schema_version = 9;
+///
+/// 10: a definition may say `view` and `starts_on` (#718, #719). One
+/// written before this version means neither: a seam that acts on the
+/// machine and is off until somebody turns it on.
+inline constexpr std::uint16_t seam_schema_version = 10;
 
 /// What runs when execution reaches an armed interception point. Native
 /// C++, called from outside the emulated machine — see this file's top
@@ -722,6 +741,17 @@ struct seam_definition {
   /// `place_bytes` answer false, and it writes back only what its own
   /// seam wrote.
   seam_handler stop{nullptr};
+
+  /// This seam is about **the picture a host shows** and about nothing in
+  /// the machine (this file's "A seam about the picture"): it has no
+  /// points, and `presentation.h` is what reads whether it is on.
+  bool view{false};
+
+  /// On for a player who has never said otherwise. Only a `view` seam may
+  /// say so, which the unit suite checks `all_seams()` for: everything that
+  /// acts on the machine waits to be asked. A host's to honour, not the
+  /// engine's.
+  bool starts_on{false};
 
   /// The schema this definition was written against — `seam_schema_version`
   /// at the time. Spelled in the definition rather than assumed, so the
@@ -961,9 +991,15 @@ struct seam_status {
   /// served. The latency of the trigger, in the units the machine
   /// measures everything else in.
   ticks waited{};
+
+  /// `seam_definition::view`: it changes the picture a host shows and never
+  /// acts on the machine, so `fired` is zero however well it works.
+  bool view{false};
+  /// `seam_definition::starts_on`.
+  bool starts_on{false};
 };
 
-/// What a seam's row *means*, as one of six sentences a person can read
+/// What a seam's row *means*, as one of seven sentences a person can read
 /// at a glance (#163).
 ///
 /// Here rather than in a host — the same argument
@@ -1002,6 +1038,9 @@ enum class seam_reading : std::uint8_t {
   /// the address may not be where the fact table says. Only ever said of
   /// a seam that *has* an address and did not act.
   never_reached,
+  /// A seam about the picture: `fired=0` is what it always says, on a run
+  /// where it drew every frame.
+  changes_only_the_picture,
 };
 
 /// Which of those `row` is. A pure function of a status row, so a host

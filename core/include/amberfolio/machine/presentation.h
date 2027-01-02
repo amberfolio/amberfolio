@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The picture a host shows: the machine's frame, or a picture made from it
+// when one of the two seams about the picture is on (seam.h, "A seam about
+// the picture").
+//
+//   * `widescreen` (#719): 424 pixels by 200 in the shape of pixel a 4:3
+//     display gives the 320 by 200 frame, a fifth taller than it is wide,
+//     which is 16:9.
+//   * `smooth-view` (#718): the 3D view fills its panel, and turns and
+//     steps glide.
+//
+// **It reads the machine and writes nothing.** It is handed a `const
+// machine&`. The framebuffer (platform.h) is what it always was, 320 by
+// 200, and so is everything that is about the frame: the screen text, the
+// scene, the recordings, `--verify` and a dump. This is a second picture
+// beside it, for a person to look at, and a run nobody presents is the
+// same run.
+//
+//
+// How a host uses it
+// ------------------
+//
+// It is large, and belongs on the heap, one to a machine. A host calls
+// `compose()` once for each frame it may show, between runs, and then shows
+// `width()` by `height()` of `pixels()` through `palette()`:
+//
+//     if (picture->compose()) {
+//       blit(picture->pixels(), picture->palette(), picture->width());
+//     }
+//
+// `compose()` answers whether there is something new to show. With neither
+// seam on it is the machine's own frame, pixel for pixel, so a host needs
+// one path and not two. `width()` changes only when `widescreen` is
+// switched on or off.
+//
+// **The pixels are not square.** At either width a pixel is
+// `pixel_tall`/`pixel_wide` as tall as it is wide where the display is to
+// have the shape the program was drawn for; `widescreen` is 16:9 only then.
+//
+// A pointer over the picture is over some pixel of it, and the machine's
+// mouse wants a pixel of the machine's frame: `machine_pixel()` says which.
+//
+//
+// Time
+// ----
+//
+// A glide is paced by virtual time, like everything the machine shows: a
+// run at four times the speed glides at four times the speed, and nothing
+// here reads a clock. The party is where the program put it from the first
+// frame of a glide; only the picture takes a moment to arrive, and keys go
+// to the program as they always did.
+
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+#include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/street_view.h"
+#include "amberfolio/machine/wide_field.h"
+
+namespace amberfolio::machine {
+
+class machine;
+
+/// The width of the 16:9 picture. The thirteen columns of eight pixels
+/// beyond the frame's forty keep everything on the program's own grid.
+inline constexpr unsigned wide_picture_width = 424;
+inline constexpr unsigned wide_picture_extra = wide_picture_width - frame_width;
+
+/// The program's border, as the frame shows it (#719). Every screen of the
+/// program's that has one is laid out on a grid of cells of eight pixels,
+/// and the border is three pictures of one cell each: a corner, a length
+/// along and a length down. So where it runs is found by comparing cells
+/// with one another, whatever they are pictures of.
+struct picture_border {
+  /// Cells each way.
+  static constexpr unsigned columns = frame_width / 8U;
+  static constexpr unsigned rows = frame_height / 8U;
+
+  /// Whether there is one, all the way round.
+  bool present{false};
+  /// The row of cells its bottom runs along.
+  std::uint8_t foot{};
+  /// The column of cells a length down from the top edge divides the box
+  /// at, and the row it ends at; 0 when none does.
+  std::uint8_t divider{};
+  std::uint8_t divider_foot{};
+
+  friend bool operator==(const picture_border&,
+                         const picture_border&) = default;
+};
+
+/// The border in a frame, colour numbers, `frame_width` to a row.
+[[nodiscard]] picture_border find_border(
+    std::span<const std::uint8_t> frame) noexcept;
+
+/// Lay `frame` out `wide_picture_width` across in `out`: the box grows to
+/// the right, its content stays at the left, and a panel at its right edge
+/// stays at the right edge. A frame with no border is put in the middle,
+/// with `surround` at its sides.
+void widen_frame(std::span<const std::uint8_t> frame,
+                 const picture_border& border, std::uint8_t surround,
+                 std::span<std::uint8_t> out) noexcept;
+
+/// The shape of a pixel on the display the program was drawn for.
+inline constexpr unsigned pixel_tall = 6;
+inline constexpr unsigned pixel_wide = 5;
+
+class presentation {
+ public:
+  explicit presentation(const machine& box) noexcept : box_(&box) {}
+  presentation(const presentation&) = delete;
+  presentation& operator=(const presentation&) = delete;
+
+  /// Bring the picture up to the machine's latest frame. True when it is
+  /// not the picture it was: a new frame, or a seam switched since. Called
+  /// once a frame; a frame that was never composed is one a glide skipped.
+  bool compose();
+
+  /// 320, or 424 while `widescreen` is on.
+  [[nodiscard]] unsigned width() const noexcept;
+  [[nodiscard]] static constexpr unsigned height() noexcept {
+    return frame_height;
+  }
+
+  /// `width() * height()` palette indices, row-major.
+  [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept;
+
+  /// All 256 entries: the frame's own, and past its `colors()` the few this
+  /// picture needs of its own (a black that is black in a fight, where the
+  /// program's black is grey).
+  [[nodiscard]] std::span<const rgb> palette() const noexcept;
+
+  /// The pixel of the machine's frame that is shown at, or is nearest to,
+  /// this pixel of the picture.
+  struct place {
+    unsigned x{};
+    unsigned y{};
+  };
+  [[nodiscard]] place machine_pixel(unsigned x, unsigned y) const noexcept;
+
+ private:
+  /// What the two seams say now.
+  struct switches {
+    bool smooth{false};
+    bool wide{false};
+    friend bool operator==(const switches&, const switches&) = default;
+  };
+  [[nodiscard]] switches read_switches() const noexcept;
+  [[nodiscard]] bool plain() const noexcept {
+    return !shown_.smooth && !shown_.wide;
+  }
+  /// The border to lay this frame out by: the one in it, or while the
+  /// program is half way through drawing another screen, the last one.
+  void settle_border(std::span<const std::uint8_t> frame) noexcept;
+  void read_palette() noexcept;
+
+  const machine* box_;
+  switches shown_{};
+  std::uint64_t generation_{};
+  bool composed_{false};
+
+  picture_border border_{};
+  /// The frame before this one, and for how many frames a border that is
+  /// not the one in use has been there.
+  std::array<std::uint8_t, frame_pixels> before_{};
+  unsigned unsettled_{};
+
+  field_painter field_;
+  street_painter painter_;
+  std::array<std::uint8_t, std::size_t{wide_picture_width} * frame_height>
+      pixels_{};
+  std::array<rgb, palette_entries> palette_{};
+};
+
+}  // namespace amberfolio::machine

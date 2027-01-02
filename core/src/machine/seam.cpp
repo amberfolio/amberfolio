@@ -27,6 +27,9 @@ seam_reading seam_reading_of(const seam_status& row) noexcept {
   if (!row.armed) {
     return seam_reading::nothing_to_say;
   }
+  if (row.view) {
+    return seam_reading::changes_only_the_picture;
+  }
   // An outstanding pull is what the person is waiting on, so it outranks
   // whatever the seam did earlier in the run — and the two ways of
   // waiting mean opposite things. Declined is the seam working and
@@ -66,6 +69,8 @@ const char* seam_reading_text(seam_reading reading) noexcept {
              " facts describe";
     case seam_reading::reached_and_never_pulled:
       return " - reached, and never pulled; this seam acts only when asked";
+    case seam_reading::changes_only_the_picture:
+      return " - changes only how the picture is shown, never the game";
     case seam_reading::never_reached:
       return " - armed and never reached; its point may not be where its facts"
              " say";
@@ -509,6 +514,8 @@ seam_status seam_engine::slot_status(std::size_t index) const noexcept {
   }
   const slot& s = slots_[index];
   seam_status out{.id = s.seam->id, .about = s.seam->about};
+  out.view = s.seam->view;
+  out.starts_on = s.seam->starts_on;
 
   if (s.seam->schema != seam_schema_version) {
     out.state = seam_state::unavailable;
