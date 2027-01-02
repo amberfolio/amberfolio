@@ -147,6 +147,7 @@ add_library(amberfolio-core STATIC
   src/machine/tithe_scene.cpp
   src/machine/trace.cpp
   src/machine/vfs.cpp
+  src/machine/wall_levels.cpp
   src/machine/wide_field.cpp
   src/sha256.cpp
   src/version.cpp)

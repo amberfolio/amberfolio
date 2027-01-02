@@ -48,11 +48,12 @@
 #include <span>
 
 #include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/wall_levels.h"
 
 namespace amberfolio::machine {
 
-/// The grid a street is on, squares a side: the program's sixteen, and the
-/// four round them that can be in sight from its edge.
+/// The grid a street is on, squares a side: the program's sixteen squares a
+/// side, and the four round them that can be in sight from its edge.
 inline constexpr unsigned street_side = 24;
 /// How many kinds of wall a side of a square can carry; 0 is none.
 inline constexpr unsigned street_kinds = 16;
@@ -142,8 +143,10 @@ class street_painter {
 
   /// Make small drawings nobody has asked for yet, so that a move does not
   /// wait for them: at most about `pixels` pixels of them, the ones a party
-  /// standing still sees and the near ones first. False when there are none
-  /// left to make.
+  /// standing still sees and the near ones first. A very small drawing
+  /// counts for more than its pixels, as it is more work than they are; with
+  /// anything allowed at all, at least one is made. False when there are
+  /// none left to make: then `draw` makes none, whatever it is asked for.
   bool prepare(std::size_t pixels) noexcept;
 
   /// Draw the street seen from `eye` into `out`, `width` (one of the two)
@@ -158,8 +161,85 @@ class street_painter {
   /// The picture before is not one this next picture follows from.
   void forget() noexcept { follows_ = false; }
 
+  /// How many small drawings it has made, ever.
+  [[nodiscard]] std::size_t drawings_made() const noexcept { return made_; }
+
  private:
+  // -- the small drawings ------------------------------------------------
+
+  struct drawings {
+    wall_sheet<0, wall_size_own + 1> small{};
+    wall_sheet<wall_size_own + 1, wall_sizes.size()> large{};
+    /// By height and width.
+    std::array<std::array<bool, wall_sizes.size()>, wall_sizes.size()> made{};
+  };
+  /// One drawing: its first pixel, the rows above it lying before that.
+  struct drawing {
+    std::uint8_t* pixels{};
+    unsigned stride{};
+  };
+
+  /// The drawing of a wall for a height and a width (their places among
+  /// `wall_sizes`), which is made if it is not there. A wall taller than the
+  /// program's picture and no wider has none of its own: it is drawn from
+  /// the one 56 high.
+  [[nodiscard]] drawing drawing_of(unsigned kind, unsigned height,
+                                   unsigned width) noexcept;
+  void make(unsigned kind, unsigned height, unsigned width) noexcept;
+  /// Where in the sheets a drawing is.
+  [[nodiscard]] drawing find(unsigned kind, unsigned height,
+                             unsigned width) noexcept;
+
+  std::array<drawings, street_kinds> drawings_{};
+  wall_levels levels_{};
+  std::array<std::uint8_t, std::size_t{2} * wall_art_side * 2 * wall_art_side>
+      halfway_{};
+  std::size_t made_{};
+
+  // -- the street --------------------------------------------------------
+
   street place_{};
+  /// Whether a side of some square carries it, and whether nothing can be
+  /// seen through it.
+  std::array<bool, street_kinds> used_{};
+  std::array<bool, street_kinds> solid_{};
+
+  // -- the pictures ------------------------------------------------------
+
+  /// A picture as it is kept for the next one: column by column, with how
+  /// far away what each pixel shows is, and where it was seen from.
+  struct picture {
+    std::array<std::uint8_t, std::size_t{street_view_wide} * street_view_height>
+        colors{};
+    std::array<float, std::size_t{street_view_wide} * street_view_height>
+        away{};
+    street_eye eye{};
+    double ahead_x{};
+    double ahead_y{};
+  };
+  /// A wall on one column of the picture.
+  struct hit {
+    /// How far ahead, and where along the wall, 0 to 1.
+    double away{};
+    double along{};
+    /// Pixels to a wall's width here.
+    double across{};
+    float shown{};
+    std::uint8_t kind{};
+  };
+  using hits = std::array<hit, std::size_t{2} * street_side>;
+
+  [[nodiscard]] std::size_t look(const street_eye& eye, double toward_x,
+                                 double toward_y, const street_sight& sight,
+                                 hits& out) const noexcept;
+  /// Draw a wall on one column. `was_x`, `was_y` is where it is from the
+  /// eye of the picture before, if there is one to hold colours from.
+  void paint(const hit& wall, double was_x, double was_y, unsigned column,
+             const picture* before, double hold, picture& now) noexcept;
+
+  std::array<picture, 2> pictures_{};
+  unsigned latest_{};
+  unsigned width_{};
   bool follows_{false};
 };
 
