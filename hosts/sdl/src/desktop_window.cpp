@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -120,6 +121,7 @@ bool desktop_window::open(const options& opts,
     SDL_Quit();
     return false;
   }
+  SDL_GetRenderOutputSize(renderer_, &pixels_.width, &pixels_.height);
 
   const SDL_AudioSpec spec{.format = SDL_AUDIO_F32,
                            .channels = 1,
@@ -132,7 +134,50 @@ bool desktop_window::open(const options& opts,
   return true;
 }
 
-void desktop_window::present(const machine::presentation& picture,
+void desktop_window::lay_fine(machine::presentation& picture) {
+  const auto across = static_cast<unsigned>(pixels_.width);
+  const auto down = static_cast<unsigned>(pixels_.height);
+  const machine::fine_part part = picture.fine_in(across, down);
+  if (part.across == 0) {
+    fine_ = {};
+    return;
+  }
+  const bool resized = part.across != fine_.across || part.down != fine_.down;
+  if (resized && fine_texture_ != nullptr) {
+    SDL_DestroyTexture(fine_texture_);
+    fine_texture_ = nullptr;
+  }
+  const bool missing = fine_texture_ == nullptr;
+  if (missing) {
+    fine_texture_ = SDL_CreateTexture(
+        renderer_, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
+        static_cast<int>(part.across), static_cast<int>(part.down));
+    if (fine_texture_ == nullptr) {
+      // The picture under it is the program's own view, and is shown.
+      std::fprintf(stderr, "SDL_CreateTexture failed: %s\n", SDL_GetError());
+      fine_ = {};
+      return;
+    }
+    SDL_SetTextureScaleMode(fine_texture_, SDL_SCALEMODE_NEAREST);
+    SDL_SetTextureBlendMode(fine_texture_, SDL_BLENDMODE_NONE);
+  }
+  if (missing || part != fine_ || picture.fine_changes() != fine_changes_) {
+    fine_pixels_.resize(std::size_t{part.across} * part.down);
+    picture.draw_fine(across, down, fine_pixels_);
+    SDL_UpdateTexture(
+        fine_texture_, nullptr, fine_pixels_.data(),
+        static_cast<int>(part.across * sizeof(machine::fine_pixel)));
+    fine_changes_ = picture.fine_changes();
+  }
+  fine_ = part;
+  const SDL_FRect at{.x = static_cast<float>(part.left),
+                     .y = static_cast<float>(part.top),
+                     .w = static_cast<float>(part.across),
+                     .h = static_cast<float>(part.down)};
+  SDL_RenderTexture(renderer_, fine_texture_, nullptr, &at);
+}
+
+void desktop_window::present(machine::presentation& picture,
                              overlays& furniture, bool verify,
                              verify_report& report) {
   if (picture.width() != picture_width_) {
@@ -142,6 +187,7 @@ void desktop_window::present(const machine::presentation& picture,
     picture_width_ = picture.width();
     shape_window(picture_width_);
   }
+  SDL_GetRenderOutputSize(renderer_, &pixels_.width, &pixels_.height);
   const std::span<const std::uint8_t> pixels = picture.pixels();
   const std::span<const machine::rgb> palette = picture.palette();
   argb_.resize(pixels.size());
@@ -155,8 +201,10 @@ void desktop_window::present(const machine::presentation& picture,
                     static_cast<int>(picture_width_ * sizeof(std::uint32_t)));
   SDL_RenderClear(renderer_);
   SDL_RenderTexture(renderer_, texture_, nullptr, nullptr);
+  lay_fine(picture);
   if (verify) {
-    verify_target(renderer_, argb_, picture_width_, report);
+    verify_target(renderer_, argb_, picture_width_,
+                  {.at = fine_, .pixels = fine_pixels_}, report);
   }
   // After the read-back, and deliberately: `--verify` is a claim
   // about the picture's own pixels, and an overlay in the target
@@ -198,6 +246,9 @@ void desktop_window::close() {
   }
   if (texture_ != nullptr) {
     SDL_DestroyTexture(texture_);
+  }
+  if (fine_texture_ != nullptr) {
+    SDL_DestroyTexture(fine_texture_);
   }
   if (renderer_ != nullptr) {
     SDL_DestroyRenderer(renderer_);

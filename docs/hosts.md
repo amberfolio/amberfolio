@@ -1052,7 +1052,7 @@ python3 scripts/serve-web.py
 
 ### The release bundle
 
-`scripts/release-bundle.sh` stages thirteen files from the module,
+`scripts/release-bundle.sh` stages fourteen files from the module,
 `hosts/web/page/` and `data/`, the OCR engine when the tree has one, plus
 `SHA256SUMS` and `manifest.json`. `scripts/test-release-bundle.sh` is its
 self-test.
@@ -1068,6 +1068,7 @@ self-test.
 | `journal.mjs` | the journal store and ingestion; `host.mjs` imports it (#229) |
 | `persist.mjs` | what the page keeps between visits, in IndexedDB (#381) |
 | `toggle-panel.mjs` | the panel's rows and the stored choice (§8); `app.mjs` imports it (#383) |
+| `picture.mjs` | the picture put on a canvas (§16); `app.mjs` imports it (#718) |
 | `documents.mjs` | the document control's two outcomes (§9); `app.mjs` imports it (#384) |
 | `sidecars.mjs` | the one question the page asks before writing beside a save (§2b, #385) |
 | `editions.mjs` | the reader over the table below; `app.mjs` imports it (#207) |
@@ -1409,7 +1410,9 @@ adds `af_web_journal_part_text`, what a piece of a scan says given what the
 page's engine read in it (`docs/journal.md` §3c). 3.11 adds the picture a
 host shows (#718, #719, §16): `af_machine_picture_compose`,
 `af_machine_picture`, its `_width`, `_height` and `_palette`, and
-`af_machine_picture_to_frame` for a pointer over it; and
+`af_machine_picture_to_frame` for a pointer over it;
+`af_machine_picture_fine`, `_fine_changes` and `_draw_fine`, the part of it
+that is as fine as the window; and
 `af_machine_seam_view` and `af_machine_seam_starts_on`, which seams are
 about it and which of them a page turns on by itself. Nothing that was there
 changed: a page that calls none of them shows the frame it showed.
@@ -3698,9 +3701,10 @@ and `af_frame_width`, a `--dump`'s `.ppm`, the screen text, the scene, a
 recording and its hashes are the 320 by 200 the program drew, with the seams
 on and off. The picture is in none of them. To see it, a dump writes
 `PREFIX.shown.ppm` beside the frame's still while one of the two is on, a
-file pixel to a picture pixel, on both hosts and headless too; a glide is
-made a frame at a time, so the picture is then made on every frame whether
-or not it is written.
+file pixel to a pixel of the window: the desktop's own, or headless the one
+`--scale` would have opened, and on the page's driver its box at one pixel to
+a CSS pixel. A glide is made a frame at a time, so the picture is then made on
+every frame whether or not it is written.
 
 ### On, unless a player turned it off
 
@@ -3743,6 +3747,17 @@ does, and says so once:
 amberfolio: --scale 6 is a window of 2544x1440, more than this display has room for; it is 2120x1200
 ```
 
+**The 3D view is as fine as the window.** While `smooth-view` has a street to
+show, its panel is not made of the picture's pixels: `presentation::fine_in()`
+says which of the window's pixels it takes up, `draw_fine()` draws every one
+of them (`machine/street_view.h`), and the host lays them over the rest, one
+to one. So a host gives it the pixels of the display and not some smaller
+number that is enlarged afterwards, which would be neither sharp nor still.
+Under it the picture has the program's own view, which is what a host that
+leaves the step out shows. `fine_changes()` is another number when there is
+something new to draw: at rest nothing is drawn again. `--verify` compares
+each pixel of it with the one that was drawn.
+
 The overlays are the window's and not the picture's: the panel, the keyboard,
 the key card and fast-forward's mark are laid out over whatever size it is
 (`hosts/sdl/tests/seam_panel_test.cpp` and `screen_keyboard_view_test.cpp`
@@ -3761,7 +3776,7 @@ a pixel of the frame, as ever.
 
 A page that does nothing keeps what it has: both seams off, and
 `framebufferView()` the 320 by 200 frame it always was. To show the picture,
-with `host.mjs` and `toggle-panel.mjs` from the bundle:
+with `host.mjs`, `toggle-panel.mjs` and `picture.mjs` from the bundle:
 
 1. **After the load and the stored seams, before the first step**, turn on
    the ones that start on:
@@ -3769,13 +3784,15 @@ with `host.mjs` and `toggle-panel.mjs` from the bundle:
    `off` being this browser's `seams-off` record. Not for a recording being
    verified.
 2. **Once a frame, after `runUntil()`**, call `composePicture()`. True is a
-   picture to draw: `pictureView()`, a byte a pixel, `pictureWidth()` by
-   `pictureHeight()` of them, through `picturePaletteView()`. Ask for both
-   views each time. It is called on every frame and not only on a new one of
-   the machine's, since a glide goes on between them.
-3. **Take the canvas's width from `pictureWidth()`** each time, since the
-   switch can be flipped in the middle of a run, and show one wider than
-   `frameWidth()` in a box of 424 by 240, `image-rendering: pixelated`.
+   picture to draw: `draw(machine)` of a `PictureCanvas`, made once over the
+   page's canvas. It gives the canvas as many pixels as its box has on the
+   display, whatever the zoom, and lays the fine part over the rest. It is
+   called on every frame and not only on a new one of the machine's, since a
+   glide goes on between them.
+3. **Give the canvas's box its shape** before that: 424 by 240 when
+   `pictureWidth()` is more than `frameWidth()`, each time, since the switch
+   can be flipped in the middle of a run. The size is the style's, never the
+   canvas's own `width`, and it has `image-rendering: pixelated`.
 4. **Give a pointer to `movePointerOver(machine, feed, x, y, width, height)`**
    where it went to `feed.moved()`, or map a pixel with `pictureToFrame(x, y)`.
    The feed stays the size of the frame.

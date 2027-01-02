@@ -141,6 +141,7 @@
 #include "options.h"
 #include "overlays.h"
 #include "pacing.h"
+#include "picture_geometry.h"
 #include "press_spec.h"
 #include "recording.h"
 #include "rehash.h"
@@ -634,6 +635,13 @@ int main(int argc, char** argv) try {
     return EXIT_FAILURE;
   }
 
+  // The size a dump shows the picture at: the window's, or with none the
+  // one there would have been.
+  const auto shown_in = [&] {
+    return opts.headless ? sdl::asked_window(picture.width(), opts.scale)
+                         : screen.pixels();
+  };
+
   // One virtual frame is the renderer's own period, so the loop and the
   // renderer agree by construction rather than by two constants matching.
   const machine::ticks frame_ticks = machine::renderer::frame_period;
@@ -812,7 +820,7 @@ int main(int argc, char** argv) try {
     // frame should be the screen that frame's keystroke was answered
     // against, not the one after it.
     if (opts.dump_every != 0 && frame_index % opts.dump_every == 0) {
-      sdl::write_still(opts.dump_prefix, frame_index, box, picture,
+      sdl::write_still(opts.dump_prefix, frame_index, box, picture, shown_in(),
                        opts.dump_memory);
     }
 
@@ -1138,7 +1146,7 @@ int main(int argc, char** argv) try {
   sdl::report_vfs(files, opts);
   sdl::report_save_layer_files(box, files, opts);
 
-  sdl::report_dump(opts, box, picture, bridge, edges);
+  sdl::report_dump(opts, box, picture, shown_in(), bridge, edges);
   sdl::report_audio(opts.verify, box, level);
 
   // What the recording said, and whether this machine was it. Printed

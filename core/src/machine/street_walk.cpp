@@ -18,9 +18,6 @@ namespace amberfolio::machine {
 namespace {
 
 constexpr double quarter = std::numbers::pi / 2;
-/// The picture is made sixty times a second, and the last six of a move
-/// let the held colours go.
-constexpr double settle_time = 6.0 / 60.0;
 
 [[nodiscard]] std::uint8_t turned(std::uint8_t facing, int way) noexcept {
   return static_cast<std::uint8_t>((facing + (way > 0 ? 2U : 6U)) & 7U);
@@ -144,17 +141,6 @@ street_sight street_walk::sight() const noexcept {
   return street_sight_between(street_sight_at(m.from.x, m.from.y, street_ahead),
                               street_sight_at(m.to.x, m.to.y, street_ahead),
                               done_);
-}
-
-double street_walk::hold() const noexcept {
-  if (count_ == 0) {
-    return 0;
-  }
-  if (count_ > 1) {
-    return street_hold;
-  }
-  const double left = (1.0 - done_) * length_of(moves_[0]);
-  return street_hold * std::min(1.0, left / settle_time);
 }
 
 void street_window::forget() noexcept {

@@ -2143,6 +2143,32 @@ TEST(AbiPicture, IsAnotherWidthWithWidescreenOnAndTheFrameStaysWhatItIs) {
   EXPECT_EQ(af_machine_picture(box.get()), frame);
 }
 
+TEST(AbiPicture, HasNoFinePartWhereThereIsNoStreet) {
+  equipped_machine box;
+  box.power_on();
+  const std::vector<std::uint8_t>& exe =
+      amberfolio::programs::seam_probe_file();
+  ASSERT_EQ(af_machine_vfs_put(box.get(), "PROBE.EXE", exe.data(),
+                               static_cast<std::uint32_t>(exe.size())),
+            AF_OK);
+  ASSERT_EQ(
+      af_machine_load_from_vfs_as(box.get(), "PROBE.EXE", nullptr, "pool"),
+      AF_OK);
+  ASSERT_EQ(af_machine_seam_enable(box.get(), "smooth-view"), AF_OK);
+  EXPECT_EQ(af_machine_picture_compose(box.get()), 1);
+
+  std::array<std::uint32_t, 4> part{1, 2, 3, 4};
+  EXPECT_EQ(af_machine_picture_fine(box.get(), 640, 400, part.data()), 0);
+  EXPECT_EQ(part, (std::array<std::uint32_t, 4>{1, 2, 3, 4}));
+  alignas(4) std::array<std::uint8_t, 64> room{};
+  EXPECT_EQ(af_machine_picture_draw_fine(box.get(), 640, 400, room.data(), 64),
+            0u);
+  EXPECT_EQ(af_machine_picture_fine(nullptr, 640, 400, part.data()), 0);
+  EXPECT_EQ(af_machine_picture_fine_changes(nullptr), 0.0);
+  EXPECT_EQ(af_machine_picture_draw_fine(nullptr, 640, 400, room.data(), 64),
+            0u);
+}
+
 TEST(Abi, AudioIsPulledIntoTheCallersBuffer) {
   const machine_handle box;
   ASSERT_NE(box.get(), nullptr);

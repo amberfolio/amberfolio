@@ -19,6 +19,7 @@
 #include "audio_device.h"
 #include "edge_dump.h"
 #include "options.h"
+#include "picture_geometry.h"
 
 namespace amberfolio::sdl {
 
@@ -33,10 +34,10 @@ namespace amberfolio::sdl {
 ///
 /// With `memory`, also `PREFIX-NNNNNN.ram` and `.regs` (memory_dump.h); and
 /// with a seam about the picture on, `PREFIX-NNNNNN.shown.ppm`, `picture` as
-/// it was last composed.
+/// it was last composed, in a window of this size (`write_shown()`).
 void write_still(const std::string& prefix, std::uint64_t frame,
-                 const machine::machine& box,
-                 const machine::presentation& picture, bool memory);
+                 const machine::machine& box, machine::presentation& picture,
+                 window_size window, bool memory);
 
 /// Drain whatever DOS console output has accumulated to stdout.
 ///
@@ -139,10 +140,10 @@ void report_stop(const machine::machine& box, machine::run_end ended,
                  bool trace);
 
 /// `--dump`'s files, written once the run is over: the last frame and its
-/// text, what was shown when that is another picture, the WAV, and the edge
-/// list's trailer.
+/// text, what a window of this size shows when that is another picture, the
+/// WAV, and the edge list's trailer.
 void report_dump(const options& opts, const machine::machine& box,
-                 const machine::presentation& picture,
+                 machine::presentation& picture, window_size window,
                  const audio_bridge& bridge, edge_dump& edges);
 
 /// The speaker's two host-pacing symptoms and the Tandy chip's traffic.

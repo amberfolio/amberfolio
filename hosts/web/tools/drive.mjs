@@ -144,6 +144,7 @@ import {
 } from './host.mjs';
 import { readStore, troubleName } from './journal.mjs';
 import { describeDocument, showDocument } from './documents.mjs';
+import { pictureBox, shownPicture } from './picture.mjs';
 
 /// `AF_SEAM_*` as core spells the states (`machine::seam_state_name`), so
 /// the seam table below reads exactly like the SDL host's `--seams`.
@@ -1518,22 +1519,22 @@ function showsAnotherPicture(machine) {
   return machine.seamList().some((seam) => seam.view && seam.state === AF_SEAM_ON);
 }
 
-/// What was shown, beside the frame's own still: `PREFIX.shown.ppm`, a file
-/// pixel a picture pixel, 320 or 424 wide. The desktop host writes the same.
+/// What was shown, beside the frame's own still: `PREFIX.shown.ppm`, the
+/// size of a page's box on a display with one pixel to a CSS pixel
+/// (picture.mjs). The desktop host writes its window's the same way.
 function writeShown(machine, path, announce) {
   const shown = path.replace(/\.ppm$/, '.shown.ppm');
-  writeFileSync(
-    shown,
-    encodePpm(
-      machine.pictureWidth(),
-      machine.pictureHeight(),
-      machine.pictureView(),
-      machine.picturePaletteView(),
-    ),
-  );
-  if (announce) {
-    say(`amberfolio: dump shown=${shown} width=${machine.pictureWidth()}`);
+  const { across, down } = pictureBox(machine);
+  const pixels = shownPicture(machine, across, down);
+  const header = Buffer.from(`P6\n${across} ${down}\n255\n`, 'latin1');
+  const body = Buffer.alloc(across * down * 3);
+  for (let i = 0; i < across * down; ++i) {
+    body[i * 3] = pixels[i * 4];
+    body[i * 3 + 1] = pixels[i * 4 + 1];
+    body[i * 3 + 2] = pixels[i * 4 + 2];
   }
+  writeFileSync(shown, Buffer.concat([header, body]));
+  if (announce) say(`amberfolio: dump shown=${shown} size=${across}x${down}`);
 }
 
 function writeFrame(machine, path, announce) {

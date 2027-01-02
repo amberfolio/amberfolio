@@ -31,8 +31,8 @@
 namespace amberfolio::sdl {
 
 void write_still(const std::string& prefix, std::uint64_t frame,
-                 const machine::machine& box,
-                 const machine::presentation& picture, bool memory) {
+                 const machine::machine& box, machine::presentation& picture,
+                 window_size window, bool memory) {
   std::array<char, 32> suffix{};
   std::snprintf(suffix.data(), suffix.size(), "-%06llu",
                 static_cast<unsigned long long>(frame));
@@ -42,8 +42,8 @@ void write_still(const std::string& prefix, std::uint64_t frame,
   sdl::write_screen_text(stem + ".txt", box);
   sdl::write_scene(stem + ".scene.json", box);
   if (shows_another_picture(box.seams())) {
-    (void)sdl::write_ppm(std::filesystem::path(stem + ".shown.ppm"),
-                         picture.pixels(), picture.palette(), picture.width());
+    (void)sdl::write_shown(std::filesystem::path(stem + ".shown.ppm"), picture,
+                           window);
   }
   if (memory) {
     (void)sdl::write_memory(stem, box);
@@ -182,7 +182,7 @@ void report_stop(const machine::machine& box, machine::run_end ended,
 }
 
 void report_dump(const options& opts, const machine::machine& box,
-                 const machine::presentation& picture,
+                 machine::presentation& picture, window_size window,
                  const audio_bridge& bridge, edge_dump& edges) {
   if (!opts.dump_prefix.empty()) {
     const std::filesystem::path ppm(opts.dump_prefix + ".ppm");
@@ -202,10 +202,9 @@ void report_dump(const options& opts, const machine::machine& box,
     }
     if (shows_another_picture(box.seams())) {
       const std::filesystem::path shown(opts.dump_prefix + ".shown.ppm");
-      if (sdl::write_ppm(shown, picture.pixels(), picture.palette(),
-                         picture.width())) {
-        std::fprintf(stderr, "amberfolio: dump shown=%s width=%u\n",
-                     shown.string().c_str(), picture.width());
+      if (sdl::write_shown(shown, picture, window)) {
+        std::fprintf(stderr, "amberfolio: dump shown=%s size=%dx%d\n",
+                     shown.string().c_str(), window.width, window.height);
       } else {
         std::fprintf(stderr, "amberfolio: dump could not write %s\n",
                      shown.string().c_str());

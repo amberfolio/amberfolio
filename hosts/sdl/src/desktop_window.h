@@ -42,9 +42,15 @@ class desktop_window {
 
   /// Upload the picture and present it with the furniture over it, in a
   /// window of its shape: `widescreen` switched in the panel changes the
-  /// window here. `--verify`'s readback is taken between the two.
-  void present(const machine::presentation& picture, overlays& furniture,
-               bool verify, verify_report& report);
+  /// window here. The part of the picture that is as fine as the window is
+  /// drawn here too, and only when it is another than it was. `--verify`'s
+  /// readback is taken between the picture and the furniture.
+  void present(machine::presentation& picture, overlays& furniture, bool verify,
+               verify_report& report);
+
+  /// The pixels the window had for the picture when it was last presented,
+  /// or opened.
+  [[nodiscard]] window_size pixels() const noexcept { return pixels_; }
 
   /// The audio stream first, and before the counters are read: it is what
   /// stops the callback thread, and until it has returned the tallies are
@@ -92,6 +98,9 @@ class desktop_window {
   /// size `--scale` asked for, once.
   void shape_window(unsigned width);
 
+  /// Draw the fine part of the picture and lay it over the rest.
+  void lay_fine(machine::presentation& picture);
+
   SDL_Window* window_{nullptr};
   SDL_Renderer* renderer_{nullptr};
   SDL_Texture* texture_{nullptr};
@@ -102,6 +111,12 @@ class desktop_window {
   unsigned picture_width_{0};
   bool said_fitted_{false};
   std::vector<std::uint32_t> argb_;
+  window_size pixels_{};
+  /// The fine part, where it goes, its texture and which one it is.
+  SDL_Texture* fine_texture_{nullptr};
+  machine::fine_part fine_{};
+  std::vector<machine::fine_pixel> fine_pixels_;
+  std::uint64_t fine_changes_{0};
 };
 
 }  // namespace amberfolio::sdl

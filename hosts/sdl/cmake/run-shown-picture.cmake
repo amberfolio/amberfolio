@@ -62,11 +62,11 @@ endfunction()
 # every pixel of it.
 run_host(--no-config --scale 2 --verify --dump "${dir}/on" --dump-every 10)
 expect_said("seam smooth-view on" "seam widescreen on" "verify OK"
-  "mismatched pixels 0" "dump shown=.*on\\.shown\\.ppm width=424")
+  "mismatched pixels 0" "dump shown=.*on\\.shown\\.ppm size=848x480")
 expect_size(on.ppm "320 200")
 expect_size(on-000010.ppm "320 200")
-expect_size(on.shown.ppm "424 200")
-expect_size(on-000010.shown.ppm "424 200")
+expect_size(on.shown.ppm "848 480")
+expect_size(on-000010.shown.ppm "848 480")
 if(err MATCHES "more than this display has room for")
   message(FATAL_ERROR "a window that fits was made smaller.\n${err}")
 endif()
@@ -113,9 +113,10 @@ if(err MATCHES "seam (smooth-view|widescreen) on" OR
     EXISTS "${dir}/headless.shown.ppm")
   message(FATAL_ERROR "a headless run turned one on by itself.\n${err}")
 endif()
-run_host(--no-config --headless --seam widescreen --dump "${dir}/named")
+run_host(--no-config --headless --scale 1 --seam widescreen
+  --dump "${dir}/named")
 expect_size(named.ppm "320 200")
-expect_size(named.shown.ppm "424 200")
+expect_size(named.shown.ppm "424 240")
 
 message(STATUS
   "sdl host picture: 16:9 where somebody looks and did not say no, and the"

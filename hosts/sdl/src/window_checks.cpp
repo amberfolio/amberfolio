@@ -4,7 +4,9 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <atomic>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -47,7 +49,8 @@ namespace {
 }  // namespace
 
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
-                   unsigned src_width, verify_report& report) {
+                   unsigned src_width, const fine_source& fine,
+                   verify_report& report) {
   SDL_Surface* shot = SDL_RenderReadPixels(renderer, nullptr);
   if (shot == nullptr) {
     ++report.unreadable;
@@ -93,6 +96,18 @@ void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
     for (unsigned x = 0; x < width; ++x) {
       // The top eight bits are the X of XRGB8888 and belong to nobody.
       const std::uint32_t got = row[x] & 0x00FFFFFFU;
+      // Unsigned, so that what is before the part is past its end.
+      const unsigned in_x = x - fine.at.left;
+      const unsigned in_y = y - fine.at.top;
+      if (in_x < fine.at.across && in_y < fine.at.down) {
+        const auto bytes = std::bit_cast<std::array<std::uint8_t, 4>>(
+            fine.pixels[(std::size_t{in_y} * fine.at.across) + in_x]);
+        const std::uint32_t wanted = (std::uint32_t{bytes[0]} << 16) |
+                                     (std::uint32_t{bytes[1]} << 8) |
+                                     std::uint32_t{bytes[2]};
+        wrong += got != wanted ? 1 : 0;
+        continue;
+      }
       if (got != src[upper + across[x].first] &&
           got != src[upper + across[x].second] &&
           got != src[lower + across[x].first] &&

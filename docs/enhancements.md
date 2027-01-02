@@ -881,8 +881,9 @@ alone; the two can be used together.
 **What you see.** In Pool of Radiance the street fills its panel, without
 the second border round it, and it moves: a turn turns and a step walks,
 in about a third of a second. You see five squares ahead instead of three.
-Everything is drawn in the game's own pictures of its walls and its own
-sixteen colours, a pixel the size of every other on the screen.
+The walls are the game's own pictures of them, every pixel a hard block of
+one colour, drawn as finely as your window or your screen can: a line stays a
+line however slowly it passes, and nothing is smoothed over.
 
 **What it does not change.** The party is where the game put it from the
 moment you press the key, and the next key counts at once: hold one down and

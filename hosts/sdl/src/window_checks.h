@@ -72,6 +72,7 @@
 #include <span>
 
 #include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/presentation.h"
 #include "audio_device.h"
 
 namespace amberfolio::sdl {
@@ -111,10 +112,18 @@ void push_key_event(SDL_Window* window, SDL_Scancode code, bool down);
 /// was smoothed all show up as a mismatch count rather than as a picture
 /// nobody looked at. `src` is `src_width` pixels to a row.
 ///
+/// Where the picture has a part as fine as the window, each of the target's
+/// pixels there is that part's own, and nothing is scaled.
+///
 /// Called before `SDL_RenderPresent`: after it, an accelerated backend's
 /// back buffer holds whatever the driver left there.
+struct fine_source {
+  machine::fine_part at{};
+  std::span<const machine::fine_pixel> pixels;
+};
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
-                   unsigned src_width, verify_report& report);
+                   unsigned src_width, const fine_source& fine,
+                   verify_report& report);
 
 /// `--verify`'s tally and its verdict, printed at the end of the run. False
 /// when the check failed -- the caller's exit code is then the check's, ahead

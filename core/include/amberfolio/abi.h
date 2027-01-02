@@ -483,10 +483,12 @@ uint32_t af_version(void);
 ///     nothing changed: `af_web_journal_part_text`, what a piece of a scan
 ///     says given what the page's engine read in it. Minor: a page that
 ///     never calls it keeps the engine's reading.
-///   * **3.11** — #718, #719, eight added entry points and nothing
+///   * **3.11** — #718, #719, eleven added entry points and nothing
 ///     changed: the picture a host shows (`machine/presentation.h`).
 ///     `af_machine_picture_compose`, `_width`, `_height`, `_palette`,
-///     `_to_frame` and `af_machine_picture` itself are the picture, and
+///     `_to_frame` and `af_machine_picture` itself are the picture,
+///     `af_machine_picture_fine`, `_fine_changes` and `_draw_fine` the
+///     part of it that is as fine as the window it is shown in, and
 ///     `af_machine_seam_view` and `af_machine_seam_starts_on` say which
 ///     seams are about it and which are on for a player who never said
 ///     otherwise. Minor: a host that never asks shows the machine's own
@@ -719,6 +721,17 @@ double af_machine_frame_generation(const af_machine* box);
 // **Its pixels are a fifth taller than they are wide** where it is to have
 // the shape the program was drawn for: 424 by 200 shown as 424 by 240 is
 // 16:9.
+//
+// **A part of it is finer than its pixels** while the `smooth-view` seam has
+// a street to show: the 3D view, drawn at the pixels of the window the
+// picture is shown in and laid over it. A host that leaves it out shows the
+// program's own view there.
+//
+//     uint32_t part[4];
+//     if (af_machine_picture_fine(box, across, down, part) != 0) {
+//       af_machine_picture_draw_fine(box, across, down, rgba, size);
+//       lay(rgba, part);
+//     }
 
 /// Bring the picture up to the machine's latest frame. 1 when it is not the
 /// picture it was: a new frame, a seam switched, or one more step of a
@@ -750,6 +763,25 @@ const uint8_t* af_machine_picture_palette(const af_machine* box);
 /// `af_machine_post_pointer`. 0 for a null handle.
 uint32_t af_machine_picture_to_frame(const af_machine* box, uint32_t x,
                                      uint32_t y);
+
+/// Where the fine part goes in a window of `across` by `down` pixels with
+/// the whole picture in it: four numbers into `part`, its left, its top, and
+/// how many pixels it is across and down. 1, or 0 with `part` untouched when
+/// there is none, as in a window smaller than the picture.
+int32_t af_machine_picture_fine(const af_machine* box, uint32_t across,
+                                uint32_t down, uint32_t* part);
+
+/// A number that is another one whenever what `af_machine_picture_draw_fine`
+/// draws is, so that a part that is what it was need not be drawn again.
+double af_machine_picture_fine_changes(const af_machine* box);
+
+/// Draw it into `rgba`: red, green, blue and 255, a byte each, row-major,
+/// four bytes for each of the part's pixels. The bytes written, which is 0
+/// when there is no such part or `size` is less than it takes. `rgba` is on
+/// a four-byte boundary.
+uint32_t af_machine_picture_draw_fine(af_machine* box, uint32_t across,
+                                      uint32_t down, uint8_t* rgba,
+                                      uint32_t size);
 
 // --- Screen text ------------------------------------------------------
 //

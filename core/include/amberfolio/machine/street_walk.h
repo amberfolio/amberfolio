@@ -70,9 +70,6 @@ class street_walk {
 
   [[nodiscard]] street_eye eye() const noexcept;
   [[nodiscard]] street_sight sight() const noexcept;
-  /// How far the painter may hold a colour just now: let go over the last
-  /// tenth of a second, so that what is left is the plain still picture.
-  [[nodiscard]] double hold() const noexcept;
 
  private:
   /// One quarter turn, or one square.

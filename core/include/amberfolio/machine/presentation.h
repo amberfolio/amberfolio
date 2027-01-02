@@ -7,8 +7,8 @@
 //   * `widescreen` (#719): 424 pixels by 200 in the shape of pixel a 4:3
 //     display gives the 320 by 200 frame, a fifth taller than it is wide,
 //     which is 16:9.
-//   * `smooth-view` (#718): the 3D view fills its panel, and turns and
-//     steps glide.
+//   * `smooth-view` (#718): the 3D view fills its panel, turns and steps
+//     glide, and it is drawn at the pixels of the window.
 //
 // **It reads the machine and writes nothing.** It is handed a `const
 // machine&`. The framebuffer (platform.h) is what it always was, 320 by
@@ -27,12 +27,24 @@
 //
 //     if (picture->compose()) {
 //       blit(picture->pixels(), picture->palette(), picture->width());
+//       const fine_part part = picture->fine_in(across, down);
+//       if (part.across != 0) {
+//         picture->draw_fine(across, down, finer);
+//         blit_over(finer, part);
+//       }
 //     }
 //
 // `compose()` answers whether there is something new to show. With neither
 // seam on it is the machine's own frame, pixel for pixel, so a host needs
 // one path and not two. `width()` changes only when `widescreen` is
 // switched on or off.
+//
+// **A part of it may be finer than its pixels.** The 3D view (street_view.h)
+// is drawn for the window the host shows the picture in, `across` by `down`
+// of that window's own pixels, and laid over the part of it `fine_in()`
+// names, pixel for pixel. Under it the picture is what it is with
+// `smooth-view` off, so a host that leaves this out shows the program's own
+// view. `fine_changes()` says when it has to be drawn again.
 //
 // **The pixels are not square.** At either width a pixel is
 // `pixel_tall`/`pixel_wide` as tall as it is wide where the display is to
@@ -112,6 +124,17 @@ void widen_frame(std::span<const std::uint8_t> frame,
 inline constexpr unsigned pixel_tall = 6;
 inline constexpr unsigned pixel_wide = 5;
 
+/// A part of a window, in the window's own pixels. Nothing when `across` is
+/// 0.
+struct fine_part {
+  unsigned left{};
+  unsigned top{};
+  unsigned across{};
+  unsigned down{};
+
+  friend bool operator==(const fine_part&, const fine_part&) = default;
+};
+
 class presentation {
  public:
   explicit presentation(const machine& box) noexcept : box_(&box) {}
@@ -136,6 +159,19 @@ class presentation {
   /// picture needs of its own (a black that is black in a fight, where the
   /// program's black is grey).
   [[nodiscard]] std::span<const rgb> palette() const noexcept;
+
+  /// Where the 3D view goes in a window of `across` by `down` pixels with
+  /// the whole picture in it, each of them showing the picture's pixel under
+  /// its middle. Nothing while there is no street to show.
+  [[nodiscard]] fine_part fine_in(unsigned across,
+                                  unsigned down) const noexcept;
+  /// Draw it: the part's pixels, row-major, `across * down` of the part.
+  void draw_fine(unsigned across, unsigned down,
+                 std::span<fine_pixel> out) noexcept;
+  /// A number that is another one whenever what `draw_fine()` draws is.
+  [[nodiscard]] std::uint64_t fine_changes() const noexcept {
+    return fine_changes_;
+  }
 
   /// The pixel of the machine's frame that is shown at, or is nearest to,
   /// this pixel of the picture.
@@ -176,12 +212,6 @@ class presentation {
   panel follow_street(std::span<const std::uint8_t> frame,
                       double seconds) noexcept;
   void forget_street() noexcept;
-  /// Draw the street into `view_`, unless it is there already.
-  void draw_street(unsigned across) noexcept;
-  void draw_figure(unsigned across) noexcept;
-  /// Put the machine's window, or the street, into the panel.
-  void fill_street_panel(std::span<const std::uint8_t> frame,
-                         panel what) noexcept;
   void fill_field_panel(std::span<const std::uint8_t> frame,
                         unsigned window) noexcept;
 
@@ -213,11 +243,8 @@ class presentation {
   /// The program's window, and the view its numbers describe.
   std::array<std::uint8_t, street_window_pixels> in_window_{};
   std::array<std::uint8_t, street_window_pixels> described_{};
-  /// The street as last drawn, and whether it is still that street.
-  std::array<std::uint8_t, std::size_t{street_view_wide} * street_view_height>
-      view_{};
-  unsigned view_width_{0};
-  bool view_stands_{false};
+  panel showing_{panel::picture};
+  std::uint64_t fine_changes_{0};
 
   std::array<std::uint8_t, std::size_t{wide_picture_width} * frame_height>
       pixels_{};

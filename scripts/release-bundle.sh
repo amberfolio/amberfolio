@@ -72,7 +72,7 @@ set -euo pipefail
 
 # The files hosts/web/CMakeLists.txt emits for a page to run the
 # module: the Emscripten pair (OUTPUT_NAME amberfolio, SUFFIX .mjs,
-# EXPORT_ES6, MODULARIZE), the nine page scripts it copies beside them
+# EXPORT_ES6, MODULARIZE), the ten page scripts it copies beside them
 # and the edition table they read.
 # Deliberately *not* index.html — the release is the emulator, and the
 # page around it belongs to whoever is hosting it.
@@ -134,6 +134,7 @@ BUNDLE=(
   journal.mjs
   persist.mjs
   toggle-panel.mjs
+  picture.mjs
   documents.mjs
   sidecars.mjs
   editions.mjs

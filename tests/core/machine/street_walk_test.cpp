@@ -116,17 +116,6 @@ TEST(StreetWalk, AHeldKeyNeverLeavesThePictureFarBehind) {
   }
 }
 
-TEST(StreetWalk, HeldColoursAreLetGoByTheEnd) {
-  street_walk walk = walker();
-  ASSERT_TRUE(walk.go({.x = 8, .y = 8, .facing = 0}));
-  walk.pass(picture_time);
-  EXPECT_DOUBLE_EQ(walk.hold(), street_hold);
-  walk.pass(street_step_time - (3 * picture_time));
-  EXPECT_LT(walk.hold(), street_hold / 2);
-  walk.pass(street_step_time);
-  EXPECT_EQ(walk.hold(), 0);
-}
-
 TEST(StreetWalk, SightGoesAlongWithAStep) {
   street_walk walk = walker();
   ASSERT_TRUE(walk.go({.x = 8, .y = 8, .facing = 0}));

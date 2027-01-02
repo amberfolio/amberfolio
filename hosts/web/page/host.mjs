@@ -445,6 +445,10 @@ export class Machine {
   }
 
   destroy() {
+    if (this.fineRoom !== undefined) {
+      this.module._free(this.fineRoom.at);
+      this.fineRoom = undefined;
+    }
     if (this.handle !== 0) {
       this.module._af_machine_destroy(this.handle);
       this.handle = 0;
@@ -602,6 +606,50 @@ export class Machine {
   pictureToFrame(x, y) {
     const packed = this.module._af_machine_picture_to_frame(this.handle, x, y) >>> 0;
     return { x: packed & 0xffff, y: packed >>> 16 };
+  }
+
+  /// Where the part of the picture that is finer than its pixels goes, in a
+  /// box of `across` by `down` of the display's pixels with the whole picture
+  /// in it: `{ left, top, across, down }`, or null while there is none. It is
+  /// the 3D view, with `smooth-view` on.
+  pictureFine(across, down) {
+    const scratch = this.module._malloc(16);
+    if (scratch === 0) throw new Error('out of wasm heap while asking for the fine part');
+    try {
+      if (this.module._af_machine_picture_fine(this.handle, across, down, scratch) === 0) {
+        return null;
+      }
+      const at = new DataView(this.module.HEAPU8.buffer, scratch, 16);
+      const [left, top, wide, high] = [0, 4, 8, 12].map((i) => at.getUint32(i, true));
+      return { left, top, across: wide, down: high };
+    } finally {
+      this.module._free(scratch);
+    }
+  }
+
+  /// Another number whenever `drawPictureFine()` would draw something else.
+  pictureFineChanges() {
+    return this.module._af_machine_picture_fine_changes(this.handle);
+  }
+
+  /// Draw that part: red, green, blue and 255 a byte each, row by row, in a
+  /// live view that is good until the next call of anything. Null while there
+  /// is no such part. The room for it is kept, since a glide wants it sixty
+  /// times a second.
+  drawPictureFine(across, down) {
+    const part = this.pictureFine(across, down);
+    if (part === null) return null;
+    const size = part.across * part.down * 4;
+    if (this.fineRoom === undefined || this.fineRoom.size < size) {
+      if (this.fineRoom !== undefined) this.module._free(this.fineRoom.at);
+      this.fineRoom = undefined;
+      const at = this.module._malloc(size);
+      if (at === 0) throw new Error('out of wasm heap while drawing the fine part');
+      this.fineRoom = { at, size };
+    }
+    const { at } = this.fineRoom;
+    const drawn = this.module._af_machine_picture_draw_fine(this.handle, across, down, at, size);
+    return this.module.HEAPU8.subarray(at, at + drawn);
   }
 
   /// The text on the screen now, read back in the program's own font

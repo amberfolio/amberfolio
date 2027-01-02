@@ -100,6 +100,9 @@ set(_amberfolio_web_export_names
   _af_machine_picture
   _af_machine_picture_palette
   _af_machine_picture_to_frame
+  _af_machine_picture_fine
+  _af_machine_picture_fine_changes
+  _af_machine_picture_draw_fine
   _af_machine_render_audio
   _af_machine_audio_underruns
   _af_machine_audio_resyncs
@@ -380,6 +383,7 @@ set(_amberfolio_web_files
   "${CMAKE_CURRENT_SOURCE_DIR}/page/journal.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/persist.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/toggle-panel.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/page/picture.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/documents.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/sidecars.mjs"
   "${CMAKE_CURRENT_SOURCE_DIR}/page/editions.mjs"

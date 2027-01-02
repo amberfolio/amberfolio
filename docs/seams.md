@@ -884,7 +884,10 @@ from a `const machine&`. So:
   (`SeamTable.OnlyASeamAboutThePictureStartsOn`).
 
 What a picture is made of is not the frame and is in no hash: the frame,
-its text and its dump are what they were. How a host shows it, and what
+its text and its dump are what they were. Nor has it to be made of the
+frame's pixels. The 3D view is drawn at the window's own (`street_view.h`):
+on the program's grid a wall can only move by whole blocks, and its lines
+crawl. How a host shows it, and what
 it owes a pointer, is `docs/hosts.md` §16.
 
 ---

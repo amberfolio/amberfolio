@@ -158,11 +158,11 @@ from `v1.0.0` on, a tag is a full release.
 
 **What a tag publishes.** Pushing a `v*` tag runs `ci.yml` and, past the
 same gate the deploy job waits on, publishes a GitHub Release carrying the
-web host's build: thirteen files (the module, its glue, the page's
+web host's build: fourteen files (the module, its glue, the page's
 modules and the editions table, listed in `docs/hosts.md` "The release
 bundle") plus `vendor-tesseract.tar.gz`, `SHA256SUMS`, `manifest.json`
 and the notices, flattened into one namespace. `manifest.json`'s
-`sourceCommit` is a full commit sha, never the tag. The thirteen
+`sourceCommit` is a full commit sha, never the tag. The fourteen
 filenames are lockfile keys in a consuming site: renaming one is a
 breaking change. The tarball
 is the OCR engine `page/journal.mjs` asks for by name (#287): the page

@@ -141,6 +141,7 @@ import {
   storedSeams,
   PANEL_COLUMNS,
 } from './toggle-panel.mjs';
+import { PictureCanvas } from './picture.mjs';
 import {
   describeDocument,
   showDocument,
@@ -2692,39 +2693,15 @@ async function run(
   // lands, so without this every frame after an answer would start
   // another one.
   let codeWheelKeep = null;
-  const ctx = canvas.getContext('2d');
   // The picture (docs/hosts.md §16): the machine's own frame, or with a
-  // seam about the picture on, what was made from it (#718, #719). The
-  // canvas is as many pixels across as the picture is, which changes only
-  // when `widescreen` is switched, and its box on the page is the shape
-  // that picture's pixels are made for (index.html's `#screen.wide`).
-  let imageData = null;
-  const shapeCanvas = () => {
-    const width = machine.pictureWidth();
-    const height = machine.pictureHeight();
-    if (imageData && imageData.width === width && imageData.height === height) return;
-    canvas.width = width;
-    canvas.height = height;
-    canvas.classList.toggle('wide', width !== machine.frameWidth());
-    imageData = ctx.createImageData(width, height);
-    // Every pixel is opaque; set once rather than every frame.
-    const alpha = imageData.data;
-    for (let i = 3; i < alpha.length; i += 4) alpha[i] = 255;
-  };
-
+  // seam about the picture on, what was made from it (#718, #719). Its box
+  // on the page is the shape that picture's pixels are made for
+  // (index.html's `#screen.wide`), and the canvas has as many pixels as the
+  // box has on the display (picture.mjs).
+  const picture = new PictureCanvas(canvas);
   const present = () => {
-    shapeCanvas();
-    const pixels = machine.pictureView();
-    const palette = machine.picturePaletteView();
-    const data = imageData.data;
-    for (let i = 0; i < pixels.length; ++i) {
-      const entry = pixels[i] * 3;
-      const out = i * 4;
-      data[out] = palette[entry];
-      data[out + 1] = palette[entry + 1];
-      data[out + 2] = palette[entry + 2];
-    }
-    ctx.putImageData(imageData, 0, 0);
+    canvas.classList.toggle('wide', machine.pictureWidth() !== machine.frameWidth());
+    picture.draw(machine);
   };
 
   // --- Keyboard: keydown/keyup -> ABI key events -------------------------

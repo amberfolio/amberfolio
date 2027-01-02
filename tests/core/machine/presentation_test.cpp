@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <vector>
 
 #include "amberfolio/machine/clock.h"
 #include "amberfolio/machine/edition.h"
@@ -319,6 +320,17 @@ class PictureTest : public ::testing::Test {
   [[nodiscard]] std::uint8_t shown(unsigned x, unsigned y) const {
     return picture_->pixels()[(std::size_t{y} * picture_->width()) + x];
   }
+  /// The fine part of the picture in a window of four pixels to each of
+  /// its own, and which of the colours it shows over one of the picture's.
+  std::vector<fine_pixel> fine() {
+    const fine_part part = picture_->fine_in(4 * picture_->width(), 800);
+    std::vector<fine_pixel> out(std::size_t{part.across} * part.down);
+    picture_->draw_fine(4 * picture_->width(), 800, out);
+    return out;
+  }
+  [[nodiscard]] fine_pixel color(unsigned number) const {
+    return pixel_of(light_of(box_->display().palette()[number]));
+  }
 
   diagnostic_log log_;
   std::unique_ptr<machine> box_;
@@ -339,22 +351,42 @@ TEST_F(PictureTest, WithNeitherSwitchItIsTheMachinesFrame) {
 TEST_F(PictureTest, TheSmoothViewFillsItsPanel) {
   ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
   street_ahead_of(5, 9);
-  const screen frame = adventure();
-  show(frame);
-  EXPECT_EQ(picture_->width(), frame_width);
-  // Sky to the panel's corner, where the program's inner frame was, and
-  // everything outside the panel as it was.
-  EXPECT_EQ(shown(8, 8), sky);
-  EXPECT_EQ(shown(20, 20), sky);
-  EXPECT_EQ(shown(20, 120), ground);
-  for (unsigned y = 0; y < frame_height; ++y) {
-    for (unsigned x = 0; x < frame_width; ++x) {
-      if (x < 8 || x >= 128 || y < 8 || y >= 128) {
-        ASSERT_EQ(shown(x, y),
-                  frame.pixels[(std::size_t{y} * frame_width) + x]);
-      }
+  show(adventure());
+  // What it is laid over is the program's own picture, for a host that does
+  // not lay it.
+  EXPECT_TRUE(std::ranges::equal(picture_->pixels(), box_->display().pixels()));
+  const fine_part part = picture_->fine_in(4 * frame_width, 4 * frame_height);
+  EXPECT_EQ(part,
+            (fine_part{.left = 32, .top = 32, .across = 480, .down = 480}));
+  // Sky to the panel's corner, where the program's inner frame is.
+  const std::vector<fine_pixel> view = fine();
+  EXPECT_EQ(view.front(), color(sky));
+  EXPECT_EQ(view.back(), color(ground));
+  EXPECT_EQ(view[(std::size_t{240} * 480) + 240], color(brick));
+}
+
+TEST_F(PictureTest, TheFinePartIsEveryPixelWhoseMiddleIsOverThePanel) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  show(adventure());
+  // The page's box, whole scales, and a zoom that is neither.
+  for (const auto& [across, down] : std::vector<std::array<unsigned, 2>>{
+           {848, 480}, {2120, 1200}, {424, 200}, {1061, 601}, {3833, 2171}}) {
+    const fine_part part = picture_->fine_in(across, down);
+    for (unsigned x = 0; x < across; ++x) {
+      const unsigned over = ((2 * x) + 1) * wide_picture_width / (2 * across);
+      ASSERT_EQ(x - part.left < part.across, over >= 8 && over < 8 + 224)
+          << x << " of " << across;
+    }
+    for (unsigned y = 0; y < down; ++y) {
+      const unsigned over = ((2 * y) + 1) * frame_height / (2 * down);
+      ASSERT_EQ(y - part.top < part.down, over >= 8 && over < 8 + 120)
+          << y << " of " << down;
     }
   }
+  EXPECT_EQ(picture_->fine_in(423, 200), fine_part{});
+  EXPECT_EQ(picture_->fine_in(0, 0), fine_part{});
 }
 
 TEST_F(PictureTest, WithoutTheSmoothViewTheWindowIsInTheMiddle) {
@@ -377,20 +409,22 @@ TEST_F(PictureTest, AStepIsSetOffOnBeforeTheProgramHasDrawnIt) {
   street_ahead_of(5, 9);
   const screen before = adventure();
   show(before, 3);
-  const auto still = [&] {
-    std::array<std::uint8_t, frame_pixels> out{};
-    std::ranges::copy(picture_->pixels(), out.begin());
-    return out;
-  };
-  const auto standing = still();
+  const std::vector<fine_pixel> standing = fine();
+  const std::uint64_t still = picture_->fine_changes();
   show(before);
-  EXPECT_EQ(still(), standing);
+  EXPECT_EQ(fine(), standing);
+  EXPECT_EQ(picture_->fine_changes(), still);
   data(data_y, 8);
+  show(before);
+  EXPECT_NE(fine(), standing);
+  EXPECT_NE(picture_->fine_changes(), still);
   show(before, 30);
-  const auto arrived = still();
+  const std::vector<fine_pixel> arrived = fine();
+  const std::uint64_t there = picture_->fine_changes();
   EXPECT_NE(arrived, standing);
   show(adventure());
-  EXPECT_EQ(still(), arrived);
+  EXPECT_EQ(fine(), arrived);
+  EXPECT_EQ(picture_->fine_changes(), there);
 }
 
 TEST_F(PictureTest, WhatTheProgramPutsInItsWindowIsShownInItsFrame) {
@@ -403,8 +437,25 @@ TEST_F(PictureTest, WhatTheProgramPutsInItsWindowIsShownInItsFrame) {
       camp.at(x, y) = static_cast<std::uint8_t>((x ^ y) % 16);
     }
   }
+  // In the street, with the street behind it.
+  show(camp, 60);
+  const std::vector<fine_pixel> view = fine();
+  ASSERT_EQ(view.size(), 480U * 480U);
+  EXPECT_EQ(view.front(), color(sky));
+  for (unsigned y = 0; y < 120; ++y) {
+    for (unsigned x = 0; x < 120; ++x) {
+      if (x >= 8 && x < 112 && y >= 8 && y < 112) {
+        ASSERT_EQ(
+            view[(((std::size_t{4} * y) + 3) * 480) + (std::size_t{4} * x)],
+            color(camp.at(x + 8, y + 8)))
+            << x << ", " << y;
+      }
+    }
+  }
+  // And at camp, where there is none.
   data(data_game_mode, 2);
   show(camp);
+  EXPECT_EQ(picture_->fine_in(1280, 800), fine_part{});
   EXPECT_TRUE(std::ranges::equal(picture_->pixels(), camp.pixels));
 }
 

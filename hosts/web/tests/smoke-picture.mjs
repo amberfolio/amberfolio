@@ -5,7 +5,8 @@
 //
 //   1. **The calls**, over the demo program: with neither seam on the
 //      picture is the frame, in the frame's own place, and with one on it
-//      is another picture while the frame stays 320 wide and where it was.
+//      is another picture while the frame stays 320 wide and where it was;
+//      and what a page puts on its canvas is that picture (picture.mjs).
 //   2. **The pointer**: a place over the picture is a pixel of the frame.
 //   3. **Who has them on**: toggle-panel.mjs's rule for a player who never
 //      said, the record that remembers one turned off, and the row the
@@ -33,6 +34,7 @@ import {
   PointerFeed,
 } from './host.mjs';
 import { SEAMS_OFF_SETTING } from './persist.mjs';
+import { pictureBox, shownPicture } from './picture.mjs';
 import {
   applyStoredSeams,
   panelRows,
@@ -116,6 +118,26 @@ function checkWide(module, spinner, check) {
     'the machine frame changed with the picture',
   );
   check(row().fired === 0, 'a seam about the picture ran something');
+
+  // What a page puts on its canvas, in its box: each of the display's pixels
+  // the picture's under its middle. This program has no street to show finer.
+  const { across, down } = pictureBox(machine);
+  check(across === WIDE * 2 && down === 480, `a wide picture's box is ${across} by ${down}`);
+  const pixels = machine.pictureView();
+  const palette = machine.picturePaletteView();
+  const shown = shownPicture(machine, across, down);
+  const wrong = [0, 1, 2, 199, 200, 479].flatMap((y) =>
+    [0, 1, 103, 104, 424, 847].filter((x) => {
+      const entry = pixels[Math.floor((y + 0.5) / 2.4) * WIDE + Math.floor(x / 2)] * 3;
+      const at = (y * across + x) * 4;
+      return ![...palette.subarray(entry, entry + 3), 255].every((byte, i) => shown[at + i] === byte);
+    }),
+  );
+  check(wrong.length === 0, `${wrong.length} pixels are not the picture's`);
+  check(
+    machine.pictureFine(across, down) === null && machine.drawPictureFine(across, down) === null,
+    'a screen with no street on it has a fine part',
+  );
   check(
     row().reading.includes('changes only how the picture is shown'),
     `its reading is ${JSON.stringify(row().reading)}`,
@@ -210,10 +232,10 @@ function checkDriver(sessions, check) {
 
     const wide = run('on', '--seam', 'widescreen');
     check(wide.status === 0, `a run with widescreen on exited ${wide.status}: ${wide.stdout}`);
-    check(/^amberfolio: dump shown=.*on\.shown\.ppm width=424$/m.test(wide.stdout),
+    check(/^amberfolio: dump shown=.*on\.shown\.ppm size=848x480$/m.test(wide.stdout),
       `the driver did not say what it showed:\n${wide.stdout}`);
     for (const name of ['on.shown.ppm', 'on-000002.shown.ppm']) {
-      check(header(name) === 'P6\n424 200\n255\n', `${name} begins ${JSON.stringify(header(name))}`);
+      check(header(name) === 'P6\n848 480\n255\n', `${name} begins ${JSON.stringify(header(name))}`);
     }
     for (const name of ['on.ppm', 'on-000002.ppm']) {
       check(header(name) === 'P6\n320 200\n255\n', `${name} begins ${JSON.stringify(header(name))}`);
