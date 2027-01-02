@@ -1522,6 +1522,9 @@ walk where the party stands still (`walk`, `fight`, `temple` and
   off on as soon as the square changes.
 - **Between two places** there is half of each in memory for seconds. The
   window is the old street until the new one is drawn whole.
+- **Back from another screen** the program wipes its window and draws the
+  party, the clock and the bar before the view. A window of one colour is
+  the street still to be drawn, for up to two seconds.
 
 ### The automap panel (#173, M5-E2a to M5-E2e)
 
