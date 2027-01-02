@@ -88,8 +88,7 @@ void street_walk::pass(double seconds) noexcept {
     const double behind = static_cast<double>(count_) - done_;
     // By the square of it: a key held down at twice a step's speed is
     // followed a step and a half behind, and not two.
-    const double rate =
-        std::max(1.0, behind * behind) / length_of(moves_[0]);
+    const double rate = std::max(1.0, behind * behind) / length_of(moves_[0]);
     // A turn that another follows runs on into it. What follows may only be
     // known half way through, so this changes over a few pictures too.
     const bool runs_on = count_ > 1 && moves_[1].turn && moves_[0].turn &&
@@ -163,6 +162,7 @@ void street_window::forget() noexcept {
   sure_ = false;
   other_ = 0;
   still_ = 0;
+  empty_ = 0;
   clear_.fill(nobody);
   before_.fill(nobody);
 }
@@ -228,6 +228,10 @@ street_window::shows street_window::judge(
   // been something else for longer than the program takes to draw a view.
   constexpr unsigned still_frames = 3;
   constexpr unsigned longest_draw = 20;
+  // Coming back from a screen of another kind the program wipes its window
+  // and draws the party, the clock and the bar before the view. That is the
+  // street still to be drawn, and a picture only when it stays.
+  constexpr unsigned longest_empty = 120;
 
   sure_ = false;
   if (window.size() < street_window_pixels ||
@@ -243,6 +247,15 @@ street_window::shows street_window::judge(
   if (std::ranges::equal(window, view)) {
     std::ranges::copy(window, clear_.begin());
     sure_ = true;
+    other_ = 0;
+    still_ = 0;
+    return showing_ = shows::street;
+  }
+  const bool empty = std::ranges::all_of(window, [window](std::uint8_t colour) {
+    return colour == window.front();
+  });
+  empty_ = empty ? empty_ + 1 : 0;
+  if (empty && empty_ < longest_empty && now.known && !now.picture) {
     other_ = 0;
     still_ = 0;
     return showing_ = shows::street;

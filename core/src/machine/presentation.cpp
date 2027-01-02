@@ -207,14 +207,14 @@ void widen_frame(std::span<const std::uint8_t> frame,
           out.subspan(std::size_t{y} * wide_picture_width, wide_picture_width);
       const std::size_t kept = std::size_t{cut} * cell;
       std::ranges::copy(from.first(kept), to.begin());
-      std::ranges::copy(from.subspan(kept),
-                        to.begin() + static_cast<std::ptrdiff_t>(
-                                         kept + wide_picture_extra));
+      std::ranges::copy(
+          from.subspan(kept),
+          to.begin() + static_cast<std::ptrdiff_t>(kept + wide_picture_extra));
       for (unsigned x = 0; x < wide_picture_extra; ++x) {
-        to[kept + x] = carried ? frame[along_cell +
-                                       (std::size_t{line} * frame_width) +
-                                       (x % cell)]
-                               : paper;
+        to[kept + x] =
+            carried ? frame[along_cell + (std::size_t{line} * frame_width) +
+                            (x % cell)]
+                    : paper;
       }
       if (side_gone) {
         std::ranges::copy(
@@ -281,9 +281,12 @@ presentation::panel presentation::follow_street(
   if (now.up) {
     draw_street_window(*box_, now.party, described_);
   }
-  const street_window::shows showing = window_.judge(
-      {.on_street = now.up, .figure = now.figure, .picture = now.picture},
-      in_window_, described_);
+  const street_window::shows showing =
+      window_.judge({.on_street = now.up,
+                     .figure = now.figure,
+                     .picture = now.picture,
+                     .known = street_known_ && now.party == walk_.there()},
+                    in_window_, described_);
 
   if (window_.sure()) {
     // The window is the street the numbers describe, so this is the time to

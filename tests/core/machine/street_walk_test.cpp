@@ -204,6 +204,30 @@ TEST(StreetWindow, AnythingElseThatStandsStillIsAPicture) {
   EXPECT_EQ(window.showing(), shows::picture);
 }
 
+TEST(StreetWindow, AnEmptyWindowIsTheStreetStillToBeDrawn) {
+  street_window window;
+  shot view = wall_of(7);
+  box(view, 20, 20, 60, 60, 6);
+  const shot empty = wall_of(0);
+  constexpr street_window::look back{.on_street = true, .known = true};
+  for (int i = 0; i < 100; ++i) {
+    EXPECT_EQ(window.judge(back, empty, view), shows::street);
+    EXPECT_FALSE(window.sure());
+  }
+  EXPECT_EQ(window.judge(back, view, view), shows::street);
+  // One that stays, one a script opened, and one seen from a place nobody
+  // has drawn yet are what they look like.
+  for (int i = 0; i < 200; ++i) {
+    (void)window.judge(back, empty, view);
+  }
+  EXPECT_EQ(window.judge(back, empty, view), shows::picture);
+  window.forget();
+  EXPECT_EQ(window.judge({.on_street = true, .picture = true, .known = true},
+                         empty, view),
+            shows::picture);
+  EXPECT_EQ(window.judge(in_street, empty, view), shows::picture);
+}
+
 TEST(StreetWindow, APictureAScriptOpenedShowsAtOnce) {
   street_window window;
   const shot view = wall_of(7);

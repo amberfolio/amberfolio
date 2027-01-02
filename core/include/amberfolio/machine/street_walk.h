@@ -121,6 +121,8 @@ class street_window {
     /// A script has put a figure in the view, or opened a picture over it.
     bool figure{false};
     bool picture{false};
+    /// The party is where the street was last seen from.
+    bool known{false};
   };
 
   /// One frame: what is in the window, and the view the program's numbers
@@ -156,6 +158,8 @@ class street_window {
   /// it stood still.
   unsigned other_{0};
   unsigned still_{0};
+  /// For how many frames it has been empty.
+  unsigned empty_{0};
 };
 
 }  // namespace amberfolio::machine
