@@ -31,6 +31,15 @@
 // because the default *is* off and a player who has never opened this
 // panel must find it that way (CLAUDE.md's fidelity invariant).
 //
+// **Except the two seams about the picture** (#718, #719), which act on
+// nothing in the machine and which a page has on for a player who never
+// said. `startingSeams()` is the rule, and what is remembered about one of
+// them is that it was turned off: `persist.mjs`'s `seams-off` record, read
+// by the same `storedSeams()`, so that a record that is missing or is not a
+// list of names is no choice, and no choice is on. The `seams` record never
+// names either. Every shell that serves this page gets both records' rules
+// from here.
+//
 // And a choice that is stored is applied through the same `seamEnable()`
 // a click takes, with the refusal reported — never by assuming it took.
 // `applyStoredSeams()` is that, and it answers what was refused so the
@@ -38,7 +47,7 @@
 // is a row with a reason on it, not a silent nothing and not a launch
 // that stops.
 
-import { AF_OK, AF_SEAM_ON, AF_SEAM_UNAVAILABLE } from './host.mjs';
+import { AF_OK, AF_SEAM_OFF, AF_SEAM_ON, AF_SEAM_UNAVAILABLE } from './host.mjs';
 
 /// The columns, in order, as `{ key, heading, numeric }`.
 ///
@@ -66,6 +75,10 @@ const NO_GATE = 'no document';
 /// `off` / `on armed` / `on inert` / `unavailable`, a `fired` that is a
 /// number, core's own word for a reason and `-` for none.
 ///
+/// A seam about the picture has nothing that could run, so its row is `on`
+/// and `-`: an `armed` and a zero there would be the words of a failure over
+/// the two seams that cannot have one.
+///
 /// **The reason is never paraphrased.** A panel that showed `off` where
 /// core said `document_not_presented` would be throwing away the part a
 /// player can act on, which is the whole complaint #383 was filed over.
@@ -77,6 +90,7 @@ export function panelRow(seam) {
   // The two claims an enabled seam can make, and they are different:
   // `armed` says at least one of its points can act, `inert` says no
   // module its points live in is resident yet (#477).
+  else if (on && seam.view) state = 'on';
   else if (on) state = seam.armed ? 'on armed' : 'on inert';
   const reason = !seam.reason || seam.reason === 'none' ? '-' : seam.reason;
   const gate = !seam.gate || seam.gate === NO_GATE ? '-' : seam.gate;
@@ -90,12 +104,13 @@ export function panelRow(seam) {
     id: seam.id,
     about: seam.about,
     state,
-    fired: Math.round(seam.fired ?? 0),
+    fired: seam.view ? '-' : Math.round(seam.fired ?? 0),
     reason,
     gate,
     reading,
     on,
     available,
+    startsOn: Boolean(seam.startsOn),
     trigger: Boolean(seam.trigger),
     // The seam's one number (#531), or null: `{ name, unit, minimum,
     // maximum, step, initial, value }` exactly as `seamList()` gave it.
@@ -237,8 +252,27 @@ export function rowsAsLeft(rows, leftOff) {
   return rows.map((row) => (leftOff.has(row.id) ? { ...row, on: false } : row));
 }
 
+/// The seams to turn on though nobody named them (#718, #719), out of a
+/// `Machine.seamList()` after the stored ones are on: every one that says it
+/// starts on, that this program has, and that `off`, the `seams-off` record
+/// as `storedSeams()` read it, does not name.
+///
+/// The machine turns nothing on by itself (`af_machine_seam_starts_on()`),
+/// so a page that never asks this has neither. Ask it once, after the
+/// program is loaded and before it runs, and hand the answer to
+/// `applyStoredSeams()`. Not for a recording being verified, whose seams are
+/// its own. The desktop's twin is `starting_seams()`
+/// (hosts/sdl/src/seam_host.h).
+export function startingSeams(seams, off) {
+  const turnedOff = new Set(off ?? []);
+  return seams
+    .filter((seam) => seam.startsOn && seam.state === AF_SEAM_OFF && !turnedOff.has(seam.id))
+    .map((seam) => seam.id);
+}
+
 /// The seams that are on right now, as the record to store, or null when
-/// none is.
+/// none is. Without the ones that start on, whose choice is
+/// `seamsOffToStore()`'s.
 ///
 /// Null rather than `[]` for a player who has turned everything back
 /// off, so that the record they leave behind is the record a player who
@@ -252,9 +286,33 @@ export function rowsAsLeft(rows, leftOff) {
 /// choice is off all the same.
 export function seamsToStore(rows, chosen = null) {
   const on = rows
+    .filter((row) => !row.startsOn)
     .filter((row) => (chosen !== null && row.id === chosen.id ? chosen.on : row.on))
     .map((row) => row.id);
   return on.length === 0 ? null : on;
+}
+
+/// The seams that start on and are off right now, as the `seams-off` record
+/// to store, or null when none is: both on is the record of a player who
+/// never said.
+///
+/// `before` is that record as it was. What it says about a seam this program
+/// does not have is kept: the panel never showed it, so nobody has changed
+/// their mind about it. `chosen` is `seamsToStore()`'s.
+export function seamsOffToStore(rows, before = null, chosen = null) {
+  const shown = new Map(
+    rows
+      .filter((row) => row.startsOn && row.available)
+      .map((row) => [
+        row.id,
+        chosen !== null && row.id === chosen.id ? chosen.on : row.on,
+      ]),
+  );
+  const off = (before ?? []).filter((id) => !shown.has(id));
+  for (const [id, on] of shown) {
+    if (!on) off.push(id);
+  }
+  return off.length === 0 ? null : off;
 }
 
 /// A stored choice applied to a machine, through the same `seamEnable()`

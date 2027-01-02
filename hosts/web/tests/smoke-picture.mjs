@@ -7,7 +7,11 @@
 //      picture is the frame, in the frame's own place, and with one on it
 //      is another picture while the frame stays 320 wide and where it was.
 //   2. **The pointer**: a place over the picture is a pixel of the frame.
-//   3. **The driver**: `PREFIX.shown.ppm` beside `PREFIX.ppm`, and no such
+//   3. **Who has them on**: toggle-panel.mjs's rule for a player who never
+//      said, the record that remembers one turned off, and the row the
+//      panel shows. `hosts/sdl/tests/seam_host_test.cpp` and
+//      `launch_config_test.cpp` say the same of the desktop host.
+//   4. **The driver**: `PREFIX.shown.ppm` beside `PREFIX.ppm`, and no such
 //      file from a run with no seam about the picture on.
 //
 // The seams are facts about one of the games, so the demo program is loaded
@@ -28,6 +32,15 @@ import {
   movePointerOver,
   PointerFeed,
 } from './host.mjs';
+import { SEAMS_OFF_SETTING } from './persist.mjs';
+import {
+  applyStoredSeams,
+  panelRows,
+  seamsOffToStore,
+  seamsToStore,
+  startingSeams,
+  storedSeams,
+} from './toggle-panel.mjs';
 
 const WIDE = 424;
 const TALL = 200;
@@ -76,6 +89,10 @@ function checkPlain(module, spinner, check) {
     machine.seamList().every((seam) => seam.view || !seam.startsOn),
     'a seam that acts on the machine starts on',
   );
+  check(
+    same(startingSeams(machine.seamList(), null), []),
+    'a program that has neither was given one',
+  );
   machine.destroy();
 }
 
@@ -123,6 +140,52 @@ function checkWide(module, spinner, check) {
       machine.pictureView().byteOffset === frame,
     'the picture did not go back to being the frame',
   );
+  machine.destroy();
+}
+
+function checkWhoHasThemOn(module, spinner, check) {
+  check(SEAMS_OFF_SETTING === 'seams-off', `the settings key is '${SEAMS_OFF_SETTING}'`);
+
+  // A page with no record, one whose record is not a list of names, and one
+  // an earlier build wrote are the same player: nobody turned either off.
+  const machine = loaded(module, spinner, 'pool', check);
+  const both = ['smooth-view', 'widescreen'];
+  for (const nothing of [undefined, null, 'widescreen', 7, {}, ['widescreen', 7], [], ['automap']]) {
+    const got = startingSeams(machine.seamList(), storedSeams(nothing));
+    check(
+      same(got.toSorted(), both),
+      `with a record of ${JSON.stringify(nothing) ?? 'undefined'} what starts on is ${got}`,
+    );
+  }
+  check(
+    same(startingSeams(machine.seamList(), storedSeams(['widescreen'])), ['smooth-view']),
+    'a seam turned off on an earlier visit starts on',
+  );
+
+  // The whole of it, on a machine: on by the page's doing, remembered only
+  // when off, and never as a seam that was turned on.
+  const started = applyStoredSeams(machine, startingSeams(machine.seamList(), null));
+  check(same(started.on.toSorted(), both) && started.refused.length === 0, 'neither came on');
+  check(same(startingSeams(machine.seamList(), null), []), 'one that is on was asked for again');
+  check(machine.seamEnable('automap') === AF_OK, 'automap was refused');
+  const rows = () => panelRows(machine);
+  check(same(seamsToStore(rows()), ['automap']), `the record of seams on is ${seamsToStore(rows())}`);
+  check(seamsOffToStore(rows()) === null, 'both on left a record behind');
+
+  check(machine.seamDisable('widescreen') === AF_OK, 'widescreen would not go off');
+  check(same(seamsOffToStore(rows()), ['widescreen']), 'one turned off was not remembered');
+  check(
+    seamsOffToStore(rows(), ['widescreen'], { id: 'widescreen', on: true }) === null,
+    'one turned back on was remembered off',
+  );
+  check(
+    same(seamsOffToStore(rows(), ['another-games']), ['another-games', 'widescreen']),
+    'what was said of a seam this program has not got was lost',
+  );
+
+  const row = rows().find((seam) => seam.id === 'smooth-view');
+  check(row.state === 'on' && row.fired === '-', `its row reads '${row.state}' '${row.fired}'`);
+  check(row.reading.includes('how the picture is shown'), `its reading is '${row.reading}'`);
   machine.destroy();
 }
 
@@ -183,9 +246,11 @@ export function checkPicture({ module, sessions, spinner, problems }) {
   if (sessions === null) return;
   checkPlain(module, spinner, check);
   checkWide(module, spinner, check);
+  checkWhoHasThemOn(module, spinner, check);
   checkDriver(sessions, check);
   console.log(
-    'smoke: the picture is the frame with neither seam on, 424 wide with' +
-      ' widescreen, and the frame, the pointer and a dump still mean the machine',
+    'smoke: the picture is the frame with neither seam on and 424 wide with' +
+      ' widescreen, both are on for a player who never said, and the frame, the' +
+      ' pointer and a dump still mean the machine',
   );
 }

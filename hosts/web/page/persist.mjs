@@ -145,6 +145,13 @@ export const FAST_FORWARD_SETTING = 'fast-forward';
 /// off.
 export const SEAMS_SETTING = 'seams';
 
+/// The seams this player turned **off** in the toggle panel that are on for
+/// somebody who never said (#718, #719), as an array of ids. `storedSeams()`
+/// reads it, and anything that is not an array of strings is no choice,
+/// which leaves both on; `seamsOffToStore()` writes it. An earlier build's
+/// browser has no such record, and so has both on.
+export const SEAMS_OFF_SETTING = 'seams-off';
+
 /// The seam numbers this player chose in the toggle panel (#531), as an
 /// object from seam id to value: `{ "message-pause": 2500 }`.
 /// `toggle-panel.mjs`'s `storedSeamSettings()` reads it, fail-closed like
