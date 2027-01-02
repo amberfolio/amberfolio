@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <numeric>
 
 #include "amberfolio/machine/platform.h"
 #include "amberfolio/machine/presentation.h"
@@ -21,12 +20,6 @@ constexpr unsigned wide_lines =
     machine::frame_height * machine::pixel_tall / machine::pixel_wide;
 static_assert(wide_lines * machine::pixel_wide ==
               machine::frame_height * machine::pixel_tall);
-
-/// The smallest window of exactly that shape, and so the step one grows by.
-constexpr unsigned common = std::gcd(machine::wide_picture_width, wide_lines);
-constexpr int step_across =
-    static_cast<int>(machine::wide_picture_width / common);
-constexpr int step_down = static_cast<int>(wide_lines / common);
 
 /// Along one axis: as far towards `wanted` as keeps `extent` inside, and the
 /// near side where it cannot be.
@@ -49,17 +42,16 @@ window_size asked_window(unsigned picture_width, unsigned scale) noexcept {
 
 window_size fitted_window(unsigned picture_width, unsigned scale,
                           window_size room) noexcept {
-  const window_size asked = asked_window(picture_width, scale);
-  if (!is_wide(picture_width) || room.width <= 0 || room.height <= 0 ||
-      (asked.width <= room.width && asked.height <= room.height)) {
-    return asked;
+  window_size out = asked_window(picture_width, scale);
+  if (!is_wide(picture_width) || room.width <= 0 || room.height <= 0) {
+    return out;
   }
   // Never below one window pixel to a pixel, which a display with no room
   // for it would show a part of rather than nothing anybody could read.
-  const int steps =
-      std::max(static_cast<int>(common),
-               std::min(room.width / step_across, room.height / step_down));
-  return {.width = steps * step_across, .height = steps * step_down};
+  while (scale > 1 && (out.width > room.width || out.height > room.height)) {
+    out = asked_window(picture_width, --scale);
+  }
+  return out;
 }
 
 window_place kept_on_display(window_place wanted, window_size inside,

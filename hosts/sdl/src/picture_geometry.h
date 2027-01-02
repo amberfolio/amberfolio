@@ -13,9 +13,10 @@
 //
 // A wide window is kept on the display. `--scale 6` makes one of 2544 by
 // 1440, which is a whole common display and leaves no room for a title bar
-// or a taskbar; the largest of the same shape that fits is then used. A
-// window of the first kind is the size it was asked to be, whatever the
-// display, which is what somebody who turns `widescreen` off had before.
+// or a taskbar; the largest whole scale that fits is then used, since at any
+// other some of the picture's pixels would be wider than the ones beside
+// them. A window of the first kind is the size it was asked to be, whatever
+// the display, which is what somebody who turns `widescreen` off had before.
 
 #pragma once
 
@@ -57,9 +58,9 @@ struct window_borders {
                                        unsigned scale) noexcept;
 
 /// The window to open for a picture on a display with `room` for the inside
-/// of one: `asked_window()`, or for a wide picture that does not fit, the
-/// largest 16:9 that does. A `room` of nothing is a display that did not
-/// say, and is no reason to change anything.
+/// of one: `asked_window()`, or for a wide picture that does not fit, the one
+/// of the largest scale that does. A `room` of nothing is a display that did
+/// not say, and is no reason to change anything.
 [[nodiscard]] window_size fitted_window(unsigned picture_width, unsigned scale,
                                         window_size room) noexcept;
 

@@ -1,0 +1,493 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// The picture a host shows (presentation.h, #718, #719), over frames this
+// test draws itself: a border of three made-up cells, and a street of one
+// made-up wall laid out in memory where the program keeps its own.
+
+#include "amberfolio/machine/presentation.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+
+#include "amberfolio/machine/clock.h"
+#include "amberfolio/machine/edition.h"
+#include "amberfolio/machine/log.h"
+#include "amberfolio/machine/machine.h"
+#include "amberfolio/machine/memory_map.h"
+#include "amberfolio/machine/platform.h"
+#include "amberfolio/machine/seam.h"
+#include "amberfolio/machine/street_reader.h"
+#include "amberfolio/machine/street_view.h"
+#include "amberfolio/machine/street_walk.h"
+#include "amberfolio/sha256.h"
+#include "gtest/gtest.h"
+
+namespace amberfolio::machine {
+namespace {
+
+constexpr unsigned cell = 8;
+
+/// A frame of the program's, by cells.
+struct screen {
+  std::array<std::uint8_t, frame_pixels> pixels{};
+
+  /// The three cells of the border: none a single colour, no two alike.
+  void corner(unsigned column, unsigned row) { put(column, row, 9, 1, 0); }
+  void along(unsigned column, unsigned row) { put(column, row, 7, 0, 1); }
+  void down(unsigned column, unsigned row) { put(column, row, 7, 1, 0); }
+
+  void put(unsigned column, unsigned row, std::uint8_t colour, unsigned by_x,
+           unsigned by_y) {
+    for (unsigned y = 0; y < cell; ++y) {
+      for (unsigned x = 0; x < cell; ++x) {
+        at((column * cell) + x, (row * cell) + y) =
+            ((x * by_x) + (y * by_y)) % 4 == 1 ? 15 : colour;
+      }
+    }
+  }
+  [[nodiscard]] std::uint8_t& at(unsigned x, unsigned y) {
+    return pixels[(std::size_t{y} * frame_width) + x];
+  }
+
+  /// Everything that is not border, each pixel its own business.
+  void fill_with_content() {
+    for (unsigned y = 0; y < frame_height; ++y) {
+      for (unsigned x = 0; x < frame_width; ++x) {
+        at(x, y) = static_cast<std::uint8_t>(((x * 7) + (y * 13)) % 16);
+      }
+    }
+  }
+  void border(unsigned foot) {
+    for (unsigned column = 1; column < 39; ++column) {
+      along(column, 0);
+      along(column, foot);
+    }
+    for (unsigned row = 1; row < foot; ++row) {
+      down(0, row);
+      down(39, row);
+    }
+    for (const unsigned row : {0U, foot}) {
+      corner(0, row);
+      corner(39, row);
+    }
+  }
+  /// A panel's side from the top edge down to `foot`, and the edge under it.
+  void divider(unsigned column, unsigned foot, unsigned under_from,
+               unsigned under_to) {
+    corner(column, 0);
+    for (unsigned row = 1; row < foot; ++row) {
+      down(column, row);
+    }
+    for (unsigned x = under_from; x < under_to; ++x) {
+      along(x, foot);
+    }
+    corner(column, foot);
+  }
+};
+
+using wide =
+    std::array<std::uint8_t, std::size_t{wide_picture_width} * frame_height>;
+
+[[nodiscard]] std::uint8_t at(const wide& picture, unsigned x, unsigned y) {
+  return picture[(std::size_t{y} * wide_picture_width) + x];
+}
+
+// --- The border --------------------------------------------------------------
+
+TEST(Presentation, AFrameWithoutABorderGoesInTheMiddle) {
+  screen title;
+  title.fill_with_content();
+  const picture_border border = find_border(title.pixels);
+  EXPECT_FALSE(border.present);
+  wide out{};
+  widen_frame(title.pixels, border, 16, out);
+  EXPECT_EQ(at(out, 51, 100), 16);
+  EXPECT_EQ(at(out, 52, 100), title.at(0, 100));
+  EXPECT_EQ(at(out, 371, 100), title.at(319, 100));
+  EXPECT_EQ(at(out, 372, 100), 16);
+}
+
+TEST(Presentation, ABlankScreenHasNoBorder) {
+  const screen blank;
+  EXPECT_FALSE(find_border(blank.pixels).present);
+}
+
+TEST(Presentation, AScreenInOneBoxGrowsToTheRight) {
+  screen menu;
+  menu.fill_with_content();
+  menu.border(23);
+  const picture_border border = find_border(menu.pixels);
+  ASSERT_TRUE(border.present);
+  EXPECT_EQ(border.foot, 23);
+  EXPECT_EQ(border.divider, 0);
+  wide out{};
+  widen_frame(menu.pixels, border, 16, out);
+  // The content where it was, paper beside it, the side at the edge, and
+  // the top edge all the way along.
+  EXPECT_EQ(at(out, 100, 60), menu.at(100, 60));
+  EXPECT_EQ(at(out, 320, 60), 0);
+  EXPECT_EQ(at(out, 417, 60), menu.at(313, 60));
+  for (unsigned x = cell; x < wide_picture_width - cell; ++x) {
+    EXPECT_EQ(at(out, x, 1), menu.at(cell, 1)) << x;
+  }
+  // The row under the box stays at the left.
+  EXPECT_EQ(at(out, 300, 196), menu.at(300, 196));
+  EXPECT_EQ(at(out, 330, 196), 0);
+}
+
+TEST(Presentation, APanelAtTheRightStaysAtTheRight) {
+  screen party;
+  party.fill_with_content();
+  party.border(23);
+  party.divider(16, 16, 1, 39);
+  const picture_border border = find_border(party.pixels);
+  ASSERT_TRUE(border.present);
+  EXPECT_EQ(border.divider, 16);
+  EXPECT_EQ(border.divider_foot, 16);
+  wide out{};
+  widen_frame(party.pixels, border, 16, out);
+  EXPECT_EQ(at(out, 128 + wide_picture_extra + 30, 60), party.at(158, 60));
+  EXPECT_EQ(at(out, 60, 160), party.at(60, 160));
+  EXPECT_EQ(at(out, 250, 160), party.at(250, 160));
+}
+
+TEST(Presentation, ASelectionsMarginOnTheBorderDoesNotBreakIt) {
+  screen party;
+  party.fill_with_content();
+  party.border(23);
+  party.divider(16, 16, 1, 39);
+  const picture_border whole = find_border(party.pixels);
+  for (unsigned x = 0; x < 40; ++x) {
+    party.at(x, (23 * cell) + 7) = 14;
+  }
+  for (unsigned y = 30; y < 40; ++y) {
+    party.at((16 * cell) + 7, y) = 14;
+  }
+  EXPECT_EQ(find_border(party.pixels), whole);
+}
+
+TEST(Presentation, ALineWrittenOverTheSideStaysWhole) {
+  screen menu;
+  menu.fill_with_content();
+  menu.border(23);
+  for (unsigned x = 300; x < frame_width; ++x) {
+    for (unsigned y = 80; y < 88; ++y) {
+      menu.at(x, y) = static_cast<std::uint8_t>((x * y) % 16);
+    }
+  }
+  const picture_border border = find_border(menu.pixels);
+  ASSERT_TRUE(border.present);
+  wide out{};
+  widen_frame(menu.pixels, border, 16, out);
+  for (unsigned x = 300; x < frame_width; ++x) {
+    EXPECT_EQ(at(out, x, 83), menu.at(x, 83));
+  }
+  for (unsigned x = 0; x < cell; ++x) {
+    EXPECT_EQ(at(out, wide_picture_width - cell + x, 83), menu.at(x, cell + 3));
+  }
+}
+
+// --- The two switches ----------------------------------------------------------
+
+constexpr std::uint16_t image_segment = 0x1000;
+constexpr std::uint32_t data_base =
+    (std::uint32_t{image_segment} * 16U) + 0xC7C0;
+constexpr std::uint16_t data_game_mode = 0x49F3;
+constexpr std::uint16_t data_view_kind = 0x49FA;
+constexpr std::uint16_t data_area = 0x84DC;
+constexpr std::uint16_t data_x = 0x6AAD;
+constexpr std::uint16_t data_y = 0x6AAE;
+constexpr std::uint16_t data_facing = 0x6AAF;
+constexpr std::uint16_t data_walls = 0x6A58;
+constexpr std::uint16_t data_map = 0x6A5C;
+constexpr std::uint16_t data_backdrop = 0x6A60;
+constexpr std::uint16_t data_banks = 0x5E3A;
+constexpr std::uint32_t map_at = 0x51000;
+constexpr std::uint32_t walls_at = 0x52000;
+constexpr std::uint32_t bank_at = 0x53000;
+constexpr std::uint32_t masks_at = 0x54000;
+constexpr std::uint8_t sky = 11;
+constexpr std::uint8_t ground = 6;
+constexpr std::uint8_t brick = 4;
+
+class PictureTest : public ::testing::Test {
+ protected:
+  PictureTest()
+      : box_(std::make_unique<machine>(memory_layout::pc, &log_)),
+        picture_(std::make_unique<presentation>(*box_)) {
+    sha256_digest digest;
+    EXPECT_TRUE(parse_digest(known_editions().front().fingerprint, digest));
+    box_->seams().loaded(digest, image_segment);
+    for (unsigned i = 0; i < planar_colors; ++i) {
+      box_->display().set_palette_entry(
+          i, {.red = static_cast<std::uint8_t>(i * 16),
+              .green = static_cast<std::uint8_t>(255 - (i * 16)),
+              .blue = static_cast<std::uint8_t>(i * 5)});
+    }
+  }
+
+  void data(std::uint16_t offset, std::uint8_t value) {
+    box_->memory().ram()[data_base + offset] = value;
+  }
+  void pointer(std::uint32_t at, std::uint32_t to) {
+    const auto ram = box_->memory().ram();
+    ram[at] = static_cast<std::uint8_t>(to & 0x0FU);
+    ram[at + 1] = 0;
+    ram[at + 2] = static_cast<std::uint8_t>((to >> 4U) & 0xFFU);
+    ram[at + 3] = static_cast<std::uint8_t>(to >> 12U);
+  }
+
+  /// A street with one wall of brick across the way, three squares north of
+  /// the party, and the tables to draw it with: one picture of it, seven
+  /// tiles by seven, near and ahead.
+  void street_ahead_of(std::uint8_t x, std::uint8_t y) {
+    data(data_game_mode, 4);
+    data(data_view_kind, 1);
+    data(data_area, 3);
+    data(data_x, x);
+    data(data_y, y);
+    data(data_facing, 0);
+    for (std::uint16_t i = 0; i < 4; ++i) {
+      data(static_cast<std::uint16_t>(data_backdrop + i),
+           i == 0 ? sky : ground);
+      pointer(data_base + data_banks + (4U * i), bank_at);
+    }
+    pointer(data_base + data_map, map_at);
+    pointer(data_base + data_walls, walls_at);
+    pointer(bank_at + 0x13, masks_at);
+    const auto ram = box_->memory().ram();
+    std::fill_n(ram.begin() + map_at, 0x400, std::uint8_t{0});
+    ram[map_at + ((y - 2U) * 16U) + x] = 0x10;
+    // Tile one is brick and every picture of the wall is made of it.
+    std::fill_n(ram.begin() + walls_at, 0x9C * 15, std::uint8_t{1});
+    for (std::uint32_t row = 0; row < 8; ++row) {
+      ram[bank_at + 0x17 + (row * 4) + 2] = 0xFF;
+      ram[masks_at + row] = 0;
+    }
+    // The ten shapes: the far one ahead is a tile, in the middle.
+    for (std::uint16_t i = 0; i < 10; ++i) {
+      data(static_cast<std::uint16_t>(0xC8C + i), 0);
+      data(static_cast<std::uint16_t>(0xC96 + i), 1);
+      data(static_cast<std::uint16_t>(0xCA0 + i), 1);
+      data(static_cast<std::uint16_t>(0xCAA + (2 * i)), 5);
+      data(static_cast<std::uint16_t>(0xCBE + (2 * i)), 5);
+    }
+  }
+
+  /// The adventuring screen, its window showing the view from where the
+  /// party stands.
+  screen adventure() {
+    screen out;
+    out.fill_with_content();
+    out.border(23);
+    out.divider(16, 16, 1, 39);
+    for (unsigned column = 3; column < 14; ++column) {
+      out.along(column, 2);
+      out.along(column, 14);
+    }
+    for (unsigned row = 3; row < 14; ++row) {
+      out.down(2, row);
+      out.down(14, row);
+    }
+    const street_reading now = read_party(*box_);
+    if (now.up) {
+      std::array<std::uint8_t, street_window_pixels> view{};
+      draw_street_window(*box_, now.party, view);
+      for (unsigned y = 0; y < street_window_side; ++y) {
+        for (unsigned x = 0; x < street_window_side; ++x) {
+          out.at(street_window_left + x, street_window_top + y) =
+              view[(std::size_t{y} * street_window_side) + x];
+        }
+      }
+    }
+    return out;
+  }
+
+  void show(const screen& frame, unsigned pictures = 1) {
+    for (unsigned i = 0; i < pictures; ++i) {
+      std::ranges::copy(frame.pixels,
+                        box_->display().writable_pixels().begin());
+      now_ += pit_input_hz / 60;
+      box_->display().complete(now_);
+      (void)picture_->compose();
+    }
+  }
+  [[nodiscard]] std::uint8_t shown(unsigned x, unsigned y) const {
+    return picture_->pixels()[(std::size_t{y} * picture_->width()) + x];
+  }
+
+  diagnostic_log log_;
+  std::unique_ptr<machine> box_;
+  std::unique_ptr<presentation> picture_;
+  ticks now_{1000};
+};
+
+TEST_F(PictureTest, WithNeitherSwitchItIsTheMachinesFrame) {
+  street_ahead_of(5, 9);
+  show(adventure());
+  EXPECT_EQ(picture_->width(), frame_width);
+  EXPECT_TRUE(std::ranges::equal(picture_->pixels(), box_->display().pixels()));
+  EXPECT_TRUE(
+      std::ranges::equal(picture_->palette(), box_->display().palette()));
+  EXPECT_FALSE(picture_->compose());
+}
+
+TEST_F(PictureTest, TheSmoothViewFillsItsPanel) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  street_ahead_of(5, 9);
+  const screen frame = adventure();
+  show(frame);
+  EXPECT_EQ(picture_->width(), frame_width);
+  // Sky to the panel's corner, where the program's inner frame was, and
+  // everything outside the panel as it was.
+  EXPECT_EQ(shown(8, 8), sky);
+  EXPECT_EQ(shown(20, 20), sky);
+  EXPECT_EQ(shown(20, 120), ground);
+  for (unsigned y = 0; y < frame_height; ++y) {
+    for (unsigned x = 0; x < frame_width; ++x) {
+      if (x < 8 || x >= 128 || y < 8 || y >= 128) {
+        ASSERT_EQ(shown(x, y),
+                  frame.pixels[(std::size_t{y} * frame_width) + x]);
+      }
+    }
+  }
+}
+
+TEST_F(PictureTest, WithoutTheSmoothViewTheWindowIsInTheMiddle) {
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  screen frame = adventure();
+  show(frame);
+  EXPECT_EQ(picture_->width(), wide_picture_width);
+  for (unsigned y = 8; y < 128; ++y) {
+    for (unsigned x = 8; x < 128; ++x) {
+      ASSERT_EQ(shown(x + (wide_picture_extra / 2), y), frame.at(x, y));
+    }
+  }
+  EXPECT_EQ(shown(20, 60), 0);
+  EXPECT_EQ(shown(220, 60), 0);
+}
+
+TEST_F(PictureTest, AStepIsSetOffOnBeforeTheProgramHasDrawnIt) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  street_ahead_of(5, 9);
+  const screen before = adventure();
+  show(before, 3);
+  const auto still = [&] {
+    std::array<std::uint8_t, frame_pixels> out{};
+    std::ranges::copy(picture_->pixels(), out.begin());
+    return out;
+  };
+  const auto standing = still();
+  show(before);
+  EXPECT_EQ(still(), standing);
+  data(data_y, 8);
+  show(before, 30);
+  const auto arrived = still();
+  EXPECT_NE(arrived, standing);
+  show(adventure());
+  EXPECT_EQ(still(), arrived);
+}
+
+TEST_F(PictureTest, WhatTheProgramPutsInItsWindowIsShownInItsFrame) {
+  ASSERT_EQ(box_->seams().enable("smooth-view"), seam_reason::none);
+  street_ahead_of(5, 9);
+  show(adventure());
+  screen camp = adventure();
+  for (unsigned y = 24; y < 112; ++y) {
+    for (unsigned x = 24; x < 112; ++x) {
+      camp.at(x, y) = static_cast<std::uint8_t>((x ^ y) % 16);
+    }
+  }
+  data(data_game_mode, 2);
+  show(camp);
+  EXPECT_TRUE(std::ranges::equal(picture_->pixels(), camp.pixels));
+}
+
+TEST_F(PictureTest, EveryPixelOfTheFrameIsFoundWhereItIsShown) {
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  screen menu;
+  menu.fill_with_content();
+  menu.border(23);
+  screen title;
+  title.fill_with_content();
+  for (const screen& frame : {adventure(), menu, title}) {
+    show(frame, 50);
+    std::array<bool, frame_pixels> found{};
+    for (unsigned y = 0; y < frame_height; ++y) {
+      for (unsigned x = 0; x < wide_picture_width; ++x) {
+        const presentation::place p = picture_->machine_pixel(x, y);
+        ASSERT_LT(p.x, frame_width);
+        ASSERT_EQ(p.y, y);
+        const std::size_t i = (std::size_t{p.y} * frame_width) + p.x;
+        found[i] = found[i] || shown(x, y) == frame.pixels[i];
+      }
+    }
+    EXPECT_TRUE(std::ranges::all_of(found, [](bool b) { return b; }));
+  }
+}
+
+TEST_F(PictureTest, AScreenHalfDrawnLeavesTheLastOneStanding) {
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  show(adventure());
+  const std::uint8_t edge = shown(417, 60);
+  screen half;
+  half.fill_with_content();
+  half.border(23);
+  half.down(20, 0);
+  show(half);
+  EXPECT_EQ(shown(417, 60), edge);
+  EXPECT_EQ(shown(60, 160), adventure().at(60, 160));
+  // One that stays like that is a screen without a border.
+  show(half, 5);
+  EXPECT_EQ(shown(52 + 160, 100), half.at(160, 100));
+}
+
+// --- The reader ----------------------------------------------------------------
+
+TEST_F(PictureTest, ThePartyIsReadOntoTheLargerGrid) {
+  street_ahead_of(5, 9);
+  const street_reading now = read_party(*box_);
+  ASSERT_TRUE(now.up);
+  EXPECT_EQ(now.party.x, 5 + street_margin);
+  EXPECT_EQ(now.party.y, 9 + street_margin);
+  auto place = std::make_unique<street>();
+  read_street(*box_, *place);
+  EXPECT_EQ(place->sides[7 + street_margin][5 + street_margin][0], 1);
+  EXPECT_EQ(place->walls[1].pixels.front(), brick);
+  EXPECT_EQ(place->backdrop.front(), sky);
+  EXPECT_EQ(place->backdrop.back(), ground);
+}
+
+TEST_F(PictureTest, BeyondTheEdgeIsTheOppositeEdgeButInTheClosedAreas) {
+  street_ahead_of(5, 2);
+  auto place = std::make_unique<street>();
+  read_street(*box_, *place);
+  // The wall on row 0 stands again on every row past row 15.
+  EXPECT_EQ(place->sides[16 + street_margin][5 + street_margin][0], 1);
+  EXPECT_EQ(place->sides[18 + street_margin][5 + street_margin][0], 1);
+  data(data_area, 0);
+  read_street(*box_, *place);
+  EXPECT_EQ(place->sides[16 + street_margin][5 + street_margin][0], 0);
+}
+
+TEST_F(PictureTest, NumbersThatPointNowhereAreNoStreet) {
+  street_ahead_of(5, 9);
+  pointer(data_base + data_map, 0xFFFF0);
+  EXPECT_FALSE(read_party(*box_).up);
+  street_ahead_of(5, 9);
+  data(data_x, 200);
+  EXPECT_FALSE(read_party(*box_).up);
+  street_ahead_of(5, 9);
+  data(data_view_kind, 2);
+  EXPECT_FALSE(read_party(*box_).up);
+}
+
+}  // namespace
+}  // namespace amberfolio::machine

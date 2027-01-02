@@ -3480,6 +3480,51 @@ A fight (game mode 5, the tactical grid):
   `0xA1C8`. **Driven** in three places, over the overland and in their fights,
   with both of the aim's cursors. Unit: `GatewayScene.*`.
 
+### Beside a fight's window (#719)
+
+`widescreen` draws two squares and four pixels of a third each side of a
+fight's window, and of the overland's
+([`explored-overlay.md`](explored-overlay.md), "Beside the window"), from
+what is in memory (`core/src/machine/wide_field.cpp`). On Pool of Radiance
+only. What it reads beyond the facts above:
+
+- **The ground's picture** is the last of a ground number's four bytes, as
+  it is, in the overland's two banks. Off the grid is ground 0.
+- **A figure's picture** is behind a far pointer at `0x5E5A`, eight bytes a
+  slot, and its slot is the record's `+0xBF`: rows, columns of eight pixels
+  at `+2`, the bytes of it at `+0x11`, a far pointer to the mask at `+0x13`,
+  the pixels from `+0x17` as a square's are. The mask is a byte a column,
+  for all four planes, and where it is set the ground stays. The record's
+  far pointer at `+0x108` has the facing at `+9`; 4 to 7 are drawn mirrored.
+- **Which figures are drawn.** The program draws the ground, and then the
+  figures in the order of their slots, and asks two things of each: a shape,
+  and the record's in-the-fight byte. It does not ask whether anyone can see
+  the figure: one that is invisible is drawn like the rest. So the sides ask
+  the same two, and show nobody the window would not. The fallen of the
+  party are ground, a number of their own put in the grid, and come with it;
+  the other side's fallen lose their shape and are gone.
+- **The marker** under whoever is acting or aimed at is picture slot `0x19`,
+  on each square of the figure, over the ground and under the figure. A
+  large figure half in the window has it under both halves.
+
+**When the sides change.** The window is drawn from memory as well and
+compared with the frame, a square at a time. When each is what memory says,
+the sides are drawn anew. While some are still what they were they stay with
+the window: a scroll is in memory up to five seconds before it is on the
+screen, and a step most of one. So a figure that steps between the two is in
+one of them and not in both. Up to six squares may be something else, which
+is a missile, a blow or a death, and the sides are kept current beside it.
+More than that for three quarters of a second is no fight's window.
+
+**Driven**, in seven fights and with figures of all four shapes, the large
+ones put in an ordinary encounter's place on a scratch copy. Every square of
+the window was the frame's pixel for pixel, but for the acting figure's and
+those next to it in the middle of a step or a blow, what was in flight, and
+the last rows of a window going up. Of 7,038 squares of the sides, 7,035
+were the same as in the window of another frame that had the square and the
+same figure on it; in the other three the figure there was the acting one,
+with the marker under it. Unit: `WideFieldTest.*`.
+
 ## 14. The mouse (#683)
 
 A machine has a mouse when a host plugs one in, and no host does unless

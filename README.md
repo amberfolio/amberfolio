@@ -8,7 +8,9 @@ PC-speaker, Tandy, AdLib and Sound Blaster sound. It runs in the browser via Web
 natively on Windows, macOS and Linux. You bring your own legally-owned copy of a game;
 the emulator runs the unmodified original program. Quality-of-life
 enhancements are opt-in runtime patches to the machine's memory
-("seams"), off by default, leaving the bytes on disk untouched.
+("seams"), off by default, leaving the bytes on disk untouched. Two that
+change only how the picture is shown, a 16:9 screen and a smooth 3D view for
+Pool of Radiance, start on.
 
 **Status: 1.11.** `v1.11.1` is the current release. 1.11 is the first that plays
 the Savage Frontier series as well: Gateway to the Savage Frontier and Treasures

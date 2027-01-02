@@ -24,6 +24,7 @@
 #include "automap_faces.h"
 #include "dark_queen.h"
 #include "dark_queen_scene.h"
+#include "field_facts.h"
 #include "scene_parts.h"
 #include "seam_builtin.h"
 #include "tithe.h"
@@ -91,30 +92,8 @@ constexpr std::array<terrain_range, 2> river_terrain{
 
 // --- The tactical grid -----------------------------------------------------
 //
-// The setup writes these and the drawing reads them, which is each one's
-// second route; the round loop and the move step are the others named.
-
-/// The figures (the row's `data_slot_records` and `data_slot_squares`): a
-/// table of far pointers to their records, one-based, at a stride of four,
-/// and beside it a table of their squares at the same stride: column, row,
-/// the slot's own number, and its shape (zero: not on the grid). Slot 0's
-/// shape byte is the number of slots.
-constexpr std::uint16_t slot_stride = 4;
-constexpr std::uint16_t square_column = 0;
-constexpr std::uint16_t square_row = 1;
-constexpr std::uint16_t square_shape = 3;
-
-/// The four shapes: one square, the square and the one below it, the
-/// square and the one east of it, and two by two.
-struct shape_size {
-  std::uint8_t width;
-  std::uint8_t height;
-};
-constexpr std::array<shape_size, 5> shapes{{{.width = 0, .height = 0},
-                                            {.width = 1, .height = 1},
-                                            {.width = 1, .height = 2},
-                                            {.width = 2, .height = 1},
-                                            {.width = 2, .height = 2}}};
+// The figures, their shapes, the fight's block and the ground's table are
+// field_facts.h's; the rest are this read's own.
 
 // In a fight the current member (the profile's) is whose turn it is: the
 // round loop writes it and the spell aim reads it.
@@ -135,26 +114,11 @@ constexpr std::uint16_t body_column = 4;
 constexpr std::uint16_t body_row = 5;
 constexpr std::uint8_t bodies_max = 8;
 
-/// The fight's block (the row's `data_combat_block`): a far pointer to it;
-/// the window's top-left square at `+2` and `+3`; the ground, a byte a
-/// square, fifty to a row, from `+7`. The scroll keeps the window's
-/// top-left where the whole window is on the grid.
-constexpr std::uint16_t block_window_x = 2;
-constexpr std::uint16_t block_window_y = 3;
-constexpr std::uint16_t block_ground = 7;
-constexpr std::uint32_t block_bytes =
-    block_ground + (scene_combat_columns * scene_combat_rows);
-constexpr int window_x_max = scene_combat_columns - scene_combat_side;
-constexpr int window_y_max = scene_combat_rows - scene_combat_side;
-
-/// What a ground number costs to step onto (the row's `data_ground_cost`),
-/// the first byte of four per number: the move step refuses a square that
-/// costs more than the figure has left, and 0xFF is more than any figure
-/// ever has. Ground 0 is off the grid, where the move step asks whether to
-/// flee instead.
-constexpr std::uint16_t ground_cost_stride = 4;
+/// What a ground number costs to step onto (the row's `data_ground_cost`):
+/// the move step refuses a square that costs more than the figure has left,
+/// and 0xFF is more than any figure ever has. On ground 0, off the grid, the
+/// move step asks whether to flee instead.
 constexpr std::uint8_t cost_blocked = 0xFF;
-constexpr std::uint8_t ground_off_grid = 0;
 
 /// This read's facts about one program (#555): the shared ones through its
 /// profile (program_profile.h) and the place tables (automap_faces.h), and
@@ -257,15 +221,15 @@ struct scene_facts {
 constexpr scene_facts pool_of_radiance_scene{
     .profile = pool_of_radiance,
     .places = &map_format::pool_of_radiance_places,
-    .data_terrain = 0x3648,
-    .terrain_stride = 0x2C,
-    .data_slot_records = 0x65B9,
-    .data_slot_squares = 0x5F27,
+    .data_terrain = pool_of_radiance_fields::data_terrain,
+    .terrain_stride = pool_of_radiance_fields::terrain_stride,
+    .data_slot_records = pool_of_radiance_fields::data_slot_records,
+    .data_slot_squares = pool_of_radiance_fields::data_slot_squares,
     .data_bodies = 0x66DD,
     .data_body_count = 0x6715,
-    .data_combat_block = 0x6716,
-    .data_ground_cost = 0x2744,
-    .record_bytes = 0x11D,
+    .data_combat_block = pool_of_radiance_fields::data_combat_block,
+    .data_ground_cost = pool_of_radiance_fields::data_ground_cost,
+    .record_bytes = pool_of_radiance_fields::record_bytes,
     .record_computer = 0x10F,
     .record_ac = 0x111,
     .target_record = 0x0C,

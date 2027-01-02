@@ -329,8 +329,8 @@ class state_sink;
 /// The framebuffer's width in pixels. The one video mode this machine has
 /// is EGA 320x200x16 (mode 0Dh, PLAN.md §3), and the host-visible frame
 /// is that mode composed out of the planes — not a general surface whose
-/// size a device could change. A second mode would be a second issue and
-/// a discussion about scaling; there is not going to be one.
+/// size a device could change. What a host may show instead of it, wider or
+/// with a view of its own, is made from it and beside it (presentation.h).
 inline constexpr unsigned frame_width = 320;
 
 inline constexpr unsigned frame_height = 200;

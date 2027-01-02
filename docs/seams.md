@@ -10,7 +10,7 @@ style every seam in the tree follows.
 > fingerprints of the binaries it is about, and a set of interception
 > points (CS:IP breakpoints, each qualified by the module it lives in)
 > whose handlers are native C++ that reach into the machine from outside.
-> Off by default. Unavailable for any binary it does not name. Inert, and
+> Off by default, but for the two about the picture (§7a). Unavailable for any binary it does not name. Inert, and
 > says so, when its module is not resident. With every seam off, nothing
 > but the program moves the machine.
 
@@ -23,6 +23,7 @@ style every seam in the tree follows.
 - [5. Identity: fingerprints and editions](#5-identity-fingerprints-and-editions)
 - [6. The toggle surface](#6-the-toggle-surface)
 - [7. The fidelity invariant](#7-the-fidelity-invariant)
+- [7a. A seam about the picture](#7a-a-seam-about-the-picture)
 - [8. Writing a seam](#8-writing-a-seam)
 - [9. The review rule](#9-the-review-rule)
 - [10. The seams this build carries](#10-the-seams-this-build-carries)
@@ -44,6 +45,7 @@ style every seam in the tree follows.
 | `gate` | a document the player must present before it arms (§5); unused by every shipped seam |
 | `group` | seams that are **alternatives** share one: enabling one disables the others (§6); the text faces |
 | `setting` | the one **number** a player may choose (§6): a name, a unit, bounds, a step and an initial; `message-pause`'s length |
+| `view`, `starts_on` | a seam about the picture a host shows (§7a): no points, and on for a player who never said otherwise |
 | `schema` | the `seam_schema_version` the definition was written against |
 
 Everything in it is a fact about the program (an address, an offset, a
@@ -664,7 +666,7 @@ Three states per seam (`seam_engine::status()`):
 
 | state | meaning |
 |---|---|
-| `off` | available for this program, not enabled; the default |
+| `off` | available for this program, not enabled; the default, except for a seam about the picture (§7a) |
 | `on` | enabled; `armed` says whether any point can act, `reason` says why none can |
 | `unavailable` | not for this program (`wrong_binary`), no program yet (`no_program`), or another schema |
 
@@ -805,6 +807,7 @@ and never triggered.
 | `move-walk-mode` | contrast | `move-walk` (Return takes `Move`, a step on the walking bar, Escape back to the menu, two Rights to `View` and Return opens it, where the program walks and turns) |
 | `name-arrows-edit` | contrast | `name-arrows` (a Right, an Up, a Down and a Left among the letters of a name: the program types a letter for each) |
 | `menu-letters-quick` | identical | `menu-letters` (the party menu clicks no footstep) |
+| `walk-picture`, `fight-picture`, `wild-picture` | identical | `walk`, `fight`, `wild` (the smooth view and widescreen, in use the whole way: §7a) |
 | `walk-quick` | contrast | `walk` (the first footstep goes on without its wait) |
 | `quiet-message-pause` | identical | `quiet` (no message is shown, so neither point is reached) |
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |
@@ -854,6 +857,35 @@ makes the pair a condition of merging a seam;
 `tests/sessions/README.md`'s "The matrix, by seam" has every pair with
 its checkpoint counts, and `tests/sessions/quiet-journal.session` says
 why its relation is the weaker one.
+
+---
+
+## 7a. A seam about the picture
+
+`smooth-view` (#718) and `widescreen` (#719) change how a host shows the
+frame and nothing else. Their definitions say `view` and have **no
+points**, so the engine never acts for them; `presentation`
+(`machine/presentation.h`) asks whether each is on and makes the picture,
+from a `const machine&`. So:
+
+- **A run with one on is the run without it, exercised or not.** Every
+  other seam's pair needs an `identical` half that leaves it alone; a
+  pair of these is `identical` whatever is done in it, and the sessions
+  that carry one walk, fight and cross the overland
+  (`tests/sessions/README.md`).
+- **`fired` is always 0** and the reading says why: the seam changes only
+  how the picture is shown.
+- **It may start on.** `starts_on` is for a host to honour: after a
+  program is loaded it enables each such seam unless the player turned it
+  off, which it therefore has to remember (`docs/hosts.md` §2a, §8). The
+  engine turns nothing on, a run with nobody looking (`--headless`,
+  `--replay`) starts with neither, and the unit suite checks that no seam
+  with a point says it
+  (`SeamTable.OnlyASeamAboutThePictureStartsOn`).
+
+What a picture is made of is not the frame and is in no hash: the frame,
+its text and its dump are what they were. How a host shows it, and what
+it owes a pointer, is `docs/hosts.md` §16.
 
 ---
 
@@ -1090,6 +1122,8 @@ to carry.
 
 | id | what | qualified by |
 |---|---|---|
+| `smooth-view` | the 3D view drawn by this build, filling its panel; turns and steps glide (§7a) | nothing: no points |
+| `widescreen` | a 16:9 picture, with more of a fight and of the overland (§7a) | nothing: no points |
 | `code-wheel` | asks the copy-protection challenge once (#291): unanswered it watches; answered by a person, it steps over the boot's call and the challenge is never drawn again | the resident image |
 | `encamp-fix` | a `FIX` command on the camp bar: spends the cures the party holds, rests off the deficit, reports in a box the game draws | the camp screen's overlay |
 | `roster-fix` | **built in, always on, not listed** (§7): a character the roster names and the save directory does not hold is left off the Add list, instead of the program asking for a save disk for ever | overlay 17 (the roster list routine) |
@@ -1452,6 +1486,45 @@ of the disk: with both files `SECRET` lists `TO` and `Return` adds it;
 with the `.SFX` removed the same, its search finding nothing and nothing
 opened in its place; with the `.WHO` removed nothing is listed and the menu
 comes back. Nothing asks for a disk, and nothing is ported.
+
+### The smooth view (#718)
+
+No points; what follows is what `street_reader.cpp` reads, all of it in the
+data segment of the baseline, and what it means. Each was found in the
+disassembly and is checked by the second route in the same way: the view
+drawn from them equals the program's window on every frame of a driven
+walk where the party stands still (`walk`, `fight`, `temple` and
+`bar-script`, 88 by 88 pixels, no pixel different).
+
+| what | where |
+| --- | --- |
+| the party's square and facing, the map | the profile's (`program_profile.h`) |
+| the walls' descriptions, a far pointer; 156 bytes a wall, kinds counted from one: the 8x8 tiles of each of its ten pictures, one picture after another, 0 for none | `0x6A58` |
+| the sky and the ground: the colours of rows 0 to 42, 43, 44 to 45 and 46 to 87 | `0x6A60`, four bytes |
+| the tiles, four banks, a far pointer each; their numbers begin at `0x01`, `0x2E`, `0x74` and `0xBA` | `0x5E3A` |
+| a bank: a far pointer to its masks (a byte a row, a set bit is a pixel that is not there), then the tiles (eight rows of four plane bytes) | `+0x13`, `+0x17` |
+| the ten pictures: where each begins in a description, its width and height in tiles, and its column and row in the window (words, the column signed) | `0xC8C`, `0xC96`, `0xCA0`, `0xCAA`, `0xCBE` |
+| which they are: ahead, left and right, far, middle and near; and the piece that closes the corner between two far walls | 0 to 2, 3 to 5, 6 to 8; 9 |
+| a figure a script put in the view; a picture over the whole of it | `0x84C8`, `0x84C9` (`docs/explored-overlay.md` §2) |
+
+- **The large picture of a wall ahead**, seven tiles by eight from the 55th
+  of a description, is what every size is drawn from. Its top row reaches
+  above the wall.
+- **Beyond the map's edge is the opposite edge**, repeated, on every side,
+  except in the areas 0 and 10, where there is nothing.
+- **The program's view is no perspective.** Walls are 88, 56, 24 and 8 pixels
+  high at the four distances, which no one eye sees; the smooth view has one
+  eye, 0.44 of a square behind the middle of the party's, and a wall a
+  square ahead 80 pixels wide.
+- **The numbers move before the picture.** The party's square changes, then
+  the colours, then the window, 3 to 100 frames later by the speed. So what
+  is in memory is believed only while the window shows it, and a step is set
+  off on as soon as the square changes.
+- **Between two places** there is half of each in memory for seconds. The
+  window is the old street until the new one is drawn whole.
+- **Back from another screen** the program wipes its window and draws the
+  party, the clock and the bar before the view. A window of one colour is
+  the street still to be drawn, for up to two seconds.
 
 ### The automap panel (#173, M5-E2a to M5-E2e)
 

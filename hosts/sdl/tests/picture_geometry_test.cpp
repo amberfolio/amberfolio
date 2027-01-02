@@ -41,21 +41,13 @@ TEST(FittedWindow, LeavesAlonePictureThatFits) {
   EXPECT_EQ(fitted_window(wide, 5, display), asked_window(wide, 5));
 }
 
-TEST(FittedWindow, IsTheLargestOfTheSameShapeThatFits) {
+TEST(FittedWindow, IsTheLargestWholeScaleThatFits) {
   // A common display less its taskbar and a title bar.
-  const window_size display{.width = 2560, .height = 1361};
-  const window_size got = fitted_window(wide, 6, display);
-  EXPECT_LE(got.width, display.width);
-  EXPECT_LE(got.height, display.height);
-  EXPECT_EQ(got.width * 240, got.height * 424) << "the shape, exactly";
-  EXPECT_GT(got.height + 30, display.height) << "and no smaller than it must";
-
+  EXPECT_EQ(fitted_window(wide, 6, {.width = 2560, .height = 1361}),
+            asked_window(wide, 5));
   // A tall, narrow one is bound by the other side.
-  const window_size narrow =
-      fitted_window(wide, 6, {.width = 1080, .height = 1900});
-  EXPECT_LE(narrow.width, 1080);
-  EXPECT_GT(narrow.width + 53, 1080);
-  EXPECT_EQ(narrow.width * 240, narrow.height * 424);
+  EXPECT_EQ(fitted_window(wide, 6, {.width = 1080, .height = 1900}),
+            asked_window(wide, 2));
 }
 
 TEST(FittedWindow, NeverTouchesTheWindowThatIsNotWide) {

@@ -69,6 +69,22 @@ bool walked_near(const automap_record& map, int column, int row) noexcept {
   return false;
 }
 
+bool overland_fogged(const automap_record& map, int column, int row) noexcept {
+  constexpr int rows = static_cast<int>(automap_overland_rows);
+  constexpr int columns = static_cast<int>(automap_overland_columns);
+  const bool off_this_area =
+      column < 0 || column >= columns || row < 0 || row >= rows;
+  return off_this_area || !walked_near(map, column, row);
+}
+
+bool overland_area_settled(std::uint8_t view_kind, std::uint8_t disk,
+                           std::uint8_t area) noexcept {
+  const auto band =
+      static_cast<std::uint8_t>(view_kind - profile.view_kind_first_overland);
+  return disk == first_overland_disk + band &&
+         area == first_overland_area + band;
+}
+
 overland_look observe_overland(machine& box, seam_context& ctx,
                                std::uint16_t ds) {
   overland_look found{};
@@ -129,10 +145,7 @@ overland_look observe_overland(machine& box, seam_context& ctx,
 
   const std::uint8_t disk = cpu.read_byte(ds, profile.data_disk_number);
   const std::uint8_t area = cpu.read_byte(ds, profile.data_area_id);
-  const auto band =
-      static_cast<std::uint8_t>(kind - profile.view_kind_first_overland);
-  if (disk != first_overland_disk + band ||
-      area != first_overland_area + band) {
+  if (!overland_area_settled(kind, disk, area)) {
     // Halfway across a band edge: the three bytes do not yet name one
     // wilderness area, so the position belongs to neither. Not a decline;
     // the program passes through this on every crossing.
