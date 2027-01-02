@@ -156,9 +156,9 @@ class presentation {
   [[nodiscard]] bool plain() const noexcept {
     return !shown_.smooth && !shown_.wide;
   }
-  /// The border to lay this frame out by: the one in it, or while the
-  /// program is half way through drawing another screen, the last one.
-  void settle_border(std::span<const std::uint8_t> frame) noexcept;
+  /// Find the border to lay this frame out by. False while the program is
+  /// half way through drawing another screen.
+  bool settle_border(std::span<const std::uint8_t> frame) noexcept;
   void read_palette() noexcept;
 
   /// What the left panel of the adventuring screen shows.

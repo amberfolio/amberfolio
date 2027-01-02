@@ -220,27 +220,26 @@ void presentation::read_palette() noexcept {
   palette_[always_black] = {};
 }
 
-void presentation::settle_border(std::span<const std::uint8_t> frame) noexcept {
+bool presentation::settle_border(std::span<const std::uint8_t> frame) noexcept {
   // A screen is drawn over the one before it, border first or border last,
-  // and for a frame or a few the border is in pieces. Laying those frames
-  // out by themselves would throw the whole picture sideways and back, so
-  // one that is not whole counts only once it stands still, or has gone on
-  // for longer than any screen takes.
+  // and for a frame or a few the border is in pieces. Laid out by what is
+  // there, those pieces would fly about the picture. So a frame that has no
+  // whole border counts only once it stands still, or has gone on for
+  // longer than any screen takes.
   constexpr unsigned still_frames = 3;
   constexpr unsigned longest_draw = 45;
   const picture_border found = find_border(frame);
   const bool still = std::ranges::equal(frame.first(frame_pixels), before_);
   std::ranges::copy(frame.first(frame_pixels), before_.begin());
-  if (found.present || found == border_ || !border_.present) {
-    border_ = found;
-    unsettled_ = 0;
-    return;
+  if (!found.present && border_.present) {
+    unsettled_ += still ? longest_draw / still_frames : 1U;
+    if (unsettled_ < longest_draw) {
+      return false;
+    }
   }
-  unsettled_ += still ? longest_draw / still_frames : 1U;
-  if (unsettled_ >= longest_draw) {
-    border_ = found;
-    unsettled_ = 0;
-  }
+  border_ = found;
+  unsettled_ = 0;
+  return true;
 }
 
 void presentation::forget_street() noexcept {
@@ -417,6 +416,7 @@ bool presentation::compose() {
                                    static_cast<double>(pit_input_hz)
                              : 0.0;
   const bool was_smooth = shown_.smooth;
+  const bool switched = now != shown_;
   composed_ = true;
   generation_ = generation;
   completed_at_ = completed;
@@ -436,8 +436,14 @@ bool presentation::compose() {
   }
 
   const std::span<const std::uint8_t> frame = display.pixels();
+  if (shown_.wide && !settle_border(frame) && !switched) {
+    // Half a screen: the last whole one stands a moment longer.
+    return false;
+  }
   read_palette();
-  settle_border(frame);
+  if (!shown_.wide) {
+    border_ = find_border(frame);
+  }
   if (shown_.wide) {
     widen_frame(frame, border_, always_black, pixels_);
   } else {

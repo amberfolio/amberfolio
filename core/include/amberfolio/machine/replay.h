@@ -482,7 +482,7 @@ struct replay_preamble {
   /// Whether there was a `mouse` line.
   bool mouse{false};
 
-  static constexpr std::size_t max_seams = 16;
+  static constexpr std::size_t max_seams = 24;
   std::array<std::array<char, replay_max_id + 1>, max_seams> seams{};
   std::array<std::size_t, max_seams> seam_lengths{};
   std::size_t seam_count{};

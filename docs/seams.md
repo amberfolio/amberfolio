@@ -807,6 +807,7 @@ and never triggered.
 | `move-walk-mode` | contrast | `move-walk` (Return takes `Move`, a step on the walking bar, Escape back to the menu, two Rights to `View` and Return opens it, where the program walks and turns) |
 | `name-arrows-edit` | contrast | `name-arrows` (a Right, an Up, a Down and a Left among the letters of a name: the program types a letter for each) |
 | `menu-letters-quick` | identical | `menu-letters` (the party menu clicks no footstep) |
+| `walk-picture`, `fight-picture`, `wild-picture` | identical | `walk`, `fight`, `wild` (the smooth view and widescreen, in use the whole way: §7a) |
 | `walk-quick` | contrast | `walk` (the first footstep goes on without its wait) |
 | `quiet-message-pause` | identical | `quiet` (no message is shown, so neither point is reached) |
 | `fight-pause` | contrast | `fight` (the pause that opens the battle, and every combat line after it, stand longer) |

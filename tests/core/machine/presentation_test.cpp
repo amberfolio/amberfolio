@@ -277,7 +277,7 @@ class PictureTest : public ::testing::Test {
                         box_->display().writable_pixels().begin());
       now_ += pit_input_hz / 60;
       box_->display().complete(now_);
-      EXPECT_TRUE(picture_->compose());
+      (void)picture_->compose();
     }
   }
   [[nodiscard]] std::uint8_t shown(unsigned x, unsigned y) const {
@@ -394,6 +394,23 @@ TEST_F(PictureTest, EveryPixelOfTheFrameIsFoundWhereItIsShown) {
     }
     EXPECT_TRUE(std::ranges::all_of(found, [](bool b) { return b; }));
   }
+}
+
+TEST_F(PictureTest, AScreenHalfDrawnLeavesTheLastOneStanding) {
+  ASSERT_EQ(box_->seams().enable("widescreen"), seam_reason::none);
+  street_ahead_of(5, 9);
+  show(adventure());
+  const std::uint8_t edge = shown(417, 60);
+  screen half;
+  half.fill_with_content();
+  half.border(23);
+  half.down(20, 0);
+  show(half);
+  EXPECT_EQ(shown(417, 60), edge);
+  EXPECT_EQ(shown(60, 160), adventure().at(60, 160));
+  // One that stays like that is a screen without a border.
+  show(half, 5);
+  EXPECT_EQ(shown(52 + 160, 100), half.at(160, 100));
 }
 
 // --- The reader ----------------------------------------------------------------
