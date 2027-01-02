@@ -112,7 +112,7 @@ TEST(StreetWalk, AHeldKeyNeverLeavesThePictureFarBehind) {
     }
     walk.pass(picture_time);
     until_next -= picture_time;
-    EXPECT_LT(walk.eye().y - street_eye_back - (walk.there().y + 0.5), 2.6);
+    EXPECT_LT(walk.eye().y - street_eye_back - (walk.there().y + 0.5), 2.1);
   }
 }
 

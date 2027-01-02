@@ -86,7 +86,10 @@ void street_walk::pass(double seconds) noexcept {
   double left = std::max(seconds, 0.0);
   while (count_ != 0 && left > 0) {
     const double behind = static_cast<double>(count_) - done_;
-    const double rate = std::max(1.0, behind) / length_of(moves_[0]);
+    // By the square of it: a key held down at twice a step's speed is
+    // followed a step and a half behind, and not two.
+    const double rate =
+        std::max(1.0, behind * behind) / length_of(moves_[0]);
     // A turn that another follows runs on into it. What follows may only be
     // known half way through, so this changes over a few pictures too.
     const bool runs_on = count_ > 1 && moves_[1].turn && moves_[0].turn &&
