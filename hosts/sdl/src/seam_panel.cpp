@@ -159,7 +159,7 @@ panel_row panel_row_of(const machine::seam_status& row,
   out.id = std::string(row.id);
   out.about = std::string(row.about);
   out.state = machine::seam_state_name(row.state);
-  if (row.state == machine::seam_state::on) {
+  if (row.state == machine::seam_state::on && !row.view) {
     // The two claims a seam that is on can make, and they are different
     // things: `armed` says at least one of its points can act, `inert`
     // says no module its points live in is resident yet (#477).
@@ -181,6 +181,7 @@ panel_row panel_row_of(const machine::seam_status& row,
     reading.remove_prefix(3);
   }
   out.reading = std::string(reading);
+  out.view = row.view;
   out.on = row.state == machine::seam_state::on;
   out.available = row.state != machine::seam_state::unavailable;
   return out;
@@ -253,7 +254,7 @@ std::vector<std::string> panel_lines(const std::vector<panel_row>& rows,
           !row.available ? "  - " : (row.on ? "[x] " : "[ ] "), 4);
     place(line, column_id, row.id, column_state - column_id - 1);
     place(line, column_state, row.state, column_fired - column_state - 1);
-    const std::string fired = std::to_string(row.fired);
+    const std::string fired = row.view ? "-" : std::to_string(row.fired);
     place(line,
           fired.size() >= width_fired
               ? column_fired

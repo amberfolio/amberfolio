@@ -163,6 +163,22 @@ TEST(Parse, ARepeatableFlagCollects) {
   EXPECT_EQ(opts.watches.size(), 1U);
 }
 
+TEST(Parse, ASeamIsLeftOffByNameAndNeverAskedForBothWays) {
+  const options opts = parse_line(
+      {"d", "p", "--no-seam", "widescreen", "--no-seam", "smooth-view"});
+  ASSERT_TRUE(opts.valid);
+  EXPECT_THAT(opts.seams_off,
+              ::testing::ElementsAre("widescreen", "smooth-view"));
+  EXPECT_THAT(opts.seams, IsEmpty());
+  EXPECT_FALSE(opts.given.seams) << "the file's list of `seam` lines stands";
+
+  EXPECT_THAT(
+      refused({"d", "p", "--seam", "widescreen", "--no-seam", "widescreen"}),
+      HasSubstr("ask for opposite"));
+  EXPECT_THAT(refused({"d", "p", "--replay", "a.rec", "--no-seam", "journal"}),
+              HasSubstr("--no-seam cannot be given with --replay"));
+}
+
 TEST(Parse, ASettingIsRepeatableAndRefusedWhenItIsNotANumber) {
   const options opts = parse_line({"d", "p", "--setting", "message-pause=2000",
                                    "--setting", "message-pause=250"});

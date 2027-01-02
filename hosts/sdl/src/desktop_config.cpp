@@ -8,6 +8,7 @@
 
 #include "desktop_config.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -24,6 +25,7 @@ namespace {
 constexpr std::string_view key_game_directory = "game-directory";
 constexpr std::string_view key_program = "program";
 constexpr std::string_view key_seam = "seam";
+constexpr std::string_view key_seam_off = "seam-off";
 constexpr std::string_view key_setting = "setting";
 constexpr std::string_view key_journal_ocr = "journal-ocr";
 constexpr std::string_view key_volume = "volume";
@@ -127,6 +129,28 @@ void split_line(std::string_view line, std::string_view& key,
   return true;
 }
 
+/// Whether `list` has `id` in it.
+[[nodiscard]] bool names(const std::optional<std::vector<std::string>>& list,
+                         std::string_view id) {
+  return list.has_value() && std::ranges::find(*list, id) != list->end();
+}
+
+/// A `seam` or a `seam-off` line into `list`, unless `other`, which is the
+/// opposite answer, already has that seam: two answers to one question, and
+/// taking either would be this reading guessing which one was meant.
+[[nodiscard]] bool take_seam(
+    std::string_view id, const std::optional<std::vector<std::string>>& other,
+    std::optional<std::vector<std::string>>& list) {
+  if (names(other, id)) {
+    return false;
+  }
+  if (!list.has_value()) {
+    list.emplace();
+  }
+  list->emplace_back(id);
+  return true;
+}
+
 /// `on` or `off`, and nothing that reads like either without being one.
 [[nodiscard]] bool take_switch(std::string_view text, bool& out) noexcept {
   if (text == "on") {
@@ -162,10 +186,13 @@ void split_line(std::string_view line, std::string_view& key,
   } else if (key == key_program) {
     into.program = std::string(value);
   } else if (key == key_seam) {
-    if (!into.seams.has_value()) {
-      into.seams.emplace();
+    if (!take_seam(value, into.seams_off, into.seams)) {
+      return config_trouble::bad_value;
     }
-    into.seams->emplace_back(value);
+  } else if (key == key_seam_off) {
+    if (!take_seam(value, into.seams, into.seams_off)) {
+      return config_trouble::bad_value;
+    }
   } else if (key == key_setting) {
     seam_setting_choice choice;
     if (!take_seam_setting(value, choice)) {
@@ -280,9 +307,10 @@ const char* config_trouble_name(config_trouble why) noexcept {
 
 bool desktop_config::empty() const noexcept {
   return !game_directory.has_value() && !program.has_value() &&
-         !seams.has_value() && !settings.has_value() &&
-         !journal_ocr.has_value() && !volume_percent.has_value() &&
-         !muted.has_value() && !speed.has_value() && !scale.has_value() &&
+         !seams.has_value() && !seams_off.has_value() &&
+         !settings.has_value() && !journal_ocr.has_value() &&
+         !volume_percent.has_value() && !muted.has_value() &&
+         !speed.has_value() && !scale.has_value() &&
          !save_sidecars.has_value() && !mouse.has_value() &&
          !fast_forward.has_value() && !fast_forward_factor.has_value();
 }
@@ -301,6 +329,11 @@ std::string desktop_config::serialize() const {
   if (seams.has_value()) {
     for (const std::string& one : *seams) {
       put(out, key_seam, one);
+    }
+  }
+  if (seams_off.has_value()) {
+    for (const std::string& one : *seams_off) {
+      put(out, key_seam_off, one);
     }
   }
   if (settings.has_value()) {

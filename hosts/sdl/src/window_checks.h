@@ -53,7 +53,15 @@
 // its expectation rather than pinning a hash: each target pixel must
 // equal the source pixel at (x/scale, y/scale), which is the definition
 // of nearest-neighbour integer scaling and not a golden of whatever this
-// machine happened to produce.
+// machine happened to produce. A wide window is 200 lines over 240 for each
+// unit of `--scale`, which is no whole number, and there the source pixel is
+// the one under the target pixel's middle (`sampled_pixel()`).
+//
+// The source is the picture this host shows: the machine's own frame, or
+// with a seam about the picture on, what was made from it (#718, #719). So
+// the claim is that what was composed is what the window has. That the
+// machine's frame is what it always was is not asked here, and no window is
+// needed to ask it: it is what `--dump` writes and a recording hashes.
 //
 
 #pragma once
@@ -75,9 +83,9 @@ struct verify_report {
   std::uint64_t checked{};     ///< Presented frames read back and compared.
   std::uint64_t mismatched{};  ///< Pixels that came back wrong, in total.
   std::uint64_t unreadable{};  ///< Presents whose target would not read back.
-  std::uint64_t odd_size{};    ///< Presents whose target was not a whole
-                               ///< multiple of the frame (a HiDPI backing
-                               ///< store, say) and so was not compared.
+  std::uint64_t odd_size{};    ///< Presents whose target was smaller than
+                               ///< the picture, which cannot show all of it,
+                               ///< and so was not compared.
   std::uint64_t keys{};        ///< Key events this host posted to the machine.
 };
 
@@ -95,16 +103,18 @@ void push_key_event(SDL_Window* window, SDL_Scancode code, bool down);
 ///
 /// The expectation is derived, not stored: nearest-neighbour scaling by
 /// an integer factor means target pixel (x, y) is source pixel
-/// (x / scale, y / scale), and nothing else. So this checks the upload,
-/// the scaling and the draw in one pass over the whole target, without a
-/// golden anywhere — a wrong stride, a swapped colour channel, a texture
-/// that never got the new frame and a scale that is not integer all show
-/// up as a mismatch count rather than as a picture nobody looked at.
+/// (x / scale, y / scale), and nothing else, and by any other factor it is
+/// the source pixel under the target pixel's middle (`sampled_pixel()`).
+/// So this checks the upload, the scaling and the draw in one pass over the
+/// whole target, without a golden anywhere — a wrong stride, a swapped
+/// colour channel, a texture that never got the new frame and a picture that
+/// was smoothed all show up as a mismatch count rather than as a picture
+/// nobody looked at. `src` is `src_width` pixels to a row.
 ///
 /// Called before `SDL_RenderPresent`: after it, an accelerated backend's
 /// back buffer holds whatever the driver left there.
 void verify_target(SDL_Renderer* renderer, std::span<const std::uint32_t> src,
-                   verify_report& report);
+                   unsigned src_width, verify_report& report);
 
 /// `--verify`'s tally and its verdict, printed at the end of the run. False
 /// when the check failed -- the caller's exit code is then the check's, ahead

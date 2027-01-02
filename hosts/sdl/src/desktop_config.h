@@ -34,6 +34,12 @@
 // (`--remember`) and never as a side effect of a run that happened to
 // name a seam. A driving script's `--seam` is not a player's choice.
 //
+// Two seams are about the picture and not the machine, and those a run
+// with a window has on without being asked (`starting_seams()`,
+// seam_host.h). What is a choice about one of them is turning it **off**,
+// so that is what `seam-off` holds, and a file with no such line, every
+// file an earlier version wrote among them, leaves them on.
+//
 //
 // The format
 // ----------
@@ -42,11 +48,12 @@
 // first token of the first line, so a file from a later build is
 // *refused* rather than half-read:
 //
-//     amberfolio-config 4
+//     amberfolio-config 5
 //     game-directory C:\Games\POR
 //     program START.EXE
 //     seam automap
 //     seam journal
+//     seam-off smooth-view
 //     setting message-pause 2000
 //     journal-ocr none
 //     volume 75
@@ -58,11 +65,13 @@
 //     fast-forward-factor 4
 //
 // One `key value` a line, the value being the whole rest of the line so
-// that a path with spaces in it needs no quoting. `seam` and `setting`
-// are the repeatable keys; `setting` is the one whose value is two words,
-// a seam's id and the number it takes (`machine::seam_setting`, #531),
-// and it names each seam at most once. Every key is optional: a file says
-// what somebody chose, and a key that is not there is not a choice.
+// that a path with spaces in it needs no quoting. `seam`, `seam-off` and
+// `setting` are the repeatable keys; `setting` is the one whose value is
+// two words, a seam's id and the number it takes (`machine::seam_setting`,
+// #531), and it names each seam at most once. A seam named by both `seam`
+// and `seam-off` is two answers to one question, and refused. Every key is
+// optional: a file says what somebody chose, and a key that is not there is
+// not a choice.
 //
 // **Unforgiving on purpose**, for `code_wheel_store.h`'s reason: no
 // comments and no blank lines, because a parser that skipped what it did
@@ -101,7 +110,10 @@ namespace amberfolio::sdl {
 ///
 /// 4 (#695): the `fast-forward` and `fast-forward-factor` keys, on the same
 /// terms.
-inline constexpr std::uint32_t desktop_config_version = 4;
+///
+/// 5 (#718, #719): the `seam-off` key. Every earlier file is a 5 that turned
+/// neither of the seams about the picture off.
+inline constexpr std::uint32_t desktop_config_version = 5;
 inline constexpr std::uint32_t desktop_config_oldest_version = 1;
 
 /// The first line's keyword — what says a file is one of ours before
@@ -178,6 +190,10 @@ struct desktop_config {
   /// Present only when the file named at least one; a file that names
   /// none is a player who chose none, which is also the default.
   std::optional<std::vector<std::string>> seams;
+
+  /// The seams the player turned off that are on for somebody who never
+  /// said (#718, #719). Present only when the file named at least one.
+  std::optional<std::vector<std::string>> seams_off;
 
   /// The numbers the player chose for seams that take one (#531), each
   /// seam at most once. A seam with no line here runs on its

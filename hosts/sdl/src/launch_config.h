@@ -33,8 +33,10 @@ namespace amberfolio::sdl {
 /// last run's command line happened to say -- so a driving script's
 /// `--seam automap` would leave the seam on for a player who never chose
 /// it, and the off side of `scripts/visual-legs.py`'s next pair would
-/// quietly be the on side. Every seam is off for somebody who never
-/// chose one (CLAUDE.md), and asking is how that stays true.
+/// quietly be the on side. Every seam that acts on the machine is off for
+/// somebody who never chose one (CLAUDE.md), and asking is how that stays
+/// true. The two about the picture are on for that person (#718, #719), so
+/// one of those is written only when it is off, as `seam-off`.
 [[nodiscard]] sdl::desktop_config config_of(const options& opts);
 
 /// The seams that are on right now, written into the config file and
@@ -57,7 +59,10 @@ namespace amberfolio::sdl {
 ///
 /// **Absence of a stored choice is off**, never "unset means inherit": a
 /// player who has turned every seam back off gets no `seam` line at all,
-/// which is exactly the file a player who never opened the panel has.
+/// which is exactly the file a player who never opened the panel has. For
+/// the two about the picture absence is on, and off is a `seam-off` line
+/// (#718, #719); what the file says about one this program does not have is
+/// kept, since this panel never showed it.
 ///
 /// Kept as one function with one caller and a name that says what it is,
 /// so that it can be taken out on its own if this rule is the wrong one.
