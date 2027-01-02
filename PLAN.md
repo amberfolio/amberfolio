@@ -339,8 +339,9 @@ about **the picture** and nothing in the machine:
 
 7. **The smooth view** (#718) — the 3D view is drawn by this build: one
    true perspective that fills its panel, in the game's own pictures of
-   its walls and its own colours, with no pixel finer than the screen's.
-   A turn turns and a step walks. It shows two squares more than the
+   its walls, at the window's own pixels. A pixel of a wall is a hard
+   block of one colour: nothing is filtered, and a colour is mixed only
+   where an edge runs through a pixel. A turn turns and a step walks. It shows two squares more than the
    game's three, and no more, so that a level does not shrink.
 8. **Widescreen** (#719) — a 16:9 picture: 424 pixels where the game
    has 320, each as tall as the displays of the time made them. More of a

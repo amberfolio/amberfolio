@@ -12,9 +12,11 @@ enhancements are opt-in runtime patches to the machine's memory
 change only how the picture is shown, a 16:9 screen and a smooth 3D view for
 Pool of Radiance, start on.
 
-**Status: 1.11.** `v1.11.1` is the current release. 1.11 is the first that plays
-the Savage Frontier series as well: Gateway to the Savage Frontier and Treasures
-of the Savage Frontier, their Steam and GOG copies with the controls, the
+**Status: 1.12.** `v1.12.0` is the current release. 1.12 gives Pool of Radiance
+a smooth 3D view, drawn at your window's own pixels and gliding where the
+game's jumps, and a 16:9 picture with more of a fight and of the overland in it.
+The Savage Frontier series came with 1.11: Gateway to the Savage Frontier and
+Treasures of the Savage Frontier, their Steam and GOG copies with the controls, the
 lettering, the message pause, the automap, the story mode and the journal
 (both editions), fog of war on Gateway's overland, and a party that goes from
 the first into the second.

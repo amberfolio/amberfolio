@@ -15,7 +15,7 @@ Frontier games at the same bar; no milestone is open past it
 milestones and settled decisions live there. Don't re-litigate them.
 
 **Status.** M0–M13 are done, `v1.0.0` is the release PLAN.md §1's gate
-defines, and `v1.11.1` is the current tag. Every one of the nine games
+defines, and `v1.12.0` is the current tag. Every one of the nine games
 plays from Steam and from GOG. A release carries the web
 build; the desktop host is built from source. The game boots, plays end
 to end, all six v1
@@ -68,9 +68,9 @@ Fast-forward is a host's and no seam's: a key that runs the game faster
 until it is pressed again, off by default (`docs/hosts.md` §15): #695.
 Two seams are about the picture a host shows and nothing in the machine
 (`presentation.h`, `docs/seams.md` §7a), on Pool of Radiance, and both hosts
-start with them on: `smooth-view` draws the 3D view itself, filling its panel,
-turning and stepping smoothly: #718; `widescreen` is a 16:9 picture with more
-of a fight and of the overland: #719.
+start with them on: `smooth-view` draws the 3D view itself at the window's own
+pixels, filling its panel, turning and stepping smoothly: #718; `widescreen`
+is a 16:9 picture with more of a fight and of the overland: #719.
 Controller support is the site's: a pad driving real keys, which
 `modern-controls` turns into selection (#372, #379 and #210 closed). Open
 issues are the
