@@ -331,16 +331,19 @@ presentation::panel presentation::follow_street(
 }
 
 void presentation::draw_street(unsigned across) noexcept {
+  // Pixels of small drawings to make in one picture: what there is time for
+  // while nothing moves, and beside drawing a street.
+  constexpr std::size_t at_rest = 2048;
+  constexpr std::size_t on_the_way = 1000;
   if (view_stands_ && view_width_ == across) {
-    // Nothing moves, so there is time to get the small drawings ready that
-    // the next step will want.
-    constexpr std::size_t a_few = 4096;
-    (void)painter_.prepare(a_few);
+    (void)painter_.prepare(at_rest);
     return;
   }
-  painter_.draw(walk_.eye(), walk_.sight(), across, walk_.hold(), view_);
+  const bool finished = painter_.draw(walk_.eye(), walk_.sight(), across,
+                                      walk_.hold(), view_, on_the_way);
+  (void)painter_.prepare(on_the_way);
   view_width_ = across;
-  view_stands_ = !walk_.moving();
+  view_stands_ = finished && !walk_.moving();
 }
 
 void presentation::draw_figure(unsigned across) noexcept {
