@@ -67,6 +67,9 @@ add_executable(amberfolio-sdl
   src/overlays.cpp
   # Where a run slice ends and how long the host waits after it (#472).
   src/pacing.cpp
+  # The window a picture is shown in, and the picture under each of its
+  # pixels (#719), in the unit-test target for seam_panel.cpp's reason.
+  src/picture_geometry.cpp
   # `--press`'s grammar (#313) -- its own unit so tests/press_spec_test.cpp
   # can read it, on keymap.cpp's argument.
   src/press_spec.cpp
@@ -484,6 +487,20 @@ set_tests_properties(sdl-host-sounds-a-tone PROPERTIES
   FIXTURES_REQUIRED sdl_demo_disk
   RESOURCE_LOCK sdl_demo_disk_contents)
 
+# --- The picture that is shown, beside the machine's frame (#719) ------
+#
+# The same disk, whose programs draw and take no notice of a seam.
+add_test(NAME sdl-host-shows-its-picture
+  COMMAND "${CMAKE_COMMAND}"
+    "-DHOST=$<TARGET_FILE:amberfolio-sdl>"
+    "-DDISK=${CMAKE_CURRENT_BINARY_DIR}/demo-disk"
+    "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run-shown-picture.cmake")
+set_tests_properties(sdl-host-shows-its-picture PROPERTIES
+  LABELS smoke
+  FIXTURES_REQUIRED sdl_demo_disk
+  RESOURCE_LOCK sdl_demo_disk_contents)
+
 # --- And the same program with the volume down (#148) ------------------
 #
 # The case above is the only one in the tree where silence would be wrong,
@@ -664,6 +681,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     src/glyph_atlas.cpp
     src/options.cpp
     src/pacing.cpp
+    src/picture_geometry.cpp
     src/press_spec.cpp
     src/rehash.cpp
     src/screen_keyboard_view.cpp
@@ -689,6 +707,7 @@ if(AMBERFOLIO_BUILD_TESTS)
     tests/ocr_discovery_test.cpp
     tests/options_test.cpp
     tests/pacing_test.cpp
+    tests/picture_geometry_test.cpp
     tests/press_spec_test.cpp
     tests/rehash_test.cpp
     tests/screen_keyboard_view_test.cpp

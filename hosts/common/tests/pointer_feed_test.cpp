@@ -53,6 +53,26 @@ TEST(PointerFeed, OutsideTheSurfaceIsItsNearestEdge) {
   EXPECT_EQ(feed.take(), std::vector{at(319, 0)});
 }
 
+TEST(PointerFeed, APixelHandedOverIsThatPixel) {
+  // For a host that shows another picture than the frame, and asked it.
+  pointer_feed feed;
+  feed.at(12, 34);
+  EXPECT_EQ(feed.take(), std::vector{at(12, 34)});
+  feed.at(12, 34);
+  EXPECT_TRUE(feed.take().empty());
+  feed.at(320, 200);
+  EXPECT_EQ(feed.take(), std::vector{at(319, 199)});
+}
+
+TEST(PixelUnder, IsOneOfAsManyPixelsAsThePictureHas) {
+  // The 424 across of the wide picture, in a window three times that.
+  EXPECT_EQ(pixel_under(0.0F, 1272.0F, 424), 0U);
+  EXPECT_EQ(pixel_under(636.0F, 1272.0F, 424), 212U);
+  EXPECT_EQ(pixel_under(1271.9F, 1272.0F, 424), 423U);
+  EXPECT_EQ(pixel_under(5000.0F, 1272.0F, 424), 423U);
+  EXPECT_EQ(pixel_under(-1.0F, 1272.0F, 424), 0U);
+}
+
 TEST(PointerFeed, ASurfaceWithNoSizePutsThePointerNowhereButTheCorner) {
   pointer_feed feed;
   feed.moved(10.0F, 10.0F, 0.0F, 0.0F);

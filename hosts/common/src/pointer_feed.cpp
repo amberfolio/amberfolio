@@ -18,9 +18,9 @@ namespace {
   return static_cast<std::size_t>(which);
 }
 
-/// `at` of `extent`, as one of `pixels` pixels.
-[[nodiscard]] unsigned pixel_of(float at, float extent,
-                                unsigned pixels) noexcept {
+}  // namespace
+
+unsigned pixel_under(float at, float extent, unsigned pixels) noexcept {
   if (!(extent > 0.0F) || !(at > 0.0F)) {
     return 0;
   }
@@ -29,11 +29,14 @@ namespace {
   return pixel < pixels ? pixel : pixels - 1u;
 }
 
-}  // namespace
-
 void pointer_feed::moved(float x, float y, float width, float height) noexcept {
-  x_ = pixel_of(x, width, machine::frame_width);
-  y_ = pixel_of(y, height, machine::frame_height);
+  at(pixel_under(x, width, machine::frame_width),
+     pixel_under(y, height, machine::frame_height));
+}
+
+void pointer_feed::at(unsigned x, unsigned y) noexcept {
+  x_ = x < machine::frame_width ? x : machine::frame_width - 1u;
+  y_ = y < machine::frame_height ? y : machine::frame_height - 1u;
   have_position_ = true;
 }
 

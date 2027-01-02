@@ -83,9 +83,10 @@
 // What is deliberately not here
 // -----------------------------
 //
-// The period-correct non-square-pixel option PLAN.md §4 lists is a
-// `--scale` integer for now and an obvious place to grow an aspect mode;
-// M4's polish is where that gets decided rather than guessed at here.
+// The period-correct non-square-pixel option PLAN.md §4 lists, for the
+// machine's own frame: that is shown a `--scale` integer with square
+// pixels. The picture `widescreen` makes has the display's pixels, and is
+// the one that is (picture_geometry.h, #719).
 // Native controller support is a seam rather than a key mapping, and is
 // M8's (#372).
 
@@ -619,14 +620,23 @@ int main(int argc, char** argv) try {
         std::size_t{sdl::audio_sample_rate} * sdl::dump_audio_seconds, 0.0F);
   }
 
-  if (!opts.headless && !screen.open(opts, presses, bridge)) {
+  // The picture this host shows (machine/presentation.h), brought up to the
+  // machine here, before there is a window to be its shape, and after every
+  // slice, whether or not that frame is shown: a glide is made a frame at a
+  // time. Nobody looks at a headless run that dumps nothing, so that one
+  // makes none.
+  const bool pictured = !opts.headless || !opts.dump_prefix.empty();
+  if (pictured) {
+    static_cast<void>(picture.compose());
+  }
+
+  if (!opts.headless && !screen.open(opts, picture, presses, bridge)) {
     return EXIT_FAILURE;
   }
 
   // One virtual frame is the renderer's own period, so the loop and the
   // renderer agree by construction rather than by two constants matching.
   const machine::ticks frame_ticks = machine::renderer::frame_period;
-  std::uint64_t presented = 0;
   std::uint64_t frame_index = 0;
   verify_report report;
   bool quit = false;
@@ -738,15 +748,6 @@ int main(int argc, char** argv) try {
   // Fast-forward moves the instant, and only when the pace changes
   // (`pacing.h`).
   sdl::frame_schedule schedule(std::chrono::steady_clock::now());
-
-  // The picture this host shows (machine/presentation.h), brought up to the
-  // machine here and after every slice, whether or not that frame is shown:
-  // a glide is made a frame at a time. Nobody looks at a headless run that
-  // dumps nothing, so that one makes none.
-  const bool pictured = !opts.headless || !opts.dump_prefix.empty();
-  if (pictured) {
-    static_cast<void>(picture.compose());
-  }
 
   for (;;) {
     // The store, if it has said it moved (M5-E4b, #222). Since M5-C1
@@ -951,7 +952,7 @@ int main(int argc, char** argv) try {
           if (hand_on_mouse && !taken &&
               (event.button.button == SDL_BUTTON_LEFT ||
                event.button.button == SDL_BUTTON_RIGHT)) {
-            screen.point_at(event.button.x, event.button.y, pointer);
+            screen.point_at(event.button.x, event.button.y, picture, pointer);
             pointer.button(event.button.button == SDL_BUTTON_LEFT
                                ? machine::mouse_button::left
                                : machine::mouse_button::right,
@@ -959,7 +960,7 @@ int main(int argc, char** argv) try {
           }
         } else if (event.type == SDL_EVENT_MOUSE_MOTION) {
           if (hand_on_mouse) {
-            screen.point_at(event.motion.x, event.motion.y, pointer);
+            screen.point_at(event.motion.x, event.motion.y, picture, pointer);
           }
         } else if (event.type == SDL_EVENT_KEY_DOWN ||
                    event.type == SDL_EVENT_KEY_UP) {
@@ -996,17 +997,15 @@ int main(int argc, char** argv) try {
     }
 
     if (hand_on_mouse) {
-      // The scripted clicks this frame owes (#683): the pixel's middle,
-      // and a press the feed lets go of a frame later.
+      // The scripted clicks this frame owes (#683): a pixel of the machine's
+      // frame whatever picture is shown, and a press the feed lets go of a
+      // frame later.
       for (sdl::scripted_click& click : clicks) {
         if (!click.done && click.frame == frame_index) {
           const machine::mouse_button which = click.right
                                                   ? machine::mouse_button::right
                                                   : machine::mouse_button::left;
-          pointer.moved(static_cast<float>(click.x) + 0.5F,
-                        static_cast<float>(click.y) + 0.5F,
-                        static_cast<float>(machine::frame_width),
-                        static_cast<float>(machine::frame_height));
+          pointer.at(click.x, click.y);
           pointer.button(which, true);
           pointer.button(which, false);
           click.done = true;
@@ -1077,20 +1076,16 @@ int main(int argc, char** argv) try {
       sdl::capture_samples(bridge, headless_audio);
     }
 
-    if (pictured) {
-      static_cast<void>(picture.compose());
-    }
+    const bool fresh = pictured && picture.compose();
 
-    // The overlay is a reason to present as much as a new frame is: a
+    // The overlay is a reason to present as much as a new picture is: a
     // focus that moved over a picture the game is not redrawing would
     // otherwise not appear until the game moved (#377).
     // And the panel is a live readout: while it is up, `fired` is a
     // number that has to move when a handler runs, whether or not the
     // game happened to redraw anything (#383).
-    if (!opts.headless && (box.display().generation() != presented ||
-                           furniture.wants_present())) {
-      presented = box.display().generation();
-      screen.present(box, furniture, opts.verify, report);
+    if (!opts.headless && (fresh || furniture.wants_present())) {
+      screen.present(picture, furniture, opts.verify, report);
     }
 
     if (!opts.headless && opts.fast != 0.0) {
