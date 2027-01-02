@@ -101,6 +101,7 @@ add_executable(amberfolio-core-tests
   core/machine/seam_tithe_journal_test.cpp
   core/machine/seam_tithe_messages_test.cpp
   core/machine/tithe_scene_test.cpp
+  core/machine/wide_field_test.cpp
   core/machine/seam_fanfare_test.cpp
   core/machine/seam_fanfare_curse_test.cpp
   core/machine/seam_moment_test.cpp

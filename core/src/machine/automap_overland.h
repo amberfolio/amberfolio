@@ -48,6 +48,28 @@ class seam_context;
 [[nodiscard]] bool walked_near(const automap_record& map, int column,
                                int row) noexcept;
 
+/// Is this cell under the explored overlay's fog? `column` and `row` are
+/// cells of the map's own area, and may be off it: the window overhangs
+/// into the neighbouring bands, whose cells this record knows nothing of,
+/// so they are covered like any other the party has not been near.
+[[nodiscard]] bool overland_fogged(const automap_record& map, int column,
+                                   int row) noexcept;
+
+/// The colour the fog is drawn in, and which pixels of a fogged cell it
+/// covers: one in two, a checker by the screen's own rows and columns. Why
+/// it is these is seam_explored.cpp's.
+inline constexpr std::uint8_t overland_fog_colour = 0;
+[[nodiscard]] constexpr bool overland_fog_covers(unsigned x,
+                                                 unsigned y) noexcept {
+  return ((x + y) & 1U) == 0;
+}
+
+/// Do the view kind and the disk and area numbers name one wilderness
+/// area? Crossing a band edge they do not, for a moment.
+[[nodiscard]] bool overland_area_settled(std::uint8_t view_kind,
+                                         std::uint8_t disk,
+                                         std::uint8_t area) noexcept;
+
 /// What one look at the overland found. `on_screen` false means the
 /// program is not showing the travel view and nothing was touched;
 /// `settled` false means it is, but the party's position is not to be

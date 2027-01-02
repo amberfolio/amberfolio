@@ -96,6 +96,62 @@ in (0 or 1 against the near edge, 2 in the middle, 3 or 4 against the
 far edge); the two agree. Driven at column 3, row 32, the icon was in the
 middle cell.
 
+### The squares' pictures
+
+The window painter draws the picture one below the terrain number. Bit 7 of
+that picks one of two banks, behind the far pointers at `0x5E52` and
+`0x5E56`, and the rest counts into it: `0x17` bytes of header, then 288
+bytes a picture, 24 rows of three columns of eight pixels, each column a
+byte a plane, plane 0 first. The same banks hold a fight's ground.
+
+**Nine squares are not the table's.** The painter goes through a list at
+`0x0C30`, six bytes an entry, counted from one — the table column, the row,
+the terrain number there instead — and a later one wins. Each but the first
+two asks the area record whether it is in force:
+
+| entry | in force when |
+| --- | --- |
+| 1, 2 | never |
+| 3 | the word at `+0x318` is not `0xFF` |
+| 4 | the word at `+0x3A4` is not 0, or bit 3 of `+0x2F8` is set, or `+0x33E` is 0 |
+| 5 | bit 1 of `+0x340` is clear |
+| 6 | always |
+| 7 | bit 0 of `+0x340` is clear |
+| 8, 9 | the word at `+0x366` is over `0xFD` |
+
+Second route: 1 and 2 driven out of force, 6 in it, and each of the others
+both ways. Drawn from memory by these rules, every square of the window in
+sixteen runs over the three areas was the frame's own, pixel for pixel, but
+for the party's.
+
+### Beside the window (#719)
+
+`widescreen` draws the squares left and right of the window from the same
+numbers (`core/src/machine/wide_field.cpp`): two each side, and four pixels
+of a third.
+
+- **The window is the check.** It is drawn from memory too and compared with
+  the frame, but for the party's square, whose icon is animated. Where a
+  square is neither what memory says nor what it was, a script has put
+  something there, and there are no sides: a picture, or the figure an
+  encounter stands over the map.
+- **The sides go with the window on the screen.** The program moves the
+  party about fifty frames before it draws the window again, and the present
+  is then seen half done for a frame or two, torn between two columns of one
+  row. The sides stay until all of the window is the new one.
+- **Past the table's ends is nothing**, colour 0: the window's own clamp
+  never shows what would be there. Between the bands the table goes on, and
+  so do the sides.
+- **The fog covers the sides as it does the window**, by the same rule and
+  the same record (`overland_fogged`), a neighbouring band always. Its
+  checker goes on unbroken, since the window is moved an even number of
+  pixels. The sides are fogged whenever the seam is on, whether or not it
+  has got to the window yet.
+
+Driven: 3,736 squares of the sides, 599 of them fogged, against the window
+of another frame that had the same square, and every one the same. Unit:
+`WideFieldTest.*`.
+
 ## 3. The geometry, measured
 
 Measured off a `--dump` of a real overland frame with `scripts/frames.py`.
