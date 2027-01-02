@@ -519,7 +519,7 @@ presentation::place presentation::machine_pixel(unsigned x,
     return {.x = std::clamp(x, side, side + frame_width - 1U) - side,
             .y = down};
   }
-  const bool panel = is_adventure(border_) || is_fight(border_);
+  const bool windowed = is_adventure(border_) || is_fight(border_);
   const unsigned row = down / cell;
   const bool divided = border_.divider != 0 && row <= border_.divider_foot;
   const unsigned cut = divided               ? border_.divider * cell
@@ -528,7 +528,7 @@ presentation::place presentation::machine_pixel(unsigned x,
   if (x >= cut + wide_picture_extra) {
     return {.x = std::min(x - wide_picture_extra, frame_width - 1U), .y = down};
   }
-  if (panel && divided && x >= panel_left) {
+  if (windowed && divided && x >= panel_left) {
     return {.x = std::clamp(x, panel_left + side, cut + side - 1U) - side,
             .y = down};
   }
